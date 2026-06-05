@@ -11,7 +11,6 @@ return [
     'invoiceWasDeleted' => 'This sales invoice was deleted',
     'restoreInvoice' => 'Restore sales invoice?',
     'salesReportTitle' => 'Sales reports',
-
     'quoteTitle' => 'Proformas',
     'quoteTitleOptional' => 'Proforma invoice',
     'quoteName' => 'Proformas reports',
@@ -23,7 +22,9 @@ return [
     'quoteWasDeleted' => 'This proforma was deleted',
     'restoreQuote' => 'Restore proforma?',
     'printQuote' => 'Print proforma',
-
+    'printSalesInvoice' => 'Print sales invoice',
+    'printCreditSalesInvoice' => 'Print credit sales invoice',
+    'printCashSalesInvoice' => 'Print cash sales invoice',
     'title' => 'Title',
     'urlSlug' => 'URL slug',
     'content' => 'Content',
@@ -34,6 +35,7 @@ return [
     'excerpt' => 'Excerpt',
     'updated' => 'Updated',
     'invoicesClassByCat' => 'Invoices classified by category',
+
     // filter
     'headingCategory' => 'Category',
     'headingCreated' => 'Created',
@@ -47,7 +49,6 @@ return [
     'labelAnyTime' => 'at any time',
     'labelArticles' => 'Articles',
     'labelInventoryItems' => 'Items',
-
     'labelSalesInvoiceReferenceNumber' => 'Reference',
     'labelSalesInvoiceTotal' => 'Invoice total',
     'labelSalesInvoiceNetDue' => 'Net due',
@@ -61,7 +62,7 @@ return [
             'id' => 'ID',
             'code' => 'Code',
             'title' => 'Title',
-            'deleted_at' => 'Deleted At',
+            'deleted_at' => 'Deleted at',
         ],
     ],
 
@@ -78,7 +79,6 @@ return [
     'email' => 'Email',
     'invoiceNotes' => 'Notes',
     'labelCustomerName' => 'Customer name',
-
     'labelSalesInvoiceName' => 'Name',
     'labelSalesInvoiceNameOrPerson' => 'Company name / person',
     'labelSalesInvoiceTIN' => 'TIN',
@@ -103,13 +103,11 @@ return [
     'labelItemQuantity' => 'Quantity',
     'labelItemLineTotal' => 'Line total',
 
-    //  Common for Quote and Sales invoice
+    // Common for Quote and Sales invoice
     'labelInvoiceSubTotal' => 'Sub total',
     'labelInvoiceVATPercent' => 'VAT - 15%',
     'labelInvoiceVATAmount' => 'VAT amount',
     'labelInvoiceGrandTotal' => 'Grand total',
-
-    //
     'titleSalesInvoiceAlreadyExists' =>
         'This sales invoice name is already in use. Could belong to a current or a deleted invoice.',
     'labelQuoteReferenceNumber' => 'Proforma no.',
@@ -118,7 +116,6 @@ return [
     'labelQuoteTotal' => 'Amount',
     'labelQuoteValidUntil' => 'Valid until',
     'labelSaveQuote' => 'Save proforma',
-
     'labelFSNumber' => 'FS number',
     'labelDate' => 'Date',
     'labelAmount' => 'Amount',
@@ -175,14 +172,12 @@ return [
     'proformaConversion' => 'Proforma conversion (%)',
     'region' => 'Region',
     'verticalBar' => '|',
-    'revenue' => 'Revenue',
-
+    'revenue' => 'Revenue',    
     'notAuthorizedToUpdatedAlreadyApprovedQuote' =>
         'This proforma invoice has been approved and cannot be edited. Please contact your administrator if further changes are required.',
 
     'notSalesInvoice' =>
         'Invalid invoice type. Only Cash Sales or Credit Sales invoices are allowed.',
-
     'notQuote' => 'Invalid proforma. Only proformas are allowed.',
     'creditSalesInvoiceAttachment' => 'Credit Sales Attachement',
     'cashSalesInvoiceAttachment' => 'Cash Sales Attachement',

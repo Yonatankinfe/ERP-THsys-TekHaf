@@ -13,7 +13,6 @@ class="back">&larr;
 
 <div class="col-auto">
 
-
 <!-- Request Approval -->
 <?php if ($record->approval_status === 'draft'): ?>
 <button 
@@ -27,7 +26,6 @@ class="back">&larr;
     <?= lang('Purchasing.requestApproval') ?>
 </button>
 <?php endif ?>
-
 
 <!--  -->
 <?php if ($user->inGroup('superadmin', 'procurement_manager', 'procurement_officer') && auth()->user()->can('purchaserequisitions.approve') && $record->approval_status === 'pending_procurement'): ?>
@@ -61,74 +59,70 @@ hx-swap='innerHTML' _='on htmx:afterOnLoad wait 10ms then add .show to #modal th
 
 <?php endif ?>
 
-
-
-
-
 <!-- class="btn btn-primary text-decoration-none mb-1 me-1" -->
 <?php if (auth()->user()->can('purchaseorders.edit') && $record->approval_status === 'draft'): ?>
 <a class="d-inline-flex align-items-center btn btn-primary text-decoration-none px-3 rounded-pill me-1" href="<?= url_to('purchaseorder-edit', $record->hash_id) ?>"><?= lang('Purchasing.edit') ?></a>
 <?php endif ?>
 
+<?php 
+$allowed_statuses = ['approved', 'issued', 'partially_received'];
 
-<?php if (auth()->user()->can('purchaseorders.view') && $record->approval_status === 'approved'): ?>
-<a class="d-inline-flex align-items-center btn btn-dark text-decoration-none rounded-pill me-1" target="_new" href="<?= url_to('purchaseorder-print', $record->hash_id) ?>"><span class="fas fa-print"></span></a>
-<?php endif ?>
+if (in_array($record->approval_status, $allowed_statuses)): 
+?>  
+    
+    <!-- Create GRV Button -->
+    <?php if (auth()->user()->can('goodsreceiving.create')): ?>
+      <button 
+        hx-get="<?= url_to('grv-convert-modal', $record->id) ?>"
+        hx-target="#modals-container"
+        hx-trigger="click"
+        hx-swap="innerHTML"
+        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
+        class="d-inline-flex align-items-center btn btn-success text-decoration-none px-3 rounded-pill me-1">
+        <?= lang('Purchasing.createGRV') ?>
+      </button>
 
+        <a class="d-inline-flex align-items-center btn btn-outline-dark text-decoration-none rounded-pill me-1" 
+            target="_new" 
+            href="<?= url_to('purchaseorder-print', $record->hash_id) ?>">
+            Print
+        </a>
 
-<div class="btn-group">
-  <button type="button" class="btn btn-default btn-sm dropdown-toggle btn-3-dots-new" data-bs-toggle="dropdown" aria-expanded="false" title="More actions"></button>
-  <ul class="dropdown-menu">
-   
-    <li class="d-none">
-      <a href="#" class="dropdown-item" onclick="confirmCopy(event, '<?= url_to('purchaseorder-duplicate', $record->id) ?>')">
-      <span class="fas fa-copy me-3"></span> <?= lang('Purchasing.copy') ?>
-      </a>
-    </li>
+    <?php endif; ?>
 
-    <?php if (auth()->user()->can('purchaseorders.view') && $record->approval_status === 'approved'): ?>
-    <li class="d-none"><hr class="dropdown-divider"></li>
-    <li><a class="dropdown-item" target="_new" href="<?= url_to('purchaseorder-print', $record->hash_id) ?>"><span class="fas fa-print me-3"></span> <?= lang('Purchasing.print') ?></a></li>
-    <?php endif ?>
+<?php endif; ?>    
 
-  </ul>
 </div>
-
-
-</div>
-
 </div>
 </x-page-head>
 
 <div class="row justify-content-end">
 <div class="col-auto">
+
 <?php if (isset($record->id)): ?>
 <?= renderStepper($record->approval_status, 'purchase_orders') ?>
 <?php endif ?>
 </div>
 </div>
-
 <x-admin-box>
 
 <!-- Header Section -->
     <div class="d-flex justify-content-between align-items-center mb-2">
       <div>
-        <h2><?= ucfirst(lang('Purchasing.purchaseOrder')) ?></h2>
-        
+        <h2><?= ucfirst(lang('Purchasing.purchaseOrder')) ?></h2>        
       </div>
       <div class="text-end">
-        <h5>TEKHAF TRADING PLC</h5>
+        <h5><?= $company->company_name ?? '' ?></h5>
         <p>
-          Kirkos Sub City Woreda 02<br>
-          Email<?= lang('Purchasing.colon') ?> info@tekhaftrading.com<br>
-          Phone<?= lang('Purchasing.colon') ?> +251 11 470 3793
+          <?= $company->address ?? '' ?><br>
+          Email<?= lang('Purchasing.colon') ?> <?= $company->email ?? '' ?>
         </p>
       </div>
     </div>
 
-    <?= view('App\Modules\Purchasing\Views\purchase_orders\_header_info', ['supplier' => $supplier, 'record' => $record, 'requestor' => $requestor, 'approver' => $approver, 'record' => $record]) ?>
+    <?= view('App\Modules\Purchasing\Views\purchase_orders\_header_info', ['record' => $record]) ?>
 
-    </x-admin-box>
+</x-admin-box>
 
 <x-admin-box>
     <h4 class="mb-3"><?= lang('Purchasing.items') ?></h4>
@@ -192,8 +186,6 @@ hx-swap='innerHTML' _='on htmx:afterOnLoad wait 10ms then add .show to #modal th
     });
 
 </script>
-
-
 
 <script>
 document.addEventListener('htmx:afterRequest', function (event) {

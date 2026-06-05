@@ -20,6 +20,7 @@ class ClientModel extends Model
         'hash_id',
         'user_id',
         'region_id',
+        'customer_status',
         'title',
         'tin',
         'vat',
@@ -41,11 +42,6 @@ class ClientModel extends Model
         'primary_email',
         'secondary_email',
         'notes',
-        'client_id',
-        'item_id',
-        'interest_level',
-        'customer_status',
-        'deleted_at',
     ];
 
     public $validationRules = [];
@@ -169,8 +165,6 @@ class ClientModel extends Model
         return $this->update($id, $data);
     }
 
-
-
     // Update lead customer
     public function updateLeadClient($id, $data)
     {
@@ -201,4 +195,32 @@ class ClientModel extends Model
         }
         return $this->update($id, $data);
     }
+
+
+    /**
+     * 
+     *
+     * @param string $searchTerm The search term.
+     * @param int $limit The limit.
+     * 
+     * @return array An array of client records.
+     */
+    public function searchForAutocomplete($searchTerm, $limit = 10)
+    {
+        return $this->groupStart()
+                    ->like('title', $searchTerm)
+                    ->orLike('tin', $searchTerm)
+                    ->orLike('phone', $searchTerm)
+                    ->orLike('phone2', $searchTerm)
+                    ->orLike('primary_email', $searchTerm)
+                    ->orLike('secondary_email', $searchTerm)
+                    ->orLike('contact_person', $searchTerm)
+                    ->orLike('position', $searchTerm)
+                    ->orLike('notes', $searchTerm)
+                ->groupEnd()
+                ->orderBy('title', 'ASC')
+                ->findAll($limit);
+    }
+
+
 }

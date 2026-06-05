@@ -255,7 +255,7 @@ $userModel = new UserModel();
                                     </div>
                                 </div>
                                 <div class="d-flex justify-content-end gap-2 pt-4">
-                                    <button id="general-clear-filters-button" class="btn btn-light"><?= lang('Hr.clearFilters') ?></button>
+                                    <button id="general-clear-filters-button" class="btn btn-light rounded-pill"><?= lang('Hr.clearFilters') ?></button>
                                 </div>
                             </div>
                         </div>
@@ -285,7 +285,11 @@ $userModel = new UserModel();
                                 <tr>
                                     <td class="px-4 py-2">
                                         <div class="fw-medium"><?= esc($employeeName) ?></div>
-                                        <div class="small text-muted"><?= esc($leave->phone_number ?? '') ?></div>
+                                        <div class="small text-muted">
+                                            <?php if(!empty($leave->phone_number)): ?>
+                                                <?= esc('+251 '.$leave->phone_number ?? '') ?>
+                                            <?php endif; ?>
+                                        </div>
                                     </td>
                                     <td class="px-4 py-2">
                                         <div class="fw-medium"><?= esc($leaveTypeName) ?></div>
@@ -348,7 +352,7 @@ $userModel = new UserModel();
                                     </div>
                                 </div>
                                 <div class="d-flex justify-content-end gap-2 pt-4">
-                                    <button id="on-leave-clear-filters-button" class="btn btn-light"><?= lang('Hr.clearFilters') ?></button>
+                                    <button id="on-leave-clear-filters-button" class="btn btn-light rounded-pill"><?= lang('Hr.clearFilters') ?></button>
                                 </div>
                             </div>
                         </div>
@@ -378,7 +382,11 @@ $userModel = new UserModel();
                                 <tr>
                                     <td class="px-4 py-2">
                                         <div class="fw-medium"><?= esc($employeeName) ?></div>
-                                        <div class="small text-muted"><?= esc($leave->phone_number ?? '') ?></div>
+                                        <div class="small text-muted">
+                                            <?php if(!empty($leave->phone_number)): ?>
+                                                <?= esc('+251 '.$leave->phone_number ?? '') ?>
+                                            <?php endif; ?>
+                                        </div>
                                     </td>
                                     <td class="px-4 py-2">
                                         <div class="fw-medium"><?= esc($leaveTypeName) ?></div>
@@ -441,7 +449,7 @@ $userModel = new UserModel();
                                     </div>
                                 </div>
                                 <div class="d-flex justify-content-end gap-2 pt-4">
-                                    <button id="pending-clear-filters-button" class="btn btn-light"><?= lang('Hr.clearFilters') ?></button>
+                                    <button id="pending-clear-filters-button" class="btn btn-light rounded-pill"><?= lang('Hr.clearFilters') ?></button>
                                 </div>
                             </div>
                         </div>
@@ -471,7 +479,11 @@ $userModel = new UserModel();
                                 <tr>
                                     <td class="px-4 py-2">
                                         <div class="fw-medium"><?= esc($employeeName) ?></div>
-                                        <div class="small text-muted"><?= esc($leave->phone_number ?? '') ?></div>
+                                        <div class="small text-muted">
+                                            <?php if(!empty($leave->phone_number)): ?>
+                                                <?= esc('+251 '.$leave->phone_number ?? '') ?>
+                                            <?php endif; ?>
+                                        </div>
                                     </td>
                                     <td class="px-4 py-2">
                                         <div class="fw-medium"><?= esc($leaveTypeName) ?></div>
@@ -493,6 +505,7 @@ $userModel = new UserModel();
             </div>
         </div>
         <!-- Leave Plan Tab -->
+       <!-- Leave Plan Tab -->
         <div class="tab-pane fade" id="leave-plan-pane" role="tabpanel" aria-labelledby="leave-plan-tab" tabindex="0">
             <div class="col-md-16 pt-3 pb-3">
                 <div class="position-relative">
@@ -512,7 +525,6 @@ $userModel = new UserModel();
                             <div class="card-body p-4">
                                 <h5 class="card-title mb-3"><?= lang('Hr.filterOptions') ?></h5>
                                 <div class="row g-3">
-                                    
                                     <div class="col-md-6">
                                         <label for="leave-plan-start-date-filter" class="form-label"><?= lang('Hr.startDate') ?></label>
                                         <input type="text" id="leave-plan-start-date-filter" class="form-control flatpickr" placeholder="Select start date">
@@ -523,7 +535,7 @@ $userModel = new UserModel();
                                     </div>
                                 </div>
                                 <div class="d-flex justify-content-end gap-2 pt-4">
-                                    <button id="leave-plan-clear-filters-button" class="btn btn-light"><?= lang('Hr.clearFilters') ?></button>
+                                    <button id="leave-plan-clear-filters-button" class="btn btn-light rounded-pill"><?= lang('Hr.clearFilters') ?></button>
                                 </div>
                             </div>
                         </div>
@@ -553,24 +565,34 @@ $userModel = new UserModel();
                             $leavePlan = $planMap[$date->plan_id] ?? null;
                             if ($leavePlan && isset($leavePlan->employee_id)) {
                                 $employeeName = $employees[$leavePlan->employee_id] ?? 'N/A';
-                            ?>
-                            <tr>
-                                <td class="px-4 py-2">
-                                    <div class="fw-medium"><?= esc($employeeName) ?></div>
-                                </td>
-                                
-                                <td class="px-4 py-2">
-                                    <div class="fw-medium"><?= date('M j, Y', strtotime($date->start_date)) ?></div>
-                                </td>
-                                <td class="px-4 py-2">
-                                    <div class="fw-medium"><?= date('M j, Y', strtotime($date->end_date)) ?></div>
-                                </td>
-                            </tr>
+
+                                // === NEW: Calculate days until leave plan starts ===
+                                $startDateObj = new DateTime($date->start_date);
+                                $todayObj     = new DateTime('today');           // ignores time, only date
+                                $interval     = $todayObj->diff($startDateObj);
+                                $daysAhead    = (int) $interval->days;
+
+                                // Highlight row in red if the leave plan starts within the next 10 days
+                                $rowClass = ($startDateObj > $todayObj && $daysAhead <= 10) ? 'table-danger' : '';
+                                ?>
+                                <tr class="<?= $rowClass ?>">
+                                    <td class="px-4 py-2">
+                                        <div class="fw-medium"><?= esc($employeeName) ?></div>
+                                    </td>
+                                    <td class="px-4 py-2">
+                                        <div class="fw-medium"><?= date('M j, Y', strtotime($date->start_date)) ?></div>
+                                    </td>
+                                    <td class="px-4 py-2">
+                                        <div class="fw-medium"><?= date('M j, Y', strtotime($date->end_date)) ?></div>
+                                    </td>
+                                </tr>
                             <?php } ?>
                         <?php endforeach; ?>
                     </tbody>
                 </table>
             </div>
+        </div>
+            
         </div>
     </div>
 
@@ -979,6 +1001,10 @@ $userModel = new UserModel();
         };
 
         var chart = new google.visualization.PieChart(document.getElementById('piechart'));
+        options.pieHole = 0.4;
+
+
+    
 
         chart.draw(data, options);
       }

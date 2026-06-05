@@ -190,14 +190,14 @@
                                             hx-trigger="click"
                                             hx-swap="innerHTML"
                                             _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                            <i class="fas fa-eye me-2 text-warning"></i>
                                             <?= lang('Hr.view') ?>
                                         </a>
                                     </li>
                                     <?php if (auth()->user()->can('disciplines.edit')): ?>
+                                        <li><hr class="dropdown-divider"></li>
                                         <li>
                                             <a class="dropdown-item" href="<?= $adminLink . 'edit/' . esc($discipline->hash_id) ?>">
-                                                <i class="fas fa-pencil-alt me-2"></i> <?= lang('Hr.edit') ?>
+                                                 <?= lang('Hr.edit') ?>
                                             </a>
                                         </li>
                                     <?php endif; ?>

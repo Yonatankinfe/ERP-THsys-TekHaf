@@ -19,9 +19,12 @@ class DocumentsModel extends Model
     public $categoriesKeys   = [];
     protected $allowedFields = [
         'hash_id',
+        'title',
+        'description',
         'document_number',
         'document_type',
-        'employee_id',
+        'document_types',
+        'document_type_id',
         'path',
         'document_id',
         'type_id',
@@ -41,12 +44,6 @@ class DocumentsModel extends Model
     protected $updatedField   = 'updated_at';
     protected $deleted_at     = 'deleted_at';
 
-       public function getByEmployeeID($employeeId)
-        {
-            return $this->where('employee_id', $employeeId)
-                        ->where('deleted_at', null)
-                        ->findAll();
-        }
 
     public function __construct()
     {
@@ -67,28 +64,78 @@ class DocumentsModel extends Model
         ];
     }
 
-  public function getDocument(int $emplyeeID, string $documentType): ?object 
-    {
-        return $this->where('employee_id', $emplyeeID)
-                    ->where('document_type', $documentType)
-                    ->where('deleted_at', null)
-                    ->first();
+    /**
+     * Get attachment documents by their IDs
+     */
+    public function getAttachmentsByIds(array $attachmentIds){
+        return $this->whereIn('id', $attachmentIds)
+                    ->findAll();
     }
 
     /**
-     * Get the most recent document of a specific type
+     * Get document for a specific employee and document type
      *
+     * @param int $emplyeeID
      * @param string $documentType
-     * @return object|array|null
+     * @return object|null
      */
-    public function getLatestDocumentByType(string $documentType)
+    public function getDocument(int $type_id, string $documentType): ?object 
     {
         return $this->where('document_type', $documentType)
+                    ->where('type_id', $type_id)
+                    ->where('deleted_at', null)
+                    ->first();
+    } 
+
+            
+
+    public function getEmployeePersonalGuarantorDocument(int $employeeId): ?object
+    {
+        return $this->where('document_types', 'employees')
+            ->where('type_id', $employeeId)
+            ->where('document_type', 'personal_guarantor')
+            ->where('deleted_at', null)
+            ->first();
+    }
+
+    /**
+     * Get the most recent document whose document_number starts with the given prefix.
+     *
+     * @param string $prefix
+     * @return object|array|null
+     */
+    public function getLatestDocumentByType(string $prefix)
+    {
+        return $this->like('document_number', $prefix, 'after')
                     ->orderBy('id', 'DESC')
                     ->limit(1)
-                    ->first(); 
+                    ->first();
     }
-    
+
+   
+
+    /**
+     * get documents by their IDs
+     * @param array $attachmentIds
+     * @return array
+     */
+    public function getDocumentsByIdsForTraning($attachmentIds){
+        return $this->whereIn('id', $attachmentIds)
+                    ->findAll();
+    }
+
+    /**
+     * Get multiple documents by their IDs
+     * 
+     * @param array $documentIds Array of document IDs
+     * @param array $selectFields Fields to select (default: all)
+     * @return array
+     */
+    public function getDocumentsByIds($documentIds)
+    {
+        return $this->whereIn('id', $documentIds)
+                    ->findAll();
+    }
 
     /**
      * Event-triggered method to delete employee meta info if the employee is being purged
@@ -101,14 +148,14 @@ class DocumentsModel extends Model
             return $data;
         }
 
-        $employee = $this->withDeleted()->find($data['id'][0]); // Retrieve the entity
+        $document = $this->withDeleted()->find($data['id'][0]); // Retrieve the entity
 
-        if (! $employee) {
+        if (! $document) {
             return $data;
         }
 
-        if (! empty($employee->allMeta())) {
-            $employee->deleteResourceMeta();
+        if (! empty($document->allMeta())) {
+            $document->deleteResourceMeta();
         }
 
         return $data;

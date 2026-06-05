@@ -25,7 +25,7 @@
 
 <div id="response-container"></div>
 
- <?= view('App\Modules\Purchasing\Views\purchase_requisitions\_header_info', ['department' => $department, 'requestor' => $requestor, 'approver' => $approver, 'requisition' => $requisition]) ?>
+ <?= view('App\Modules\Purchasing\Views\purchase_requisitions\_header_info', ['requisition' => $requisition]) ?>
 
 <!-- Purchase requisitions Table -->
 <div class="table-responsive">

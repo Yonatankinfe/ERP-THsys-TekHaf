@@ -90,14 +90,7 @@ class MaintenanceReportsModel extends Model
     } 
 
 
-    /**
-     * Retrieves monthly total vehicle downtime hours for completed maintenance requests.
-     * Downtime is calculated as the difference between end_date and start_date.
-     *
-     * @param string $startDate The start date in 'YYYY-MM-DD' format.
-     * @param string $endDate The end date in 'YYYY-MM-DD' format.
-     * @return array An array of objects with 'month' (YYYY-MM) and 'total_downtime_hours'.
-     */
+/*
     public function getMonthlyVehicleDowntimeHours(string $startDate, string $endDate): array
     {
         $builder = $this->db->table('maintenance_requests');
@@ -115,7 +108,106 @@ class MaintenanceReportsModel extends Model
         $query = $builder->get();
         return $query->getResultArray();
     }
+    */
 
+    /**
+     * Retrieves monthly total vehicle downtime hours with a 2.5-day allowance per request.
+     * 2.5 days = 60 hours. Any maintenance shorter than 60 hours counts as 0 downtime.
+     *
+     * @param string $startDate The start date in 'YYYY-MM-DD' format.
+     * @param string $endDate The end date in 'YYYY-MM-DD' format.
+     * @return array
+     */
+    /*public function getMonthlyVehicleDowntimeHours(string $startDate, string $endDate): array
+    {
+        $allowanceHours = 60; // 2.5 days
+        $maxPossibleInMonth = 744; // 31 days * 24 hours
+        
+        $builder = $this->db->table('maintenance_requests');
+        
+        // 1. Calculate raw hours
+        // 2. Subtract allowance (60 hrs)
+        // 3. Ensure not negative (GREATEST 0)
+        // 4. Cap at max monthly hours (LEAST 744) to prevent data entry errors from ruining the report
+        $downtimeCalc = "SUM(
+            LEAST($maxPossibleInMonth, 
+                GREATEST(0, TIMESTAMPDIFF(HOUR, start_date, end_date) - $allowanceHours)
+            )
+        )";
+        
+        $builder->select("DATE_FORMAT(end_date, '%Y-%m') as month, $downtimeCalc as total_downtime_hours");
+        
+        $builder->where('status', 'completed');
+        $builder->where('start_date IS NOT NULL');
+        $builder->where('end_date IS NOT NULL');
+        $builder->where('end_date >=', $startDate);
+        $builder->where('end_date <=', $endDate);
+        $builder->where('end_date >= start_date');
+        
+        $builder->groupBy("DATE_FORMAT(end_date, '%Y-%m')");
+        $builder->orderBy("month", "ASC");
+
+        return $builder->get()->getResultArray();
+    }*/
+
+
+    public function getMonthlyVehicleDowntimeHours(string $startDate, string $endDate): array
+    {
+        // Fixed fleet allowance as per Transport Dept: 40 vehicles * 60 hours = 2400
+        $fleetMonthlyAllowance = 2400; 
+        
+        $builder = $this->db->table('maintenance_requests');
+        
+        // We sum the RAW hours first
+        $rawDowntimeCalc = "SUM(TIMESTAMPDIFF(HOUR, start_date, end_date))";
+        
+        $builder->select("DATE_FORMAT(end_date, '%Y-%m') as month, $rawDowntimeCalc as raw_hours");
+        
+        $builder->where('status', 'completed');
+        $builder->where('start_date IS NOT NULL');
+        $builder->where('end_date IS NOT NULL');
+        $builder->where('end_date >=', $startDate);
+        $builder->where('end_date <=', $endDate);
+        $builder->where('end_date >= start_date');
+        
+        $builder->groupBy("DATE_FORMAT(end_date, '%Y-%m')");
+        $builder->orderBy("month", "ASC");
+
+        $results = $builder->get()->getResultArray();
+
+        // Now apply the 2400 hour deduction to the total
+        foreach ($results as &$row) {
+            $row['total_downtime_hours'] = max(0, $row['raw_hours'] - $fleetMonthlyAllowance);
+        }
+
+        return $results;
+    }    
+
+
+    /**
+     * Calculates total available hours for the fleet in a given month.
+     * Formula: 40 vehicles * 24 hours * days in month
+     */
+    public function getFleetCapacityHours(string $yearMonth): int
+    {
+        $numVehicles = 40; 
+        // Get number of days in the provided 'YYYY-MM' (e.g., 31 for January)
+        $daysInMonth = (int)date('t', strtotime($yearMonth . "-01")); 
+        
+        return $numVehicles * 24 * $daysInMonth;
+    }
+
+    /**
+     * Calculates the fixed monthly fleet allowance as requested by Transport.
+     * Formula: 40 vehicles * 60 hours = 2400 hours
+     */
+    public function getFixedFleetAllowance(): int
+    {
+        $numVehicles = 40;
+        $allowancePerVehicle = 60; // 2.5 days
+        
+        return $numVehicles * $allowancePerVehicle;
+    }
 
     /**
      * Retrieves Top 5 vehicles by maintenance cost.

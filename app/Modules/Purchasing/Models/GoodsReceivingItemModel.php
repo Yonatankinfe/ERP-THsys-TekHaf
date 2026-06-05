@@ -11,7 +11,7 @@ use App\Modules\Purchasing\Models\GoodsReceivingModel;
 
 class GoodsReceivingItemModel extends Model
 {
-    protected $table = 'goods_receiving_voucher_items';
+    protected $table = 'goods_receiving_items';
     protected $primaryKey = 'id';
     protected $useAutoIncrement = true;
     protected $returnType = 'object';
@@ -19,18 +19,30 @@ class GoodsReceivingItemModel extends Model
     protected $protectFields = true;
     protected $allowedFields = [
         'grv_id',
+        'po_item_id',
         'item_type',
         'item_id',
         'item_code',
         'item_description',
+        'unit_of_measure',
         'quantity_ordered',
         'quantity_received',
+        'quantity_accepted',
+        'quantity_rejected',
         'unit_price',
-        'unit_of_measure',
         'line_total',
+        'tax_rate',
+        'line_tax_amount',
+        'quality_status',
+        'rejection_reason',
         'batch_id',
         'batch_number',
+        'lot_number',
         'warehouse_location_id',
+        'warehouse_location',
+        'bin_location',
+        'manufacturing_date',
+        'expiry_date',
         'notes',
     ];
 
@@ -41,8 +53,54 @@ class GoodsReceivingItemModel extends Model
     protected $updatedField = 'updated_at';
 
     // Callbacks
-    protected $afterInsert = ['createRawMaterialBatchAndLink'];
-    protected $afterDelete = ['deleteRawMaterialBatch'];
+    //protected $afterInsert = ['createRawMaterialBatchAndLink'];
+    //protected $afterDelete = ['deleteRawMaterialBatch'];
+
+    protected $beforeInsert = ['calculateTax'];
+    protected $beforeUpdate = ['calculateTax'];
+
+    protected function calculateTax(array $data)
+    {
+        if (
+            isset($data['data']['unit_price']) &&
+            isset($data['data']['quantity_received'])
+        ) {
+            $unitPrice = $data['data']['unit_price'] ?? 0;
+            $quantity = $data['data']['quantity_received'] ?? 0;
+            $taxRate = $data['data']['tax_rate'] ?? 0;
+
+            // Calculate line total before tax
+            $lineTotalBeforeTax = $unitPrice * $quantity;
+
+            // Calculate tax amount
+            $taxAmount = ($lineTotalBeforeTax * $taxRate) / 100;
+
+            // Update data
+            $data['data']['line_tax_amount'] = $taxAmount;
+
+            // If line_total exists, update it to include tax
+            if (isset($data['data']['line_total'])) {
+                $data['data']['line_total'] = $lineTotalBeforeTax + $taxAmount;
+            }
+        }
+
+        return $data;
+    }
+
+    /**
+     * Calculate all tax-related fields
+     */
+    public function calculateTaxFields($unitPrice, $quantity, $taxRate)
+    {
+        $lineTotalBeforeTax = $unitPrice * $quantity;
+        $taxAmount = ($lineTotalBeforeTax * $taxRate) / 100;
+        $lineTotal = $lineTotalBeforeTax + $taxAmount;
+
+        return [
+            'line_tax_amount' => $taxAmount,
+            'line_total' => $lineTotal,
+        ];
+    }
 
     /**
      * Creates a new Raw Material Batch and links it back to this item.
@@ -56,7 +114,7 @@ class GoodsReceivingItemModel extends Model
 
         // Initialize both models
         $batchModel = new RawMaterialBatchModel();
-        $grvModel = new GoodsReceivingVoucherModel();
+        $grvModel = new GoodsReceivingModel();
         $rawMaterialModel = new RawMaterialModel(); // Instantiate the RawMaterialModel
 
         // Fetch the main GRV record to get the supplier_id
@@ -86,8 +144,10 @@ class GoodsReceivingItemModel extends Model
             ]);
 
             // ADD STOCK TO THE MASTER RAW MATERIALS TABLE**
-            $rawMaterialModel->addStock($data['data']['item_id'], $quantityReceived);
-
+            $rawMaterialModel->addStock(
+                $data['data']['item_id'],
+                $quantityReceived,
+            );
         }
 
         return $data;

@@ -9,6 +9,10 @@ use Bonfire\Core\AdminController;
 use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
 use Psr\Log\LoggerInterface;
+use App\Modules\Hr\Models\EmployeesModel;
+use App\Modules\Departments\Models\DepartmentsModel;
+use App\Modules\Company\Models\CompanyWorkSettingsModel;
+use App\Modules\Payroll\Models\WorkEntryBatchesModel;
 
 class WorkEntriesController extends AdminController
 {
@@ -17,6 +21,157 @@ class WorkEntriesController extends AdminController
     protected $theme       = 'Admin';
     protected $viewPrefix  = 'App\Modules\Payroll\Views\WorkEntries\\';
     protected $modelPrefix = 'App\Modules\Payroll\Models\\';
+
+    protected function getScopedDepartmentId(): ?int
+    {
+        if (auth()->user()->can('workentries.all_access')) {
+            return null;
+        }
+
+        $employeesModel = model(EmployeesModel::class);
+        $employee = $employeesModel->getEmployeeByUserId((int) auth()->user()->id);
+        $employeeId = (int) ($employee->id ?? 0);
+
+        if ($employeeId > 0) {
+            $departmentsModel = model(DepartmentsModel::class);
+            $headDepartment = $departmentsModel->getEmployeeDepartment($employeeId);
+            $headDepartmentId = (int) ($headDepartment->id ?? 0);
+            if ($headDepartmentId > 0) {
+                return $headDepartmentId;
+            }
+        }
+
+        $departmentId = (int) ($employee->department_id ?? 0);
+        return $departmentId > 0 ? $departmentId : null;
+    }
+
+    protected function canAccessWorkEntry(?object $workEntry): bool
+    {
+        if ($workEntry === null) {
+            return false;
+        }
+
+        if (auth()->user()->can('workentries.all_access')) {
+            return true;
+        }
+
+        $employeesModel = model(EmployeesModel::class);
+        $employee = $employeesModel->find((int) ($workEntry->employee_id ?? 0));
+        if ($employee === null) {
+            return false;
+        }
+
+        $scopedDepartmentId = $this->getScopedDepartmentId();
+        if ($scopedDepartmentId === null) {
+            return false;
+        }
+
+        return (int) ($employee->department_id ?? 0) > 0
+            && (int) ($employee->department_id ?? 0) === $scopedDepartmentId;
+    }
+
+    protected function canAccessEmployeeId(int $employeeId): bool
+    {
+        if ($employeeId <= 0) {
+            return false;
+        }
+
+        if (auth()->user()->can('workentries.all_access')) {
+            return true;
+        }
+
+        $employeesModel = model(EmployeesModel::class);
+        $employee = $employeesModel->find($employeeId);
+        if ($employee === null) {
+            return false;
+        }
+
+        $scopedDepartmentId = $this->getScopedDepartmentId();
+        if ($scopedDepartmentId === null) {
+            return false;
+        }
+
+        return (int) ($employee->department_id ?? 0) > 0
+            && (int) ($employee->department_id ?? 0) === $scopedDepartmentId;
+    }
+
+    protected function organizeEntriesForCalendar(array $workEntries, int $year, int $month): array
+    {
+        $daysInMonth = (int) cal_days_in_month(CAL_GREGORIAN, $month, $year);
+
+        $employees = [];
+        $batchByDay = [];
+        $batches = [];
+
+        foreach ($workEntries as $entry) {
+            $employeeId = (int) ($entry->employee_id ?? 0);
+            if ($employeeId <= 0) {
+                continue;
+            }
+
+            if (! isset($employees[$employeeId])) {
+                $firstName = trim((string) ($entry->first_name ?? ''));
+                $fatherName = trim((string) ($entry->father_name ?? ''));
+                $fullName = trim($firstName . ' ' . $fatherName);
+
+                $employees[$employeeId] = [
+                    'id'              => $employeeId,
+                    'name'            => $fullName,
+                    'employee_code'   => $entry->employee_code ?? null,
+                    'employee_number' => $entry->employee_number ?? null,
+                    'department_id'   => $entry->department_id ?? null,
+                    'department_name' => $entry->department_name ?? null,
+                    'entries'         => [],
+                ];
+            }
+
+            $dateString = (string) ($entry->date ?? '');
+            if ($dateString === '') {
+                continue;
+            }
+
+            $day = (int) date('j', strtotime($dateString));
+            if ($day < 1 || $day > $daysInMonth) {
+                continue;
+            }
+
+            $employees[$employeeId]['entries'][$day] = $entry;
+
+            $batchId = (int) ($entry->work_entry_batch_id ?? 0);
+            if ($batchId > 0) {
+                $batchByDay[$day] = $batchId;
+
+                if (! isset($batches[$batchId])) {
+                    $batches[$batchId] = [
+                        'id' => $batchId,
+                        'start_date' => (string) ($entry->batch_start_date ?? ''),
+                        'end_date' => (string) ($entry->batch_end_date ?? ''),
+                    ];
+                }
+            }
+        }
+
+        $employeesList = array_values($employees);
+        usort($employeesList, static function (array $a, array $b): int {
+            return strcmp((string) ($a['name'] ?? ''), (string) ($b['name'] ?? ''));
+        });
+
+        return [
+            'year'       => $year,
+            'month'      => $month,
+            'daysInMonth' => $daysInMonth,
+            'employees'   => $employeesList,
+            'batchByDay'  => $batchByDay,
+            'batches'     => array_values($batches),
+        ];
+    }
+
+    protected function initialize()
+    {
+        if ($this->request->hasHeader('HX-Request')) {
+            service('toolbar')->disable();
+        }
+    }
 
     public function initController(
         RequestInterface $request,
@@ -28,37 +183,49 @@ class WorkEntriesController extends AdminController
         $this->adminLink = site_url(ADMIN_AREA . '/payroll/work-entries/');
     }
 
+    protected function renderIndexForPeriod(int $year, int $month)
+    {
+        $departmentId = $this->getScopedDepartmentId();
+        $workEntries  = $this->workEntriesModel->getCalendarEntriesByMonth($year, $month, $departmentId);
+        $stats        = $this->workEntriesModel->getWorkEntriesStats($year, $month, $departmentId);
+        $calendarData = $this->organizeEntriesForCalendar($workEntries, $year, $month);
+
+        $departmentsModel = model(DepartmentsModel::class);
+        $departments      = $departmentsModel->getActiveDepartments();
+
+        $view = $this->viewPrefix . 'index';
+        $data = [
+            'workEntries'  => $workEntries,
+            'calendarData' => $calendarData,
+            'stats'        => $stats,
+            'currentYear'  => $year,
+            'currentMonth' => $month,
+            'adminLink'    => $this->adminLink,
+            'departments'  => $departments,
+        ];
+
+        return $this->render($view, $data);
+    }
+
     public function index()
     {
-        if (! auth()->user()->can('payroll.list')) {
+        if (! auth()->user()->can('workentries.list')) {
             return redirect()->to(ADMIN_AREA)->with('error', lang('Bonfire.notAuthorized'));
         }
 
-                $year = (int)($this->request->getGet('year') ?? date('Y'));
-                $month = (int)($this->request->getGet('month') ?? date('n'));
-        
-        $workEntries = $this->workEntriesModel
-        ->select('work_entries.*, users.first_name,
-                  employees.employee_code, employees.employee_number, employees.department_id,
-                  departments.title as department_name')
-        ->join('employees', 'employees.id = work_entries.employee_id', 'left')
-        ->join('users', 'users.id = employees.user_id', 'left')
-        ->join('departments', 'departments.id = employees.department_id', 'left')
-        ->where('YEAR(work_entries.date)', $year)
-        ->where('MONTH(work_entries.date)', $month)
-        ->orderBy('users.first_name, work_entries.date')
-        ->findAll();
+        $year = (int)($this->request->getGet('year') ?? date('Y'));
+        $month = (int)($this->request->getGet('month') ?? date('n'));
 
-        $stats = $this->workEntriesModel->getWorkEntriesStats();
-        
+        $departmentId = $this->getScopedDepartmentId();
+
+        $workEntries = $this->workEntriesModel->getCalendarEntriesByMonth($year, $month, $departmentId);
+        $stats = $this->workEntriesModel->getWorkEntriesStats($year, $month, $departmentId);
         $calendarData = $this->organizeEntriesForCalendar($workEntries, $year, $month);
-        $departmentsModel = model('App\Modules\Departments\Models\DepartmentsModel');
-        $departments = $departmentsModel->select('id, title')
-                               ->where('status', 'Active')
-                               ->orderBy('title', 'ASC')
-                               ->findAll();
+        $departmentsModel = model(DepartmentsModel::class);
+        $departments = $departmentsModel->getActiveDepartments();
 
-        return $this->render($this->viewPrefix . 'index', [
+        $view = $this->viewPrefix . 'index';
+        $data = [
             'workEntries' => $workEntries,
             'calendarData' => $calendarData,
             'stats' => $stats,
@@ -66,24 +233,25 @@ class WorkEntriesController extends AdminController
             'currentMonth' => $month,
             'adminLink' => $this->adminLink,
             'departments' => $departments,
-        ]);
-    }
+        ];
 
-  
+        return $this->render($view, $data);
+    }
 
     /**
      * Generate work entries for date range
      */
     public function generateEntries()
     {
-        if (! auth()->user()->can('payroll.create')) {
+        if (! auth()->user()->can('workentries.create')) {
             return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
         }
 
+        $existingBatchId = (int) ($this->request->getPost('existing_batch_id') ?? 0);
         $startDate = $this->request->getPost('start_date');
         $endDate = $this->request->getPost('end_date');
 
-        if (!$startDate || !$endDate) {
+        if (! $startDate || ! $endDate) {
             return redirect()->to($this->adminLink)->with('error', 'Start date and end date are required.');
         }
 
@@ -91,7 +259,25 @@ class WorkEntriesController extends AdminController
             return redirect()->to($this->adminLink)->with('error', 'Start date cannot be after end date.');
         }
 
-        $success = $this->workEntriesModel->generateWorkEntries($startDate, $endDate);
+        $departmentId = $this->getScopedDepartmentId();
+        $generatedBy = (int) auth()->user()->id;
+
+        $batchesModel = model(WorkEntryBatchesModel::class);
+        if ($existingBatchId > 0) {
+            $success = $this->workEntriesModel->generateMissingWorkEntriesForBatch($existingBatchId, $departmentId, $generatedBy);
+            if ($success) {
+                return redirect()->to($this->adminLink)->with('message', 'Missing work entries generated successfully for the selected batch.');
+            }
+
+            return redirect()->to($this->adminLink)->with('error', 'Failed to generate missing work entries for the selected batch.');
+        }
+
+        if ($batchesModel->hasOverlappingBatch($startDate, $endDate, $departmentId)) {
+            return redirect()->to($this->adminLink)
+                ->with('error', 'Work entries already exist for the selected date range. Please choose a different range.');
+        }
+
+        $success = $this->workEntriesModel->generateWorkEntries($startDate, $endDate, $departmentId, $generatedBy);
 
         if ($success) {
             return redirect()->to($this->adminLink)->with('message', 'Work entries generated successfully for the selected date range.');
@@ -101,28 +287,51 @@ class WorkEntriesController extends AdminController
     }
 
     /**
-     * Show individal work entry details
+     * Show individual work entry details
      */
     public function show($hashId)
     {
-        if (! auth()->user()->can('payroll.view')) {
+        if (! auth()->user()->can('workentries.view')) {
             return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $workEntry = $this->workEntriesModel->where('hash_id', $hashId)->first();
+        $workEntry = $this->workEntriesModel->findByHashId($hashId);
 
         if (!$workEntry) {
             return redirect()->to($this->adminLink)->with('error', 'Work entry not found.');
         }
 
-        $employeesModel = model('App\Modules\Employees\Models\EmployeesModel');
-        $employee = $employeesModel->find($workEntry->employee_id);
+        if (! $this->canAccessWorkEntry($workEntry)) {
+            return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
+        }
 
-        return $this->render($this->viewPrefix . 'show', [
+        $employeesModel = model(EmployeesModel::class);
+        $employee       = $employeesModel->find($workEntry->employee_id);
+
+        $approvedByName = null;
+        if (! empty($workEntry->approved_by)) {
+            $db = \Config\Database::connect();
+            $approver = $db->table('users')
+                ->select('first_name, last_name, username')
+                ->where('id', (int) $workEntry->approved_by)
+                ->get()
+                ->getRowArray();
+
+            if (! empty($approver)) {
+                $fullName = trim((string) (($approver['first_name'] ?? '') . ' ' . ($approver['last_name'] ?? '')));
+                $approvedByName = $fullName !== '' ? $fullName : ($approver['username'] ?? null);
+            }
+        }
+
+        $view = $this->viewPrefix . 'show';
+        $data = [
             'workEntry' => $workEntry,
             'employee' => $employee,
+            'approvedByName' => $approvedByName,
             'adminLink' => $this->adminLink,
-        ]);
+        ];
+
+        return $this->render($view, $data);
     }
 
     /**
@@ -130,34 +339,89 @@ class WorkEntriesController extends AdminController
      */
     public function edit($hashId)
     {
-        if (! auth()->user()->can('payroll.edit')) {
+        if (! auth()->user()->can('workentries.edit')) {
             return redirect()->back()->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $workEntry = $this->workEntriesModel->where('hash_id', $hashId)->first();
+        $workEntry = $this->workEntriesModel->findByHashId($hashId);
 
         if ($workEntry === null) {
             return redirect()->back()->with('error', 'Work entry not found.');
         }
-        $companyModel = model('App\Modules\Company\Models\CompanyWorkSettingsModel');
-        $workSettings = $companyModel->first(); 
-        
+
+        if (! $this->canAccessWorkEntry($workEntry)) {
+            return redirect()->back()->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+        $companyModel = model(CompanyWorkSettingsModel::class);
+        $workSettings = $companyModel->first();
+
+        $dayOfWeek = $workEntry->date ? date('D', strtotime((string) $workEntry->date)) : null;
+        $workTimesForDay = $dayOfWeek ? $companyModel->getWorkTimesForDay($dayOfWeek) : null;
+
         $companyWorkSettings = [
             'daily_work_hours' => $workSettings->daily_work_hours ?? 8,
             'break_hours' => $workSettings->break_hours ?? 1,
-            'work_start_time' => $workSettings->work_start_time ?? '08:30',
-            'work_end_time' => $workSettings->work_end_time ?? '17:30',
+            'work_start_time' => $workTimesForDay['start_time'] ?? ($workSettings->work_start_time ?? '08:30'),
+            'work_end_time' => $workTimesForDay['end_time'] ?? ($workSettings->work_end_time ?? '17:30'),
         ];
-        $employeesModel = model('App\Modules\Employees\Models\EmployeesModel');
-        $employee = $employeesModel->find($workEntry->employee_id);
+
+        $employeesModel = model(EmployeesModel::class);
+        $employee       = $employeesModel->find($workEntry->employee_id);
 
         helper('form');
 
-        return $this->render($this->viewPrefix . 'form', [
+        $view = $this->viewPrefix . 'form';
+        $data = [
             'workEntry' => $workEntry,
             'employee' => $employee,
             'adminLink' => $this->adminLink,
             'companyWorkSettings' => $companyWorkSettings,
+        ];
+
+        return $this->render($view, $data);
+    }
+
+    public function editModal($hashId)
+    {
+        if (! auth()->user()->can('workentries.view') && ! auth()->user()->can('workentries.edit')) {
+            return $this->response->setStatusCode(403)->setBody(lang('Bonfire.notAuthorized'));
+        }
+
+        $workEntry = $this->workEntriesModel->findByHashId($hashId);
+
+        if ($workEntry === null) {
+            return $this->response->setStatusCode(404)->setBody('Work entry not found.');
+        }
+
+        if (! $this->canAccessWorkEntry($workEntry)) {
+            return $this->response->setStatusCode(403)->setBody(lang('Bonfire.notAuthorized'));
+        }
+
+        $companyModel  = model(CompanyWorkSettingsModel::class);
+        $workSettings  = $companyModel->first();
+        $dayOfWeek = $workEntry->date ? date('D', strtotime((string) $workEntry->date)) : null;
+        $workTimesForDay = $dayOfWeek ? $companyModel->getWorkTimesForDay($dayOfWeek) : null;
+
+        $companyWorkSettings = [
+            'daily_work_hours' => $workSettings->daily_work_hours ?? 8,
+            'break_hours' => $workSettings->break_hours ?? 1,
+            'work_start_time' => $workTimesForDay['start_time'] ?? ($workSettings->work_start_time ?? '08:30'),
+            'work_end_time' => $workTimesForDay['end_time'] ?? ($workSettings->work_end_time ?? '17:30'),
+        ];
+
+        $employeesModel = model(EmployeesModel::class);
+        $employee       = $employeesModel->find($workEntry->employee_id);
+
+        helper('form');
+
+        return view($this->viewPrefix . '_edit_modal', [
+            'workEntriesView' => $this->viewPrefix,
+            'workEntry' => $workEntry,
+            'employee' => $employee,
+            'adminLink' => $this->adminLink,
+            'companyWorkSettings' => $companyWorkSettings,
+            'errors' => [],
         ]);
     }
 
@@ -170,7 +434,13 @@ class WorkEntriesController extends AdminController
         $hashId = $this->request->getPost('hash_id');
         $currentUrl = $this->adminLink . ($hashId ? 'edit/' . $hashId : '');
 
-        if (! auth()->user()->can('payroll.edit')) {
+        $isHtmx = $this->request->hasHeader('HX-Request');
+
+        if (! auth()->user()->can('workentries.edit')) {
+            if ($isHtmx) {
+                return $this->response->setStatusCode(403)->setBody(lang('Bonfire.notAuthorized'));
+            }
+
             return redirect()->to($currentUrl)->with('error', lang('Bonfire.notAuthorized'));
         }
 
@@ -179,39 +449,162 @@ class WorkEntriesController extends AdminController
             : new WorkEntry();
 
         if ($workEntry === null) {
+            if ($isHtmx) {
+                return $this->response->setStatusCode(404)->setBody('Work entry not found.');
+            }
+
             return redirect()->to($currentUrl)->withInput()->with('error', 'Work entry not found.');
+        }
+
+        if (! $this->canAccessWorkEntry($workEntry)) {
+            if ($isHtmx) {
+                return $this->response->setStatusCode(403)->setBody(lang('Bonfire.notAuthorized'));
+            }
+
+            return redirect()->to($currentUrl)->with('error', lang('Bonfire.notAuthorized'));
         }
 
         $allowedFields = [
             'clock_in', 'clock_out', 'work_time', 'overtime_time',
-            'late_minutes', 'early_minutes', 'absent', 'exception',
+            'late_minutes', 'early_minutes', 'absent', 'absent_type', 'exception',
             'calculated_hours', 'calculated_overtime_hours',
             'normal_days_overtime', 'night_overtime', 'weekend_overtime', 'holiday_overtime',
             'is_weekend', 'is_holiday'
         ];
         foreach ($allowedFields as $field) {
             $value = $this->request->getPost($field);
-            
+
             if (in_array($field, ['absent', 'is_weekend', 'is_holiday'])) {
                 $workEntry->{$field} = $value ? 1 : 0;
-            }
-            elseif ($value !== null) {
+            } elseif ($value !== null) {
                 $workEntry->{$field} = $value;
             }
         }
+
+        if ((int) ($workEntry->absent ?? 0) !== 1) {
+            $workEntry->absent_type = null;
+        }
+
+        $entryDate = $workEntry->date ?? null;
+        $dayOfWeek = $entryDate ? date('D', strtotime((string) $entryDate)) : null;
+        if ($dayOfWeek) {
+            $companyModel  = model(CompanyWorkSettingsModel::class);
+            $workTimesForDay = $companyModel->getWorkTimesForDay($dayOfWeek);
+
+            $clockIn  = trim((string) ($workEntry->clock_in ?? ''));
+            $clockOut = trim((string) ($workEntry->clock_out ?? ''));
+
+            $isWorkingDayEntry = ((float) ($workEntry->normal ?? 0)) > 0;
+
+            if ($isWorkingDayEntry && (int) ($workEntry->absent ?? 0) !== 1 && $clockIn !== '' && $clockOut !== '') {
+                $scheduledStart = trim((string) ($workTimesForDay['start_time'] ?? ''));
+                $scheduledEnd   = trim((string) ($workTimesForDay['end_time'] ?? ''));
+
+                if ($scheduledStart !== '' && $scheduledEnd !== '') {
+                    $clockInTs = strtotime('2000-01-01 ' . $clockIn);
+                    $clockOutTs = strtotime('2000-01-01 ' . $clockOut);
+                    $startTs = strtotime('2000-01-01 ' . $scheduledStart);
+                    $endTs = strtotime('2000-01-01 ' . $scheduledEnd);
+
+                    if ($clockInTs !== false && $clockOutTs !== false && $startTs !== false && $endTs !== false) {
+                        $lateMinutes = 0;
+                        if ($clockInTs > $startTs) {
+                            $lateMinutes = (int) round(($clockInTs - $startTs) / 60);
+                        }
+
+                        $earlyMinutes = 0;
+                        if ($clockOutTs < $endTs) {
+                            $earlyMinutes = (int) round(($endTs - $clockOutTs) / 60);
+                        }
+
+                        $workEntry->late_minutes = $lateMinutes;
+                        $workEntry->early_minutes = $earlyMinutes;
+                    }
+                }
+            }
+        }
+
+        $normalOvertime  = (float) ($workEntry->normal_days_overtime ?? 0);
+        $nightOvertime   = (float) ($workEntry->night_overtime ?? 0);
+        $weekendOvertime = (float) ($workEntry->weekend_overtime ?? 0);
+        $holidayOvertime = (float) ($workEntry->holiday_overtime ?? 0);
+
+        $totalOvertime = $normalOvertime + $nightOvertime + $weekendOvertime + $holidayOvertime;
+
+        if ((int) ($workEntry->absent ?? 0) === 1) {
+            $totalOvertime = 0.0;
+            $workEntry->normal_days_overtime = 0;
+            $workEntry->night_overtime = 0;
+            $workEntry->weekend_overtime = 0;
+            $workEntry->holiday_overtime = 0;
+        }
+
+        $workEntry->calculated_overtime_hours = $totalOvertime;
+        $workEntry->overtime_time = $totalOvertime;
 
         $validation = Services::validation();
         $validation->setRules($this->workEntriesModel->validationRules);
 
         if (! $validation->run($workEntry->toArray())) {
+            if ($isHtmx) {
+                $companyModel  = model(CompanyWorkSettingsModel::class);
+                $workSettings  = $companyModel->first();
+                $entryDate = $workEntry->date ?? null;
+                $dayOfWeek = $entryDate ? date('D', strtotime((string) $entryDate)) : null;
+                $workTimesForDay = $dayOfWeek ? $companyModel->getWorkTimesForDay($dayOfWeek) : null;
+                $companyWorkSettings = [
+                    'daily_work_hours' => $workSettings->daily_work_hours ?? 8,
+                    'break_hours' => $workSettings->break_hours ?? 1,
+                    'work_start_time' => $workTimesForDay['start_time'] ?? ($workSettings->work_start_time ?? '08:30'),
+                    'work_end_time' => $workTimesForDay['end_time'] ?? ($workSettings->work_end_time ?? '17:30'),
+                ];
+
+                $employeesModel = model(EmployeesModel::class);
+                $employee       = $employeesModel->find($workEntry->employee_id);
+
+                helper('form');
+
+                return $this->response
+                    ->setStatusCode(422)
+                    ->setBody(view($this->viewPrefix . '_edit_modal', [
+                        'workEntriesView' => $this->viewPrefix,
+                        'workEntry' => $workEntry,
+                        'employee' => $employee,
+
+                        'adminLink' => $this->adminLink,
+                        'companyWorkSettings' => $companyWorkSettings,
+                        'errors' => $validation->getErrors(),
+                    ]));
+            }
+
             return redirect()->to($currentUrl)->withInput()->with('errors', $validation->getErrors());
         }
 
         if ($this->workEntriesModel->save($workEntry)) {
+            if ($isHtmx) {
+                $entryDate = $workEntry->date ?? null;
+                $year  = $entryDate ? (int) date('Y', strtotime($entryDate)) : (int) date('Y');
+                $month = $entryDate ? (int) date('n', strtotime($entryDate)) : (int) date('n');
+
+                return $this->response
+                    ->setHeader('HX-Trigger', json_encode([
+                        'closeModal' => true,
+                        'refreshWorkEntriesCalendar' => [
+                            'year' => $year,
+                            'month' => $month,
+                        ],
+                    ]))
+                    ->setStatusCode(204);
+            }
+
             return redirect()->to($this->adminLink)->with('message', 'Work entry updated successfully.');
-        } else {
-            return redirect()->to($currentUrl)->withInput()->with('error', 'Failed to update work entry.');
         }
+
+        if ($isHtmx) {
+            return $this->response->setStatusCode(500)->setBody('Failed to update work entry.');
+        }
+
+        return redirect()->to($currentUrl)->withInput()->with('error', 'Failed to update work entry.');
     }
 
     /**
@@ -219,7 +612,12 @@ class WorkEntriesController extends AdminController
      */
     public function approve($hashId)
     {
-        if (! auth()->user()->can('payroll.edit')) {
+        if (! auth()->user()->can('workentries.approve')) {
+            return redirect()->back()->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+        $workEntry = $this->workEntriesModel->findByHashId($hashId);
+        if (! $this->canAccessWorkEntry($workEntry)) {
             return redirect()->back()->with('error', lang('Bonfire.notAuthorized'));
         }
 
@@ -237,7 +635,12 @@ class WorkEntriesController extends AdminController
      */
     public function reject($hashId)
     {
-        if (! auth()->user()->can('payroll.edit')) {
+        if (! auth()->user()->can('workentries.reject')) {
+            return redirect()->back()->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+        $workEntry = $this->workEntriesModel->findByHashId($hashId);
+        if (! $this->canAccessWorkEntry($workEntry)) {
             return redirect()->back()->with('error', lang('Bonfire.notAuthorized'));
         }
 
@@ -250,81 +653,399 @@ class WorkEntriesController extends AdminController
         }
     }
 
-    /**
-     * Mass approve work entries for a specific period
-     */
-    public function massApprove()
+    public function massApproveModal()
     {
-        if (! auth()->user()->can('payroll.edit')) {
+        if (! auth()->user()->can('workentries.approve')) {
+            return $this->response->setStatusCode(403)->setBody(lang('Bonfire.notAuthorized'));
+        }
+
+        $year  = (int) ($this->request->getGet('year') ?? date('Y'));
+        $month = (int) ($this->request->getGet('month') ?? date('n'));
+
+        if ($month < 1 || $month > 12) {
+            $month = (int) date('n');
+        }
+
+        $departmentsModel = model(DepartmentsModel::class);
+        $departments      = $departmentsModel->getActiveDepartments();
+
+        $monthName = date('F', mktime(0, 0, 0, $month, 1));
+
+        $baseDate  = sprintf('%04d-%02d-01', $year, $month);
+        $monthStartDate = date('Y-m-01', strtotime($baseDate));
+        $monthEndDate   = date('Y-m-t', strtotime($baseDate));
+
+        $scopedDepartmentId = $this->getScopedDepartmentId();
+        $batchesModel = model(WorkEntryBatchesModel::class);
+        $workEntryBatches = $batchesModel->getOverlappingBatches($monthStartDate, $monthEndDate, $scopedDepartmentId);
+
+        if (! empty($workEntryBatches)) {
+            $workEntryBatches = array_values(array_filter(
+                $workEntryBatches,
+                function ($batch) use ($scopedDepartmentId) {
+                    $batchId = (int) ($batch->id ?? 0);
+                    if ($batchId <= 0) {
+                        return false;
+                    }
+                    return $this->workEntriesModel->batchHasPendingEntries($batchId, $scopedDepartmentId);
+                }
+            ));
+        }
+
+        return view($this->viewPrefix . '_mass_approve_modal', [
+            'adminLink'    => $this->adminLink,
+            'year'         => $year,
+            'month'        => $month,
+            'monthName'    => $monthName,
+            'departments'  => $departments,
+            'workEntryBatches' => $workEntryBatches,
+        ]);
+    }
+
+    public function massUnapproveModal()
+    {
+        if (! auth()->user()->can('workentries.approve')) {
+            return $this->response->setStatusCode(403)->setBody(lang('Bonfire.notAuthorized'));
+        }
+
+        $year  = (int) ($this->request->getGet('year') ?? date('Y'));
+        $month = (int) ($this->request->getGet('month') ?? date('n'));
+
+        if ($month < 1 || $month > 12) {
+            $month = (int) date('n');
+        }
+
+        $departmentsModel = model(DepartmentsModel::class);
+        $departments      = $departmentsModel->getActiveDepartments();
+
+        $monthName = date('F', mktime(0, 0, 0, $month, 1));
+
+        $baseDate  = sprintf('%04d-%02d-01', $year, $month);
+        $monthStartDate = date('Y-m-01', strtotime($baseDate));
+        $monthEndDate   = date('Y-m-t', strtotime($baseDate));
+
+        $scopedDepartmentId = $this->getScopedDepartmentId();
+        $batchesModel = model(WorkEntryBatchesModel::class);
+        $workEntryBatches = $batchesModel->getOverlappingBatches($monthStartDate, $monthEndDate, $scopedDepartmentId);
+
+        if (! empty($workEntryBatches)) {
+            $workEntryBatches = array_values(array_filter(
+                $workEntryBatches,
+                function ($batch) use ($scopedDepartmentId) {
+                    $batchId = (int) ($batch->id ?? 0);
+                    if ($batchId <= 0) {
+                        return false;
+                    }
+                    return $this->workEntriesModel->batchHasApprovedEntries($batchId, $scopedDepartmentId);
+                }
+            ));
+        }
+
+        return view($this->viewPrefix . '_mass_unapprove_modal', [
+            'adminLink'    => $this->adminLink,
+            'year'         => $year,
+            'month'        => $month,
+            'monthName'    => $monthName,
+            'departments'  => $departments,
+            'workEntryBatches' => $workEntryBatches,
+        ]);
+    }
+public function massUnapprove()
+{
+    if (! auth()->user()->can('workentries.approve')) {
+        $message = lang('Bonfire.notAuthorized');
+        if ($this->request->isAJAX() || $this->request->hasHeader('HX-Request')) {
             return $this->response->setJSON([
                 'success' => false,
-                'message' => lang('Bonfire.notAuthorized')
+                'message' => $message,
             ]);
         }
 
-        $year = $this->request->getPost('year');
-        $month = $this->request->getPost('month');
-        $departmentId = $this->request->getPost('department_id');
+        session()->setFlashdata('error', $message);
+        return $this->renderIndexForPeriod((int) date('Y'), (int) date('n'));
+    }
 
-        if (!$year || !$month) {
+    $year         = (int) $this->request->getPost('year');
+    $month        = (int) $this->request->getPost('month');
+    $departmentId = $this->request->getPost('department_id');
+    $batchId      = (int) ($this->request->getPost('work_entry_batch_id') ?? 0);
+
+    if ($batchId <= 0) {
+        $message = 'Work entry range is required.';
+        if ($this->request->isAJAX() || $this->request->hasHeader('HX-Request')) {
             return $this->response->setJSON([
                 'success' => false,
-                'message' => 'Year and month are required.'
+                'message' => $message,
             ]);
         }
 
-        try {
-            $builder = $this->workEntriesModel
-                ->where('YEAR(work_entries.date)', $year)
-                ->where('MONTH(work_entries.date)', $month)
-                ->where('work_entries.status', 'Logged'); 
+        session()->setFlashdata('error', $message);
+        return $this->renderIndexForPeriod((int) date('Y'), (int) date('n'));
+    }
 
-            if (!empty($departmentId)) {
-                $builder->join('employees', 'employees.id = work_entries.employee_id', 'left')
-                        ->where('employees.department_id', $departmentId);
-            }
+    $departmentFilter = ($departmentId !== null && $departmentId !== '')
+        ? (int) $departmentId
+        : null;
 
-            $workEntries = $builder->findAll();
+    $scopedDepartmentId = $this->getScopedDepartmentId();
+    if ($scopedDepartmentId !== null) {
+        $departmentFilter = $scopedDepartmentId;
+    }
 
-            if (empty($workEntries)) {
-                return $this->response->setJSON([
-                    'success' => false,
-                    'message' => 'No pending work entries found for the selected period.'
-                ]);
-            }
+    $workEntries = $this->workEntriesModel->getApprovedEntriesForBatch($batchId, $departmentFilter);
+    if (empty($workEntries)) {
+        $message = 'No approved work entries found for the selected period.';
+        return redirect()
+            ->to($this->adminLink)
+            ->with('error', $message);
+    }
 
-            $approvedCount = 0;
-            $failedCount = 0;
-            $userId = auth()->user()->id;
+    $unapprovedCount = 0;
+    $failedCount     = 0;
 
-            foreach ($workEntries as $entry) {
-                $success = $this->workEntriesModel->updateStatus($entry->hash_id, 'Approved', $userId);
-                if ($success) {
-                    $approvedCount++;
-                } else {
-                    $failedCount++;
+    foreach ($workEntries as $entry) {
+        $success = $this->workEntriesModel->updateStatus($entry->hash_id, 'Logged', null);
+        if ($success) {
+            $unapprovedCount++;
+        } else {
+            $failedCount++;
+        }
+    }
+
+    $message = "Successfully unapproved {$unapprovedCount} work entries.";
+    if ($failedCount > 0) {
+        $message .= " {$failedCount} failed.";
+    }
+
+    return redirect()
+        ->to($this->adminLink . '?year=' . $year . '&month=' . $month)
+        ->with('message', $message);
+}
+    public function employeeApproveModal()
+    {
+        if (! auth()->user()->can('workentries.approve')) {
+            return $this->response->setStatusCode(403)->setBody(lang('Bonfire.notAuthorized'));
+        }
+
+        $employeeId = (int) ($this->request->getGet('employee_id') ?? 0);
+        $year       = (int) ($this->request->getGet('year') ?? date('Y'));
+        $month      = (int) ($this->request->getGet('month') ?? date('n'));
+
+        if ($employeeId <= 0) {
+            return $this->response->setStatusCode(400)->setBody('Employee is required.');
+        }
+
+        if (! $this->canAccessEmployeeId($employeeId)) {
+            return $this->response->setStatusCode(403)->setBody(lang('Bonfire.notAuthorized'));
+        }
+
+        if ($month < 1 || $month > 12) {
+            $month = (int) date('n');
+        }
+
+        $employeesModel = model(EmployeesModel::class);
+        $employeeRow    = $employeesModel->getEmployeeRowWithUserName($employeeId);
+
+        if (! $employeeRow) {
+            return $this->response->setStatusCode(404)->setBody('Employee not found.');
+        }
+
+        $employeeName = trim((string) ($employeeRow['first_name'] ?? '') . ' ' . (string) ($employeeRow['last_name'] ?? ''));
+        $monthName    = date('F', mktime(0, 0, 0, $month, 1));
+
+        return view($this->viewPrefix . '_employee_approve_modal', [
+            'adminLink'     => $this->adminLink,
+            'employeeId'    => $employeeId,
+            'employeeName'  => $employeeName,
+            'year'          => $year,
+            'month'         => $month,
+            'monthName'     => $monthName,
+        ]);
+    }
+
+    public function employeeBulkUpdateStatus()
+    {
+        if (! auth()->user()->can('workentries.approve')) {
+            return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+        $employeeId = (int) $this->request->getPost('employee_id');
+        $year       = (int) $this->request->getPost('year');
+        $month      = (int) $this->request->getPost('month');
+        $status     = trim((string) $this->request->getPost('status'));
+
+        if ($employeeId <= 0 || $year <= 0 || $month <= 0) {
+            return redirect()->to($this->adminLink)->with('error', 'Employee, year and month are required.');
+        }
+
+        if (! $this->canAccessEmployeeId($employeeId)) {
+            return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+        if (! in_array($status, ['Approved', 'Onhold'], true)) {
+            return redirect()->to($this->adminLink)->with('error', 'Invalid status.');
+        }
+
+        $baseDate  = sprintf('%04d-%02d-01', $year, $month);
+        $startDate = date('Y-m-01', strtotime($baseDate));
+        $endDate   = date('Y-m-t', strtotime($baseDate));
+
+        $departmentId = $this->getScopedDepartmentId();
+
+        $existingDates = [];
+        $batchesModel = model(WorkEntryBatchesModel::class);
+        $overlappingBatches = $batchesModel->getOverlappingBatches($startDate, $endDate, $departmentId);
+
+        if (! empty($overlappingBatches)) {
+            $rangeStart = new \DateTimeImmutable($startDate);
+            $rangeEnd = new \DateTimeImmutable($endDate);
+
+            foreach ($overlappingBatches as $batch) {
+                $batchStartRaw = (string) ($batch->start_date ?? '');
+                $batchEndRaw = (string) ($batch->end_date ?? '');
+                if ($batchStartRaw === '' || $batchEndRaw === '') {
+                    continue;
+                }
+
+                try {
+                    $batchStart = new \DateTimeImmutable($batchStartRaw);
+                    $batchEnd = new \DateTimeImmutable($batchEndRaw);
+                } catch (\Throwable $e) {
+                    continue;
+                }
+
+                if ($batchStart > $rangeEnd || $batchEnd < $rangeStart) {
+                    continue;
+                }
+
+                $effectiveStart = $batchStart > $rangeStart ? $batchStart : $rangeStart;
+                $effectiveEnd = $batchEnd < $rangeEnd ? $batchEnd : $rangeEnd;
+
+                for ($d = $effectiveStart; $d <= $effectiveEnd; $d = $d->modify('+1 day')) {
+                    $existingDates[] = $d->format('Y-m-d');
                 }
             }
 
-            $message = "Successfully approved {$approvedCount} work entries.";
-            if ($failedCount > 0) {
-                $message .= " Failed to approve {$failedCount} entries.";
+            $existingDates = array_values(array_unique($existingDates));
+            sort($existingDates);
+        }
+
+        $approvedBy = $status === 'Approved' ? auth()->user()->id : null;
+        $this->workEntriesModel->bulkUpdateEmployeeStatusByDateRange($employeeId, $startDate, $endDate, $status, $approvedBy);
+
+        return redirect()->to($this->adminLink . '?year=' . $year . '&month=' . $month)
+            ->with('message', 'Work entries updated successfully.');
+    }
+
+    /**
+     * Mass approve work entries
+     */
+    public function massApprove()
+    {
+        if (! auth()->user()->can('workentries.approve')) {
+            $message = lang('Bonfire.notAuthorized');
+            if ($this->request->isAJAX() || $this->request->hasHeader('HX-Request')) {
+                return $this->response->setJSON([
+                    'success' => false,
+                    'message' => $message,
+                ]);
             }
 
-            return $this->response->setJSON([
-                'success' => true,
-                'message' => $message,
-                'approved_count' => $approvedCount,
-                'failed_count' => $failedCount
-            ]);
+            session()->setFlashdata('error', $message);
+            return $this->renderIndexForPeriod((int) date('Y'), (int) date('n'));
+        }
 
-        } catch (\Exception $e) {
-            log_message('error', 'Mass approval error: ' . $e->getMessage());
+        $year         = (int) $this->request->getPost('year');
+        $month        = (int) $this->request->getPost('month');
+        $departmentId = $this->request->getPost('department_id');
+        $batchId      = (int) ($this->request->getPost('work_entry_batch_id') ?? 0);
+
+        if ($batchId <= 0) {
+            $message = 'Work entry range is required.';
+            if ($this->request->isAJAX() || $this->request->hasHeader('HX-Request')) {
+                return $this->response->setJSON([
+                    'success' => false,
+                    'message' => $message,
+                ]);
+            }
+
+            session()->setFlashdata('error', $message);
+            return $this->renderIndexForPeriod((int) date('Y'), (int) date('n'));
+        }
+
+        $departmentFilter = ($departmentId !== null && $departmentId !== '')
+            ? (int) $departmentId
+            : null;
+
+        $scopedDepartmentId = $this->getScopedDepartmentId();
+        if ($scopedDepartmentId !== null) {
+            $departmentFilter = $scopedDepartmentId;
+        }
+
+        $workEntries = $this->workEntriesModel->getPendingEntriesForBatch($batchId, $departmentFilter);
+        if (empty($workEntries)) {
+            $message = 'No pending work entries found for the selected period.';
+            if ($this->request->isAJAX() || $this->request->hasHeader('HX-Request')) {
+                return $this->response->setJSON([
+                    'success' => false,
+                    'message' => $message,
+                ]);
+            }
+
+            return redirect()
+                ->to($this->adminLink)
+                ->with('error', $message);
+        }
+
+        $approvedCount = 0;
+        $failedCount   = 0;
+        $userId        = auth()->user()->id;
+
+        foreach ($workEntries as $entry) {
+            $success = $this->workEntriesModel->updateStatus($entry->hash_id, 'Approved', $userId);
+            if ($success) {
+                $approvedCount++;
+            } else {
+                $failedCount++;
+            }
+        }
+
+        $message = "Successfully approved {$approvedCount} work entries.";
+        if ($failedCount > 0) {
+            $message .= " {$failedCount} failed.";
+        }
+
+        if ($this->request->isAJAX() || $this->request->hasHeader('HX-Request')) {
             return $this->response->setJSON([
-                'success' => false,
-                'message' => 'An error occurred during mass approval: ' . $e->getMessage()
+                'success'        => true,
+                'message'        => $message,
+                'approved_count' => $approvedCount,
+                'failed_count'   => $failedCount,
             ]);
         }
+
+        session()->setFlashdata('message', $message);
+
+        $departmentId = $this->getScopedDepartmentId();
+        $workEntries = $this->workEntriesModel->getCalendarEntriesByMonth($year, $month, $departmentId);
+        $stats       = $this->workEntriesModel->getWorkEntriesStats($year, $month, $departmentId);
+        $calendarData = $this->organizeEntriesForCalendar($workEntries, $year, $month);
+
+        $departmentsModel = model(DepartmentsModel::class);
+        $departments      = $departmentsModel->getActiveDepartments();
+
+        $view = $this->viewPrefix . 'index';
+        $data = [
+            'workEntries'   => $workEntries,
+            'calendarData'  => $calendarData,
+            'stats'         => $stats,
+            'currentYear'   => $year,
+            'currentMonth'  => $month,
+            'adminLink'     => $this->adminLink,
+            'departments'   => $departments,
+        ];
+
+        return $this->render($view, $data);
     }
 
     /**
@@ -332,14 +1053,18 @@ class WorkEntriesController extends AdminController
      */
     public function delete($hashId)
     {
-        if (! auth()->user()->can('payroll.delete')) {
+        if (! auth()->user()->can('workentries.delete')) {
             return redirect()->back()->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $workEntry = $this->workEntriesModel->where('hash_id', $hashId)->first();
+        $workEntry = $this->workEntriesModel->findByHashId($hashId);
 
         if ($workEntry === null) {
             return redirect()->back()->with('error', 'Work entry not found.');
+        }
+
+        if (! $this->canAccessWorkEntry($workEntry)) {
+            return redirect()->back()->with('error', lang('Bonfire.notAuthorized'));
         }
 
         if (! $this->workEntriesModel->delete($workEntry->id)) {
@@ -349,422 +1074,559 @@ class WorkEntriesController extends AdminController
         return redirect()->back()->with('message', 'Work entry deleted successfully.');
     }
 
-    /**
-     * Organize work entries for calendar display
-     */
-    private function organizeEntriesForCalendar($workEntries, $year, $month)
-    {
-        $calendar = [];
-        $daysInMonth = cal_days_in_month(CAL_GREGORIAN, $month, $year);
-        
-        $employees = [];
-        foreach ($workEntries as $entry) {
-            $employeeKey = $entry->employee_id;
-            if (!isset($employees[$employeeKey])) {
-                $employees[$employeeKey] = [
-                    'id' => $entry->employee_id,
-    'name' => trim(($entry->first_name ?? '') . ' ' . ($entry->middle_name ?? '') . ' ' . ($entry->last_name ?? '')),
-    'employee_code' => $entry->employee_code ?? '',
-    'employee_number' => $entry->employee_number ?? '',
-    'department_id' => $entry->department_id ?? '',
-    'department_name' => $entry->department_name ?? '',
-    'entries' => []
-                ];
 
-    log_message('debug', 'Employee: ' . $employees[$employeeKey]['name'] . 
-    ', Dept ID: ' . $employees[$employeeKey]['department_id'] . 
-    ', Dept Name: ' . $employees[$employeeKey]['department_name']);
-            }
+   
+
+    /**
+     * AJAX endpoint for calendar data
+     */
+    public function ajaxCalendar()
+    {
+        if (! auth()->user()->can('workentries.list')) {
+            return $this->response->setStatusCode(403)->setBody(lang('Bonfire.notAuthorized'));
         }
-        
-        foreach ($workEntries as $entry) {
-            $day = (int)date('j', strtotime($entry->date));
-            $employees[$entry->employee_id]['entries'][$day] = $entry;
-        }
-        
-        return [
-            'employees' => $employees,
-            'daysInMonth' => $daysInMonth,
-            'year' => $year,
-            'month' => $month,
-            'monthName' => date('F', mktime(0, 0, 0, $month, 1, $year))
+
+        $year  = (int) ($this->request->getGet('year') ?? date('Y'));
+        $month = (int) ($this->request->getGet('month') ?? date('n'));
+
+        $departmentId = $this->getScopedDepartmentId();
+        $workEntries  = $this->workEntriesModel->getCalendarEntriesByMonth($year, $month, $departmentId);
+        $calendarData = $this->organizeEntriesForCalendar($workEntries, $year, $month);
+
+        $view = $this->viewPrefix . '_calendar_table';
+        $data = [
+            'calendarData' => $calendarData,
+            'adminLink'    => $this->adminLink,
         ];
+
+        return $this->render($view, $data);
     }
 
-
-/**
- * AJAX endpoint for calendar data
- */
-public function ajaxCalendar()
-{
-    $year = (int)($this->request->getGet('year') ?? date('Y'));
-    $month = (int)($this->request->getGet('month') ?? date('n'));
-    
-    $workEntries = $this->workEntriesModel
-        ->select('work_entries.*, users.first_name,
-                  employees.employee_code, employees.employee_number, employees.department_id,
-                  departments.title as department_name')
-        ->join('employees', 'employees.id = work_entries.employee_id', 'left')
-        ->join('users', 'users.id = employees.user_id', 'left')
-        ->join('departments', 'departments.id = employees.department_id', 'left')
-        ->where('YEAR(work_entries.date)', $year)
-        ->where('MONTH(work_entries.date)', $month)
-        ->orderBy('users.first_name, work_entries.date')
-        ->findAll();
-    
-    $calendarData = $this->organizeEntriesForCalendar($workEntries, $year, $month);
-    
-    return $this->render($this->viewPrefix . '_calendar_table', [
-        'calendarData' => $calendarData,
-        'adminLink' => $this->adminLink,
-    ]);
-}
     /**
      * Display the generate work entries modal
      */
     public function loadGenerateModal()
     {
-        if (! auth()->user()->can('payroll.create')) {
+        if (! auth()->user()->can('workentries.create')) {
             return $this->response->setJSON(['error' => lang('Bonfire.notAuthorized')]);
         }
 
-        $workSettingsModel = model('App\Modules\Company\Models\CompanyWorkSettingsModel');
-        $workSettings = $workSettingsModel->getWorkSettings();
-        $workingDays = $workSettingsModel->getWorkingDaysArray();
+        $year  = (int) ($this->request->getGet('year') ?? date('Y'));
+        $month = (int) ($this->request->getGet('month') ?? date('n'));
 
-        return $this->render($this->viewPrefix . '_generate_modal', [
-            'workSettings' => $workSettings,
-            'workingDays' => $workingDays,
-        ]);
-    }
+        $baseDate  = sprintf('%04d-%02d-01', $year, $month);
+        $startDate = date('Y-m-01', strtotime($baseDate));
+        $endDate   = date('Y-m-t', strtotime($baseDate));
 
-    /**
- * Display the import attendance modal
- */
-public function loadImportModal()
-{
-    if (! auth()->user()->can('payroll.create')) {
-        return $this->response->setJSON(['error' => lang('Bonfire.notAuthorized')]);
-    }
+        $departmentId = $this->getScopedDepartmentId();
 
-    return $this->render($this->viewPrefix . '_import_modal', []);
-}
-/**
- * Download Excel template for attendance import
- */
-public function downloadTemplate()
-{
-    if (! auth()->user()->can('payroll.create')) {
-        return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
-    }
+        $existingDates = [];
+        $batchesModel = model(WorkEntryBatchesModel::class);
+        $overlappingBatches = $batchesModel->getOverlappingBatches($startDate, $endDate, $departmentId);
 
-    try {
-        $spreadsheet = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
-        $sheet = $spreadsheet->getActiveSheet();
-        
-        // Define column headers with their Excel column letters
-        $headers = [
-            'A' => lang('WorkEntries.columnEmpNo'),
-            'B' => lang('WorkEntries.columnAcNo'),
-            'C' => '',
-            'D' => lang('WorkEntries.columnName'),
-            'E' => '',
-            'F' => lang('WorkEntries.columnDate'),
-            'G' => lang('WorkEntries.columnTimetable'),
-            'H' => lang('WorkEntries.columnOnDuty'),
-            'I' => lang('WorkEntries.columnOffDuty'),
-            'J' => lang('WorkEntries.columnClockIn'),
-            'K' => lang('WorkEntries.columnClockOut'),
-            'L' => lang('WorkEntries.columnNormalHours'),
-            'M' => lang('WorkEntries.columnRealTime'),
-            'N' => lang('WorkEntries.columnLateMinutes'),
-            'O' => lang('WorkEntries.columnEarlyMinutes'),
-            'P' => lang('WorkEntries.columnAbsent'),
-            'Q' => lang('WorkEntries.columnOtTime'),
-            'R' => lang('WorkEntries.columnWorkTime'),
-            'S' => lang('WorkEntries.columnException'),
-            'T' => '',
-            'U' => '',
-            'V' => '',
-            'W' => '',
-            'X' => '',
-            'Y' => lang('WorkEntries.columnHoliday'),
-            'Z' => lang('WorkEntries.columnAttTime'),
-            'AA' => lang('WorkEntries.columnNdaysOt'),
-            'AB' => lang('WorkEntries.columnWeekendOt'),
-            'AC' => lang('WorkEntries.columnHolidayOt'),
-        ];
-        
-        foreach ($headers as $column => $header) {
-            $sheet->setCellValue($column . '1', $header);
-        }
-        
-        $headerStyle = [
-            'font' => ['bold' => true, 'color' => ['rgb' => 'FFFFFF'], 'size' => 11],
-            'fill' => ['fillType' => \PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID, 'startColor' => ['rgb' => '4472C4']],
-            'alignment' => ['horizontal' => \PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER, 'vertical' => \PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER],
-        ];
-        
-        $sheet->getStyle('A1:AC1')->applyFromArray($headerStyle);
-        
-        foreach (range('A', 'Z') as $col) {
-            $sheet->getColumnDimension($col)->setAutoSize(true);
-        }
-        $sheet->getColumnDimension('AA')->setAutoSize(true);
-        $sheet->getColumnDimension('AB')->setAutoSize(true);
-        $sheet->getColumnDimension('AC')->setAutoSize(true);
-        $sheet->getRowDimension(1)->setRowHeight(25);
-        
-        $sheet->setCellValue('A2', '001');
-        $sheet->setCellValue('B2', 'AC001');
-        $sheet->setCellValue('D2', 'John Doe');
-        $sheet->setCellValue('F2', date('Y-m-d'));
-        $sheet->setCellValue('G2', 'General');
-        $sheet->setCellValue('H2', '08:30');
-        $sheet->setCellValue('I2', '17:30');
-        $sheet->setCellValue('J2', '08:25');
-        $sheet->setCellValue('K2', '17:35');
-        $sheet->setCellValue('L2', '8.00');
-        $sheet->setCellValue('M2', '8.17');
-        $sheet->setCellValue('N2', '0');
-        $sheet->setCellValue('O2', '0');
-        $sheet->setCellValue('P2', '0');
-        $sheet->setCellValue('Q2', '0.17');
-        $sheet->setCellValue('R2', '8.17');
-        $sheet->setCellValue('S2', '');
-        $sheet->setCellValue('Y2', '0');
-        $sheet->setCellValue('Z2', '8.17');
-        $sheet->setCellValue('AA2', '0.17');
-        $sheet->setCellValue('AB2', '0');
-        $sheet->setCellValue('AC2', '0');
-        
-        $writer = new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($spreadsheet);
-        $filename = 'attendance_import_template_' . date('Y-m-d') . '.xlsx';
-        
-        header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-        header('Content-Disposition: attachment;filename="' . $filename . '"');
-        header('Cache-Control: max-age=0');
-        
-        $writer->save('php://output');
-        exit;
-        
-    } catch (\Exception $e) {
-        log_message('error', 'Template download error: ' . $e->getMessage());
-        return redirect()->to($this->adminLink)->with('error', 'Failed to generate template: ' . $e->getMessage());
-    }
-}
-/**
- * Import attendance data from Excel file
- */
-public function importAttendance()
-{
-    if (! auth()->user()->can('payroll.create')) {
-        return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
-    }
+        if (! empty($overlappingBatches)) {
+            $rangeStart = new \DateTimeImmutable($startDate);
+            $rangeEnd   = new \DateTimeImmutable($endDate);
 
-    $file = $this->request->getFile('attendance_file');
-    
-    if (!$file || !$file->isValid()) {
-        return redirect()->to($this->adminLink)->with('error', 'Please select a valid Excel file.');
-    }
-
-    $allowedExtensions = ['xlsx', 'xls', 'csv'];
-    $fileExtension = $file->getClientExtension();
-    
-    if (!in_array(strtolower($fileExtension), $allowedExtensions)) {
-        return redirect()->to($this->adminLink)->with('error', 'Invalid file type. Please upload .xlsx, .xls, or .csv files only.');
-    }
-
-    try {
-        $extensionMap = [
-            'xlsx' => 'Xlsx',
-            'xls' => 'Xls', 
-            'csv' => 'Csv'
-        ];
-        
-        $readerType = $extensionMap[strtolower($fileExtension)] ?? null;
-        
-        if (!$readerType) {
-            return redirect()->to($this->adminLink)->with('error', 'Unsupported file format.');
-        }
-
-        $reader = \PhpOffice\PhpSpreadsheet\IOFactory::createReader($readerType);
-        $reader->setReadDataOnly(true);
-        
-        if ($readerType === 'Csv') {
-            $reader->setDelimiter(',');
-            $reader->setEnclosure('"');
-            $reader->setSheetIndex(0);
-        }
-        
-        $spreadsheet = $reader->load($file->getTempName());
-        $worksheet = $spreadsheet->getActiveSheet();
-        
-        $employeesModel = model('App\Modules\Employees\Models\EmployeesModel');
-        $imported = 0;
-        $updated = 0;
-        $errors = [];
-
-        $highestRow = $worksheet->getHighestRow();
-        for ($row = 2; $row <= $highestRow; $row++) {
-            try {
-                $acNo = $worksheet->getCell('B' . $row)->getValue();
-                $name = $worksheet->getCell('D' . $row)->getValue(); 
-                $date = $worksheet->getCell('F' . $row)->getFormattedValue(); 
-                $timetable = $worksheet->getCell('G' . $row)->getValue(); 
-                $onDuty = $worksheet->getCell('H' . $row)->getValue(); 
-                $offDuty = $worksheet->getCell('I' . $row)->getValue(); 
-                $clockIn = $worksheet->getCell('J' . $row)->getValue(); 
-                $clockOut = $worksheet->getCell('K' . $row)->getValue();
-                $normal = $worksheet->getCell('L' . $row)->getValue(); 
-                $realTime = $worksheet->getCell('M' . $row)->getValue(); 
-                $lateMinutes = $worksheet->getCell('N' . $row)->getValue(); 
-                $early = $worksheet->getCell('O' . $row)->getValue(); 
-                $absent = $worksheet->getCell('P' . $row)->getValue();
-                $otTime = $worksheet->getCell('Q' . $row)->getValue(); 
-                $workTime = $worksheet->getCell('R' . $row)->getValue();
-                $exception = $worksheet->getCell('S' . $row)->getValue(); 
-                $mustCIn = $worksheet->getCell('T' . $row)->getValue(); 
-                $mustCOut = $worksheet->getCell('U' . $row)->getValue(); 
-                $department = $worksheet->getCell('V' . $row)->getValue(); 
-                $normalDays = $worksheet->getCell('W' . $row)->getValue(); 
-                $weekend = $worksheet->getCell('X' . $row)->getValue(); 
-                $holiday = $worksheet->getCell('Y' . $row)->getValue(); 
-                $attTime = $worksheet->getCell('Z' . $row)->getValue(); 
-                $normalDays2 = $worksheet->getCell('AA' . $row)->getValue(); 
-                $weekend2 = $worksheet->getCell('AB' . $row)->getValue();
-                $holiday2 = $worksheet->getCell('AC' . $row)->getValue(); 
-
-                if (empty($acNo) && empty($name)) continue;
-
-                $employee = null;
-                if (!empty($acNo)) {
-                    $employee = $employeesModel->where('employee_number', $acNo)
-                                            ->orWhere('employee_code', $acNo)
-                                            ->first();
-                }
-                if (!$employee && !empty($name)) {
-                    $employee = $employeesModel->like('CONCAT(first_name, " ", IFNULL(middle_name, ""), " ", last_name)', $name)->first();
-                }
-
-                if (!$employee) {
-                    $errors[] = "Row $row: Employee not found (AC: $acNo, Name: $name)";
+            foreach ($overlappingBatches as $batch) {
+                $batchStartRaw = (string) ($batch->start_date ?? '');
+                $batchEndRaw   = (string) ($batch->end_date ?? '');
+                if ($batchStartRaw === '' || $batchEndRaw === '') {
                     continue;
                 }
 
-                $workDate = date('Y-m-d', strtotime($date));
-
-                $existingEntry = $this->workEntriesModel->where([
-                    'employee_id' => $employee->id,
-                    'date' => $workDate
-                ])->first();
-
-                $workEntryData = [
-                    'employee_id' => $employee->id,
-                    'date' => $workDate,
-                    'timetable' => $timetable,
-                    'on_duty' => $this->parseTime($onDuty),
-                    'off_duty' => $this->parseTime($offDuty),
-                    'clock_in' => $this->parseTime($clockIn),
-                    'clock_out' => $this->parseTime($clockOut),
-                    'normal' => $this->parseDecimal($normal),
-                    'real_time' => $this->parseDecimal($realTime),
-                    'late_minutes' => $this->parseDecimal($lateMinutes),
-                    'early_minutes' => $this->parseDecimal($early),
-                    'absent' => $this->parseBoolean($absent),
-                    'work_time' => $this->parseDecimal($workTime),
-                    'exception' => $exception,
-                    'overtime_time' => $this->parseDecimal($otTime),
-                    'normal_days_overtime' => $this->parseDecimal($normalDays),
-                    'weekend_overtime' => $this->parseDecimal($weekend2), 
-                    'holiday_overtime' => $this->parseDecimal($holiday2), 
-                    'is_weekend' => $this->parseBoolean($weekend),
-                    'is_holiday' => $this->parseBoolean($holiday),
-                    'normal_days' => $this->parseDecimal($normalDays2), 
-                    'calculated_hours' => $this->parseDecimal($workTime),
-                    'calculated_overtime_hours' => $this->parseDecimal($otTime),
-                    'status' => 'Logged'
-                ];
-
-                if ($existingEntry) {
-                    $workEntryData['id'] = $existingEntry->id;
-                    $this->workEntriesModel->save($workEntryData);
-                    $updated++;
-                } else {
-                    $workEntryData['hash_id'] = $this->generateUniqueHashId();
-                    $this->workEntriesModel->save($workEntryData);
-                    $imported++;
+                try {
+                    $batchStart = new \DateTimeImmutable($batchStartRaw);
+                    $batchEnd   = new \DateTimeImmutable($batchEndRaw);
+                } catch (\Throwable $e) {
+                    continue;
                 }
 
-            } catch (\Exception $e) {
-                $errors[] = "Row $row: " . $e->getMessage();
+                if ($batchStart > $rangeEnd || $batchEnd < $rangeStart) {
+                    continue;
+                }
+
+                for ($d = $batchStart; $d <= $batchEnd; $d = $d->modify('+1 day')) {
+                    $existingDates[] = $d->format('Y-m-d');
+                }
             }
+
+            $existingDates = array_values(array_unique($existingDates));
+            sort($existingDates);
         }
 
-        $message = "Import completed! Imported: $imported, Updated: $updated";
-        if (!empty($errors)) {
-            log_message('error', 'Attendance import errors: ' . implode(', ', $errors));
+        $workSettingsModel = model(CompanyWorkSettingsModel::class);
+        $workSettings      = $workSettingsModel->getWorkSettings();
+        $workingDays       = $workSettingsModel->getWorkingDaysArray();
+
+        $view = $this->viewPrefix . '_generate_modal';
+        $data = [
+            'workSettings'       => $workSettings,
+            'workingDays'        => $workingDays,
+            'startDate'          => $startDate,
+            'endDate'            => $endDate,
+            'existingDates'      => $existingDates,
+            'overlappingBatches' => $overlappingBatches,
+        ];
+
+        return $this->render($view, $data);
+    }
+
+    public function loadRegenerateModal()
+    {
+        if (! auth()->user()->can('workentries.create')) {
+            return $this->response->setJSON(['error' => lang('Bonfire.notAuthorized')]);
         }
 
-        return redirect()->to($this->adminLink)->with('message', $message);
+        $year  = (int) ($this->request->getGet('year') ?? date('Y'));
+        $month = (int) ($this->request->getGet('month') ?? date('n'));
 
-    } catch (\PhpOffice\PhpSpreadsheet\Reader\Exception $e) {
-        return redirect()->to($this->adminLink)->with('error', 'Excel file error: ' . $e->getMessage() . '. Please ensure you uploaded a valid Excel file.');
-    } catch (\Exception $e) {
-        return redirect()->to($this->adminLink)->with('error', 'Import failed: ' . $e->getMessage());
+        $baseDate  = sprintf('%04d-%02d-01', $year, $month);
+        $startDate = date('Y-m-01', strtotime($baseDate));
+        $endDate   = date('Y-m-t', strtotime($baseDate));
+
+        $departmentId = $this->getScopedDepartmentId();
+
+        $batchesModel = model(WorkEntryBatchesModel::class);
+        $overlappingBatches = $batchesModel->getOverlappingBatches($startDate, $endDate, $departmentId);
+
+        $view = $this->viewPrefix . '_regenerate_modal';
+        $data = [
+            'overlappingBatches' => $overlappingBatches,
+        ];
+
+        return $this->render($view, $data);
+    }
+
+    /**
+     * Display the import attendance modal
+     */
+    public function loadImportModal()
+    {
+        if (! auth()->user()->can('workentries.create')) {
+            return $this->response->setJSON(['error' => lang('Bonfire.notAuthorized')]);
+        }
+
+        $view = $this->viewPrefix . '_import_modal';
+        $data = [];
+
+        return $this->render($view, $data);
+    }
+
+    /**
+     * Download Excel template for attendance import (CSV version - no PHP Spreadsheet needed)
+     */
+    public function downloadTemplate()
+    {
+        if (! auth()->user()->can('workentries.create')) {
+            return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+        try {
+            $headers = [
+                lang('WorkEntries.columnEmpNo'),
+                lang('WorkEntries.columnAcNo'),
+                '',
+                lang('WorkEntries.columnName'),
+                '',
+                lang('WorkEntries.columnDate'),
+                lang('WorkEntries.columnTimetable'),
+                lang('WorkEntries.columnOnDuty'),
+                lang('WorkEntries.columnOffDuty'),
+                lang('WorkEntries.columnClockIn'),
+                lang('WorkEntries.columnClockOut'),
+                lang('WorkEntries.columnNormalHours'),
+                lang('WorkEntries.columnRealTime'),
+                lang('WorkEntries.columnLateMinutes'),
+                lang('WorkEntries.columnEarlyMinutes'),
+                lang('WorkEntries.columnAbsent'),
+                lang('WorkEntries.columnOtTime'),
+                lang('WorkEntries.columnWorkTime'),
+                lang('WorkEntries.columnException'),
+                '',
+                '',
+                '',
+                '',
+                '',
+                lang('WorkEntries.columnHoliday'),
+                lang('WorkEntries.columnAttTime'),
+                lang('WorkEntries.columnNdaysOt'),
+                lang('WorkEntries.columnWeekendOt'),
+                lang('WorkEntries.columnHolidayOt'),
+            ];
+
+            $exampleRow = [
+                '001',
+                'AC001',
+                '',
+                'John Doe',
+                '',
+                date('Y-m-d'),
+                'General',
+                '08:30',
+                '17:30',
+                '08:25',
+                '17:35',
+                '8.00',
+                '8.17',
+                '0',
+                '0',
+                '0',
+                '0.17',
+                '8.17',
+                '',
+                '',
+                '',
+                '',
+                '',
+                '',
+                '0',
+                '8.17',
+                '0.17',
+                '0',
+                '0',
+            ];
+
+            $filename = 'attendance_import_template_' . date('Y-m-d') . '.csv';
+
+            header('Content-Type: text/csv');
+            header('Content-Disposition: attachment;filename="' . $filename . '"');
+            header('Cache-Control: max-age=0');
+
+            $output = fopen('php://output', 'w');
+            fputcsv($output, $headers);
+            fputcsv($output, $exampleRow);
+            fclose($output);
+            exit;
+        } catch (\Exception $e) {
+            log_message('error', 'Template download error: ' . $e->getMessage());
+            return redirect()->to($this->adminLink)->with('error', 'Failed to generate template: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Import attendance data from Excel/CSV file using native PHP (no PHP Spreadsheet)
+     */
+
+    public function importAttendance()
+    {
+        if (! auth()->user()->can('workentries.create')) {
+            return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+        $file = $this->request->getFile('attendance_file');
+
+        if (! $file || ! $file->isValid()) {
+            return redirect()->to($this->adminLink)->with('error', 'Please select a valid Excel/CSV file.');
+        }
+
+        $allowedExtensions = ['xlsx', 'csv'];
+        $fileExtension = $file->getClientExtension();
+        
+        if (!in_array(strtolower($fileExtension), $allowedExtensions)) {
+            return redirect()->to($this->adminLink)->with('error', 'Invalid file type. Please upload .xlsx or .csv files only.');
+        }
+
+        try {
+            $filePath = $file->getTempName();
+            $rows = [];
+
+            if ($fileExtension === 'csv') {
+                
+                $handle = fopen($filePath, 'r');
+                if ($handle === false) {
+                    throw new \Exception("Failed to open CSV file.");
+                }
+                
+                $tempRows = [];
+                while (($row = fgetcsv($handle)) !== false) {
+                    $tempRows[] = $row;
+                }
+                fclose($handle);
+
+                $header = array_shift($tempRows);
+                foreach ($header as &$h) {
+                    $h = strtolower(preg_replace('/\s+/', '_', trim($h)));
+                }
+                unset($h);
+
+                foreach ($tempRows as $row) {
+                    $row = array_pad($row, count($header), '');
+                    $rows[] = array_combine($header, $row);
+                }
+
+            } elseif ($fileExtension === 'xlsx') {
+                if (!class_exists('ZipArchive')) {
+                    throw new \Exception('ZipArchive extension is not enabled on this server. Please contact your hosting provider.');
+                }
+
+                $zip = new \ZipArchive();
+                if ($zip->open($filePath) !== true) {
+                    throw new \Exception("Failed to open XLSX file. File may be corrupted.");
+                }
+
+                $sharedStringsXml = $zip->getFromName('xl/sharedStrings.xml');
+                if ($sharedStringsXml === false) {
+                    throw new \Exception("Invalid XLSX file: missing sharedStrings.xml.");
+                }
+                
+                libxml_use_internal_errors(true);
+                $strings = simplexml_load_string($sharedStringsXml);
+                if ($strings === false) {
+                    throw new \Exception("Failed to parse sharedStrings.xml.");
+                }
+                
+                $stringArr = [];
+                foreach ($strings->si as $si) {
+                    $stringArr[] = (string) $si->t;
+                }
+
+                $sheetXml = $zip->getFromName('xl/worksheets/sheet1.xml');
+                if ($sheetXml === false) {
+                    throw new \Exception("Invalid XLSX file: missing sheet1.xml.");
+                }
+                
+                $sheet = simplexml_load_string($sheetXml);
+                if ($sheet === false) {
+                    throw new \Exception("Failed to parse sheet1.xml.");
+                }
+
+                $tempRows = [];
+                foreach ($sheet->sheetData->row as $xmlRow) {
+                    $rowData = [];
+                    foreach ($xmlRow->c as $c) {
+                        $attr = $c->attributes();
+                        $ref = (string) $attr['r'];
+                        preg_match('/([A-Z]+)(\d+)/', $ref, $matches);
+                        $colLetter = $matches[1];
+                        $colIndex = 0;
+                        
+                        for ($i = 0; $i < strlen($colLetter); $i++) {
+                            $colIndex = $colIndex * 26 + (ord(strtoupper($colLetter[$i])) - ord('A') + 1);
+                        }
+                        $colIndex--; 
+                        
+                        if (isset($attr['t']) && $attr['t'] == 's') {
+                            $index = (int) $c->v;
+                            $value = isset($stringArr[$index]) ? $stringArr[$index] : '';
+                        } else {
+                            $value = (string) $c->v;
+                        }
+                        $rowData[$colIndex] = $value;
+                    }
+                    $tempRows[] = $rowData;
+                }
+                $zip->close();
+
+                $maxCols = 0;
+                foreach ($tempRows as $r) {
+                    if (!empty($r)) {
+                        $maxCols = max($maxCols, max(array_keys($r)) + 1);
+                    }
+                }
+
+                for ($i = 0; $i < count($tempRows); $i++) {
+                    $full = array_fill(0, $maxCols, '');
+                    foreach ($tempRows[$i] as $k => $v) {
+                        $full[$k] = $v;
+                    }
+                    $tempRows[$i] = $full;
+                }
+
+                $header = array_shift($tempRows);
+                foreach ($header as &$h) {
+                    $h = strtolower(preg_replace('/\s+/', '_', trim($h)));
+                }
+                unset($h);
+
+                foreach ($tempRows as $row) {
+                    $rows[] = array_combine($header, $row);
+                }
+            }
+
+            $employeesModel = model(EmployeesModel::class);
+            $imported = 0;
+            $updated = 0;
+            $errors = [];
+            
+            $rowIndex = 2; 
+            foreach ($rows as $data) {
+                try {
+                    if (empty(trim(implode('', array_values($data))))) {
+                        $rowIndex++;
+                        continue;
+                    }
+
+                    $acNo = $data['acno'] ?? $data['emp_no'] ?? $data['employee_number'] ?? '';
+                    $name = $data['name'] ?? $data['employee_name'] ?? '';
+                    $date = $data['date'] ?? $data['work_date'] ?? '';
+                    $timetable = $data['timetable'] ?? $data['schedule'] ?? 'General';
+                    $onDuty = $data['on_duty'] ?? $data['start_time'] ?? '';
+                    $offDuty = $data['off_duty'] ?? $data['end_time'] ?? '';
+                    $clockIn = $data['clock_in'] ?? $data['punch_in'] ?? '';
+                    $clockOut = $data['clock_out'] ?? $data['punch_out'] ?? '';
+                    $normal = $data['normal_hours'] ?? $data['normal'] ?? '';
+                    $realTime = $data['real_time'] ?? $data['actual_hours'] ?? '';
+                    $lateMinutes = $data['late_minutes'] ?? $data['late'] ?? '';
+                    $early = $data['early_minutes'] ?? $data['early'] ?? '';
+                    $absent = $data['absent'] ?? $data['absence'] ?? '';
+                    $otTime = $data['ot_time'] ?? $data['overtime'] ?? '';
+                    $workTime = $data['work_time'] ?? $data['total_hours'] ?? '';
+                    $exception = $data['exception'] ?? $data['remark'] ?? '';
+                    $holiday = $data['holiday'] ?? $data['is_holiday'] ?? '';
+                    $attTime = $data['att_time'] ?? $data['attendance_hours'] ?? '';
+                    $normalDays2 = $data['ndays_ot'] ?? $data['normal_ot'] ?? '';
+                    $weekend2 = $data['weekend_ot'] ?? $data['weekend_overtime'] ?? '';
+                    $holiday2 = $data['holiday_ot'] ?? $data['holiday_overtime'] ?? '';
+
+                    if (empty($acNo) && empty($name)) {
+                        $rowIndex++;
+                        continue;
+                    }
+
+                    $employee = null;
+
+                    if (!empty($acNo)) {
+                        $employee = $employeesModel->findByAcNoSimple($acNo);
+                    }
+
+                    if (!$employee && !empty($name)) {
+                        $employee = $employeesModel->findByNameSimple($name);
+                    }
+
+                    if (!$employee) {
+                        $errors[] = "Row {$rowIndex}: Employee not found (AC: $acNo, Name: $name)";
+                        $rowIndex++;
+                        continue;
+                    }
+
+                    $workDate = date('Y-m-d', strtotime($date));
+                    if ($workDate == '1970-01-01') {
+                        $errors[] = "Row {$rowIndex}: Invalid date format for '$date'";
+                        $rowIndex++;
+                        continue;
+                    }
+
+                    $existingEntry = $this->workEntriesModel->findByEmployeeIdAndDate($employee->id, $workDate);
+
+                    $workEntryData = [
+                        'employee_id' => $employee->id,
+                        'date' => $workDate,
+                        'timetable' => $timetable,
+                        'on_duty' => $this->parseTime($onDuty),
+                        'off_duty' => $this->parseTime($offDuty),
+                        'clock_in' => $this->parseTime($clockIn),
+                        'clock_out' => $this->parseTime($clockOut),
+                        'normal' => $this->parseDecimal($normal),
+                        'real_time' => $this->parseDecimal($realTime),
+                        'late_minutes' => $this->parseDecimal($lateMinutes),
+                        'early_minutes' => $this->parseDecimal($early),
+                        'absent' => $this->parseBoolean($absent),
+                        'work_time' => $this->parseDecimal($workTime),
+                        'exception' => $exception,
+                        'overtime_time' => $this->parseDecimal($otTime),
+                        'normal_days_overtime' => $this->parseDecimal($normalDays2),
+                        'weekend_overtime' => $this->parseDecimal($weekend2),
+                        'holiday_overtime' => $this->parseDecimal($holiday2),
+                        'is_weekend' => $this->isWeekend($workDate) ? 1 : 0,
+                        'is_holiday' => $this->parseBoolean($holiday),
+                        'normal_days' => $this->parseDecimal($normalDays2),
+                        'calculated_hours' => $this->parseDecimal($workTime),
+                        'calculated_overtime_hours' => $this->parseDecimal($otTime),
+                        'status' => 'Logged'
+                    ];
+
+                    if ($existingEntry) {
+                        $workEntryData['id'] = $existingEntry->id;
+                        $this->workEntriesModel->save($workEntryData);
+                        $updated++;
+                    } else {
+                        $workEntryData['hash_id'] = $this->generateUniqueHashId();
+                        $this->workEntriesModel->save($workEntryData);
+                        $imported++;
+                    }
+
+                    $rowIndex++;
+
+                } catch (\Exception $e) {
+                    $errors[] = "Row {$rowIndex}: " . $e->getMessage();
+                    $rowIndex++;
+                }
+            }
+
+            $message = "Import completed! Imported: $imported, Updated: $updated";
+            if (!empty($errors)) {
+                $errorCount = count($errors);
+                $message .= ". Errors: " . implode(', ', array_slice($errors, 0, 5));
+                if ($errorCount > 5) {
+                    $message .= " and " . ($errorCount - 5) . " more";
+                }
+                log_message('error', 'Attendance import errors: ' . implode('; ', $errors));
+            }
+
+            return redirect()->to($this->adminLink)->with('message', $message);
+
+        } catch (\Exception $e) {
+            return redirect()->to($this->adminLink)->with('error', 'Import failed: ' . $e->getMessage());
+        }
+    }
+
+    private function parseDecimal($value)
+    {
+        if (empty($value) || !is_numeric($value)) return 0.00;
+        return floatval($value);
+    }
+
+    private function parseBoolean($value)
+    {
+        if (empty($value)) return 0;
+        
+        $value = strtolower(trim($value));
+        $trueValues = ['true', 'yes', '1', 't', 'y'];
+        $falseValues = ['false', 'no', '0', 'f', 'n'];
+        
+        if (in_array($value, $trueValues)) return 1;
+        if (in_array($value, $falseValues)) return 0;
+        
+        return $value ? 1 : 0;
+    }
+
+    private function parseTime($timeValue)
+    {
+        if (empty($timeValue)) return null;
+        
+        if (is_numeric($timeValue)) {
+            // Excel decimal time format
+            $hours = floor($timeValue * 24);
+            $minutes = floor(($timeValue * 24 * 60) % 60);
+            return sprintf('%02d:%02d:00', $hours, $minutes);
+        }
+        
+        if (preg_match('/(\d{1,2}):(\d{2})/', $timeValue, $matches)) {
+            return sprintf('%02d:%02d:00', $matches[1], $matches[2]);
+        }
+        
+        return null;
+    }
+
+    private function parseHours($hoursValue)
+    {
+        if (empty($hoursValue) || !is_numeric($hoursValue)) return 0;
+        return $hoursValue < 1 ? $hoursValue * 24 : $hoursValue;
+    }
+
+    private function isWeekend($date)
+    {
+        $dayOfWeek = date('N', strtotime($date));
+        return ($dayOfWeek >= 6); // 6 = Saturday, 7 = Sunday
+    }
+
+    private function generateUniqueHashId(): string
+    {
+        do {
+            $hashId = bin2hex(random_bytes(9));
+        } while ($this->workEntriesModel->where('hash_id', $hashId)->first());
+        
+        return $hashId;
     }
 }
-private function parseDecimal($value)
-{
-    if (empty($value) || !is_numeric($value)) return 0.00;
-    return floatval($value);
-}
-private function parseBoolean($value)
-{
-    if (empty($value)) return 0;
-    
-    $value = strtolower(trim($value));
-    $trueValues = ['true', 'yes', '1', 't', 'y'];
-    $falseValues = ['false', 'no', '0', 'f', 'n'];
-    
-    if (in_array($value, $trueValues)) return 1;
-    if (in_array($value, $falseValues)) return 0;
-    
-    return $value ? 1 : 0;
-}
-
-private function parseTime($timeValue)
-{
-    if (empty($timeValue)) return null;
-    
-    if (is_numeric($timeValue)) {
-        // Excel decimal time format
-        $hours = floor($timeValue * 24);
-        $minutes = floor(($timeValue * 24 * 60) % 60);
-        return sprintf('%02d:%02d:00', $hours, $minutes);
-    }
-    
-    if (preg_match('/(\d{1,2}):(\d{2})/', $timeValue, $matches)) {
-        return sprintf('%02d:%02d:00', $matches[1], $matches[2]);
-    }
-    
-    return null;
-}
-
-private function parseHours($hoursValue)
-{
-    if (empty($hoursValue) || !is_numeric($hoursValue)) return 0;
-    return $hoursValue < 1 ? $hoursValue * 24 : $hoursValue;
-}
-
-private function generateUniqueHashId(): string
-{
-    do {
-        $hashId = bin2hex(random_bytes(9));
-    } while ($this->workEntriesModel->where('hash_id', $hashId)->first());
-    
-    return $hashId;
-}
-
-}
-    

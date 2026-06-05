@@ -4,8 +4,8 @@ namespace App\Modules\Payroll\Controllers;
 
 use Config\Services;
 use CodeIgniter\HTTP\RedirectResponse;
-use App\Models\MedicalExcessModel;
-use App\Modules\Employees\Models\EmployeesModel;
+use App\Modules\Payroll\Models\MedicalExcessModel;
+use App\Modules\Hr\Models\EmployeesModel;
 use Bonfire\Core\AdminController;
 use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
@@ -17,8 +17,7 @@ class MedicalExcessController extends AdminController
     protected $employeesModel;
     protected $adminLink;
     protected $theme       = 'Admin';
-    protected $viewPrefix  = 'App\Modules\Payroll\Views\MedicalExcess\\';
-    protected $modelPrefix = 'App\Models\\';
+    protected $viewPrefix  = 'App\\Modules\\Payroll\\Views\\MedicalExcess\\';
 
     public function initController(
         RequestInterface $request,
@@ -26,9 +25,9 @@ class MedicalExcessController extends AdminController
         LoggerInterface $logger,
     ) {
         parent::initController($request, $response, $logger);
-        $this->medicalExcessModel = model($this->modelPrefix . 'MedicalExcessModel');
-        $this->employeesModel = model('App\Modules\Employees\Models\EmployeesModel');
-        $this->adminLink = site_url(ADMIN_AREA . '/payroll/medical-excess/');
+        $this->medicalExcessModel = model(MedicalExcessModel::class);
+        $this->employeesModel     = model(EmployeesModel::class);
+        $this->adminLink          = site_url(ADMIN_AREA . '/payroll/medical-excess/');
     }
 
     public function index()
@@ -37,12 +36,19 @@ class MedicalExcessController extends AdminController
             return redirect()->to(ADMIN_AREA)->with('error', lang('Bonfire.notAuthorized'));
         }
 
+        if ($this->medicalExcessModel === null) {
+            $this->medicalExcessModel = model(MedicalExcessModel::class);
+        }
+
         $medicalExcess = $this->medicalExcessModel->getMedicalExcessWithEmployeeDetails();
 
-        return $this->render($this->viewPrefix . 'index', [
+        $view = $this->viewPrefix . 'index';
+        $data = [
             'medicalExcess' => $medicalExcess,
-            'adminLink' => $this->adminLink,
-        ]);
+            'adminLink'     => $this->adminLink,
+        ];
+
+        return $this->render($view, $data);
     }
 
     public function create()
@@ -69,11 +75,14 @@ class MedicalExcessController extends AdminController
 
         helper('form');
 
-        return $this->render($this->viewPrefix . 'form', [
+        $view = $this->viewPrefix . 'form';
+        $data = [
             'medicalExcess' => $medicalExcess,
-            'employees' => $employees,
-            'adminLink' => $this->adminLink,
-        ]);
+            'employees'     => $employees,
+            'adminLink'     => $this->adminLink,
+        ];
+
+        return $this->render($view, $data);
     }
 
     public function edit($hashId)
@@ -98,12 +107,15 @@ class MedicalExcessController extends AdminController
 
         helper('form');
 
-        return $this->render($this->viewPrefix . 'form', [
-            'medicalExcess' => (object) $medicalExcess,
-            'employees' => $employees,
+        $view = $this->viewPrefix . 'form';
+        $data = [
+            'medicalExcess'   => (object) $medicalExcess,
+            'employees'       => $employees,
             'balanceStatuses' => $balanceStatuses,
-            'adminLink' => $this->adminLink,
-        ]);
+            'adminLink'       => $this->adminLink,
+        ];
+
+        return $this->render($view, $data);
     }
 
     public function save()
@@ -154,17 +166,20 @@ class MedicalExcessController extends AdminController
         }
 
         $medicalExcess = $this->medicalExcessModel->getMedicalExcessWithEmployeeDetails();
-        $medicalExcess = array_filter($medicalExcess, fn($me) => $me['hash_id'] === $hashId);
+        $medicalExcess = array_filter($medicalExcess, fn ($me) => $me['hash_id'] === $hashId);
         $medicalExcess = reset($medicalExcess);
 
-        if (!$medicalExcess) {
+        if (! $medicalExcess) {
             return redirect()->to($this->adminLink)->with('error', 'Medical Excess record not found.');
         }
-
-        return $this->render($this->viewPrefix . 'show', [
+        
+        $view = $this->viewPrefix . 'show';
+        $data = [
             'medicalExcess' => (object) $medicalExcess,
-            'adminLink' => $this->adminLink,
-        ]);
+            'adminLink'     => $this->adminLink,
+        ];
+
+        return $this->render($view, $data);
     }
 
     public function delete($hashId)

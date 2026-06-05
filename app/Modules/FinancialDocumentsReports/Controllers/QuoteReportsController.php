@@ -263,4 +263,7 @@ class QuoteReportsController extends AdminController
             'adminLink' => $this->adminLink, // Admin area link for this section
         ]);
     }
+
+
+    
 }

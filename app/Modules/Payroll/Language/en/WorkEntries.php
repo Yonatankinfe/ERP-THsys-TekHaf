@@ -12,35 +12,50 @@ return [
     // Buttons and actions
     'generateWorkEntries' => 'Generate work entries',
     'importAttendance' => 'Import attendance',
+    'massApproveWorkEntries' => 'Mass approve work entries',
     'today' => 'Today',
     'clear' => 'Clear',
     'back' => 'Back',
     'cancel' => 'Cancel',
+    'approveAll' => 'Approve all',
     'saveChanges' => 'Save changes',
     'approve' => 'Approve',
     'reject' => 'Reject',
     'edit' => 'Edit',
+    'save' => 'Save',
     
     // Statistics cards
     'totalEntries' => 'Total entries',
     'thisMonth' => 'This month',
     'pendingApproval' => 'Pending approval',
     'approved' => 'Approved',
+    'employeesWithWorkEntries' => 'Employees with work entries',
+    'employeesApproved' => 'Employees approved',
+    'employeesWithOvertime' => 'Employees with overtime',
+    'employeesAbsent' => 'Employees absent',
+    'employeesOnhold' => 'Employees onhold',
     
     // Calendar section
     'workEntriesCalendar' => 'Work entries calendar',
     'searchEmployee' => 'Search employee',
     'nameOrEmployeeCode' => 'Name or employee code...',
     'department' => 'Department',
+    'departmentOptional' => 'Department (Optional)',
     'allDepartments' => 'All departments',
     'attendanceStatus' => 'Attendance status',
     'allStatus' => 'All status',
+    
+    // Common labels
+    'warning' => 'Warning',
+    'period' => 'Period',
     
     // Attendance status values
     'present' => 'Present',
     'absent' => 'Absent',
     'late' => 'Late',
+    'early' => 'Early',
     'overtime' => 'Overtime',
+    'onhold' => 'Onhold',
     
     // Legend
     'legend' => 'Legend',
@@ -52,6 +67,11 @@ return [
     // Loading and error messages
     'loadingCalendar' => 'Loading calendar...',
     'errorLoadingCalendar' => 'Error loading calendar data',
+    
+    // Mass approve modal specific
+    'massApproveWarning' => 'This will approve all pending work entries for the selected period.',
+    'leaveEmptyToApproveAllDepartments' => 'Leave empty to approve all departments',
+    'massApproveInfoOnlyLogged' => 'Only work entries with "Logged" status will be approved.',
     
     // Filter summary
     'showingEmployees' => 'Showing :visible of :total employees',
@@ -96,6 +116,35 @@ return [
     'weekendOvertime' => 'Weekend overtime',
     'holidayOvertime' => 'Holiday overtime',
     'autoDistributeOvertime' => 'Auto-distribute overtime',
+    'overtimeBreakdown' => 'Overtime breakdown by type',
+    'tip' => 'Tip:',
+    'regularWorkHours' => 'Regular work hours',
+    'actualWorkTimeHours' => 'Actual work time (hours)',
+    'payableRegularHours' => 'Payable regular hours',
+    'payableRegularHoursHelp' => 'Regular hours for payroll (max 8 hours/day)',
+    'totalOvertimeHours' => 'Total overtime hours',
+    'totalOvertimeHoursLabel' => 'Total overtime (hours)',
+    'autoCalculatedFromBreakdown' => 'Auto-calculated from overtime breakdown below',
+    'quickSummary' => 'Quick summary',
+    'workingDay' => 'Working day',
+    'nightTime' => 'Night time',
+    'weekendShort' => 'Weekend',
+    'holidayShort' => 'Holiday',
+    'totalOvertimeLabel' => 'Total overtime',
+    'hoursShort' => 'hrs',
+    'dayTypeClassification' => 'Day type classification',
+    'publicHoliday' => 'Public holiday',
+    'dayTypeClassificationHelp' => 'Check if this day is a weekend or public holiday for proper overtime calculation.',
+    'differentRatesApplyToOvertimeTypes' => 'Different rates apply to different overtime types',
+    'timeCalculationTitle' => 'Time calculation',
+    'totalClockedTime' => 'Total clocked time',
+    'breakTime' => 'Break time',
+    'regularHoursMax' => 'Regular hours (max company hours)',
+    'scheduledStart' => 'Scheduled start',
+    'scheduledEnd' => 'Scheduled end',
+    'overtimeHoursLabel' => 'Overtime hours',
+    'overtimeBreakdownNote' => 'Overtime breakdown by type should be set manually by HR',
+    'clockOutAfterClockIn' => 'Clock out time must be after clock in time',
 
     // Form help text
     'leaveEmptyIfNotClocked' => 'Leave empty if employee didn\'t clock in',
@@ -107,8 +156,8 @@ return [
     'addExceptionNotes' => 'Add any notes about exceptions, adjustments, or special circumstances...',
     'overtimeWorkingDayRate' => 'Overtime hours during working day (150% rate)',
     'overtimeNightRate' => 'Overtime hours during night time (175% rate)',
-    'overtimeWeekendRate' => 'Overtime hours on weekends (200% rate)',
-    'overtimeHolidayRate' => 'Overtime hours on holidays (250% rate)',
+    'overtimeWeekendRate' => 'Overtime hours during weekends (200% rate)',
+    'overtimeHolidayRate' => 'Overtime hours during holidays (250% rate)',
 
     // Details page specific
     'employeeProfile' => 'Employee profile',
@@ -136,7 +185,7 @@ return [
     'totalHours' => 'Total hours',
     'allHoursZeroForAbsent' => 'All hours are zero for absent days',
     'additionalInformation' => 'Additional information',
-    'exceptionNotes' => 'Exception notes',
+    'exceptionNotes' => 'Notes',
     'approvedBy' => 'Approved by',
     'approvedAt' => 'Approved at',
 

@@ -4,14 +4,37 @@
 <x-page-head>
     <div class="row">
         <div class="col">
-            <h2>Benefit Types</h2>
+            <h2><?= lang('BenefitTypes.title') ?></h2>
         </div>
         <?php if (auth()->user()->can('payroll.create')): ?>
             <div class="col-auto">
-                <a href="<?= $adminLink . 'create' ?>" class="d-inline-flex align-items-center btn btn-primary px-4 py-2 rounded-pill">New Benefit Type</a>
+                <button
+                    type="button"
+                    class="d-inline-flex align-items-center btn btn-primary px-4 py-2 rounded-pill"
+                    hx-get="<?= $adminLink . 'create' ?>"
+                    hx-target="#modals-container"
+                    hx-trigger="click"
+                    hx-swap="innerHTML"
+                    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
+                >
+                    <?= lang('BenefitTypes.newBenefitType') ?>
+                </button>
             </div>
         <?php endif ?>
     </div>    
+
+    <div class="row mt-3">
+        <div class="col">
+            <ul class="nav nav-tabs">
+                <li class="nav-item">
+                    <a class="nav-link" href="<?= site_url(ADMIN_AREA . '/payroll/benefits') ?>"><?= lang('Benefits.tabBenefits') ?></a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link active" aria-current="page" href="<?= site_url(ADMIN_AREA . '/payroll/benefit-types') ?>"><?= lang('Benefits.tabBenefitTypes') ?></a>
+                </li>
+            </ul>
+        </div>
+    </div>
 </x-page-head>
 
 <?php
@@ -36,7 +59,7 @@ $hasData = !empty($benefitTypes);
                 <div class="position-relative w-100 w-sm-50 w-lg-40">
                     <div class="input-group">
                         <span class="input-group-text bg-light border-end-0"><i class="fas fa-search text-muted"></i></span>
-                        <input type="search" id="search-filter" class="form-control border-start-0" placeholder="Search benefit types...">
+                        <input type="search" id="search-filter" class="form-control border-start-0" placeholder="<?= lang('BenefitTypes.searchBenefitTypes') ?>">
                         <button id="filter-toggle-button" class="btn btn-light border" type="button">
                             <i class="fas fa-sliders-h"></i>
                         </button>
@@ -47,21 +70,21 @@ $hasData = !empty($benefitTypes);
             <div id="filter-panel" class="d-none position-absolute top-100 end-0 w-100 w-md-75 w-lg-50 mt-2" style="z-index: 10;">
                 <div class="card shadow-lg">
                     <div class="card-body p-4">
-                        <h5 class="card-title mb-3">Filter Options</h5>
+                        <h5 class="card-title mb-3"><?= lang('BenefitTypes.filterOptions') ?></h5>
                         <div class="row g-3">
                             <div class="col-md-6">
-                                <label for="calculation-method-filter" class="form-label">Calculation Method</label>
+                                <label for="calculation-method-filter" class="form-label"><?= lang('BenefitTypes.calculationMethod') ?></label>
                                 <select id="calculation-method-filter" class="form-select">
-                                    <option value="">All Methods</option>
+                                    <option value=""><?= lang('BenefitTypes.allMethods') ?></option>
                                     <?php foreach ($uniqueCalculationMethods as $method) : ?>
                                         <option value="<?= esc($method) ?>"><?= esc($method) ?></option>
                                     <?php endforeach; ?>
                                 </select>
                             </div>
                             <div class="col-md-6">
-                                <label for="status-filter" class="form-label">Status</label>
+                                <label for="status-filter" class="form-label"><?= lang('BenefitTypes.status') ?></label>
                                 <select id="status-filter" class="form-select">
-                                    <option value="">All Statuses</option>
+                                    <option value=""><?= lang('BenefitTypes.allStatuses') ?></option>
                                     <?php foreach ($uniqueStatuses as $status) : ?>
                                         <option value="<?= esc($status) ?>"><?= esc($status) ?></option>
                                     <?php endforeach; ?>
@@ -69,7 +92,7 @@ $hasData = !empty($benefitTypes);
                             </div>
                         </div>
                         <div class="d-flex justify-content-end gap-2 pt-4">
-                            <button id="clear-filters-button" class="btn btn-light">Clear Filters</button>
+                            <button id="clear-filters-button" class="btn btn-light"><?= lang('BenefitTypes.clearFilters') ?></button>
                         </div>
                     </div>
                 </div>
@@ -79,71 +102,117 @@ $hasData = !empty($benefitTypes);
     <?php endif; ?>
 
     <div class="table-responsive">
-        <table class="table table-borderless table-hover align-middle" id="benefit-types-table">
-            <thead>
+        <table class="table table-hover mb-0" id="benefit-types-table">
+            <thead class="table-light">
                 <tr>
-                    <th class="px-4 py-3">Name</th>
-                    <th class="px-4 py-3">Calculation Method</th>
-                    <th class="px-4 py-3">Is Taxable</th>
-                    <th class="px-4 py-3">Percentage Rate</th>
-                    <th class="px-4 py-3">Default Amount</th>
-                    <th class="px-4 py-3">Status</th>
-                    <th class="px-4 py-3">Created At</th>
-                    <th class="px-4 py-3 text-end">Actions</th>
+                    <th><?= lang('BenefitTypes.name') ?></th>
+                    <th class="text-center"><?= lang('BenefitTypes.benefit') ?></th>
+                    <th class="text-center"><?= lang('BenefitTypes.calculationMethod') ?></th>
+                    <th class="text-center"><?= lang('BenefitTypes.isTaxable') ?></th>
+                    <th class="text-center"><?= lang('BenefitTypes.percentageRate') ?></th>
+                    <th class="text-center"><?= lang('BenefitTypes.defaultAmount') ?></th>
+                    <th class="text-center"><?= lang('BenefitTypes.status') ?></th>
+                    <th class="text-center"><?= lang('BenefitTypes.createdAt') ?></th>
+                    <th class="text-center"><?= lang('BenefitTypes.actions') ?></th>
                 </tr>
             </thead>
             <tbody>
                 <?php if (!$hasData): ?>
                     <tr>
-                        <td colspan="8" class="text-center text-muted py-4">No benefit types found</td>
+                        <td colspan="9" class="text-center text-muted py-4"><?= lang('BenefitTypes.noBenefitTypes') ?></td>
                     </tr>
                 <?php else: ?>
                     <?php foreach($benefitTypes as $benefitType): ?>
                         <tr>
-                            <td class="px-4 py-2">
+                            <td>
                                 <div class="fw-medium"><?= esc($benefitType->name) ?></div>
                             </td>
-                            <td class="px-4 py-2">
+                            <td class="text-center">
+                                <div class="fw-medium">
+                                    <?php 
+                                        $typeGroups = $groupsByType[$benefitType->id] ?? [];
+                                        echo !empty($typeGroups) ? esc(implode(', ', $typeGroups)) : 'N/A';
+                                    ?>
+                                </div>
+                            </td>
+                            <td class="text-center">
                                 <span class="badge bg-info-subtle text-info-emphasis rounded-pill"><?= esc($benefitType->calculation_method) ?></span>
                             </td>
-                            <td class="px-4 py-2">
+                            <td class="text-center">
                                 <?php if ($benefitType->is_taxable): ?>
-                                    <span class="badge bg-warning-subtle text-warning-emphasis rounded-pill">Yes</span>
+                                    <span class="badge bg-warning-subtle text-warning-emphasis rounded-pill"><?= lang('BenefitTypes.yes') ?></span>
                                 <?php else: ?>
-                                    <span class="badge bg-secondary-subtle text-secondary-emphasis rounded-pill">No</span>
+                                    <span class="badge bg-secondary-subtle text-secondary-emphasis rounded-pill"><?= lang('BenefitTypes.no') ?></span>
                                 <?php endif; ?>
                             </td>
-                            <td class="px-4 py-2">
+                            <td class="text-center">
                                 <div class="fw-medium"><?= $benefitType->percentage_rate ? number_format($benefitType->percentage_rate, 2) . '%' : 'N/A' ?></div>
                             </td>
-                            <td class="px-4 py-2">
+                            <td class="text-center">
                                 <div class="fw-medium"><?= $benefitType->default_amount ? number_format($benefitType->default_amount, 2) . ' ETB' : 'N/A' ?></div>
                             </td>
-                            <td class="px-4 py-2">
+                            <td class="text-center">
                                 <?php if ($benefitType->status === 'Active'): ?>
-                                    <span class="badge bg-success-subtle text-success-emphasis rounded-pill">Active</span>
+                                    <span class="badge bg-success-subtle text-success-emphasis rounded-pill"><?= lang('BenefitTypes.active') ?></span>
                                 <?php else: ?>
-                                    <span class="badge bg-danger-subtle text-danger-emphasis rounded-pill">Inactive</span>
+                                    <span class="badge bg-danger-subtle text-danger-emphasis rounded-pill"><?= lang('BenefitTypes.inactive') ?></span>
                                 <?php endif; ?>
                             </td>
-                            <td class="px-4 py-2">
+                            <td class="text-center">
                                 <div class="small text-muted"><?= $benefitType->created_at ? $benefitType->created_at->humanize() : 'N/A' ?></div>
                             </td>
-                            <td class="text-end px-4 py-2">
-                                <div class="btn-group">
-                                    <button type="button" class="btn btn-sm btn-light dropdown-toggle" data-bs-toggle="dropdown">
-                                        <i class="fas fa-ellipsis-h"></i>
-                                    </button>
-                                    <ul class="dropdown-menu dropdown-menu-end">
-                                        <li><a class="dropdown-item" href="<?= $adminLink . 'show/' . $benefitType->hash_id ?>">View</a></li>
+                            <td class="text-center">
+                                <div class="dropdown">
+                                    <button
+                                        type="button"
+                                        class="btn btn-default btn-sm dropdown-toggle btn-3-dots"
+                                        id="actionsDropdown<?= $benefitType->id ?>"
+                                        data-bs-toggle="dropdown"
+                                        aria-expanded="false"></button>
+                                    <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="actionsDropdown<?= $benefitType->id ?>">
+                                        <li>
+                                            <a
+                                                class="dropdown-item"
+                                                href="#"
+                                                hx-get="<?= $adminLink . 'show/' . $benefitType->hash_id ?>"
+                                                hx-target="#modals-container"
+                                                hx-trigger="click"
+                                                hx-swap="innerHTML"
+                                                _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
+                                            >
+                                                <i data-lucide="eye" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('BenefitTypes.view') ?>
+                                            </a>
+                                        </li>
                                         <?php if (auth()->user()->can('payroll.edit')): ?>
-                                            <li><a class="dropdown-item" href="<?= $adminLink . 'edit/' . $benefitType->hash_id ?>">Edit</a></li>
+                                            <li><hr class="dropdown-divider"></li>
+                                            <li>
+                                                <a
+                                                    class="dropdown-item"
+                                                    href="#"
+                                                    hx-get="<?= $adminLink . 'edit/' . $benefitType->hash_id ?>"
+                                                    hx-target="#modals-container"
+                                                    hx-trigger="click"
+                                                    hx-swap="innerHTML"
+                                                    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
+                                                >
+                                                    <i data-lucide="pencil" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('BenefitTypes.edit') ?>
+                                                </a>
+                                            </li>
                                         <?php endif ?>
                                         <?php if (auth()->user()->can('payroll.delete')): ?>
                                             <li><hr class="dropdown-divider"></li>
                                             <li>
-                                                <a class="dropdown-item text-danger" href="<?= $adminLink . 'delete/' . $benefitType->hash_id ?>" 
-                                                   onclick="return confirm('Are you sure you want to delete this benefit type?')">Delete</a>
+                                                <a
+                                                    class="dropdown-item text-danger"
+                                                    href="#"
+                                                    hx-get="<?= $adminLink . 'delete-modal/' . $benefitType->hash_id ?>"
+                                                    hx-target="#modals-container"
+                                                    hx-trigger="click"
+                                                    hx-swap="innerHTML"
+                                                    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
+                                                >
+                                                    <i data-lucide="trash-2" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('BenefitTypes.delete') ?>
+                                                </a>
                                             </li>
                                         <?php endif ?>
                                     </ul>
@@ -217,11 +286,11 @@ $hasData = !empty($benefitTypes);
 
             // Add column-specific filtering
             $('#calculation-method-filter').on('change', function() {
-                benefitTypesTable.column(1).search(this.value).draw();
+                benefitTypesTable.column(2).search(this.value).draw();
             });
 
             $('#status-filter').on('change', function() {
-                benefitTypesTable.column(5).search(this.value).draw();
+                benefitTypesTable.column(6).search(this.value).draw();
             });
 
         } else {

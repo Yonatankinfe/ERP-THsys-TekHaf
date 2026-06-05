@@ -12,22 +12,24 @@ class EmployeesWorkExperienceModel extends Model
     protected $table          = 'work_experience_employees';
     protected $primaryKey     = 'id';
     protected $returnType     = 'object'; // default array
-    protected $useSoftDeletes = true;
+    protected $useSoftDeletes = false;
 
     // should match the categories rule in_list
     public $employeeCategories   = [];
     public $categoriesKeys   = [];
     protected $allowedFields = [
         'hash_id',
+        'document_hash',
         'employee_id',
         'employee_code',
         'job_title', 
         'company',
         'start_date',
+        'end_date',
+        'status',
         'created_at',
         'updated_at',
         'deleted_at',
-        'end_date'
     ];
 
     public $validationRules   = [];

@@ -187,7 +187,7 @@
 
             <div class="row">
               <div class="col-md-8 mb-3">
-                <label class="form-label required">Item name *</label>
+                <label class="form-label required">Item name</label>
                 <input 
                   type="text" 
                   name="item_name" 
@@ -200,7 +200,7 @@
               </div>
 
               <div class="col-md-4 mb-3">
-                <label class="form-label">Item code</label>
+                <label class="form-label required">Item code</label>
                 <input 
                   type="text" 
                   name="item_code" 
@@ -232,6 +232,7 @@
                   <option value="Set" <?= $pr_item->unit_of_measure == 'Set' ? 'selected' : '' ?>>SET - Set</option>
                   <option value="Mtr" <?= $pr_item->unit_of_measure == 'Mtr' ? 'selected' : '' ?>>MTR - Meter</option>
                   <option value="Kg" <?= $pr_item->unit_of_measure == 'Kg' ? 'selected' : '' ?>>KG - Kilogram</option>
+                  <option value="Reem" <?= $pr_item->unit_of_measure == 'Reem' ? 'selected' : '' ?>>REEM - Reem</option>
                   <option value="Ltr" <?= $pr_item->unit_of_measure == 'Ltr' ? 'selected' : '' ?>>LTR - Liter</option>
                   <option value="Pkt" <?= $pr_item->unit_of_measure == 'Pkt' ? 'selected' : '' ?>>PKT - Packet</option>
                   <option value="Each" <?= $pr_item->unit_of_measure == 'Each' ? 'selected' : '' ?>>EACH - Each</option>
@@ -241,8 +242,6 @@
 
               </select>
               </div>
-
-
 
               <div class="col-md-4 mb-3">
                 <label class="form-label required">Category</label>

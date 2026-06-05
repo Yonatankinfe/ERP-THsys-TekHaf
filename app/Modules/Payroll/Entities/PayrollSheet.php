@@ -12,7 +12,12 @@ class PayrollSheet extends Entity
         'payroll_period_id'                         => null,
         'employee_id'                               => null,
         'basic_salary'                              => 0.00,
+        'absence_days'                              => 0,
+        'absence_deduction'                         => 0.00,
+        'expected_working_days'                     => 0,
+        'actual_working_days'                       => 0,
         'overtime_pay'                              => 0.00,
+        'commission_and_incentive'                  => 0.00,
         'gross_pay'                                 => 0.00,
         'pension_rule_code'                         => null,
         'pension_employee_rate'                     => 0.00,
@@ -67,7 +72,12 @@ class PayrollSheet extends Entity
         'payroll_period_id'                         => 'integer',
         'employee_id'                               => 'integer',
         'basic_salary'                              => 'float',
+        'absence_days'                              => 'integer',
+        'absence_deduction'                         => 'float',
+        'expected_working_days'                     => 'integer',
+        'actual_working_days'                       => 'integer',
         'overtime_pay'                              => 'float',
+        'commission_and_incentive'                  => 'float',
         'gross_pay'                                 => 'float',
         'pension_employee_rate'                     => 'float',
         'pension_employer_rate'                     => 'float',
@@ -164,6 +174,16 @@ class PayrollSheet extends Entity
         return $this->status === 'Approved';
     }
 
+    public function canReturnToDraft(): bool
+    {
+        return $this->status === 'Verified';
+    }
+
+    public function canBackToVerify(): bool
+    {
+        return in_array($this->status, ['Approved', 'Onhold'], true);
+    }
+
     /**
      * Get formatted gross pay
      */
@@ -206,7 +226,7 @@ class PayrollSheet extends Entity
         return match($this->status) {
             'Draft' => ['Verified'],
             'Verified' => ['Approved', 'Draft'],
-            'Approved' => ['Paid'],
+            'Approved' => ['Paid', 'Verified'],
             'Paid' => [],
             default => []
         };

@@ -33,6 +33,15 @@
                                                 <?= lang('Items.view') ?>
                                             </a>
                                         </li> 
+
+                                        <li>
+                                            <a href="#"
+                                               class="dropdown-item category-specs-link"
+                                               data-category-id="<?= $category->id ?>"
+                                               data-category-name="<?= esc($category->name) ?>">
+                                                <?= lang('Items.specifications') ?>
+                                            </a>
+                                        </li>
                                         <li><hr class="dropdown-divider"></li>
 
                                         <?php if (auth()->user()->can('items.edit')): ?>

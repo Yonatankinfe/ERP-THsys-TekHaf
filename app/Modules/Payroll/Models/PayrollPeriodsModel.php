@@ -14,6 +14,7 @@ class PayrollPeriodsModel extends Model
 
     protected $allowedFields = [
         'hash_id',
+        'work_entry_batch_id',
         'period_name',
         'period_year',
         'period_month',
@@ -25,6 +26,7 @@ class PayrollPeriodsModel extends Model
 
     protected $validationRules = [
         'period_name' => 'required|max_length[255]',
+        'work_entry_batch_id' => 'permit_empty|integer',
         'period_year' => 'required|integer|greater_than[2020]|less_than_equal_to[2050]',
         'period_month' => 'required|integer|greater_than[0]|less_than[13]',
         'start_date' => 'required|valid_date',
@@ -209,6 +211,12 @@ class PayrollPeriodsModel extends Model
                 $year++;
             }
         }
+
+        $currentYear  = (int) date('Y');
+        $currentMonth = (int) date('n');
+        if ($year > $currentYear || ($year === $currentYear && $month > $currentMonth)) {
+            return null;
+        }
         
         if ($this->periodExists($year, $month)) {
             return null;
@@ -238,27 +246,27 @@ class PayrollPeriodsModel extends Model
      */
     public function getPaginatedPeriods(int $perPage = 20, array $filters = []): array
     {
-        $builder = $this->builder();
+        $this->resetQuery();
         
         if (!empty($filters['year'])) {
-            $builder->where('period_year', $filters['year']);
+            $this->where('period_year', $filters['year']);
         }
         
         if (!empty($filters['status'])) {
-            $builder->where('status', $filters['status']);
+            $this->where('status', $filters['status']);
         }
         
         if (!empty($filters['search'])) {
-            $builder->groupStart()
+            $this->groupStart()
                    ->like('period_name', $filters['search'])
                    ->orLike('period_year', $filters['search'])
                    ->groupEnd();
         }
         
-        $total = $builder->countAllResults(false);
-        $periods = $builder->orderBy('period_year', 'DESC')
-                          ->orderBy('period_month', 'DESC')
-                          ->paginate($perPage);
+        $total = $this->countAllResults(false);
+        $periods = $this->orderBy('period_year', 'DESC')
+            ->orderBy('period_month', 'DESC')
+            ->paginate($perPage);
         
         return [
             'periods' => $periods,
@@ -306,5 +314,55 @@ class PayrollPeriodsModel extends Model
         
         // Update without validation to avoid requiring all fields
         return $this->update($id, ['status' => $status], false);
+    }
+
+    /**
+     * Get period ID by work entry batch ID
+     */
+    public function getIdByBatchId(int $batchId): int
+    {
+        $row = $this->select('id')
+                   ->where('work_entry_batch_id', $batchId)
+                   ->first();
+        
+        return $row ? (int)$row->id : 0;
+    }
+
+    /**
+     * Get all work entry batch IDs that are already used in periods
+     */
+    public function getUsedBatchIds(): array
+    {
+        $rows = $this->select('work_entry_batch_id')
+                    ->where('work_entry_batch_id IS NOT NULL', null, false)
+                    ->findAll();
+        
+        $ids = [];
+        foreach ($rows as $row) {
+            $id = (int)($row->work_entry_batch_id ?? 0);
+            if ($id > 0) {
+                $ids[] = $id;
+            }
+        }
+        
+        return array_values(array_unique($ids));
+    }
+
+    /**
+     * Get gross pay and net pay trend for a date range
+     */
+    public function getPayTrend(string $startDate, string $endDate): array
+    {
+        return $this->db->table($this->table . ' pp')
+            ->select('pp.period_name as label,
+                      SUM(ps.gross_pay) as grossPay,
+                      SUM(ps.net_pay) as netPay')
+            ->join('payroll_sheets ps', 'ps.payroll_period_id = pp.id', 'left')
+            ->where('pp.start_date >=', $startDate)
+            ->where('pp.end_date <=', $endDate)
+            ->groupBy('pp.id, pp.period_name, pp.start_date')
+            ->orderBy('pp.start_date', 'ASC')
+            ->get()
+            ->getResult();
     }
 }

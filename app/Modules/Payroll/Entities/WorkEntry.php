@@ -21,6 +21,7 @@ class WorkEntry extends Entity
         'late_minutes'              => null,
         'early_minutes'             => null,
         'absent'                    => false,
+        'absent_type'               => null,
         'work_time'                 => null,
         'exception'                 => null,
         'overtime_time'             => null,
@@ -34,6 +35,7 @@ class WorkEntry extends Entity
         'calculated_hours'          => null,
         'calculated_overtime_hours' => null,
         'status'                    => 'Logged',
+        'employment_status'         => 'Active',
         'approved_by'               => null,
         'approved_at'               => null,
         'created_at'                => null,
@@ -60,6 +62,7 @@ class WorkEntry extends Entity
         'work_time'                 => 'float',
         'overtime_time'             => 'float',
         'normal_days_overtime'      => 'float',
+        'night_overtime'            => 'float',
         'weekend_overtime'          => 'float',
         'holiday_overtime'          => 'float',
         'is_weekend'                => 'boolean',
@@ -67,6 +70,7 @@ class WorkEntry extends Entity
         'normal_days'               => 'float',
         'calculated_hours'          => 'float',
         'calculated_overtime_hours' => 'float',
+        'employment_status'         => 'string',
         'approved_by'               => '?integer',
     ];
 
@@ -88,6 +92,8 @@ class WorkEntry extends Entity
                 return 'bg-success';
             case 'Rejected':
                 return 'bg-danger';
+            case 'Onhold':
+                return 'bg-secondary';
             case 'Logged':
             default:
                 return 'bg-warning';
@@ -124,6 +130,14 @@ class WorkEntry extends Entity
     public function getAttendanceStatus(): string
     {
         if ($this->absent) {
+            $type = strtolower(trim((string) ($this->absent_type ?? '')));
+            if ($type === 'legal') {
+                return 'Legal Absent';
+            }
+            if ($type === 'illegal') {
+                return 'Illegal Absent';
+            }
+
             return 'Absent';
         }
         
@@ -148,6 +162,10 @@ class WorkEntry extends Entity
                 return 'bg-success';
             case 'Clocked In':
                 return 'bg-info';
+            case 'Legal Absent':
+                return 'bg-warning';
+            case 'Illegal Absent':
+                return 'bg-danger';
             case 'Absent':
                 return 'bg-danger';
             case 'Not Clocked':
@@ -161,6 +179,7 @@ class WorkEntry extends Entity
         'Approved' => '#198754', 
         'Rejected' => '#dc3545', 
         'Logged'   => '#0d6efd', 
+        'Onhold'   => '#6c757d',
         'Pending'  => '#ffc107',
         default    => '#6c757d', 
     };
@@ -172,6 +191,7 @@ public function getStatusIcon(): string
         'Approved' => 'check-circle',
         'Rejected' => 'x-circle',
         'Logged'   => 'clock',
+        'Onhold'   => 'pause-circle',
         'Pending'  => 'alert-circle',
         default    => 'help-circle',
     };
@@ -183,6 +203,7 @@ public function getStatusAlertClass(): string
         'Approved' => 'success',
         'Rejected' => 'danger',
         'Logged'   => 'primary',
+        'Onhold'   => 'secondary',
         'Pending'  => 'warning',
         default    => 'secondary',
     };

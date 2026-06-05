@@ -50,9 +50,7 @@ class ClientFilter extends ClientModel
      */
     public function filter(?array $params = null)
     {
-        $this->select('clients.*');
-
-      
+        $this->select('clients.*');      
 
         if (
             isset($params['created_at'])
@@ -85,6 +83,9 @@ class ClientFilter extends ClientModel
                     ->orLike('tin', $search, 'both')
                     ->orLike('contact_person', $search, 'both')
                     ->orLike('phone', $search, 'both')
+                    ->orLike('phone2', $search, 'both')
+                    ->orLike('phone3', $search, 'both')
+                    ->orLike('position', $search, 'both')
                     ->orLike('primary_email', $search, 'both')
                     ->orLike('secondary_email', $search, 'both')
                     ->orLike('place', $search, 'both')
@@ -93,6 +94,8 @@ class ClientFilter extends ClientModel
                     ->orLike('wereda', $search, 'both')
                     ->orLike('kebele', $search, 'both')
                     ->orLike('address', $search, 'both')
+                    ->orLike('web', $search, 'both')
+                    ->orLike('notes', $search, 'both')
                 ->groupEnd();
             }
         }

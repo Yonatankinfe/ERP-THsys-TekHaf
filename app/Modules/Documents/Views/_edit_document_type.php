@@ -27,6 +27,22 @@
                 <?php endif; ?>
               </div>
             </div>
+
+            <div class="col-md-12">
+              <div class="form-check mb-2">
+                <input
+                  class="form-check-input"
+                  type="checkbox"
+                  id="requires_approval"
+                  name="requires_approval"
+                  value="1"
+                  <?= ! empty($DocumentType->requires_approval) ? 'checked' : '' ?>
+                >
+                <label class="form-check-label" for="requires_approval">
+                  <?= lang('DocumentType.requiresApproval') ?>
+                </label>
+              </div>
+            </div>
           </div>
         </div>
         <div class="modal-footer border-0">

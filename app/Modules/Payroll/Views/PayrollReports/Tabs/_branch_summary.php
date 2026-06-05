@@ -1,9 +1,15 @@
 <div class="p-4">
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h5 class="mb-0">Payroll Sheet Branch Summary</h5>
-        <button class="btn btn-sm btn-outline-primary" onclick="window.print()">
-            <i data-lucide="printer" class="me-1" style="width: 14px; height: 14px;"></i>Print
-        </button>
+        <?php if (!empty($printUrl ?? '')): ?>
+            <a class="btn btn-sm btn-outline-primary" href="<?= esc($printUrl) ?>" target="_blank" rel="noopener noreferrer">
+                <i data-lucide="printer" class="me-1" style="width: 14px; height: 14px;"></i>Print
+            </a>
+        <?php else: ?>
+            <button class="btn btn-sm btn-outline-primary" onclick="window.print()">
+                <i data-lucide="printer" class="me-1" style="width: 14px; height: 14px;"></i>Print
+            </button>
+        <?php endif; ?>
     </div>
     <p class="text-muted">Basic salary to net pay for each branch.</p>
     <div class="table-responsive">
@@ -50,7 +56,7 @@
                         $grandTotal['net_pay'] += $data['net_pay'];
                         $branchIndex++;
                     ?>
-                        <tr class="branch-summary-row" style="cursor: pointer;" onclick="toggleBranchEmployees(<?= $branchIndex ?>)">
+                        <tr class="branch-summary-row" style="cursor: pointer;" <?php if (empty($isPrint ?? false)): ?>onclick="toggleBranchEmployees(<?= $branchIndex ?>)"<?php endif; ?>>
                             <td class="text-center">
                                 <i data-lucide="chevron-right" id="branch-icon-<?= $branchIndex ?>" style="width: 16px; height: 16px; transition: transform 0.2s;"></i>
                             </td>
@@ -61,7 +67,7 @@
                             <td class="text-end"><?= number_format($data['total_deductions'], 2) ?></td>
                             <td class="text-end"><?= number_format($data['net_pay'], 2) ?></td>
                         </tr>
-                        <tr id="branch-employees-<?= $branchIndex ?>" class="branch-employees-row" style="display: none;">
+                        <tr id="branch-employees-<?= $branchIndex ?>" class="branch-employees-row" style="display: none;" <?php if (!empty($isPrint ?? false)): ?>hidden<?php endif; ?>>
                             <td colspan="7" class="p-0">
                                 <div class="bg-light p-3">
                                     <table class="table table-sm table-hover mb-0">
@@ -79,7 +85,24 @@
                                             <?php foreach ($data['employees'] as $employee): ?>
                                                 <tr>
                                                     <td><?= esc($employee->employee_code) ?></td>
-                                                    <td><?= esc($employee->employee_name) ?></td>
+                                                    <td>
+                                                        <?php
+                                                            $fatherPart = trim((string) ($employee->last_name ?? ($employee->father_name ?? '')));
+                                                            $grandPart  = trim((string) ($employee->grand_father_name ?? ''));
+
+                                                            $nameParts = [trim((string) ($employee->first_name ?? ''))];
+                                                            if ($fatherPart !== '') {
+                                                                $nameParts[] = $fatherPart;
+                                                            }
+                                                            if ($grandPart !== '') {
+                                                                $nameParts[] = $grandPart;
+                                                            }
+
+                                                            $employeeName = trim(implode(' ', array_filter($nameParts, static fn ($p) => $p !== '')));
+                                                            $employeeName = function_exists('mb_strtoupper') ? mb_strtoupper($employeeName, 'UTF-8') : strtoupper($employeeName);
+                                                        ?>
+                                                        <?= esc($employeeName) ?>
+                                                    </td>
                                                     <td class="text-end"><?= number_format($employee->basic_salary, 2) ?></td>
                                                     <td class="text-end"><?= number_format($employee->gross_pay, 2) ?></td>
                                                     <td class="text-end"><?= number_format($employee->total_deductions, 2) ?></td>
@@ -111,6 +134,7 @@
     </div>
 </div>
 
+<?php if (empty($isPrint ?? false)): ?>
 <script>
 function toggleBranchEmployees(branchIndex) {
     const employeesRow = document.getElementById('branch-employees-' + branchIndex);
@@ -137,3 +161,4 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 });
 </script>
+<?php endif; ?>

@@ -7,771 +7,822 @@ $departmentModel = new DepartmentsModel();
 <?php $this->section('main') ?>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
 
+<style>
+    #employeeTabs {
+        margin-bottom: 0 !important;
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
+    }
+    #employeeTabs .nav-link {
+        padding-top: 0.15rem !important;
+        padding-bottom: 0.15rem !important;
+    }
+    #all-employees-pane > .col-12,
+    #probation-pane > .col-12 {
+        padding-top: 0 !important;
+        margin-top: 0 !important;
+    }
+    .tab-content {
+        padding-top: 0 !important;
+        margin-top: 0 !important;
+    }
+</style>
+
 <x-page-head>
-        <div class="row">
-            <div class="col">
-                <h2><?= lang('Hr.employeeTitle') ?></h2>
-            </div>
-        </div>    
-</x-page-head>
-
-    <?php
-    
-    // --- Pre-calculate stats and filters for efficiency ---
-    $totalEmployees = count($employees);
-    $underPensionCount = count(array_filter($employees, fn($e) => $e->is_under_pension === 'Yes'));
-    $uniqueJobTitles = array_unique(array_column($employees, 'job_title'));
-    ?>
-
-    <div class="row">
-        <div class="col-md-6 pb-4">
-            <div class="card h-100">
-                <div class="card-body d-flex align-items-center">
-                    <div class="p-3 bg-primary-subtle text-primary rounded-circle me-4">
-                        <i data-lucide="users-round"></i>
-                    </div>
-                    <div>
-                        <h6 class="fs-2 text-dark mb-0"><?= $employeeStatusCounts ?>
-                        <h5 class="text-muted mb-1"><?= lang('Hr.totalEmployees') ?></h5>
+    <div class="row align-items-center">
+        <div class="col">
+            <h2><?= lang('Hr.employeeTitle') ?></h2>
+        </div>
+        <?php if (auth()->user()->can('employees.create') || 
+                  auth()->user()->inGroup('superadmin') ||
+                  auth()->user()->inGroup('admin') || 
+                  auth()->user()->inGroup('ceo')): ?>
+            <div class="col-auto">
+                <div class="d-flex align-items-center gap-2">
+                    <a href="<?= url_to('employee-new') ?>" class="d-inline-flex align-items-center btn btn-primary px-4 py-2 text-decoration-none rounded-pill">
+                        <i class="fas fa-plus me-2"></i><?= lang('Hr.newEmployeesTitle') ?>
+                    </a>
+                    <div class="dropdown">
+                        <button class="btn btn-outline-secondary border-0 rounded-pill px-3 py-2" type="button" id="employeeOptions" data-bs-toggle="dropdown">
+                            <i class="fas fa-ellipsis-v"></i>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li>
+                                <a href="<?= url_to('employee-print-employee-list') ?>"
+                                class="dropdown-item" 
+                                target="_blank">
+                                    <?= lang('Hr.employeePrint') ?>
+                                </a>
+                            </li>
+                            <hr/>
+                            <li>
+                                <button class="dropdown-item cursor-pointer" 
+                                        hx-get="<?= url_to('employee-employeeListDownload') ?>" 
+                                        hx-target="#modals-container" 
+                                        hx-swap="innerHTML">
+                                    <?= lang('Hr.emplyeeExport') ?>
+                                </button>
+                            </li>
+                            <hr/>
+                            <li>
+                                <button class="dropdown-item cursor-pointer" 
+                                        hx-get="<?= url_to('employee-importEmployeeShow') ?>" 
+                                        hx-target="#modals-container" 
+                                        hx-swap="innerHTML">
+                                    <?= lang('Hr.import') ?>
+                                </button>
+                            </li>
+                        </ul>
                     </div>
                 </div>
             </div>
-        </div>
+        <?php endif; ?>
+    </div>
+</x-page-head>
 
-        <div class="col-md-6 pb-4">
-            <div class="card h-100">
-                <div class="card-body d-flex align-items-center">
-                    <div class="p-3 bg-success-subtle text-success rounded-circle me-4">
-                        <i data-lucide="shield-check"></i>
-                    </div>
-                    <div>
-                        <h5 class="fs-2 text-dark mb-0"><?= $underPensionCount ?></h5>
-                        <h5 class="text-muted mb-1"><?= lang('Hr.underPension') ?></h5>
-                    </div>
+<!-- Stats Cards -->
+<div class="row">
+    <div class="col-md-6 pb-4">
+        <div class="card h-100">
+            <div class="card-body d-flex align-items-center">
+                <div class="p-3 bg-primary-subtle text-primary rounded-circle me-4">
+                    <i data-lucide="users-round"></i>
+                </div>
+                <div>
+                    <h6 class="fs-2 text-dark mb-0"><?= $employeeStatusCounts ?></h6>
+                    <h5 class="text-muted mb-1"><?= lang('Hr.totalActiveEmployees') ?></h5>
                 </div>
             </div>
         </div>
     </div>
 
-
+    <div class="col-md-6 pb-4">
+        <div class="card h-100">
+            <div class="card-body d-flex align-items-center">
+                <div class="p-3 bg-success-subtle text-success rounded-circle me-4">
+                    <i data-lucide="shield-check"></i>
+                </div>
+                <div>
+                    <h5 class="fs-2 text-dark mb-0"><?= $underPensionCount ?></h5>
+                    <h5 class="text-muted mb-1"><?= lang('Hr.totalActiveUnderPension') ?></h5>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
 
 <x-admin-box>
-   
-    <ul class="nav nav-underline mb-4 p-2" id="employeeTabs" role="tablist">
+        <ul class="nav nav-underline mb-0 py-0" id="employeeTabs" role="tablist">
         <li class="nav-item" role="presentation">
-            <button class="nav-link active text-dark fw-semibold" id="all-employees-tab" data-bs-toggle="tab" 
+            <button class="nav-link active text-dark fw-semibold py-1" id="all-employees-tab" data-bs-toggle="tab" 
                 data-bs-target="#all-employees-pane" type="button" role="tab" aria-controls="all-employees-pane" aria-selected="true">
                 <i data-lucide="users" class="me-1 text-secondary" style="width:16px;"></i> <?= lang('Hr.employees') ?>
             </button>
         </li>
         <li class="nav-item" role="presentation">
-            <button class="nav-link text-secondary fw-medium" id="probation-tab" data-bs-toggle="tab" 
+            <button class="nav-link text-secondary fw-medium py-1" id="probation-tab" data-bs-toggle="tab" 
                 data-bs-target="#probation-pane" type="button" role="tab" aria-controls="probation-pane" aria-selected="false">
                 <i data-lucide="user-check" class="me-1 text-muted" style="width:16px;"></i> <?= lang('Hr.probation') ?>
             </button>
         </li>
     </ul>
 
-    <!-- Tab Content -->
-    <div class="tab-content" id="employeeTabsContent">
+    <div class="tab-content pt-0 mt-0">
 
-        <!-- All Employees Tab -->
-        <div class="tab-pane fade show active" id="all-employees-pane" role="tabpanel" aria-labelledby="all-employees-tab" tabindex="0">
+        <!-- ==================== ALL EMPLOYEES TAB ==================== -->
+        <div class="tab-pane fade show active" id="all-employees-pane">
+            
+            <div class="col-12 pb-2" x-data="{ open: false }">
+                <div class="d-flex justify-content-end">
+                    <button id="filter-toggle-button" class="btn btn-light border d-flex align-items-center px-4 rounded-pill" type="button" @click="open = !open">
+                        <i class="fas fa-sliders-h me-2"></i> Filters
+                    </button>
+                </div>
 
-           <div class="col-md-16 pt-3 pb-3">
-                <div class="position-relative">
-                    <div class="d-flex justify-content-end">
-                        <div class="position-relative w-100 w-sm-50 w-lg-40">
-                            <div class="input-group">
-                                <span class="input-group-text bg-light border-end-0"><i class="fas fa-search text-muted"></i></span>
-                                <input type="search" id="search-filter" class="form-control border-start-0" placeholder="Search employees...">
-                                <button id="filter-toggle-button" class="btn btn-light border" type="button" aria-label="Additional Filters">
-                                    <i class="fas fa-sliders-h"></i>
-                                </button>
+                <!-- Filter Panel -->
+                <div id="filter-panel" x-show="open" class="w-100 w-md-75 w-lg-50 ms-auto mt-2">
+                    <div class="card shadow-lg">
+                        <div class="card-body p-4">
+                            <h5 class="card-title mb-3"><?= lang('Hr.filterOptions') ?></h5>
+                            <div class="row g-3">
+                                <div class="col-md-12">
+                                    <label for="search-filter" class="form-label"><?= lang('Hr.search') ?></label>
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-light border-end-0"><i class="fas fa-search text-muted"></i></span>
+                                        <input type="search" id="search-filter" class="form-control border-start-0" placeholder="<?= lang('Hr.searchEmployees') ?>">
+                                    </div>
+                                </div>
+
+
+                                <div class="col-md-3">
+                                    <label for="job-title-filter" class="form-label"><?= lang('Hr.jobTitle') ?></label>
+                                    <select id="job-title-filter" 
+                                            class="form-select tom-select-position"
+                                            placeholder="<?= lang('Hr.allTitles') ?? 'All Positions' ?>">
+                                        <option value=""><?= lang('Hr.allTitles') ?? 'All Positions' ?></option>
+                                        <?php 
+                                        foreach ($positionsWithCounts as $pos) : 
+                                        ?>
+                                            <option value="<?= esc($pos['id']) ?>"><?= esc($pos['display']) ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+
+
+                                
+                                <div class="col-md-3">
+                                    <label for="department-filter" class="form-label"><?= lang('Hr.department') ?></label>
+                                    <select 
+                                        id="department-filter" 
+                                        class="form-select tom-select-department" 
+                                        placeholder="<?= lang('Hr.allDepartments') ?? 'All Departments' ?>">
+                                        <option value=""><?= lang('Hr.allDepartments') ?? 'All Departments' ?></option>
+                                        <?php 
+                                        $departmentsWithCounts = $departmentModel->getDepartmentsWithEmployeeCounts();
+                                        foreach ($departmentsWithCounts as $dept) : 
+                                        ?>
+                                            <option value="<?= esc($dept['id']) ?>"><?= esc($dept['display']) ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+
+                                <div class="col-md-3">
+                                    <label for="branch-filter" class="form-label"><?= lang('Hr.branch') ?? 'Branch' ?></label>
+                                    <select 
+                                        id="branch-filter" 
+                                        class="form-select tom-select-branch" 
+                                        placeholder="<?= lang('Hr.allBranches') ?? 'All Branches' ?>">
+                                        <option value=""><?= lang('Hr.allBranches') ?? 'All Branches' ?></option>
+                                        <?php 
+                                        foreach ($branchesWithCounts as $branch) : 
+                                        ?>
+                                            <option value="<?= esc($branch['id']) ?>"><?= esc($branch['display']) ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+
+                                <div class="col-md-3">
+                                    <label for="gender-filter" class="form-label"><?= lang('Hr.gender') ?></label>
+                                    <select id="gender-filter" class="form-select">
+                                        <option value="">All</option>
+                                        <option value="male"><?= lang('Hr.male') ?></option>
+                                        <option value="female"><?= lang('Hr.female') ?></option>
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <label for="status-filter" class="form-label"><?= lang('Hr.status') ?></label>
+                                    <select id="status-filter" class="form-select">
+                                        <option value=""><?= lang('Hr.allStatuses') ?></option>
+                                        <option value="active">Active (<?= $activeEmployeeCount ?>)</option>
+                                        <option value="probation">Probation (<?= $probationEmployeeCount ?>)</option>
+                                        <option value="terminated">Terminated (<?= $terminatedEmployeeCount ?>)</option>
+                                        <option value="suspended">Suspended (<?= $suspendedEmployeeCount ?>)</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <label for="pension-filter" class="form-label"><?= lang('Hr.allowedPension') ?></label>
+                                    <select id="pension-filter" class="form-select">
+                                        <option value=""><?= lang('Hr.anyStatus') ?></option>
+                                        <option value="Yes"><?= lang('Hr.yes') ?></option>
+                                        <option value="No"><?= lang('Hr.no') ?></option>
+                                    </select>
+                                </div>
+                                <!-- Hire Date -->
+                                <div class="col-md-4">
+                                    <label class="form-label"><?= lang('Hr.hireDate') ?></label>
+                                    <div class="input-group">
+                                        <input type="text" id="hire-from" class="form-control flatpickr" placeholder="From">
+                                        <span class="input-group-text">to</span>
+                                        <input type="text" id="hire-to" class="form-control flatpickr" placeholder="To">
+                                    </div>
+                                </div>
+                                <!-- Birth Date -->
+                                <div class="col-md-4">
+                                    <label class="form-label"><?= lang('Hr.birthDate') ?></label>
+                                    <div class="input-group">
+                                        <input type="text" id="birth-from" class="form-control flatpickr" placeholder="From">
+                                        <span class="input-group-text">to</span>
+                                        <input type="text" id="birth-to" class="form-control flatpickr" placeholder="To">
+                                    </div>
+                                </div>
+                                <!-- Salary -->
+                                <div class="col-md-4">
+                                    <label class="form-label"><?= lang('Hr.basicSalary') ?></label>
+                                    <div class="input-group">
+                                        <select id="salary-op" class="form-select" style="max-width:80px;">
+                                            <option value="=">=</option>
+                                            <option value=">">></option>
+                                            <option value=">=">≥</option>
+                                            <option value="<"><</option>
+                                            <option value="<=">≤</option>
+                                        </select>
+                                        <input type="number" id="salary-amt" class="form-control" placeholder="Amount" min="0" step="0.01">
+                                    </div>
+                                </div>
                             </div>
-                        </div>
-                    </div>
-
-                    <div id="filter-panel" class="d-none position-absolute top-100 end-0 w-100 w-md-75 w-lg-50 mt-2" style="z-index: 10;">
-                        <div class="card shadow-lg">
-                            <div class="card-body p-4">
-                                <h5 class="card-title mb-3"><?= lang('Hr.filterOptions') ?></h5>
-                                <div class="row g-3">
-                                    <div class="col-md-3">
-                                        <label for="job-title-filter" class="form-label"><?= lang('Hr.jobTitle') ?></label>
-                                        <select id="job-title-filter" class="form-select">
-                                            <option value=""><?= lang('Hr.allTitles') ?></option>
-                                            <?php foreach ($uniqueJobTitles as $title) : ?>
-                                                <option value="<?= esc($title) ?>"><?= esc($title) ?></option>
-                                            <?php endforeach; ?>
-                                        </select>
-                                    </div>
-                                    <!-- Gender -->
-                                    <div class="col-md-3">
-                                        <label for="gender-filter" class="form-label"><?= lang('Hr.gender') ?></label>
-                                        <select id="gender-filter" class="form-select">
-                                            <option value="">All</option>
-                                            <option value="male"><?= lang('Hr.male') ?></option>
-                                            <option value="female"><?= lang('Hr.female') ?></option>
-                                        </select>
-                                    </div>
-                                    <!-- Status Filter -->
-                                    <div class="col-md-3">
-                                        <label for="status-filter" class="form-label"><?= lang('Hr.status') ?></label>
-                                        <select id="status-filter" class="form-select">
-                                            <option value=""><?= lang('Hr.allStatuses') ?></option>
-                                            <option value="active">Active (<?= $activeEmployeeCount ?>)</option>
-                                            <option value="probation">Probation (<?= $probationEmployeeCount ?>)</option>
-                                            <option value="terminated">Terminated (<?= $terminatedEmployeeCount ?>)</option>
-                                            <option value="suspended">Suspended (<?= $suspendedEmployeeCount ?>)</option>
-                                        </select>
-                                    </div>
-                                    <div class="col-md-3">
-                                        <label for="pension-filter" class="form-label"><?= lang('Hr.allowedPension') ?></label>
-                                        <select id="pension-filter" class="form-select">
-                                            <option value=""><?= lang('Hr.anyStatus') ?></option>
-                                            <option value="Yes"><?= lang('Hr.yes') ?></option>
-                                            <option value="No"><?= lang('Hr.no') ?></option>
-                                        </select>
-                                    </div>
-
-                                    <!-- Hire Date range -->
-                                    <div class="col-md-4">
-                                        <label class="form-label"><?= lang('Hr.hireDate') ?></label>
-                                        <div class="input-group">
-                                            <input type="text" id="hire-from" class="form-control flatpickr" placeholder="From">
-                                            <span class="input-group-text">to</span>
-                                            <input type="text" id="hire-to"   class="form-control flatpickr" placeholder="To">
-                                        </div>
-                                    </div>
-
-                                    <!-- Birth Date range -->
-                                    <div class="col-md-4">
-                                        <label class="form-label"><?= lang('Hr.birthDate') ?></label>
-                                        <div class="input-group">
-                                            <input type="text" id="birth-from" class="form-control flatpickr" placeholder="From">
-                                            <span class="input-group-text">to</span>
-                                            <input type="text" id="birth-to"   class="form-control flatpickr" placeholder="To">
-                                        </div>
-                                    </div>
-                                    
-                                    <!-- Basic Salary -->
-                                    <div class="col-md-4">
-                                        <label class="form-label"><?= lang('Hr.basicSalary') ?></label>
-                                        <div class="input-group">
-                                            <select id="salary-op" class="form-select" style="max-width:80px;">
-                                                <option value="=">=</option>
-                                                <option value=">">></option>
-                                                <option value=">=">≥</option>
-                                                <option value="<"><</option>
-                                                <option value="<=">≤</option>
-                                            </select>
-                                            <input type="number" id="salary-amt" class="form-control" placeholder="Amount" min="0" step="0.01">
-                                        </div>
-                                    </div>
-
-                                    
-                                </div>
-                                <div class="d-flex justify-content-end gap-2 pt-4">
-                                    <button id="clear-filters-button" class="btn btn-light rounded-pill"><?= lang('Hr.clear') ?></button>
-                                </div>
+                            <div class="d-flex justify-content-end gap-2 pt-4">
+                                <button id="clear-filters-button" class="btn btn-light rounded-pill"><?= lang('Hr.clear') ?></button>
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
-        <div class="table-responsive">
-            <table class="table table-borderlesss table-hover align-middle" id="employees-table">
-                <thead>
-                    <tr>
-                        <th class="px-4 py-3"><?= lang('Hr.employees') ?></th>
-                        <th class="px-4 py-3"><?= lang('Hr.jobTitleAndDepartment') ?></th>
-                        <th class="px-4 py-3"><?= lang('Hr.hire_date_tenure') ?></th>
-                        <th class="px-4 py-3"><?= lang('Hr.supervisor') ?></th>
-                        <th class="px-4 py-3"><?= lang('Hr.pensionStatus') ?></th>
-                        <th class="px-4 py-3"><?= lang('Hr.status') ?></th>
-                        <th class="px-4 py-3 text-end"><?= lang('Hr.actions') ?></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <?php foreach ($employees as $employee) : ?>
-                        <?php
-                        // Get user for this employee
-                        $user = $users[$employee->user_id] ?? null;
-                        $firstName = $user ? ($user->first_name ?? '') : '';
-                        $lastName = $user ? ($user->last_name ?? '') : '';
-                        $fullName = trim(esc($firstName . ' ' . $lastName . ' ' . $employee->last_name ));
-                        $initials = !empty($firstName) ? strtoupper(substr($firstName, 0, 1) . substr($employee->father_name, 0, 1)) : 'N/A';
-                        $departmentId = $employee->department_id;
-                        if(!empty($departmentId)) {
-                            $departmentName = $departmentModel->getDepartmentsName($departmentId);    
-                        } else {
-                          $departmentName = NULL;     
-                        }
 
-                        $supervisor = $users[$employee->supervisor_id] ?? null;
-                        $supervisorFirstName = $supervisor ? ($supervisor->first_name ?? '') : '';
-                        $supervisorLastName = $supervisor ? ($supervisor->last_name ?? '') : '';
-                        $supervisorFullName = trim(esc($supervisorFirstName . ' ' . $supervisorLastName));
-                        
-
-                        ?>
-                        <?php
-                    // --- Prepare Employee Data ---
-                    $fullName = trim(esc($employee->first_name . ' ' . $employee->father_name . ' ' . $employee->last_name));
-                    $initials = !empty($employee->first_name) ? strtoupper(substr($employee->first_name, 0, 1) . substr($employee->father_name, 0, 1)) : 'N/A';
-                    
-                    // --- Calculate Tenure ---
-                    $tenureString = 'N/A';
-                    if (!empty($employee->hire_date) && $employee->hire_date !== '0000-00-00') {
-                        $hireDate = new DateTime($employee->hire_date);
-                        $today = new DateTime('today');
-                        $tenure = $hireDate->diff($today);
-                        
-                        $years = $tenure->y > 0 ? $tenure->y . ' ' . ($tenure->y > 1 ? 'years' : 'year') : '';
-                        $months = $tenure->m > 0 ? $tenure->m . ' ' . ($tenure->m > 1 ? 'months' : 'month') : '';
-                        
-                        $tenureString = trim($years . ' ' . $months);
-                        if (empty($tenureString)) {
-                        $tenureString = 'Less than a month';
-                        }
-                    }
-                    ?>
-                        <tr data-status="<?= esc($employee->employment_status ?? '') ?>"
-                            data-gender="<?= esc($employee->gender ?? '') ?>"
-                            data-hire-date="<?= $employee->hire_date ?? '' ?>"
-                            data-birth-date="<?= $employee->date_of_birth ?? '' ?>"
-                            data-basic-salary="<?= floatval($employee->basic_salary ?? 0) ?>"
-                            data-allowance="<?= floatval($employee->allowance ?? 0) ?>">
-                            <td class="px-4 py-2">
-                                <div class="d-flex align-items-center">
-                                    <div class="d-inline-flex align-items-center justify-content-center rounded-circle fw-bold bg-light text-secondary me-3" style="width: 48px; height: 48px; font-size: 1.1rem;"><?= $initials ?></div>
-                                    <div>
-                                        <div class="fw-medium">
-                                            <a href="<?= $adminLink . 'show/' . esc($employee->hash_id) ?>" class="text-dark text-decoration-none">
-                                                <?= $fullName ?>
-                                            </a>
-                                        </div>
-                                        <div class="small text-muted">
-                                            +251 <?= esc($employee->cell_phone) ?>
-                                            <?= esc($employee->email) ?>
-                                        </div>
-                                        
-                                    </div>
-                                </div>
-                                <span style="display: none;">
-                                    <?= $employee->gender ?> <?= $employee->marital_status ?> <?= $employee->hash_id ?> <?= $employee->employee_code ?> <?= $employee->first_name ?> <?= $employee->middle_name ?> <?= $employee->last_name ?>
-                                </span>
-                                <span style="display: none;">
-                                    <?= $employee->gender ?>
-                                    <?= $employee->marital_status ?>
-                                    <?= $employee->hash_id ?>
-                                    <?= $employee->employee_code ?>
-                                    <?= $employee->first_name ?>
-                                    <?= $employee->middle_name ?>
-                                    <?= $employee->last_name ?>
-                                    <?= $employee->supervisor ?>
-                                    <?= $employee->date_of_birth ?>
-                                    <?= $employee->place_of_assignment ?>
-                                    <?= $employee->marital_status ?>
-                                    <?= $employee->nationality ?>
-                                    <?= $employee->national_id_number ?>
-                                    <?= $employee->physical_status ?>
-                                    <?= $employee->postal_address ?>
-                                    <?= $employee->company_id_number ?>
-                                    <?= $employee->file_number ?>
-                                    <?= $employee->incident_ref_first_name ?>
-                                    <?= $employee->incident_ref_middle_name ?>
-                                    <?= $employee->incident_ref_last_name ?>
-                                    <?= $employee->incident_ref_city ?>
-                                    <?= $employee->incident_ref_woredakebele ?>
-                                    <?= $employee->incident_ref_homeno ?>
-                                    <?= $employee->incident_ref_pobox ?>
-                                    <?= $employee->incident_ref_telephone_number ?>
-                                    <?= $employee->spouse_first_name ?>
-                                    <?= $employee->spouse_middle_name ?>
-                                    <?= $employee->spouse_last_name ?>
-                                    <?= $employee->spouse_city ?>
-                                    <?= $employee->spouse_woredakebele ?>
-                                    <?= $employee->spouse_homeno ?>
-                                    <?= $employee->spouse_pobox ?>
-                                    <?= $employee->spouse_telephone_number ?>
-                                    <?= $employee->hire_date ?>
-                                    <?= $employee->place_of_birth_region ?>
-                                    <?= $employee->place_of_birth_city ?>
-                                    <?= $employee->residual_city ?>
-                                    <?= $employee->residual_woredakebele ?>
-                                    <?= $employee->residual_homeno ?>
-                                    <?= $employee->residual_region ?>
-                                    <?= $employee->place_of_birth_woredakebele ?>
-                                </span>
-                            </td>
-
-                            <td class="px-4 py-2">
-                                <div class="fw-medium">
-                                    <?= esc($employee->job_title) ?>
-                                </div>
-
-                                <div class="small text-muted">
-                                    <?= $departmentName ?><br/>
-                                </div>
-                            </td>
-                            <td class="px-4 py-2">
-                                <div class="fw-medium">
-                                    <?= (!empty($employee->hire_date) && $employee->hire_date !== '0000-00-00') ? date('M j, Y', strtotime($employee->hire_date)) : 'N/A' ?>
-                                </div>
-                                <div class="small text-muted"><?= $tenureString ?></div>
-                            </td>
-                            <td class="px-4 py-2">
-                                <?= $supervisorFullName ?>
-                            </td>
-                            <td class="px-4 py-2">
-                                <?php if ($employee->is_under_pension === 'Yes') : ?>
-                                    <span class="badge bg-secondary-subtle text-secondary-emphasis rounded-pill">Yes</span>
-                                <?php else : ?>
-                                    <span class="badge bg-secondary-subtle text-secondary-emphasis rounded-pill">No</span>
-                                <?php endif; ?>
-                            </td>                            
-
-                             <td class="px-4 py-2">
-                                <?php if ($employee->employment_status === 'active') : ?>
-                                    <span class="badge bg-success-subtle text-success-emphasis rounded-pill">Active</span>
-                                <?php elseif ($employee->employment_status === 'probation') : ?>
-                                    <span class="badge bg-secondary-subtle text-secondary-emphasis rounded-pill">Probation</span>
-                                <?php elseif ($employee->employment_status === 'terminated') : ?>
-                                    <span class="badge bg-danger-subtle text-danger-emphasis rounded-pill">Terminated</span>
-                                <?php elseif ($employee->employment_status === 'suspended') : ?>
-                                    <span class="badge bg-warning-subtle text-warning-emphasis rounded-pill">Suspended</span>
-                                <?php else : ?>
-                                    <span class="badge bg-light text-dark rounded-pill">Unknown</span>
-                                <?php endif; ?>
-                            </td>
-
-
-
-                            <td class="text-end px-4 py-2">
-                                <div class="btn-group">
-                                    <a href="<?= $adminLink . 'show/' . esc($employee->hash_id) ?>" class="btn btn-sm btn-light" title="View details">
-                                        <i class="fas fa-eye"></i>
-                                    </a>
-                                    <a href="<?= $adminLink . 'edit/' . esc($employee->hash_id) ?>" class="btn btn-sm btn-light" title="Edit employee">
-                                        <i class="fas fa-pencil-alt"></i>
-                                    </a>
-                                </div>
-                            </td>
+            <div class="table-responsive">
+                <table id="employees-table" class="table  table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th><?= lang('Hr.employees') ?></th>
+                            <th><?= lang('Hr.jobTitleAndDepartment') ?></th>
+                            <th><?= lang('Hr.hire_date_tenure') ?></th>
+                            <th><?= lang('Hr.supervisor') ?></th>
+                            <th><?= lang('Hr.pensionStatus') ?></th>
+                            <th><?= lang('Hr.status') ?></th>
+                            <th class="text-end"><?= lang('Hr.actions') ?></th>
                         </tr>
-                    <?php endforeach; ?>
-                </tbody>
-            </table>
-        </div>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
         </div>
 
-         <!-- Probation Tab -->
-            <div class="tab-pane fade" id="probation-pane" role="tabpanel" aria-labelledby="probation-tab" tabindex="0">
-                <div class="col-md-16 pt-3 pb-3">
-                    <div class="position-relative">
-                        <div class="d-flex justify-content-end">
-                            <div class="position-relative w-100 w-sm-50 w-lg-40">
-                                <div class="input-group">
-                                    <span class="input-group-text bg-light border-end-0"><i class="fas fa-search text-muted"></i></span>
-                                    <input type="search" id="probation-search-filter" class="form-control border-start-0" placeholder="Search probation employees...">
-                                    <button id="probation-filter-toggle-button" class="btn btn-light border" type="button" aria-label="Additional Filters">
-                                        <i class="fas fa-sliders-h"></i>
-                                    </button>
+        <!-- ==================== PROBATION TAB ==================== -->
+        <div class="tab-pane fade" id="probation-pane">
+            <div class="col-12 pt-0 pb-2" x-data="{ open: false }">
+                
+                <div class="d-flex justify-content-end">
+                    <button id="probation-filter-toggle-button" class="btn btn-light border d-flex align-items-center px-4 rounded-pill" type="button" @click="open = !open">
+                        <i class="fas fa-sliders-h me-2"></i> Filters
+                    </button>
+                </div>
+                <!-- Probation Filter Panel -->
+                <div id="probation-filter-panel" x-show="open" class="w-100 w-md-75 w-lg-50 ms-auto mt-2">
+                    <div class="card shadow-lg">
+                        <div class="card-body p-4">
+                            <h5 class="card-title mb-3"><?= lang('Hr.filterOptions') ?></h5>
+                            <div class="row g-3">
+
+                                <div class="col-md-12">
+                                    <label for="search-filter" class="form-label"><?= lang('Hr.search') ?></label>
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-light border-end-0"><i class="fas fa-search text-muted"></i></span>
+                                        <input type="search" id="probation-search-filter" class="form-control border-start-0" placeholder="Search probation employees...">
+                                    </div>
+                                </div>
+
+
+                                
+
+                                <div class="col-md-6">
+                                    <label for="probation-job-title-filter" class="form-label"><?= lang('Hr.jobTitle') ?></label>
+                                    <select id="probation-job-title-filter" 
+                                            class="form-select tom-select-position"
+                                            placeholder="<?= lang('Hr.allTitles') ?? 'All Positions' ?>">
+                                        <option value=""><?= lang('Hr.allTitles') ?? 'All Positions' ?></option>
+                                        <?php 
+                                        foreach ($positionsWithCounts as $pos) : 
+                                        ?>
+                                            <option value="<?= esc($pos['id']) ?>"><?= esc($pos['display']) ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label for="probation-is-supervisor-filter" class="form-label"><?= lang('Hr.isSupervisor') ?></label>
+                                    <select id="probation-is-supervisor-filter" class="form-select">
+                                        <option value=""><?= lang('Hr.anyStatus') ?></option>
+                                        <option value="Yes"><?= lang('Hr.yes') ?></option>
+                                        <option value="No"><?= lang('Hr.no') ?></option>
+                                    </select>
                                 </div>
                             </div>
-                        </div>
-
-                        <div id="probation-filter-panel" class="d-none position-absolute top-100 end-0 w-100 w-md-75 w-lg-50 mt-2" style="z-index: 10;">
-                            <div class="card shadow-lg">
-                                <div class="card-body p-4">
-                                    <h5 class="card-title mb-3">Filter options</h5>
-                                    <div class="row g-2">
-                                        <div class="col-md-6">
-                                            <label for="probation-job-title-filter" class="form-label">Job title</label>
-                                            <select id="probation-job-title-filter" class="form-select">
-                                                <option value=""><? lang('Hr.allTitles') ?></option>
-                                                <?php foreach ($uniqueJobTitles as $title) : ?>
-                                                    <option value="<?= esc($title) ?>"><?= esc($title) ?></option>
-                                                <?php endforeach; ?>
-                                            </select>
-                                        </div>
-                                        
-                                        <div class="col-md-6">
-                                            <label for="probation-is-supervisor-filter" class="form-label"><?= lang('Hr.isSupervisor') ?></label>
-                                            <select id="probation-is-supervisor-filter" class="form-select">
-                                                <option value=""><?= lang('Hr.anyStatus') ?></option>
-                                                <option value="Yes"><?= lang('Hr.yes') ?></option>
-                                                <option value="No"><?= lang('Hr.no') ?></option>
-                                            </select>
-                                        </div>
-                                    </div>
-                                    <div class="d-flex justify-content-end gap-2 pt-4">
-                                        <button id="probation-clear-filters-button" class="btn btn-light">Clear filters</button>
-                                    </div>
-                                </div>
+                            <div class="d-flex justify-content-end gap-2 pt-4">
+                                <button id="probation-clear-filters-button" class="btn btn-light rounded-pill">Clear filters</button>
                             </div>
                         </div>
                     </div>
                 </div>
-
-                <div class="table-responsive">
-                    <table class="table table-borderless table-hover align-middle" id="probation-table">
-                        <thead>
-                            <tr>
-                                <th class="px-4 py-3"><?= lang('Hr.employee') ?></th>
-                                <th class="px-4 py-3"><?= lang('Hr.jobTitle') ?></th>
-                                <th class="px-4 py-3"><?= lang('Hr.hire_date_tenure') ?></th>
-                                <th class="px-4 py-3"><?= lang('Hr.isSupervisor') ?></th>
-                                <th class="px-4 py-3 text-end"><?= lang('Hr.actions') ?></th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <?php foreach ($employees as $employee) : ?>
-                                <?php if ($employee->employment_status === 'probation') : ?>
-                                    <?php
-                                    // Prepare Employee Data
-                                    $fullName = trim(esc($employee->first_name . ' ' . $employee->father_name . ' ' . $employee->last_name));
-                                    $initials = !empty($employee->first_name) ? strtoupper(substr($employee->first_name, 0, 1) . substr($employee->father_name, 0, 1)) : 'N/A';
-
-                                    // Calculate Tenure
-                                    $tenureString = 'N/A';
-                                    if (!empty($employee->hire_date) && $employee->hire_date !== '0000-00-00') {
-                                        $hireDate = new DateTime($employee->hire_date);
-                                        $today = new DateTime('today');
-                                        $tenure = $hireDate->diff($today);
-
-                                        $years = $tenure->y > 0 ? $tenure->y . ' ' . ($tenure->y > 1 ? 'years' : 'year') : '';
-                                        $months = $tenure->m > 0 ? $tenure->m . ' ' . ($tenure->m > 1 ? 'months' : 'month') : '';
-                                        $tenureString = trim($years . ' ' . $months);
-                                        if (empty($tenureString)) {
-                                            $tenureString = 'Less than a month';
-                                        }
-                                    }
-                                    ?>
-                                    <tr>
-                                        <td class="px-4 py-2">
-                                            <div class="d-flex align-items-center">
-                                                <div class="d-inline-flex align-items-center justify-content-center rounded-circle fw-bold bg-light text-secondary me-3" style="width: 48px; height: 48px; font-size: 1.1rem;"><?= $initials ?></div>
-                                                <div>
-                                                    <div class="fw-medium">
-                                                        <a href="<?= $adminLink . 'show/' . esc($employee->hash_id) ?>" class="text-dark text-decoration-none">
-                                                            <?= $fullName ?>
-                                                        </a>
-                                                    </div>
-                                                    <div class="small text-muted">
-                                                        +251 <?= esc($employee->cell_phone) ?>
-                                                        <?= esc($employee->email) ?>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            <span style="display: none;">
-                                                <?= $employee->gender ?> 
-                                                <?= $employee->supervisor ?>
-                                                <?= $employee->marital_status ?>
-                                                <?= $employee->hash_id ?>
-                                                <?= $employee->employee_code ?>
-                                                <?= $employee->first_name ?>
-                                                <?= $employee->middle_name ?> 
-                                                <?= $employee->last_name ?>
-                                                <?= $employee->date_of_birth ?>
-                                                <?= $employee->place_of_assignment ?> 
-                                                <?= $employee->nationality ?> 
-                                                <?= $employee->national_id_number ?>
-                                                <?= $employee->physical_status ?> 
-                                                <?= $employee->postal_address ?>
-                                                <?= $employee->company_id_number ?>
-                                                <?= $employee->file_number ?>
-                                                <?= $employee->incident_ref_first_name ?>
-                                                <?= $employee->incident_ref_middle_name ?>
-                                                <?= $employee->incident_ref_last_name ?>
-                                                <?= $employee->incident_ref_city ?>
-                                                <?= $employee->incident_ref_woredakebele ?>
-                                                <?= $employee->incident_ref_homeno ?>
-                                                <?= $employee->incident_ref_pobox ?> 
-                                                <?= $employee->incident_ref_telephone_number ?>
-                                                <?= $employee->spouse_first_name ?>
-                                                <?= $employee->spouse_middle_name ?> 
-                                                <?= $employee->spouse_last_name ?> 
-                                                <?= $employee->spouse_city ?>
-                                                <?= $employee->spouse_woredakebele ?>
-                                                <?= $employee->spouse_homeno ?> 
-                                                <?= $employee->spouse_pobox ?>
-                                                <?= $employee->spouse_telephone_number ?>
-                                                <?= $employee->hire_date ?>
-                                                <?= $employee->place_of_birth_region ?>
-                                                <?= $employee->place_of_birth_city ?>
-                                                <?= $employee->residual_city ?> 
-                                                <?= $employee->residual_woredakebele ?>
-                                                <?= $employee->residual_homeno ?>
-                                                <?= $employee->residual_region ?> 
-                                                <?= $employee->place_of_birth_woredakebele ?>
-                                            </span>
-                                        </td>
-                                        <td class="px-4 py-2">
-                                            <div class="fw-medium">
-                                                <?= esc($employee->job_title) ?>
-                                            </div>
-                                            <div class="small text-muted">
-                                                <?= esc($employee->place_of_assignment) ?><br/>
-                                            </div>
-                                        </td>
-                                        <td class="px-4 py-2">
-                                            <div class="fw-medium">
-                                                <?= (!empty($employee->hire_date) && $employee->hire_date !== '0000-00-00') ? date('M j, Y', strtotime($employee->hire_date)) : 'N/A' ?>
-                                            </div>
-                                            <div class="small text-muted"><?= $tenureString ?></div>
-                                        </td>
-                                        <td class="px-4 py-2">
-                                            <?php if ($employee->supervisor === 'Yes') : ?>
-                                                <span class="badge bg-success-subtle text-success-emphasis rounded-pill"><?= lang('Hr.yes') ?></span>
-                                            <?php else : ?>
-                                                <span class="badge bg-secondary-subtle text-secondary-emphasis rounded-pill"><?= lang('Hr.no') ?></span>
-                                            <?php endif; ?>
-                                        </td>
-                                        <td class="text-end px-4 py-2">
-                                            <div class="btn-group">
-                                                <a href="<?= $adminLink . 'show/' . esc($employee->hash_id) ?>" class="btn btn-sm btn-light" title="View Details">
-                                                    <i class="fas fa-eye"></i>
-                                                </a>
-                                                <a href="<?= $adminLink . 'edit/' . esc($employee->hash_id) ?>" class="btn btn-sm btn-light" title="Edit Employee">
-                                                    <i class="fas fa-pencil-alt"></i>
-                                                </a>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                <?php endif; ?>
-                            <?php endforeach; ?>
-                        </tbody>
-                    </table>
-                </div>
             </div>
-    </div>
 
+            <div class="table-responsive">
+                <table id="probation-table" class="table  table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th><?= lang('Hr.employee') ?></th>
+                            <th><?= lang('Hr.jobTitle') ?></th>
+                            <th><?= lang('Hr.hire_date_tenure') ?></th>
+                            <th><?= lang('Hr.isSupervisor') ?></th>
+                            <th><?= lang('Hr.daysLeft') ?></th>
+                            <th class="text-end"><?= lang('Hr.actions') ?></th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
 </x-admin-box>
 
 <?php $this->endSection() ?>
 
-
 <?php $this->section('scripts') ?>
- 
 
-<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+
 <script>
-// Activate Lucide Icons
+// Lucide + Flatpickr
 lucide.createIcons();
+$(".flatpickr").flatpickr({ dateFormat: "Y-m-d", allowInput: true });
+
+// ====================== DATA TABLES ======================
+let employeesTable, probationTable;
+
+let jobTitleTS, probationJobTS, departmentTS, branchTS;
 
 $(document).ready(function() {
-    // --- Flatpickr Initialization (add this first) ---
-    $(".flatpickr").flatpickr({
-        dateFormat: "Y-m-d",
-        allowInput: true,
-        clickOpens: true
-    });
 
-    // --- DataTable Initialization for All Employees ---
-    const employeesTable = $('#employees-table').DataTable({
-        "searching": true,
-        "dom": 'lrtip', // Hides the default search box, we have a custom one
-        "responsive": true,
-        "autoWidth": false,
-        "pageLength": 10,
-        "columnDefs": [{
-            "orderable": false, // Disable sorting on the 'Actions' column
-            "targets": 4
-        }]
-    });
+    // All Employees Table
+    employeesTable = $('#employees-table').DataTable({
+    responsive: false,
+    processing: true,
+    serverSide: false,
+    ajax: {
+        url: '<?= $adminLink ?>get-employees-data',
+        dataSrc: 'data',
+        data: function(d) {
+            d.tab = 'all';
+            d.job_title = $('#job-title-filter').val();
+            d.gender = $('#gender-filter').val();
+            d.status = $('#status-filter').val();
+            d.pension = $('#pension-filter').val();
+            d.hire_from = $('#hire-from').val();
+            d.hire_to = $('#hire-to').val();
+            d.birth_from = $('#birth-from').val();
+            d.birth_to = $('#birth-to').val();
+            d.salary_op = $('#salary-op').val();
+            d.salary_amt = $('#salary-amt').val();
+            d.search = $('#search-filter').val();
+            d.department = $('#department-filter').val();
+            d.branch = $('#branch-filter').val();
+        }
+    },
+    order: [[0, 'asc']],
+    pageLength: 10,
+    columns: [
+        { data: null, render: renderEmployeeName },
+        { data: null, render: renderJobAndDept },
+        { data: null, render: renderHireTenure },
+        { data: null, render: renderSupervisorName, searchable: false },
+        { data: null, render: renderPension },
+        { data: null, render: renderStatus },
+        { data: null, render: renderActions }
+    ],
 
-    // --- DataTable Initialization for Probation Table ---
-    const probationTable = $('#probation-table').DataTable({
-        "searching": true,
-        "dom": 'lrtip', 
-        "responsive": true,
-        "autoWidth": false,
-        "pageLength": 10,
-        "columnDefs": [{
-            "orderable": false, 
-            "targets": 4
-        }]
-    });
-
-    // --- Get references to All Employees DOM elements ---
-    const employeesFilterToggleButton = $('#filter-toggle-button');
-    const employeesFilterPanel = $('#filter-panel');
-    const employeesClearButton = $('#clear-filters-button');
-
-    // --- Get references to Probation DOM elements ---
-    const probationFilterToggleButton = $('#probation-filter-toggle-button');
-    const probationFilterPanel = $('#probation-filter-panel');
-    const probationClearButton = $('#probation-clear-filters-button');
-
-    // --- Real-time search for All Employees ---
-    $('#search-filter').on('keyup', function() {
-        employeesTable.search(this.value).draw();
-    });
-
-    // --- Real-time search for Probation ---
-    $('#probation-search-filter').on('keyup', function() {
-        probationTable.search(this.value).draw();
-    });
-
-    // --- Custom Filter Logic for All Employees (existing) ---
-    $('#job-title-filter').on('change', function() {
-        employeesTable.column(1).search(this.value).draw();
-    });
-
-    $('#pension-filter').on('change', function() {
-        employeesTable.column(4).search(this.value).draw();
-    });
-
-    $('#is-supervisor-filter').on('change', function() {
-        employeesTable.search(this.value).draw();
-    });
-
-    // --- Custom Filter Logic for Probation (existing) ---
-    $('#probation-job-title-filter').on('change', function() {
-        probationTable.column(1).search(this.value).draw();
-    });
-
-    $('#probation-pension-filter').on('change', function() {
-        probationTable.column(3).search(this.value).draw();
-    });
-
-    $('#probation-is-supervisor-filter').on('change', function() {
-        probationTable.search(this.value).draw();
-    });
-
-    // --- NEW: Custom DataTables Search for New Filters (add this) ---
-    $.fn.dataTable.ext.search.push(
-        function(settings, data, dataIndex, rowData, counter) {
-            if (settings.nTable !== document.getElementById('employees-table')) return true;
-
-            const $row = $(employeesTable.row(dataIndex).node());
-
-            // Status
-            const status = $('#status-filter').val().trim();
-            if (status && $row.data('status') !== status) return false;
-
-            // Gender
-            const gender = $('#gender-filter').val().trim();
-            if (gender && $row.data('gender') !== gender) return false;
-
-            // Hire Date Range
-            const hireFrom = $('#hire-from').val().trim();
-            const hireTo = $('#hire-to').val().trim();
-            const hireDate = $row.data('hire-date');
-            if (hireFrom && hireDate && hireDate < hireFrom) return false;
-            if (hireTo && hireDate && hireDate > hireTo) return false;
-
-            // Birth Date Range
-            const birthFrom = $('#birth-from').val().trim();
-            const birthTo = $('#birth-to').val().trim();
-            const birthDate = $row.data('birth-date');
-            if (birthFrom && birthDate && birthDate < birthFrom) return false;
-            if (birthTo && birthDate && birthDate > birthTo) return false;
-
-            // Basic Salary
-            const salaryOp = $('#salary-op').val();
-            const salaryAmt = parseFloat($('#salary-amt').val()) || 0;
-            const salary = parseFloat($row.data('basic-salary')) || 0;
-            if (salaryAmt > 0) {
-                let ok = false;
-                switch (salaryOp) {
-                    case '=':  ok = salary === salaryAmt; break;
-                    case '>':  ok = salary > salaryAmt; break;
-                    case '>=': ok = salary >= salaryAmt; break;
-                    case '<':  ok = salary < salaryAmt; break;
-                    case '<=': ok = salary <= salaryAmt; break;
-                }
-                if (!ok) return false;
+    layout: {
+        topStart: {
+            search: {
+                placeholder: 'Search' // Custom search placeholder
             }
-
-            // Allowance
-            const allowOp = $('#allowance-op').val();
-            const allowAmt = parseFloat($('#allowance-amt').val()) || 0;
-            const allowance = parseFloat($row.data('allowance')) || 0;
-            if (allowAmt > 0) {
-                let ok = false;
-                switch (allowOp) {
-                    case '=':  ok = allowance === allowAmt; break;
-                    case '>':  ok = allowance > allowAmt; break;
-                    case '>=': ok = allowance >= allowAmt; break;
-                    case '<':  ok = allowance < allowAmt; break;
-                    case '<=': ok = allowance <= allowAmt; break;
-                }
-                if (!ok) return false;
+        },
+        topEnd: ['pageLength', 'buttons'],
+        bottomStart: 'info',
+        bottomEnd: 'paging'
+    },
+    buttons: [
+        {
+            extend: 'excelHtml5',
+            text: '<i class="fa fa-file-excel"></i> Export to Excel',
+            title: 'Employee_list',
+            className: 'btn btn-success btn-sm me-1',
+            exportOptions: {
+                columns: ':visible'
             }
-
-            return true;
-        }
-    );
-
-    // --- NEW: Event Listeners for New Filters (add this) ---
-    $('#status-filter').on('change', function() { employeesTable.draw(); });
-    $('#gender-filter').on('change', function() { employeesTable.draw(); });
-    $('#hire-from, #hire-to, #birth-from, #birth-to').on('change', function() { employeesTable.draw(); });
-    $('#salary-op, #salary-amt, #allowance-op, #allowance-amt').on('change keyup', function() { employeesTable.draw(); });
-
-    // --- Function to toggle filter panels ---
-    const toggleFilterPanel = (panel) => {
-        panel.toggleClass('d-none');
-    };
-
-    // --- Event Listeners for All Employees Filter Panel ---
-    employeesFilterToggleButton.on('click', function(event) {
-        event.stopPropagation();
-        toggleFilterPanel(employeesFilterPanel);
-    });
-
-    // --- Event Listeners for Probation Filter Panel ---
-    probationFilterToggleButton.on('click', function(event) {
-        event.stopPropagation();
-        toggleFilterPanel(probationFilterPanel);
-    });
-
-    // --- UPDATED: Clear all filters for All Employees ---
-    employeesClearButton.on('click', function() {
-        $('#search-filter').val('');
-        $('#status-filter').val('');
-        $('#job-title-filter').val('');
-        $('#pension-filter').val('');
-        $('#is-supervisor-filter').val('');
-        $('#gender-filter').val('');
-        $('#hire-from').val(''); $('#hire-to').val('');
-        $('#birth-from').val(''); $('#birth-to').val('');
-        $('#salary-op').val('='); $('#salary-amt').val('');
-        $('#allowance-op').val('='); $('#allowance-amt').val('');
-        employeesTable.search('').columns().search('').draw();
-        toggleFilterPanel(employeesFilterPanel);
-    });
-
-    // --- Clear all filters for Probation (unchanged) ---
-    probationClearButton.on('click', function() {
-        $('#probation-search-filter').val('');
-        $('#probation-job-title-filter').val('');
-        $('#probation-pension-filter').val('');
-        $('#probation-is-supervisor-filter').val('');
-        probationTable.search('').columns().search('').draw();
-        toggleFilterPanel(probationFilterPanel);
-    });
-
-    // --- Close filter panels when clicking outside (unchanged) ---
-    $(window).on('click', function(event) {
-        // All Employees Panel
-        const isClickInsideEmployeesPanel = employeesFilterPanel.is(event.target) || employeesFilterPanel.has(event.target).length > 0;
-        const isClickOnEmployeesToggleButton = employeesFilterToggleButton.is(event.target) || employeesFilterToggleButton.has(event.target).length > 0;
-        if (!employeesFilterPanel.hasClass('d-none') && !isClickInsideEmployeesPanel && !isClickOnEmployeesToggleButton) {
-            toggleFilterPanel(employeesFilterPanel);
         }
 
-        // Probation Panel
-        const isClickInsideProbationPanel = probationFilterPanel.is(event.target) || probationFilterPanel.has(event.target).length > 0;
-        const isClickOnProbationToggleButton = probationFilterToggleButton.is(event.target) || probationFilterToggleButton.has(event.target).length > 0;
-        if (!probationFilterPanel.hasClass('d-none') && !isClickInsideProbationPanel && !isClickOnProbationToggleButton) {
-            toggleFilterPanel(probationFilterPanel);
-        }
-    });
+    ]
+    
 });
+    
+    // Probation Table
+    probationTable = $('#probation-table').DataTable({
+        processing: true,
+        serverSide: false,
+        ajax: {
+            url: '<?= $adminLink ?>get-employees-data',
+            dataSrc: 'data',
+            data: function(d) {
+                d.tab           = 'probation';
+                d.job_title     = $('#probation-job-title-filter').val();
+                d.is_supervisor = $('#probation-is-supervisor-filter').val();
+                d.search        = $('#probation-search-filter').val();
+                //d.department = $('#department-filter').val();
+            }
+        },
+        order: [[0, 'asc']],
+        pageLength: 10,
+        columns: [
+            { data: null, render: renderEmployeeName },
+            { data: 'job_title_display' },
+            { data: null, render: renderHireTenure },
+            { data: null, render: renderSupervisorBadge },
+            { data: null, render: renderDaysLeft },
+            { data: null, render: renderActions }
+        ],
+        
+        layout: {
+            topStart: {
+                search: {
+                    placeholder: 'Search'
+                }
+            },
+            topEnd: 'pageLength',
+        },
+        autoWidth: false,
+        createdRow: function(row, data, dataIndex) {
+        const daysLeft = calculateDaysLeft(data);
+        if (daysLeft !== null && daysLeft <= 10) {
+            $(row).addClass('table-danger');   // makes the WHOLE row red
+        }
+    }
+    });
+
+    // Real-time search
+    $('#search-filter').on('keyup', () => employeesTable.ajax.reload());
+    $('#probation-search-filter').on('keyup', () => probationTable.ajax.reload());
+
+    // Filter changes
+    $('#job-title-filter, #gender-filter, #status-filter, #pension-filter, #hire-from, #hire-to, #birth-from, #birth-to, #salary-op, #salary-amt,#department-filter,#branch-filter')
+        .on('change', () => employeesTable.ajax.reload());
+
+    $('#probation-job-title-filter, #probation-is-supervisor-filter')
+        .on('change', () => probationTable.ajax.reload());
+
+    // Clear buttons (also close Alpine panel)
+    $('#clear-filters-button').on('click', function() {
+            // Native inputs
+            $('#search-filter').val('');
+            $('#gender-filter').val('');
+            $('#status-filter').val('');
+            $('#pension-filter').val('');
+            $('#hire-from').val(''); 
+            $('#hire-to').val('');
+            $('#birth-from').val(''); 
+            $('#birth-to').val('');
+            $('#salary-op').val('='); 
+            $('#salary-amt').val('');
+
+            // === TomSelect fields - direct instance clear ===
+            if (jobTitleTS)  jobTitleTS.clear();
+            if (departmentTS) departmentTS.clear();
+            if (branchTS)    branchTS.clear();
+
+            // Fallback (just in case)
+            $('#job-title-filter, #department-filter, #branch-filter').val('');
+
+            employeesTable.ajax.reload();
+
+            // Close panel
+            const panel = document.getElementById('filter-panel');
+            const data = Alpine.$data(panel);
+            if (data) data.open = false;
+        });
+
+        // PROBATION - Clear button
+        $('#probation-clear-filters-button').on('click', function() {
+            $('#probation-search-filter').val('');
+            $('#probation-is-supervisor-filter').val('');
+
+            if (probationJobTS) probationJobTS.clear();
+            $('#probation-job-title-filter').val('');
+
+            probationTable.ajax.reload();
+
+            const panel = document.getElementById('probation-filter-panel');
+            const data = Alpine.$data(panel);
+            if (data) data.open = false;
+        });
+
+        // ====================== INITIALIZE TOMSELECT (moved BEFORE clear handlers in logic) ======================
+        if (typeof TomSelect !== 'undefined') {
+
+            // Department
+            const deptEl = document.getElementById('department-filter');
+            if (deptEl && !deptEl.tomselect) {
+                departmentTS = new TomSelect(deptEl, {
+                    controlClass: 'ts-control form-control',
+                     copyClassesToDropdown: false,
+                    // dropdownClass: 'ts-dropdown',
+                    // optionClass: 'ts-option',
+                    plugins: ['clear_button'],
+                    maxOptions: 1500,
+                    // searchField: ['text'],
+                    sortField: [{field: 'text', direction: 'asc'}],
+                    placeholder: deptEl.getAttribute('placeholder') || 'All Departments'
+                });
+            }
+
+            // Job Title - All Employees
+            const jobEl = document.getElementById('job-title-filter');
+            if (jobEl && !jobEl.tomselect) {
+                jobTitleTS = new TomSelect(jobEl, {
+                    controlClass: 'ts-control form-control',
+                    copyClassesToDropdown: false,
+                    plugins: ['clear_button'],
+                    maxOptions: 800,
+                    placeholder: jobEl.getAttribute('placeholder') || 'All Positions'
+                });
+            }
+
+            // Job Title - Probation
+            const probJobEl = document.getElementById('probation-job-title-filter');
+            if (probJobEl && !probJobEl.tomselect) {
+                probationJobTS = new TomSelect(probJobEl, {
+                    controlClass: 'ts-control form-control',
+                    copyClassesToDropdown: false,
+                    plugins: ['clear_button'],
+                    maxOptions: 800,
+                    placeholder: probJobEl.getAttribute('placeholder') || 'All Positions'
+                });
+            }
+
+            // Branch
+            const branchEl = document.getElementById('branch-filter');
+            if (branchEl && !branchEl.tomselect) {
+                branchTS = new TomSelect(branchEl, {
+                    controlClass: 'ts-control form-control',
+                    copyClassesToDropdown: false,
+                    plugins: ['clear_button'],
+                    maxOptions: 500,
+                    placeholder: branchEl.getAttribute('placeholder') || 'All Branches'
+                });
+            }
+        }
+    });
 </script>
 
+<!-- Render Functions -->
+<script>
+function renderEmployeeName(data, type, row) {
+    const initials = row.initials || 'N/A';
+    const fullNameUpper = (row.full_name || '').toUpperCase();   
+
+    return `
+        <div class="d-flex align-items-center">
+            <div class="rounded-circle fw-medium bg-light text-primary me-3 d-flex align-items-center justify-content-center" style="width:48px;height:48px;font-size:1.1rem;">${initials}</div>
+            <div>
+                <a href="<?= $adminLink ?>show/${row.hash_id}" class="fw-medium text-primary">${fullNameUpper}</a>
+                <div class="small text-muted"> ${row.employee_code || ''}</div>
+                <div class="small text-muted"> ${row.cell_phone || ''} ${row.email || ''}</div>
+            </div>
+        </div>`;
+}
+
+function renderJobAndDept(data, type, row) {
+    return `<div class="fw-medium">${row.job_title_display}</div><div class="small text-muted">${row.department_display || ''}</div>`;
+}
+
+function renderHireTenure(data, type, row) {
+    return `<div class="fw-medium">${row.hire_date_formatted}</div><div class="small text-muted">${row.tenure}</div>`;
+}
+
+function renderPension(data, type, row) {
+    const hasValue = row.pension_rule_code && String(row.pension_rule_code).trim() !== '';
+    return hasValue
+        ? `<span class="badge bg-success-subtle text-secondary rounded-pill">Yes</span>`
+        : `<span class="badge bg-secondary-subtle text-secondary rounded-pill">No</span>`;
+}
+
+function renderStatus(data, type, row) {
+    let badge = '';
+    switch(row.employment_status) {
+        case 'active':    badge = 'bg-success'; break;
+        case 'probation': badge = 'bg-info '; break;
+        case 'terminated':badge = 'bg-danger '; break;
+        case 'suspended': badge = 'bg-warning'; break;
+        default:          badge = 'bg-light text-dark';
+    }
+    
+    const statusText = (row.employment_status || '').toUpperCase();
+    
+    return `<span class="badge ${badge} rounded-pill px-3">${statusText}</span>`;
+}
+
+function renderSupervisorBadge(data, type, row) {
+    return row.supervisor === 'Yes' 
+        ? `<span class="badge bg-success-subtle text-success rounded-pill">Yes</span>`
+        : `<span class="badge bg-secondary-subtle text-secondary rounded-pill">No</span>`;
+}
+
+// NEW FUNCTION - Supervisor Name in CAPITAL LETTERS
+function renderSupervisorName(data, type, row) {
+    return (row.supervisor_name || ' ').toUpperCase();   // ← mb_strtoupper equivalent
+}
+
+function renderActions(data, type, row) {
+    return `
+        <div class="dropdown">
+            <button class="btn btn-default btn-sm dropdown-toggle btn-3-dots" data-bs-toggle="dropdown"></button>
+            <ul class="dropdown-menu">
+                <li><a href="<?= $adminLink ?>show/${row.hash_id}" class="dropdown-item">Show</a></li>
+                <hr class="dropdown-divider">
+                <li><a href="<?= $adminLink ?>edit/${row.hash_id}" class="dropdown-item">Edit</a></li>
+            </ul>
+        </div>`;
+}
+
+// ====================== WORKING DAYS & HOLIDAY CONFIGURATION ======================
+const companyWorkingDays = <?= json_encode($workingDays ?? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri']) ?>;
+const holidayDates       = <?= json_encode($holidayDates ?? []) ?>;
+
+const dayMap = {
+    0: 'Sun', 1: 'Mon', 2: 'Tue', 3: 'Wed',
+    4: 'Thu', 5: 'Fri', 6: 'Sat'
+};
+
+function dateToYMD(date) {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+}
+
+/**
+ * Parse a YYYY-MM-DD string safely.
+ * Returns null for invalid, empty, or "0000-00-00".
+ */
+function parseDate(dateString) {
+    if (!dateString) return null;
+    dateString = String(dateString).trim();
+    if (dateString === '' || dateString === '0000-00-00') return null;
+    // Remove any time part
+    dateString = dateString.split(' ')[0];
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateString)) return null;
+
+    const parts = dateString.split('-');
+    const year = parseInt(parts[0], 10);
+    const month = parseInt(parts[1], 10) - 1;
+    const day = parseInt(parts[2], 10);
+    const parsed = new Date(year, month, day);
+
+    if (parsed.getFullYear() !== year || parsed.getMonth() !== month || parsed.getDate() !== day) {
+        return null;
+    }
+    return parsed;
+}
+
+/**
+ * Check if a given date is a working day (not weekend & not a holiday).
+ */
+function isWorkingDay(date, workingDaysList, holidays) {
+    const dayName = dayMap[date.getDay()];
+    const dateStr = dateToYMD(date);
+    return workingDaysList.includes(dayName) && !holidays.includes(dateStr);
+}
+
+/**
+ * Add N working days to a start date.
+ * The start date itself is counted as the first working day if it is a working day.
+ * Returns the end date (the date when the Nth working day is reached).
+ */
+
+function addWorkingDays(startDate, numWorkingDays, workingDaysList) {
+    let date = new Date(startDate.getTime());
+    date.setHours(0, 0, 0, 0);
+    let added = 0;
+
+    // Start counting from the day after hire date
+    date.setDate(date.getDate() + 1);
+
+    while (added < numWorkingDays) {
+        if (isWorkingDay(date, workingDaysList, holidayDates)) {
+            added++;
+        }
+        if (added < numWorkingDays) {
+            date.setDate(date.getDate() + 1);
+        }
+    }
+    return date;
+}
+/**
+ * Calculate working days left from today until the end date.
+ * Positive = days remaining, negative = days overdue.
+ * Does NOT count today – counts from tomorrow onward.
+ */
+function calculateWorkingDaysLeft(today, endDate, workingDaysList, holidays) {
+    let count = 0;
+    let current = new Date(today.getTime());
+    current.setHours(0, 0, 0, 0);
+    const end = new Date(endDate.getTime());
+    end.setHours(0, 0, 0, 0);
+
+    if (current <= end) {
+        // Future or today – count from tomorrow
+        current.setDate(current.getDate() + 1);
+        while (current <= end) {
+            if (isWorkingDay(current, workingDaysList, holidays)) count++;
+            current.setDate(current.getDate() + 1);
+        }
+    } else {
+        // Overdue – count negative from yesterday backwards
+        current.setDate(current.getDate() - 1);
+        while (current >= end) {
+            if (isWorkingDay(current, workingDaysList, holidays)) count--;
+            current.setDate(current.getDate() - 1);
+        }
+    }
+    return count;
+}
+
+/**
+ * MAIN FUNCTION – used by the DataTable to display days left.
+ * Priority: manual probation_end_date > automatic from hire_date.
+ */
+function calculateDaysLeft(row) {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    // 1. If manual probation_end_date is provided, use calendar days difference
+    if (row.probation_end_date) {
+        const manualEnd = parseDate(row.probation_end_date);
+        if (manualEnd && !isNaN(manualEnd.getTime())) {
+            manualEnd.setHours(0, 0, 0, 0);
+            // Simple calendar days (positive = future, negative = overdue)
+            const diffTime = manualEnd - today;
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+            return diffDays;
+        }
+    }
+
+    // 2. Automatic calculation from hire date (working days only)
+    const hireStr = row.hire_date;
+    if (!hireStr) return null;
+
+    const hireDate = parseDate(hireStr);
+    if (!hireDate || isNaN(hireDate.getTime())) return null;
+
+    const isSupervisor = String(row.supervisor).trim().toLowerCase() === 'yes';
+    const probationWorkingDays = isSupervisor ? 90 : 60;
+
+    const endDate = addWorkingDays(hireDate, probationWorkingDays, companyWorkingDays);
+    endDate.setHours(0, 0, 0, 0);
+
+    return calculateWorkingDaysLeft(today, endDate, companyWorkingDays, holidayDates);
+}
+
+/**
+ * Render the Days Left column for the probation table.
+ */
+function renderDaysLeft(data, type, row) {
+    const daysLeft = calculateDaysLeft(row);
+    if (daysLeft === null) {
+        return '<span class="fw-bold text-muted">N/A</span>';
+    }
+    if (daysLeft <= 10) {
+        return `<span class="fw-bold text-danger">${daysLeft}</span>`;
+    }
+    if (daysLeft < 0) {
+        return `<span class="fw-bold text-danger">${daysLeft}</span>`;
+    }
+    return `<span class="fw-bold">${daysLeft}</span>`;
+}
+</script>
 <?php $this->endSection() ?>

@@ -11,11 +11,25 @@
 
 <div class="approval_request_form" id="approval_request_form">
 
-<form id="myForm" hx-boost="false" method="post" autocomplete="off" hx-include="closest .approval_request_form" hx-post="<?= $adminLink . 'submitForApproval' ?>" hx-target="#hx_response" hx-swap="innerHTML">
+<form id="myForm" hx-boost="false" method="post" autocomplete="off" hx-include="closest .approval_request_form" hx-post="<?= $adminLink . 'approve' ?>" hx-target="#hx_response" hx-swap="innerHTML">
 <?= csrf_field() ?> 
 
+<?php
+// Set the Title based on current status
+$modalTitle = lang('Purchasing.titleReviewDraft'); // Default for 'draft'
+
+if ($requisition->approval_status === 'pending_procurement') {
+    $modalTitle = lang('Purchasing.titleProcurementReview');
+} elseif ($requisition->approval_status === 'pending_gm') {
+    $modalTitle = lang('Purchasing.titleGMApproval');
+}
+?>
+
+
 <div class="modal-header border-0">
-<h5 class="modal-title"><?= lang('Purchasing.labelRequestForApproval') ?> - <?= lang('Purchasing.labelStoreRequisitionNumber') ?>: <?= $requisition->reference_number ?></h5>
+<h5 class="modal-title">
+    <?= $modalTitle ?> - <?= lang('Purchasing.labelRequisitionNumber') ?>: <?= $requisition->reference_number ?>
+</h5>
 <button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" data-bs-dismiss="modal" aria-label="Close" onclick="closeModal()"></button>
 </div>
 
@@ -33,7 +47,7 @@
 
 
 
- <?= view('App\Modules\Purchasing\Views\store_requisitions\_header_info', ['department' => $department, 'requestor' => $requestor, 'approver' => $approver, 'requisition' => $requisition]) ?>
+ <?= view('App\Modules\Purchasing\Views\store_requisitions\_header_info', ['requisition' => $requisition, 'supervisor' => $supervisor]) ?>
 
 <!-- Store requisitions Table -->
 <div class="table-responsive">
@@ -41,13 +55,30 @@
 </div>
 
 
- <?= view('App\Modules\Purchasing\Views\store_requisitions\_footer_info', ['requisition' => $requisition]) ?>
-
 </div>
 
 <div class="modal-footer border-top-0">
+
+<?php
+// Set the button text based on the current status
+$buttonValue = lang('Purchasing.btnSubmitForReview'); // Default for 'draft'
+
+if ($requisition->approval_status === 'pending_procurement') {
+    $buttonValue = lang('Purchasing.btnVerifyForward');
+} elseif ($requisition->approval_status === 'pending_gm') {
+    $buttonValue = lang('Purchasing.btnFinalApprove');
+}
+?>
+
 <input type="hidden" name="hash_id" id="hash_id" value="<?= $requisition->hash_id ?>">
-<input type="submit" class="btn btn-primary px-4 rounded-pill" id="btnApprove" name="btnApprove" value="<?= lang('Purchasing.labelSubmitForApproval') ?>">
+
+<input type="submit" 
+       class="btn btn-primary px-4 rounded-pill" 
+       id="btnApprove" 
+       name="btnApprove" 
+       value="<?= $buttonValue ?>">
+
+
 <button type="button" class="btn btn-light px-4 rounded-pill" onclick="closeModal()"><?= lang('Purchasing.cancel') ?></button>
 </div>
 

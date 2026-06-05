@@ -11,6 +11,8 @@ use Psr\Log\LoggerInterface;
 
 use Bonfire\Core\AdminController;
 use CodeIgniter\I18n\Time;
+
+use App\Modules\Maintenance\Models\MaintenanceRequestModel;
 use App\Modules\Maintenance\Entities\MaintenanceRequest;
 use App\Modules\Maintenance\Entities\MaintenanceActivity;
 use App\Modules\Maintenance\Models\MaintenanceActivityModel;
@@ -74,6 +76,7 @@ class MaintenanceRequestController extends AdminController
         $this->typesKeys = implode(',', array_keys($this->activityTypes));
     }
 
+
     /**
      *
      * @return \CodeIgniter\HTTP\RedirectResponse|string
@@ -90,7 +93,9 @@ class MaintenanceRequestController extends AdminController
             $this->modelPrefix . 'MaintenanceRequestModel',
         );
 
-        $requests = $maintenanceRequestModel->getAllMaintenanceRequests();
+        // Use the optimized method instead of individual queries
+        $requests = $maintenanceRequestModel->getAllMaintenanceRequestsWithDetails();
+        
         $todayCount = $maintenanceRequestModel->countMaintenanceRequestsToday();
         $past7DaysCount = $maintenanceRequestModel->countMaintenanceRequestsPast7Days();
         $past30DaysCount = $maintenanceRequestModel->countMaintenanceRequestsPast30Days();
@@ -112,97 +117,74 @@ class MaintenanceRequestController extends AdminController
         ]);
     }
 
-    /**
-     * Display the show form for a single maintenance.
-     *
-     * @return \CodeIgniter\HTTP\RedirectResponse|string
-     */
-    public function show($hashId)
-    {
-        if (!auth()->user()->can('maintenancerequest.view')) {
-            return redirect()
-                ->back()
-                ->with('error', lang('Bonfire.notAuthorized'));
-        }
-
-        $loggedIn = auth()->id();
-
-        $maintenanceRequestModel = model(
-            $this->modelPrefix . 'MaintenanceRequestModel',
-        );
-
-        $userModel = new UserModel();
-        $vehiclesModel = new VehiclesModel();
-        $activityModel = new MaintenanceActivityModel();
-
-        $user = $userModel->find($loggedIn);
-        $groups = setting('AuthGroups.groups');
-        asort($groups);
-
-        helper('form');
-
-        $request = $maintenanceRequestModel->getMaintenanceRequestByHashId(
-            $hashId,
-        );
-
-        $id = $request->id;
-
-        $mechanic = $userModel
-            ->orderBy('first_name', 'asc')
-            ->find($request->assigned_mechanic);
-        $vehicle = $vehiclesModel->find($request->vehicle_id);
-
-        $activities = $activityModel->getMaintenanceActivitiesByMaintenanceRequestId(
-            $id,
-        );
-
-        $maintenanceTotalAmount = $activityModel->getTotalAmountByRequestId(
-            $id,
-        );
-
-        if (
-            $maintenanceTotalAmount &&
-            isset($maintenanceTotalAmount['total_amount'])
-        ) {
-            $totalAmount = number_format(
-                $maintenanceTotalAmount['total_amount'],
-                2,
-            );
-        } else {
-            $totalAmount = 0;
-        }
-
-        if ($mechanic === null) {
-            $mechanic = (object) [
-                'first_name' => 'Not assigned',
-                'last_name' => '',
-            ];
-        }
-
-        if ($request === null) {
-            return redirect()
-                ->back()
-                ->with(
-                    'error',
-                    lang('Bonfire.resourceNotFound', [
-                        lang('Maintenance.maintenance'),
-                    ]),
-                );
-        }
-
-         // Check if the user is a super admin
-        $isSuperAdmin = $user->inGroup('superadmin'); 
-
-        return $this->render($this->viewPrefix . 'show', [
-            'request' => $request,
-            'vehicle' => $vehicle,
-            'mechanic' => $mechanic,
-            'activities' => $activities,
-            'maintenanceTotalAmount' => $maintenanceTotalAmount,
-            'isSuperAdmin' => $isSuperAdmin,
-            'adminLink' => $this->adminLink,
-        ]);
+   /**
+ * Display the show form for a single maintenance.
+ *
+ * @return \CodeIgniter\HTTP\RedirectResponse|string
+ */
+public function show($hashId)
+{
+    if (!auth()->user()->can('maintenancerequest.view')) {
+        return redirect()
+            ->back()
+            ->with('error', lang('Bonfire.notAuthorized'));
     }
+
+    $maintenanceRequestModel = model(
+        $this->modelPrefix . 'MaintenanceRequestModel',
+    );
+
+    // Use optimized method that fetches everything in one query
+    $request = $maintenanceRequestModel->getMaintenanceRequestWithDetailsByHashId($hashId);
+
+    if ($request === null) {
+        return redirect()
+            ->back()
+            ->with(
+                'error',
+                lang('Bonfire.resourceNotFound', [
+                    lang('Maintenance.maintenance'),
+                ]),
+            );
+    }
+
+    // Get activities with part names in optimized query
+    $activities = $maintenanceRequestModel->getActivitiesWithPartDetails($request->id);
+
+    // Create vehicle object from the joined data
+    $vehicle = (object) [
+        'plate_number' => $request->plate_number,
+        'brand' => $request->brand,
+        'vehicle_type' => $request->vehicle_type,
+        'chassis_number' => $request->chassis_number,
+        'engine_number' => $request->engine_number,
+        'status' => $request->vehicle_status
+    ];
+
+    // Create mechanic object from the joined data
+    $mechanic = (object) [
+        'first_name' => $request->mechanic_first_name ?: 'Not assigned',
+        'last_name' => $request->mechanic_last_name ?? ''
+    ];
+
+    $maintenanceTotalAmount = $request->total_amount;
+
+    // Check if the user is a super admin
+    $loggedIn = auth()->id();
+    $userModel = new UserModel();
+    $user = $userModel->find($loggedIn);
+    $isSuperAdmin = $user ? $user->inGroup('superadmin') : false;
+
+    return $this->render($this->viewPrefix . 'show', [
+        'request' => $request,
+        'vehicle' => $vehicle,
+        'mechanic' => $mechanic,
+        'activities' => $activities,
+        'maintenanceTotalAmount' => $maintenanceTotalAmount,
+        'isSuperAdmin' => $isSuperAdmin,
+        'adminLink' => $this->adminLink,
+    ]);
+}
 
     /**
      * Display the Create form for a single maintenance.
@@ -228,7 +210,7 @@ class MaintenanceRequestController extends AdminController
         $vehiclesModel = new VehiclesModel();
 
         $user = $userModel->orderBy('first_name', 'asc')->findAll();
-        $vehicles = $vehiclesModel->orderBy('vehicle_type', 'asc')->findAll();
+        $vehicles = $vehiclesModel->getAllVehicles();
 
         $orderNumber = $this->generateOrderNumber();
 
@@ -655,76 +637,75 @@ class MaintenanceRequestController extends AdminController
             return 'Error updating status.';
         }
     }
+        
+    /**
+     * Completes a maintenance request by updating the relevant records.
+     *
+     * This method performs the following actions within a database transaction:
+     * 1. Retrieves the maintenance request by hash ID.
+     * 2. Logs the vehicle exit after maintenance completion.
+     * 3. Updates the vehicle's status to 'active'.
+     * 4. Updates the maintenance request status to 'completed'.
+     *
+     * If any of these steps fail, the transaction is rolled back to maintain data integrity.
+     *
+     * @param string $hashId The hash ID of the maintenance request.
+     * @return \CodeIgniter\HTTP\Response JSON response indicating success or failure.
+     */
+    public function completeMaintenanceRequest($hashId)
+    {
+            $today = date('Y-m-d');
+            $now   = date('Y-m-d H:i:s');
+            $currentUserId = auth()->id(); // Or however you get the logged-in user ID
 
-    
-/**
- * Completes a maintenance request by updating the relevant records.
- *
- * This method performs the following actions within a database transaction:
- * 1. Retrieves the maintenance request by hash ID.
- * 2. Logs the vehicle exit after maintenance completion.
- * 3. Updates the vehicle's status to 'active'.
- * 4. Updates the maintenance request status to 'completed'.
- *
- * If any of these steps fail, the transaction is rolled back to maintain data integrity.
- *
- * @param string $hashId The hash ID of the maintenance request.
- * @return \CodeIgniter\HTTP\Response JSON response indicating success or failure.
- */
-public function completeMaintenanceRequest($hashId)
-{
-    $today = date('Y-m-d');
-    
-    $db = \Config\Database::connect();
-    $db->transStart(); // Begin transaction
+            $db = \Config\Database::connect();
+            $db->transStart(); 
 
-    $maintenanceRequestModel = model($this->modelPrefix . 'MaintenanceRequestModel');
-    $vehiclesModel = new VehiclesModel();
-    $vehicleLogModel = new VehicleLogModel();
+            $maintenanceRequestModel = model($this->modelPrefix . 'MaintenanceRequestModel');
+            $vehiclesModel = new VehiclesModel();
+            $vehicleLogModel = new VehicleLogModel();
 
-    // Get the maintenance request
-    $request = $maintenanceRequestModel->getMaintenanceRequestByHashId($hashId);
+            $request = $maintenanceRequestModel->getMaintenanceRequestByHashId($hashId);
 
-    if (!$request) {
-        $db->transRollback(); // Rollback transaction on failure
-        return $this->response->setJSON([
-            'error' => 'Maintenance request not found.',
-        ]);
+            if (!$request) {
+                $db->transRollback();
+                return $this->response->setJSON(['error' => 'Request not found.']);
+            }
+
+            try {
+                // 1. Log vehicle exit (Transport is taking the truck)
+                $vehicleLogModel->insert([
+                    'vehicle_id' => $request->vehicle_id,
+                    'log_type'   => 'exit',
+                    'notes'      => 'Maintenance approved and completed by Transport.',
+                ]);
+
+                // 2. Update vehicle status back to active
+                $vehiclesModel->update($request->vehicle_id, [
+                    'status' => 'active',
+                ]);
+
+                // 3. Update maintenance request with Final Approval details
+                $maintenanceRequestModel->update($request->id, [
+                    'status'                  => 'completed',
+                    'end_date'                => $now,
+                    'inspection_date'         => $now,
+                    'completion_confirmed_by' => $currentUserId,
+                    'inspected_by'            => $currentUserId
+                ]);
+
+                $db->transComplete(); 
+
+                session()->setFlashdata('primary', 'Vehicle approved and returned to service.');
+                return $this->response
+                    ->setHeader('HX-Redirect', $this->adminLink)
+                    ->setStatusCode(200);
+
+            } catch (\Exception $e) {
+                $db->transRollback();
+                return $this->response->setJSON(['error' => 'Transaction failed.']);
+            }
     }
-
-    try {
-        // Log vehicle exit
-        $vehicleLogModel->insert([
-            'vehicle_id' => $request->vehicle_id,
-            'log_type' => 'exit',
-            'notes' => 'Maintenance completed.',
-        ]);
-
-        // Update vehicle status
-        $vehiclesModel->update($request->vehicle_id, [
-            'status' => 'active',
-        ]);
-
-        // Update maintenance request status
-        $maintenanceRequestModel->update($request->id, [
-            'status' => 'completed',
-            'end_date' => $today,
-        ]);
-
-        $db->transComplete(); // Commit transaction
-
-        session()->setFlashdata('primary', 'Maintenance completed successfully.');
-        return $this->response
-            ->setHeader('HX-Redirect', $this->adminLink)
-            ->setStatusCode(200);
-    } catch (\Exception $e) {
-        $db->transRollback(); // Rollback transaction on exception
-        return $this->response->setJSON([
-            'error' => 'An error occurred while completing the maintenance request.',
-        ]);
-    }
-}
-
 
     /**
      * Display the Create form for a single maintenance activity.
@@ -919,6 +900,12 @@ public function completeMaintenanceRequest($hashId)
             ]);
         }
 
+        if($insertStatus) {
+
+        echo '<input hx-swap-oob="true" type="number" name="unit_cost" id="unit_cost" class="form-control" value="0.00">';
+        echo '<textarea hx-swap-oob="true" name="description" id="description" class="form-control"></textarea>';
+        }
+
         echo alert('primary', "$message");
     }
 
@@ -941,6 +928,96 @@ public function completeMaintenanceRequest($hashId)
                 ->setJSON(['error' => 'Failed to delete']);
         }
     }
+
+    /**
+     * 
+     */
+    public function rejectMaintenanceRequest($hashId) {
+        $reason = $this->request->getPost('rejection_reason');
+        $currentUserId = auth()->id();
+
+        if (empty($reason)) {
+            return $this->response->setJSON(['error' => 'Reason is required.'])->setStatusCode(400);
+        }
+
+        $maintenanceRequestModel = model($this->modelPrefix . 'MaintenanceRequestModel');
+        $request = $maintenanceRequestModel->getMaintenanceRequestByHashId($hashId);
+
+        if ($request) {
+            // Use the method we defined in the Model earlier
+            $maintenanceRequestModel->sendToRework($request->id, $reason, $currentUserId);
+            
+            session()->setFlashdata('warning', 'Request sent back to garage for rework.');
+            
+            // Return HX-Redirect to refresh the dashboard
+            return $this->response->setHeader('HX-Redirect', $this->adminLink);
+        }
+
+        return $this->response->setJSON(['error' => 'Request not found.']);
+    }
+
+    /**
+     * 
+     */
+    public function startRework($hashId) {
+        $maintenanceRequestModel = model('MaintenanceRequestModel');
+        $request = $maintenanceRequestModel->getMaintenanceRequestByHashId($hashId);
+        
+        if ($request) {
+            $maintenanceRequestModel->update($request->id, [
+                'status' => 'in_progress',
+                'updated_at' => date('Y-m-d H:i:s')
+            ]);
+            return $this->response->setHeader('HX-Redirect', $this->adminLink);
+        }
+    }
+    
+    /**
+     * Check existing request
+     */
+    private function checkExistingRequest($vehicleId, $requestId = null)
+    {
+        $requestModel = model($this->modelPrefix . 'MaintenanceRequestModel');
+
+        $query = $requestModel
+            ->where('vehicle_id', $vehicleId)
+            ->whereIn('status', ['requested', 'in_progress']);
+
+        if ($requestId) {
+            $query->where('id !=', $requestId); // Exclude the current request
+        }
+
+        return $query->get()->getRow();
+    }
+
+    /**
+     * 
+    */
+    public function receiveVehicle($hashId)
+    {
+        $satisfaction = $this->request->getPost('transport_satisfaction');
+        $comment      = $this->request->getPost('received_comment');
+        
+        $maintenanceRequestModel = model('MaintenanceRequestModel');
+        $request = $maintenanceRequestModel->getMaintenanceRequestByHashId($hashId);
+
+        if ($request) {
+            $maintenanceRequestModel->update($request->id, [
+                'transport_satisfaction'     => $satisfaction,
+                'transport_received_comment' => $comment,
+                'transport_received_date' => date('Y-m-d H:i:s'),
+                'transport_received_by' => auth()->id(),
+                'status'                     => MaintenanceRequestModel::STATUS_RECEIVED,
+                'updated_at'                 => date('Y-m-d H:i:s'),
+            ]);
+
+            session()->setFlashdata('primary', 'Vehicle receipt acknowledged successfully.');
+            return $this->response->setHeader('HX-Redirect', $this->adminLink);
+        }
+
+        return $this->response->setJSON(['error' => 'Request not found.']);
+    }
+    
 
     /**
      * Validation for any field
@@ -1065,21 +1142,4 @@ public function completeMaintenanceRequest($hashId)
         return $prefix . str_pad($nextNumber, 4, '0', STR_PAD_LEFT);
     }
 
-    /**
-     * Check existing request
-     */
-    private function checkExistingRequest($vehicleId, $requestId = null)
-    {
-        $requestModel = model($this->modelPrefix . 'MaintenanceRequestModel');
-
-        $query = $requestModel
-            ->where('vehicle_id', $vehicleId)
-            ->whereIn('status', ['requested', 'in_progress']);
-
-        if ($requestId) {
-            $query->where('id !=', $requestId); // Exclude the current request
-        }
-
-        return $query->get()->getRow();
-    }
 }

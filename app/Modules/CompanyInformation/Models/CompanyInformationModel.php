@@ -1,17 +1,16 @@
 <?php
 
 namespace App\Modules\CompanyInformation\Models;
-
 use CodeIgniter\Model;
 
 class CompanyInformationModel extends Model
 {
     protected $table = 'company_informations';
     protected $primaryKey = 'id';
-    protected $useAutoIncrement = true;    
+    protected $useAutoIncrement = true;
     protected $returnType = 'object';
     protected $useSoftDeletes = false;
-    protected $protectFields = true;    
+    protected $protectFields = true;
 
     protected $allowedFields = [
         'hash_id',
@@ -59,7 +58,4 @@ class CompanyInformationModel extends Model
     protected $afterFind = [];
     protected $beforeDelete = [];
     protected $afterDelete = [];
-
-
-
 }

@@ -9,19 +9,21 @@ $prModel = new PurchaseRequisitionModel();
 <x-page-head>
 <div class="row">
 <div class="col">
-<a href="<?= site_url(ADMIN_AREA . '/purchasing/purchase-orders') ?>"
+<a href="<?= $backLink ?>"
 class="back">&larr;
 <?= lang('Purchasing.purchaseOrdersTitle') ?></a>
-
 <h2><?= ! is_null($record->id) ? lang('Purchasing.editPurchaseOrderPage') : lang('Purchasing.newPurchaseOrderPage') ?></h2>
-
 </div>
 
-<?php if (is_null($record->id)) : ?>
 <div class="col-auto">
-<a href="<?= url_to('purchaseorder-new') ?>" class="d-inline-flex align-items-center btn btn-secondary text-decoration-none px-3 rounded-pill"><?= lang('Purchasing.new') ?></a>
+<?php if (isset($record->id)): ?>
+<?= renderStepper($record->approval_status, 'purchase_orders') ?>
+
+<?php else: ?>
+<?= renderStepper('draft', 'purchase_orders') ?>  
+<?php endif ?>
+
 </div>
-<?php endif; ?>
 
 <?php if (isset($record->id)) : ?>
 <div class="col-auto">
@@ -31,6 +33,24 @@ class="back">&larr;
 
 </div>
 </x-page-head>
+
+
+<div class="row">
+    <div class="col-md-12">
+        <?php if (isset($record->approval_status) && $record->approval_status === 'approved'): ?>
+            <div class="alert alert-info">
+                <div class="d-flex align-items-center">
+                    <i class="fas fa-shield me-3 fs-4"></i>
+                    <div>
+                        <h5 class="mb-1"><?= lang('Purchasing.approvedTitlePo') ?></h5>
+                        <p class="mb-0 small"><?= lang('Purchasing.approvedInstructions') ?></p>
+                    </div>
+                </div>
+            </div>
+        <?php endif; ?>
+    </div>    
+</div>
+
 
 <div id="hx_response"></div>
 
@@ -56,7 +76,7 @@ class="back">&larr;
         <label for="supplier_name" class="col-md-4 form-label"><?= lang('Purchasing.labelSupplier') ?></label>
         <div class="col-md-8">
        
-        <input type="text" class="form-control" id="supplier_name" name="supplier_name" value="<?= !is_null($record->supplier_id) ? mb_strtoupper($supplier->name) : '' ?>" required autocomplete="off">     
+        <input type="text" class="form-control" id="supplier_name" name="supplier_name" value="<?= !is_null($record->supplier_id) ? mb_strtoupper($supplier->name) : '' ?>" required autocomplete="off" placeholder="<?= lang('Purchasing.placeholderSearchCompany') ?>">     
         <input type="hidden"  id="supplier_id" name="supplier_id" value="<?= old('supplier_id', $record->supplier_id ?? '') ?>">         
         </div>
     </div>
@@ -142,9 +162,9 @@ class="back">&larr;
 <label for="item_type" class="form-label"><?= lang('Purchasing.labelItemCategory') ?></label>
 
 <select class="form-select" id="item_type" name="item_type" required>
+  <option value="consumable" <?= isset($record->item_type) && $record->item_type == 'consumable' ? 'selected' : '' ?>>Consumable</option>
     <option value="raw_material" <?= isset($record->item_type) && $record->item_type == 'raw_material' ? 'selected' : '' ?>>Raw Material</option>
-    <option value="finished_good" <?= isset($record->item_type) && $record->item_type == 'finished_good' ? 'selected' : '' ?>>Finished Goods</option>
-    <option value="consumable" <?= isset($record->item_type) && $record->item_type == 'consumable' ? 'selected' : '' ?>>Consumable</option>
+    <option value="finished_good" <?= isset($record->item_type) && $record->item_type == 'finished_good' ? 'selected' : '' ?>>Finished Goods</option>    
     <option value="equipment" <?= isset($record->item_type) && $record->item_type == 'equipment' ? 'selected' : '' ?>>Equipment</option>
     <option value="service" <?= isset($record->item_type) && $record->item_type == 'service' ? 'selected' : '' ?>>Service</option>
 </select>
@@ -162,16 +182,7 @@ class="back">&larr;
 </div>
 
 
-<!-- Add this after the item type and terms fields -->
-<div class="col-sm-6">
-    <?php if (isset($record->approval_status) && $record->approval_status !== 'draft'): ?>
-        <div class="alert alert-info">
-            <i class="fas fa-info-circle"></i>
-            <?= lang('Purchasing.itemsLockedMessage') ?> 
-            <strong><?= mb_strtoupper($record->approval_status) ?></strong>
-        </div>
-    <?php endif; ?>
-</div>
+
 
 </div>
 
@@ -214,7 +225,7 @@ class="back">&larr;
 
             <div class="col-md-2 mb-2">
                 <input type="hidden" class="itemid" name="itemid[]" id="itemid_<?= $index + 1 ?>" value="<?= esc($item->item_id ?? '') ?>" placeholder="Item ID" readonly>
-                <input type="text" class="form-control itemcode" name="itemcode[]" id="itemcode_<?= $index + 1 ?>" placeholder="<?= lang('Purchasing.labelCode') ?>" value="<?= esc($item->item_code ?? '') ?>" <?= $readonlyAttr ?> required>
+                <input type="text" class="form-control itemcode" name="itemcode[]" id="itemcode_<?= $index + 1 ?>" placeholder="<?= lang('Purchasing.searchCode') ?>" value="<?= esc($item->item_code ?? '') ?>" <?= $readonlyAttr ?> required>
 
                 <?php if (isset($item->pr_item_id)): ?>
                 <input type="hidden" class="form-control pritemid" name="pritemid[]" id="pritemid<?= $index + 1 ?>" placeholder="PR item id" value="<?= esc($item->pr_item_id ?? '0') ?>">
@@ -274,7 +285,7 @@ class="back">&larr;
             <div class="col-md-2 mb-2">
                 <input type="hidden" class="itemid" name="itemid[]" id="itemid_1" placeholder="Item ID" readonly>
                 <input type="hidden" class="pritemid" name="pritemid[]" id="pritemid_1" placeholder="PR item id" value="0">
-                <input type="text" class="form-control itemcode" name="itemcode[]" id="itemcode_1" placeholder="<?= lang('Purchasing.labelCode') ?>">
+                <input type="text" class="form-control itemcode" name="itemcode[]" id="itemcode_1" placeholder="<?= lang('Purchasing.searchCode') ?>">
             </div>
 
             <div class="col-md-3 mb-2">                
@@ -349,10 +360,19 @@ class="back">&larr;
 </div>  
 
 <x-button-container>
-
-    <x-button><?= lang('Purchasing.save') ?></x-button>
-    <a href="<?= site_url(ADMIN_AREA . '/purchasing/purchase-orders') ?>" class="btn btn-light btn-lg text-decoration-none px-4 rounded-pill me-3"><?= lang('Purchasing.cancel') ?></a>
+    <?php if (isset($record->approval_status) && $record->approval_status === 'approved'): ?>
+        <!-- Disabled button for approved status -->
+        <button type="button" class="btn btn-primary btn-lg px-4 rounded-pill me-3" disabled>
+            <i class="fas fa-lock me-2"></i><?= lang('Purchasing.save') ?>
+        </button>
+    <?php else: ?>
+        <!-- Regular button for other statuses -->
+        <x-button><?= lang('Purchasing.save') ?></x-button>
+    <?php endif; ?>
     
+    <a href="<?= $backLink ?>" class="btn btn-light btn-lg text-decoration-none px-4 rounded-pill me-3">
+        <?= lang('Purchasing.cancel') ?>
+    </a>
 </x-button-container>
 
 </x-admin-box>    
@@ -553,7 +573,7 @@ $(document).ready(function () {
         "<div class='col-md-1 mb-2 d-flex align-items-center justify-content-center'>" +
         "<span class='cursor-move text-muted'><span class='fas fa-grip-vertical'></span></span>" +
         "</div>" +
-        "<div class='form-group col-md-2 mb-2'><input required type='text' placeholder='<?= lang('Purchasing.labelCode') ?>' class='form-control itemcode' name='itemcode[]' id='itemcode_" +
+        "<div class='form-group col-md-2 mb-2'><input required type='text' placeholder='<?= lang('Purchasing.searchCode') ?>' class='form-control itemcode' name='itemcode[]' id='itemcode_" +
       index +
       "'></div><div class='form-group col-md-3 mb-2'>" +
         "<input required type='text' placeholder='<?= lang('Purchasing.labelDescription') ?>' class='form-control itemdescription' name='itemdescription[]' id='itemdescription_" + index + "'>" +

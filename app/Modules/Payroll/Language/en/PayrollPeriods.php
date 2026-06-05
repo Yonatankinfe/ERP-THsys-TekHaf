@@ -2,9 +2,9 @@
 
 return [
     // Page headers
-    'payrollPeriodsTitle' => 'Payroll periods',
+    'payrollPeriodsTitle' => 'Payroll sheets',
     'managePayrollPeriods' => 'Manage payroll periods and processing cycles',
-    'createPeriod' => 'Create period',
+    'createPeriod' => 'Generate payroll',
     'editPeriod' => 'Edit period',
     'periodDetails' => 'Period details',
     'createPeriodDescription' => 'Create a new payroll period for processing employee salaries',
@@ -41,6 +41,7 @@ return [
     
     // Actions
     'generateNext' => 'Generate next period',
+    'generatePayroll' => 'Generate payroll',
     'edit' => 'Edit',
     'view' => 'View',
     'viewPayrollSheets' => 'View payroll sheets',
@@ -48,7 +49,9 @@ return [
     'back' => 'Back',
     'cancel' => 'Cancel',
     'save' => 'Save',
+    'update' => 'Update',
     'updatePeriod' => 'Update period',
+    'note' => 'Note',
     'filter' => 'Filter',
     'clearFilters' => 'Clear filters',
     'actions' => 'Actions',
@@ -58,6 +61,16 @@ return [
     'markCompleted' => 'Mark as completed',
     'startProcessing'=> 'Start processing',
     'employeesProcessed' => 'Employees processed',
+    'loading' => 'Loading...',
+    'na' => 'N/A',
+    
+    // Bulk actions bar
+    'periodsSelected' => 'period(s) selected',
+    'bulkSelectStatusPlaceholder' => 'Select status',
+    'bulkMarkProcessing' => 'Mark as processing',
+    'bulkMarkCompleted' => 'Mark as completed',
+    'bulkMarkLocked' => 'Mark as locked',
+    'apply' => 'Apply',
     
     // Statistics
     'totalPeriods' => 'Total periods',
@@ -80,6 +93,46 @@ return [
     'confirmDelete' => 'Are you sure you want to delete this payroll period?',
     'confirmGenerateNext' => 'Generate the next payroll period automatically?',
     'confirmStatusChange' => 'Change period status to :status?',
+    'deletePayrollSheetTitle' => 'Delete payroll sheet',
+    'approvePayrollSheetTitle' => 'Approve payroll sheet',
+    'approvePayrollSheetConfirm' => 'Are you sure you want to mark this payroll sheet as',
+    'bulkVerifyTitle' => 'Verify payroll sheets',
+    'bulkApproveTitle' => 'Approve payroll sheets',
+    'bulkPaidTitle' => 'Mark as paid',
+    'bulkUpdateConfirm' => 'Are you sure you want to mark :count payroll sheet(s) as :status?',
+    'yesVerify' => 'Yes, verify',
+    'yesApprove' => 'Yes, approve',
+    'yesMarkPaid' => 'Yes, mark as paid',
+    
+    // Paid sheet modal
+    'markAsPaidTitle' => 'Mark as paid',
+    'markAsPaidConfirm' => 'Are you sure you want to mark this payroll sheet as',
+    'paid' => 'Paid',
+    'yesMarkAsPaid' => 'Yes, mark as paid',
+    
+    // Export & sheets actions
+    'exportToExcel' => 'Export to Excel',
+    'exportToPdf' => 'Export to PDF',
+    'deleteAllSheets' => 'Delete all sheets',
+    
+    // Confirmations
+    'confirmGeneratePayrollSheets' => 'Are you sure you want to generate payroll for all active employees in this period? This action will create payroll sheets for all employees.',
+    'confirmDeletePayrollSheets' => 'Are you sure you want to delete all payroll sheets for this period? This action cannot be undone.',
+    
+    // Generate Payroll for Branch modal
+    'generatePayrollForBranchTitle' => 'Generate Payroll for Branch',
+    'generatePayrollForBranchDescription' => 'Generate payroll sheets for employees in a specific branch for the period',
+    'selectBranch' => 'Select branch',
+    'selectBranchPlaceholder' => '-- Select a branch --',
+    'selectBranchHelp' => 'Select the branch for which you want to generate payroll sheets.',
+    'generatePayrollForBranchNoteLine1' => 'This will generate payroll sheets for employees in the selected branch.',
+    'generatePayrollForBranchNoteLine2' => 'If payroll already exists for an employee, it will be skipped.',
+    
+    // Payroll generation loader
+    'generatingPayroll' => 'Generating payroll',
+    'generatingPayrollPleaseWait' => 'Please wait while we generate payroll sheets for the selected branch...',
+    'processingEmployeeData' => 'Processing employee data...',
+    'generatingPayrollMayTakeMoment' => 'This may take a few moments depending on the number of employees.',
     
     // Time periods
     'days' => 'days',

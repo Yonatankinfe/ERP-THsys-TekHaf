@@ -4,11 +4,21 @@
 <x-page-head>
     <div class="row">
         <div class="col">
-            <h2>Provident Fund Plans</h2>
+            <h2><?= lang('ProvidentFundPlans.providentFundPlanTitle') ?></h2>
         </div>
         <?php if (auth()->user()->can('payroll.create')): ?>
             <div class="col-auto">
-                <a href="<?= $adminLink . 'create' ?>" class="d-inline-flex align-items-center btn btn-primary px-4 py-2 rounded-pill">New Provident Fund Plan</a>
+                <button
+                    type="button"
+                    class="d-inline-flex align-items-center btn btn-primary px-4 py-2 rounded-pill"
+                    hx-get="<?= $adminLink . 'create' ?>"
+                    hx-target="#modals-container"
+                    hx-trigger="click"
+                    hx-swap="innerHTML"
+                    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
+                >
+                    <?= lang('ProvidentFundPlans.newProvidentFundPlan') ?>
+                </button>
             </div>
         <?php endif ?>
     </div>    
@@ -19,20 +29,20 @@
         <table class="table table-hover">
             <thead>
                 <tr>
-                    <th>Plan Code</th>
-                    <th>Plan Name</th>
-                    <th>Employee Share</th>
-                    <th>Employer Share</th>
-                    <th>Total Contribution</th>
-                    <th>Status</th>
-                    <th>Created At</th>
-                    <th>Actions</th>
+                    <th><?= lang('ProvidentFundPlans.planCode') ?></th>
+                    <th><?= lang('ProvidentFundPlans.planName') ?></th>
+                    <th><?= lang('ProvidentFundPlans.employeeShare') ?></th>
+                    <th><?= lang('ProvidentFundPlans.employerShare') ?></th>
+                    <th><?= lang('ProvidentFundPlans.totalContribution') ?></th>
+                    <th><?= lang('ProvidentFundPlans.status') ?></th>
+                    <th><?= lang('ProvidentFundPlans.createdAt') ?></th>
+                    <th><?= lang('ProvidentFundPlans.actions') ?></th>
                 </tr>
             </thead>
             <tbody>
                 <?php if (empty($providentFundPlans)): ?>
                     <tr>
-                        <td colspan="8" class="text-center text-muted">No provident fund plans found</td>
+                        <td colspan="8" class="text-center text-muted"><?= lang('ProvidentFundPlans.noProvidentFundPlansFound') ?></td>
                     </tr>
                 <?php else: ?>
                     <?php foreach($providentFundPlans as $plan): ?>
@@ -50,27 +60,62 @@
                             </td>
                             <td>
                                 <?php if ($plan->status === 'Active'): ?>
-                                    <span class="badge bg-success">Active</span>
+                                    <span class="badge bg-success"><?= lang('ProvidentFundPlans.active') ?></span>
                                 <?php else: ?>
-                                    <span class="badge bg-danger">Inactive</span>
+                                    <span class="badge bg-danger"><?= lang('ProvidentFundPlans.inactive') ?></span>
                                 <?php endif; ?>
                             </td>
                             <td><?= $plan->created_at ? $plan->created_at->humanize() : 'N/A' ?></td>
                             <td>
                                 <div class="dropdown">
                                     <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown">
-                                        Actions
+                                        <i class="fas fa-ellipsis-h"></i>
                                     </button>
                                     <ul class="dropdown-menu">
-                                        <li><a class="dropdown-item" href="<?= $adminLink . 'show/' . $plan->hash_id ?>">View</a></li>
+                                        <li>
+                                            <a
+                                                class="dropdown-item"
+                                                href="#"
+                                                hx-get="<?= $adminLink . 'show/' . $plan->hash_id ?>"
+                                                hx-target="#modals-container"
+                                                hx-trigger="click"
+                                                hx-swap="innerHTML"
+                                                _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
+                                            >
+                                                <?= lang('ProvidentFundPlans.view') ?>
+                                            </a>
+                                        </li>
                                         <?php if (auth()->user()->can('payroll.edit')): ?>
-                                            <li><a class="dropdown-item" href="<?= $adminLink . 'edit/' . $plan->hash_id ?>">Edit</a></li>
+                                                                                        <li><hr class="dropdown-divider"></li>
+
+                                            <li>
+                                                <a
+                                                    class="dropdown-item"
+                                                    href="#"
+                                                    hx-get="<?= $adminLink . 'edit/' . $plan->hash_id ?>"
+                                                    hx-target="#modals-container"
+                                                    hx-trigger="click"
+                                                    hx-swap="innerHTML"
+                                                    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
+                                                >
+                                                    <?= lang('ProvidentFundPlans.edit') ?>
+                                                </a>
+                                            </li>
                                         <?php endif ?>
                                         <?php if (auth()->user()->can('payroll.delete')): ?>
                                             <li><hr class="dropdown-divider"></li>
                                             <li>
-                                                <a class="dropdown-item text-danger" href="<?= $adminLink . 'delete/' . $plan->hash_id ?>" 
-                                                   onclick="return confirm('Are you sure you want to delete this provident fund plan?')">Delete</a>
+                                                <a
+                                                    class="dropdown-item text-danger"
+                                                    href="#"
+                                                    hx-get="<?= $adminLink . 'delete-modal/' . $plan->hash_id ?>"
+                                                    hx-target="#modals-container"
+                                                    hx-trigger="click"
+                                                    hx-swap="innerHTML"
+                                                    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
+                                                >
+                                                    <?= lang('ProvidentFundPlans.delete') ?>
+                                                </a>
                                             </li>
                                         <?php endif ?>
                                     </ul>

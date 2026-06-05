@@ -3,33 +3,34 @@ use Bonfire\Users\Models\UserModel;
 $userModel = new UserModel();
 ?>
 
-
 <?php $this->extend('master') ?>
+
 <?php $this->section('main') ?>
+
 <x-page-head>
-        <div class="row">
-            <div class="col">
-                <h2><?= lang('Branches.branchTitle') ?></h2>
+    <div class="row">
+        <div class="col">
+            <h2><?= lang('Branches.branchTitle') ?></h2>
+        </div>
+        <?php if (auth()->user()->can('branches.create')): ?>
+            <div class="col-auto">
+                <a href="<?= url_to('branch-new') ?>" class="d-inline-flex align-items-center btn btn-primary px-4 py-2 rounded-pill"><?= lang('Branches.new') ?></a>
             </div>
-            <?php if (auth()->user()->can('branches.create')): ?>
-                <div class="col-auto">
-                    <a href="<?= url_to('branch-new') ?>" class="d-inline-flex align-items-center btn btn-primary   px-4 py-2 rounded-pill"><?= lang('Branches.new') ?></a>
-                </div>
-            <?php endif ?>
-        </div>    
+        <?php endif ?>
+    </div>    
 </x-page-head>
+
 <x-admin-box>
-<!-- <h5>Total branches in array:  <? //count($branches) ?>--><!-- </h5> -->
 <link rel="stylesheet"href="https://cdn.datatables.net/2.2.2/css/dataTables.bootstrap5.css">
   <table id="branches" class="table table-hover" style="width:100%">
     <thead>
       <tr>
         <th><?= lang('Branches.title') ?></th>
-        <th> <?=lang('Branches.phoneNumber') ?></th>
-        <th> <?=lang('Branches.branchOfficer') ?></th>
+        <th><?= lang('Branches.phoneNumber') ?></th>
+        <th><?= lang('Branches.branchOfficer') ?></th>
         <th><?= lang('Branches.createdBy') ?></th>
         <th><?= lang('Branches.approvalStatus') ?></th>
-        <th><?= lang('Employees.action') ?></th>
+        <th><?= lang('Hr.action') ?></th>
       </tr>
     </thead>
     <tbody>
@@ -58,11 +59,10 @@ $userModel = new UserModel();
           ?>
         <tr>
           <td>
-            <a href="<?= $adminLink . 'show/' . esc($branch->hash_id) ?>" class="dropdown-item">
+            <a href="<?= url_to('branch-show', esc($branch->hash_id)) ?>" class="dropdown-item">
               <?= $branch->branch_name ?>
             </a>
           </td>
-          
           
             <td><?= $branch->phone_number ?></td>
             <td><?= esc($fullName) ?></td>
@@ -106,18 +106,12 @@ $userModel = new UserModel();
               </button>
               <ul class="dropdown-menu">
                 <li class="text-first">
-                  <a href="<?= $adminLink . 'show/' . esc($branch->hash_id) ?>" class="dropdown-item"><?= lang('Employees.show') ?></a>
+                  <a href="<?= url_to('branch-show', esc($branch->hash_id)) ?>" class="dropdown-item"><?= lang('Hr.show') ?></a>
                 </li>
                 <?php if ($branch->approval_status !== 'pending' && $branch->approval_status !== 'rejected' && $branch->approval_status !== 'approved'): ?>
                   <li><hr class="dropdown-divider"></li>
                   <li class="text-first edit-item">
-                    <a href="<?= $adminLink . 'edit/' . esc($branch->hash_id) ?>" class="dropdown-item"><?= lang('Employees.edit') ?></a>
-                  </li>
-                  <li><hr class="dropdown-divider"></li>
-                  <li class="fw-bold request-approval-item" data-id="<?= esc($branch->hash_id) ?>">
-                    <a href="#" class="dropdown-item text-primary fw-bold request-approval-link" data-id="<?= esc($branch->hash_id) ?>">
-                      <?= lang('Branches.requestApproval') ?>
-                    </a>
+                    <a href="<?= url_to('branch-edit', esc($branch->hash_id)) ?>" class="dropdown-item"><?= lang('Hr.edit') ?></a>
                   </li>
                 <?php endif; ?>
               </ul>
@@ -206,24 +200,7 @@ $userModel = new UserModel();
 </script>
 
 </x-admin-box>
-<!-- Approval Modal -->
-<div class="modal fade" id="approvalModal" tabindex="-1" aria-labelledby="approvalModalLabel" aria-hidden="true">
-  <div class="modal-dialog">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title" id="approvalModalLabel">Request Approval</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-      </div>
-      <div class="modal-body">
-        Are you sure you want to request approval for this branch?
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-secondary rounded-pill" data-bs-dismiss="modal">Cancel</button>
-        <button type="button" class="btn btn-primary rounded-pill" id="confirmApprovalBtn"> Yes, Request </button>
-      </div>
-    </div>
-  </div>
-</div>
+
 <!-- End Approval Modal -->
 <?php $this->endSection() ?>
 

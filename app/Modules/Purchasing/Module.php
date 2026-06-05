@@ -24,7 +24,7 @@ class Module extends BaseModule
             'fontAwesomeIcon' => 'fas fa-box',
             'permission'      => 'storerequisitions.list',
         ]);        
-        $sidebar->menu('sidebar')->collection('content')->addItem($storeRequisitions);        
+        $sidebar->menu('sidebar')->collection('content')->addItem($storeRequisitions);
 
         // Purchase Requisitions
         $purchaseRequisitions    = new MenuItem([
@@ -51,7 +51,7 @@ class Module extends BaseModule
             'title'           => lang('Purchasing.goodsReceivingVouchersTitle'),
             'namedRoute'      => 'grv-list',
             'fontAwesomeIcon' => 'fas fa-truck-arrow-right',
-            'permission'      => 'goodsreceivingvouchers.list',
+            'permission'      => 'goodsreceiving.list',
         ]);
         $sidebar->menu('sidebar')->collection('content')->addItem($goodsReceivingVoucher);   
 
@@ -73,8 +73,7 @@ class Module extends BaseModule
             'fontAwesomeIcon' => 'fas fa-industry',
             'permission'      => 'suppliers.list',
         ]);
-        $sidebar->menu('sidebar')->collection('content')->addItem($suppliers);                        
-             
+        $sidebar->menu('sidebar')->collection('content')->addItem($suppliers);           
 
 
     }

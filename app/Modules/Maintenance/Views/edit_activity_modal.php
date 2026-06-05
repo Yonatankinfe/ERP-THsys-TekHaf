@@ -74,8 +74,7 @@ asort($activityTypes);
 
             <div class="mb-1">
                 <?php
-                    $requestStatus = ucwords(str_replace('_', ' ', esc($request->status)));
-                    $status = getMaintenanceRequestStatusBadge($requestStatus);
+                    $status = getApprovalBadge(esc($request->status));
                 ?>
                 <?= lang('Maintenance.maintenanceRequestStatus') ?>: <?= $status ?>
             </div>
@@ -92,6 +91,7 @@ asort($activityTypes);
             </div>
             </div>                   
         
+        <hr class="mt-3">
 
         <div class="col-md-6 mb-3">
 

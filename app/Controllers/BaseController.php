@@ -57,9 +57,6 @@ abstract class BaseController extends Controller
 
         // Call the initialize method to handle additional setups
 
-        
-        
-
     }
 
 

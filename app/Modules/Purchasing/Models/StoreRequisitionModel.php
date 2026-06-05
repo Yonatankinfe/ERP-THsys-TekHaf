@@ -12,6 +12,8 @@ class StoreRequisitionModel extends Model
     protected $returnType = \App\Modules\Purchasing\Entities\StoreRequisition::class;
     protected $useSoftDeletes = false;
     protected $protectFields = true;
+    
+
     protected $allowedFields = [
         'hash_id',
         'reference_number',
@@ -47,6 +49,22 @@ class StoreRequisitionModel extends Model
             'required|in_list[draft,pending,pending_supervisor,pending_procurement,approved,rejected,issued,converted_to_pr,converted_to_po]', */
     ];
 
+
+    /**
+     * Retrieve an sr by its ID.
+     *
+     * This method queries the database to find a single record
+     * that matches the provided ID. If found, it returns
+     * the sr; otherwise, it returns null.
+     *
+     * @param string $id The ID of the sr to retrieve.
+     * @return object|null The retrieved sr object or null if not found.
+     */
+    public function getSRsById(int $id)
+    {
+        return $this->where('id', $id)->first();
+    }    
+
     /**
      * Retrieve an sr by its hash ID.
      *
@@ -62,19 +80,23 @@ class StoreRequisitionModel extends Model
         return $this->where('hash_id', $hashId)->first();
     }
 
-    /**
-     * Retrieve an sr by its ID.
-     *
-     * This method queries the database to find a single record
-     * that matches the provided ID. If found, it returns
-     * the sr; otherwise, it returns null.
-     *
-     * @param string $id The ID of the sr to retrieve.
-     * @return object|null The retrieved sr object or null if not found.
-     */
-    public function getSRsById(int $id)
+    // Add this method for optimized single requisition loading
+    public function getSRWithRelations($hashId)
     {
-        return $this->where('id', $id)->first();
+        return $this->select('store_requisitions.*, 
+                              requestor.first_name as requestor_first_name,
+                              requestor.last_name as requestor_last_name,
+                              approver.first_name as approver_first_name,
+                              approver.last_name as approver_last_name,
+                              storekeeper.first_name as store_keeper_first_name,
+                              storekeeper.last_name as store_keeper_last_name,
+                              departments.title as department_name')
+                    ->join('users as requestor', 'requestor.id = store_requisitions.requested_by_user_id', 'left')
+                    ->join('users as approver', 'approver.id = store_requisitions.approved_by', 'left')
+                    ->join('users as storekeeper', 'storekeeper.id = store_requisitions.converted_by', 'left')
+                    ->join('departments', 'departments.id = store_requisitions.department_id', 'left')
+                    ->where('store_requisitions.hash_id', $hashId)
+                    ->first();
     }
 
     /**
@@ -83,72 +105,75 @@ class StoreRequisitionModel extends Model
      * @param array $filters An associative array of filters (e.g., 'request_date', 'end_date', 'transaction_type', 'item_search').
      * @return array Of objects representing transaction records.
      */
-    /**
-     * Fetches SR with optional filters and Role-Based Access Control.
-     */
+
     public function getSRsByFilters(array $filters = [])
     {
-        $currentUserId = auth()->id();
-        $user = auth()->user();
+        $currentUser = auth()->user();
+        $currentUserId = intval(auth()->id());
+
+        // 1. Identify if the user is a Dept Head and get their Department IDs
+        // Assuming 'employees' table links user_id to an employee record
+        $db = \Config\Database::connect();
+        $employee = $db->table('employees')->where('user_id', $currentUserId)->get()->getRow();
+        
+        $managedDeptIds = [];
+        if ($employee) {
+            // Use your existing logic to find departments where this employee is the head
+            $deptModel = new \App\Modules\Departments\Models\DepartmentsModel();
+            $departments = $deptModel->getDepartmentsByHeadEmployeeId($employee->id);
+            foreach ($departments as $dept) {
+                $managedDeptIds[] = $dept->id;
+            }
+        }
 
         $builder = $this->db
             ->table('store_requisitions as sr')
-            ->select(
-                '
+            ->select('
                 sr.*,
                 u.first_name,
                 u.last_name,
                 d.title as dept_name, 
+                v.plate_number,
                 sri.description as item_description,
                 SUM(sri.quantity) AS sr_total
-            ',
-            )
-            ->join(
-                'store_requisition_items as sri',
-                'sri.store_requisition_id = sr.id',
-                'left',
-            )
+            ')
+            ->join('store_requisition_items as sri', 'sri.store_requisition_id = sr.id', 'left')
             ->join('users as u', 'u.id = sr.requested_by_user_id', 'left')
             ->join('departments as d', 'd.id = sr.department_id', 'left')
-            // Join employees to identify the supervisor of the person who created the request
-            ->join(
-                'employees as emp',
-                'emp.user_id = sr.requested_by_user_id',
-                'left',
-            );
+            ->join('vehicles as v', 'v.id = sri.vehicle_id', 'left')
+            ->join('employees as emp', 'emp.user_id = sr.requested_by_user_id', 'left');
 
         // --- START ROLE-BASED FILTERING ---
         $builder->groupStart();
-        // Scenario 1: Always show the user's own requests (even drafts)
-        $builder->where('sr.requested_by_user_id', $currentUserId);
+            // Scenario 1: Own requests
+            $builder->where('sr.requested_by_user_id', $currentUserId);
 
-        // Scenario 2, 3, & 4: Logic for others (No drafts allowed)
-        $builder->orGroupStart();
-        $builder->where('sr.approval_status !=', 'draft');
-
-        $builder->groupStart();
-        if (
-            $user->inGroup(
-                'superadmin',
-                'general_manager',
-                'procurement_manager',
-                'procurement_officer',
-            )
-        ) {
-            // Scenarios 3 & 4: Admin sees all non-drafts
-            $builder->where('1=1');
-        } elseif ($user->inGroup('store_keeper')) {
-            $builder->whereIn('sr.approval_status', ['approved', 'converted_to_pr', 'converted_to_po']);            
-        } else {
-            // Scenario 2: Supervisor sees their staff's non-drafts
-            $builder->where('emp.supervisor_id', $currentUserId);
-        }
-        $builder->groupEnd();
-        $builder->groupEnd();
+            // Scenario 2: Others' requests (non-drafts)
+            $builder->orGroupStart();
+                $builder->where('sr.approval_status !=', 'draft');
+                $builder->groupStart();
+                    if ($currentUser->can('storerequisitions.all_access')) {
+                        $builder->where('1=1');
+                    } elseif ($currentUser->inGroup('store_keeper')) {
+                        $builder->whereIn('sr.approval_status', ['approved', 'converted_to_pr', 'converted_to_po']);            
+                    } else {
+                        // --- MODIFIED SECTION ---
+                        $builder->groupStart();
+                            // View direct reports
+                            $builder->where('emp.supervisor_id', $currentUserId);
+                            
+                            // OR view everything in managed departments
+                            if (!empty($managedDeptIds)) {
+                                $builder->orWhereIn('sr.department_id', $managedDeptIds);
+                            }
+                        $builder->groupEnd();
+                    }
+                $builder->groupEnd();
+            $builder->groupEnd();
         $builder->groupEnd();
         // --- END ROLE-BASED FILTERING ---
 
-        // Apply User Filters
+        // --- 3. APPLY ADDITIONAL FILTERS (Search/Dates) ---
         if (!empty($filters['start_date'])) {
             $builder->where('sr.request_date >=', $filters['start_date']);
         }
@@ -165,38 +190,33 @@ class StoreRequisitionModel extends Model
             }
         }
 
+        if (!empty($filters['vehicleId'])) {
+            if (is_array($filters['vehicleId'])) {
+                $builder->whereIn('sri.vehicle_id', $filters['vehicleId']);
+            } else {
+                $builder->where('sri.vehicle_id', $filters['vehicleId']);
+            }
+        }        
+
         if (!empty($filters['requested_by_user_id'])) {
             if (is_array($filters['requested_by_user_id'])) {
-                $builder->whereIn(
-                    'sr.requested_by_user_id',
-                    $filters['requested_by_user_id'],
-                );
+                $builder->whereIn('sr.requested_by_user_id', $filters['requested_by_user_id']);
             } else {
-                $builder->where(
-                    'sr.requested_by_user_id',
-                    $filters['requested_by_user_id'],
-                );
+                $builder->where('sr.requested_by_user_id', $filters['requested_by_user_id']);
             }
         }
 
         if (!empty($filters['approval_status'])) {
             if (is_array($filters['approval_status'])) {
-                $builder->whereIn(
-                    'sr.approval_status',
-                    $filters['approval_status'],
-                );
+                $builder->whereIn('sr.approval_status', $filters['approval_status']);
             } else {
-                $builder->where(
-                    'sr.approval_status',
-                    $filters['approval_status'],
-                );
+                $builder->where('sr.approval_status', $filters['approval_status']);
             }
         }
 
         if (!empty($filters['item_search'])) {
             $search = $filters['item_search'];
-            $builder
-                ->groupStart()
+            $builder->groupStart()
                 ->like('u.first_name', $search)
                 ->orLike('u.last_name', $search)
                 ->orLike('d.title', $search)
@@ -207,7 +227,7 @@ class StoreRequisitionModel extends Model
                 ->orLike('sri.code', $search)
                 ->orLike('sri.unit_of_measure', $search)
                 ->groupEnd();
-        }
+        }    
 
         $builder->groupBy('sr.id');
         $builder->orderBy('sr.request_date', 'DESC');
@@ -221,8 +241,21 @@ class StoreRequisitionModel extends Model
      */
     public function getPendingSRsByFilters(array $filters = [])
     {
-        $currentUserId = auth()->id();
+        $currentUser = auth()->user();
         $user = auth()->user();
+        $currentUserId = auth()->id();
+
+        $employee = $this->db->table('employees')->where('user_id', $currentUserId)->get()->getRow();
+        
+        $managedDeptIds = [];
+        if ($employee) {
+            // Use your existing logic to find departments where this employee is the head
+            $deptModel = new \App\Modules\Departments\Models\DepartmentsModel();
+            $departments = $deptModel->getDepartmentsByHeadEmployeeId($employee->id);
+            foreach ($departments as $dept) {
+                $managedDeptIds[] = $dept->id;
+            }
+        }        
 
         $builder = $this->db
             ->table('store_requisitions as sr')
@@ -263,20 +296,23 @@ class StoreRequisitionModel extends Model
 
         // Scenario 2, 3, & 4: Logic for others
         $builder->orGroupStart();
-        if (
-            $user->inGroup(
-                'superadmin',
-                'general_manager',
-                'procurement_manager',
-            )
-        ) {
+        if ($currentUser->can('storerequisitions.all_access')) {
             // Scenario 3 & 4: Admin sees all pending
             $builder->where('1=1');
         } else {
             // Scenario 2: Supervisor sees their staff's pending records
-            $builder->where('emp.supervisor_id', $currentUserId);
+            $builder->groupStart();
+                // View direct reports
+                $builder->where('emp.supervisor_id', $currentUserId);
+                
+                // OR view everything in managed departments
+                if (!empty($managedDeptIds)) {
+                    $builder->orWhereIn('sr.department_id', $managedDeptIds);
+                }
+            $builder->groupEnd();
+                    
         }
-        $builder->groupEnd();
+            $builder->groupEnd();
         $builder->groupEnd();
 
         // --- 3. APPLY ADDITIONAL FILTERS (Search/Dates) ---
@@ -415,7 +451,7 @@ class StoreRequisitionModel extends Model
         $today = Time::today()->toDateString();
 
         return $this->where('DATE(request_date)', $today)
-            ->where('approval_status', 'approved')
+            ->whereIn('approval_status', ['pending','pending_supervisor','pending_procurement','pending_gm','approved', 'converted_to_pr', 'converted_to_po'])
             ->countAllResults();
     }
 
@@ -427,7 +463,7 @@ class StoreRequisitionModel extends Model
         $sevenDaysAgo = Time::now()->subDays(7)->toDateString();
 
         return $this->where('DATE(request_date) >=', $sevenDaysAgo)
-            ->where('approval_status', 'approved')
+            ->whereIn('approval_status', ['pending','pending_supervisor','pending_procurement','pending_gm','approved', 'converted_to_pr', 'converted_to_po'])
             ->countAllResults();
     }
 
@@ -439,7 +475,7 @@ class StoreRequisitionModel extends Model
         $thirtyDaysAgo = Time::now()->subDays(30)->toDateString();
 
         return $this->where('DATE(request_date) >=', $thirtyDaysAgo)
-            ->where('approval_status', 'approved')
+            ->whereIn('approval_status', ['pending','pending_supervisor','pending_procurement','pending_gm','approved', 'converted_to_pr', 'converted_to_po'])
             ->countAllResults();
     }
 
@@ -459,6 +495,23 @@ class StoreRequisitionModel extends Model
             ->get()
             ->getResult();
     }
+
+    /**
+     *
+     *
+     */
+    public function getVehiclesForFilters()
+    {
+        return $this->db
+            ->table('store_requisition_items sri')
+            ->distinct()
+            ->select('sri.vehicle_id, v.plate_number')
+            ->join('vehicles v', 'v.id = sri.vehicle_id', 'left')
+            ->where('sri.vehicle_id > ', 0)
+            ->orderBy('v.plate_number', 'ASC')
+            ->get()
+            ->getResult();
+    }    
 
     /**
      * Get the latest reference number
@@ -488,6 +541,18 @@ class StoreRequisitionModel extends Model
             ->get()
             ->getResult();
     }
+
+
+    /**
+     * Get the approved reference number
+     */
+    public function getApprovedSRs()
+    {
+        return $this->select('id, reference_number')
+                    ->whereIn('approval_status', ['approved','issued','converted_to_pr','converted_to_po'])
+                    ->orderBy('reference_number', 'DESC')
+                    ->findAll();
+    }    
 
     /**
      * Generate unique hash id

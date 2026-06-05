@@ -83,4 +83,15 @@ class BanksModel extends Model
     {
         return $this->where('status', $status)->findAll();
     }
+
+    /**
+     * Find a bank by its hash_id.
+     *
+     * @param string $hashId
+     * @return Bank|null
+     */
+    public function findByHashId(string $hashId): ?Bank
+    {
+        return $this->where('hash_id', $hashId)->first();
+    }
 }

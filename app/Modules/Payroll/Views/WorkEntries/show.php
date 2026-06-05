@@ -19,31 +19,60 @@
                         </div>
                         <div>
                             <h1 class="h3 mb-1"><?= lang('WorkEntries.workEntryDetails') ?></h1>
-                            <p class="text-muted mb-0"><?= lang('WorkEntries.attendanceRecordFor', ['name' => esc($employee->first_name . ' ' . $employee->last_name), 'date' => $workEntry->getFormattedDate()]) ?></p>
+                            <?php $employeeFullName = is_object($employee ?? null) ? trim((string) ($employee->first_name ?? '') . ' ' . (string) ($employee->last_name ?? '')) : ''; ?>
+                            <p class="text-muted mb-0"><?= lang('WorkEntries.attendanceRecordFor', ['name' => esc($employeeFullName), 'date' => $workEntry->getFormattedDate()]) ?></p>
                         </div>
                     </div>
                 </div>
                 
                 <div class="d-flex flex-column gap-2 text-end">
                     <div class="d-flex gap-2 justify-content-end">
-                        <?php if ($workEntry->status === 'Logged'): ?>
-                            <form action="<?= site_url(ADMIN_AREA . '/payroll/work-entries/approve/' . $workEntry->hash_id) ?>" method="post" class="d-inline">
-                                <?= csrf_field() ?>
-                                <button type="submit" class="btn btn-success btn-sm">
-                                    <i data-lucide="check-circle" class="me-1" style="width: 16px; height: 16px;"></i><?= lang('WorkEntries.approve') ?>
-                                </button>
-                            </form>
-                            <form action="<?= site_url(ADMIN_AREA . '/payroll/work-entries/reject/' . $workEntry->hash_id) ?>" method="post" class="d-inline">
-                                <?= csrf_field() ?>
-                                <button type="submit" class="btn btn-outline-danger btn-sm">
-                                    <i data-lucide="x-circle" class="me-1" style="width: 16px; height: 16px;"></i><?= lang('WorkEntries.reject') ?>
-                                </button>
-                            </form>
+                        <?php if ($workEntry->status === 'Logged' && ($workEntry->employment_status ?? 'Active') === 'Active'): ?>
+                            <?php if (auth()->user()->can('workentries.approve')): ?>
+                                <form action="<?= url_to('payroll-work-entries-approve', $workEntry->hash_id) ?>" method="post" class="d-inline">
+                                    <?= csrf_field() ?>
+                                    <button type="submit" class="btn btn-success btn-sm">
+                                        <i data-lucide="check-circle" class="me-1" style="width: 16px; height: 16px;"></i><?= lang('WorkEntries.approve') ?>
+                                    </button>
+                                </form>
+                            <?php endif; ?>
+                            <?php if (auth()->user()->can('workentries.reject')): ?>
+                                <form action="<?= url_to('payroll-work-entries-reject', $workEntry->hash_id) ?>" method="post" class="d-inline">
+                                    <?= csrf_field() ?>
+                                    <button type="submit" class="btn btn-outline-danger btn-sm">
+                                        <i data-lucide="x-circle" class="me-1" style="width: 16px; height: 16px;"></i><?= lang('WorkEntries.reject') ?>
+                                    </button>
+                                </form>
+                            <?php endif; ?>
                         <?php endif; ?>
-                        <a href="<?= site_url(ADMIN_AREA . '/payroll/work-entries/edit/' . $workEntry->hash_id) ?>" class="btn btn-primary btn-sm">
-                            <i data-lucide="edit-2" class="me-1" style="width: 16px; height: 16px;"></i><?= lang('WorkEntries.edit') ?>
-                        </a>
-                        <a href="<?= $adminLink ?>" class="btn btn-outline-secondary btn-sm">
+                        
+                        <?php
+                            $canEdit = true;
+                            $employmentStatus = strtolower(trim((string) ($employee->employment_status ?? '')));
+                            if ($employmentStatus === 'terminated') {
+                                $canEdit = false;
+                            }
+
+                            $entryEmploymentStatus = strtolower(trim((string) ($workEntry->employment_status ?? 'active')));
+                            if (in_array($entryEmploymentStatus, ['unhired', 'terminated'], true)) {
+                                $canEdit = false;
+                            }
+
+                            $hireDate = trim((string) ($employee->hire_date ?? ''));
+                            if ($canEdit && $hireDate !== '' && ! in_array($hireDate, ['0000-00-00', '0000-00-00 00:00:00'], true)) {
+                                $hireTs = strtotime($hireDate);
+                                $entryTs = strtotime((string) ($workEntry->date ?? ''));
+                                if ($hireTs !== false && $entryTs !== false && $entryTs < $hireTs) {
+                                    $canEdit = false;
+                                }
+                            }
+                        ?>
+                        <?php if ($canEdit && auth()->user()->can('workentries.edit')): ?>
+                            <a href="<?= url_to('payroll-work-entries-edit', $workEntry->hash_id) ?>" class="btn btn-primary btn-sm">
+                                <i data-lucide="edit-2" class="me-1" style="width: 16px; height: 16px;"></i><?= lang('WorkEntries.edit') ?>
+                            </a>
+                        <?php endif; ?>
+                        <a href="<?= url_to('payroll-work-entries-list') ?>" class="btn btn-outline-secondary btn-sm">
                             <i data-lucide="arrow-left" class="me-1" style="width: 16px; height: 16px;"></i><?= lang('WorkEntries.back') ?>
                         </a>
                     </div>
@@ -79,10 +108,10 @@
                             <div class="bg-primary bg-opacity-10 rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 80px; height: 80px;">
                                 <i data-lucide="user" class="text-primary" style="width: 32px; height: 32px;"></i>
                             </div>
-                            <h5 class="mb-1"><?= esc($employee->first_name . ' ' . $employee->last_name) ?></h5>
-                            <p class="text-muted mb-2"><?= esc($employee->employee_code ?? lang('WorkEntries.noId')) ?></p>
+                            <h5 class="mb-1"><?= esc($employeeFullName) ?></h5>
+                            <p class="text-muted mb-2"><?= esc((is_object($employee ?? null) ? ($employee->employee_code ?? null) : null) ?? lang('WorkEntries.noId')) ?></p>
                             <span class="badge bg-primary bg-opacity-10 text-primary rounded-pill">
-                                <?= esc($employee->department_name ?? lang('WorkEntries.noDepartment')) ?>
+                                <?= esc((is_object($employee ?? null) ? ($employee->department_name ?? null) : null) ?? lang('WorkEntries.noDepartment')) ?>
                             </span>
                         </div>
                         
@@ -346,7 +375,7 @@
                             <label class="form-label text-muted small mb-2"><?= lang('WorkEntries.approvedBy') ?></label>
                             <div class="d-flex align-items-center gap-2">
                                 <i data-lucide="user-check" class="text-success" style="width: 16px; height: 16px;"></i>
-                                <span class="fw-medium"><?= esc($workEntry->approved_by) ?></span>
+                                <span class="fw-medium"><?= esc($approvedByName ?? $workEntry->approved_by) ?></span>
                             </div>
                         </div>
                         <?php endif; ?>

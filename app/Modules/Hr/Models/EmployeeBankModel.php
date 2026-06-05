@@ -8,7 +8,7 @@ class EmployeeBankModel extends Model
 {
     protected $table = 'employee_bank';
     protected $primaryKey = 'id';
-    protected $useSoftDeletes = true;
+    protected $useSoftDeletes = false;
     protected $allowedFields = [
         'id', 'employee_id', 'bank_id', 'account_number', 'is_primary', 'status', 'created_at', 'updated_at'
     ];
@@ -73,7 +73,7 @@ class EmployeeBankModel extends Model
      */
     public function getEmployeeBanksWithDetails($employeeId)
     {
-        return $this->select('employee_bank.*, banks.bank_name')
+        return $this->select('employee_bank.*, banks.name')
                    ->join('banks', 'banks.id = employee_bank.bank_id')
                    ->where('employee_id', $employeeId)
                    ->where('employee_bank.status', 'Active')
@@ -88,11 +88,31 @@ class EmployeeBankModel extends Model
      */
     public function getPrimaryBankAccount($employeeId)
     {
-        return $this->select('employee_bank.*, banks.bank_name')
+        return $this->select('employee_bank.*, banks.name')
                    ->join('banks', 'banks.id = employee_bank.bank_id')
                    ->where('employee_id', $employeeId)
                    ->where('is_primary', 1)
                    ->where('employee_bank.status', 'Active')
                    ->first();
+    }
+
+    /**
+     * Get bank accounts for multiple employees
+     * 
+     * @param array $employeeIds
+     * @return array
+     */
+    public function getEmployeeBankAccount($employeeIds)
+    {
+        $db = \Config\Database::connect();
+        return $db->table('employee_bank eb')
+            ->select('eb.employee_id, eb.account_number, b.name as bank_name')
+            ->join('banks b', 'b.id = eb.bank_id')
+            ->whereIn('eb.employee_id', $employeeIds)
+            ->where('eb.is_primary', 1)
+            ->where('eb.status', 'Active')
+            ->get()
+            ->getResult();
+
     }
 }

@@ -17,6 +17,7 @@ use App\Modules\Items\Models\ItemModel;
 use App\Modules\TaxRates\Models\TaxRatesModel;
 use App\Modules\Purchasing\Models\PurchaseRequisitionModel;
 use App\Modules\Purchasing\Models\PurchaseRequisitionItemModel;
+use App\Modules\Company\Models\CompanyModel;
 
 use Bonfire\Core\AdminController;
 use CodeIgniter\I18n\Time;
@@ -33,9 +34,11 @@ class PurchaseOrderController extends AdminController
     protected $taxRateModel;
     protected $supplierModel;
     protected $userModel;
+    protected $companyModel;
     public $now;
     public $today;    
     protected $adminLink;
+    protected $backLink;
     protected $theme      = 'Admin';
     protected $viewPrefix = 'App\Modules\Purchasing\Views\\';
     protected $modelPrefix = 'App\Modules\Purchasing\Models\\';
@@ -56,13 +59,15 @@ class PurchaseOrderController extends AdminController
         $this->prModel = new PurchaseRequisitionModel();
         $this->prItemsModel = new PurchaseRequisitionItemModel();
         $this->taxRateModel = new TaxRatesModel();
+        $this->companyModel = new CompanyModel();
+        
         $this->now = date('Y-m-d H:i:s');
         $this->today = date('Y-m-d');
 
         /** user code below */
         $this->adminLink = site_url(ADMIN_AREA . '/purchasing/purchase-orders/');
+        $this->backLink = site_url(ADMIN_AREA . '/purchasing/purchase-orders');
     }
-
      /**
      * Displays the main page for all purchase orders.
      * This will load the initial HTML, and an HTMX request will then populate the list.
@@ -93,24 +98,7 @@ class PurchaseOrderController extends AdminController
 
         $user = $this->userModel->find($userId);
         $groups = setting('AuthGroups.groups');
-        asort($groups);
-
-        if (
-            !$user->inGroup(
-                'admin',
-                'superadmin',
-                'management',
-                'general_manager',
-                'procurement_manager',
-                'procurement_officer'
-                
-            ) &&
-            !$itsMe
-        ) {
-            return redirect()
-                ->to(ADMIN_AREA)
-                ->with('error', lang('Bonfire.notAuthorized'));
-        }
+        asort($groups);        
 
         $view = $this->viewPrefix . 'purchase_orders/' . 'list';
 
@@ -309,9 +297,7 @@ class PurchaseOrderController extends AdminController
                 ->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $record = $this->poModel->getOrdersByHashId(
-            $hashId,
-        );
+        $record = $this->poModel->getOrderWithRelations($hashId);
 
         if ($record === null) {
             return redirect()
@@ -331,32 +317,25 @@ class PurchaseOrderController extends AdminController
         // Requisition information
         $requisition = $this->prModel->find($record->purchase_requisition_id);
 
-        // Requested by fullname
-        $requestor = $this->userModel->find($record->created_by);
-
-        // Get approved by information
-        $approver = $this->userModel->find($record->approved_by);
-
-        //  Get supplier details
-        $supplier = $this->supplierModel->find($record->supplier_id);
-
         //  Get user details
         $user = $this->userModel->find($currentUserId);
 
-        return $this->render(
-            $this->viewPrefix . 'purchase_orders/' . 'show',
-            [
-                'hashId' => $hashId,
-                'record' => $record,
-                'items' => $items,
-                'requisition' => $requisition,
-                'requestor' => $requestor,
-                'approver' => $approver,
-                'supplier' => $supplier,
-                'user' => $user,
-                'adminLink' => $this->adminLink,
-            ],
-        );
+        // Get company information details
+        $company = $this->companyModel->first();
+        
+        $view = $this->viewPrefix . 'purchase_orders/' . 'show';
+        $data = [
+            'hashId' => $hashId,
+            'record' => $record,
+            'items' => $items,
+            'requisition' => $requisition,
+            'user' => $user,
+            'company' => $company,
+            'adminLink' => $this->adminLink,
+            'backLink' => $this->backLink,
+        ];
+
+        return $this->render($view, $data);
     }
 
     /**
@@ -381,7 +360,6 @@ class PurchaseOrderController extends AdminController
         $referenceNumber =  $this->poModel->generateNextReferenceNumber($lastReferenceNumber);
 
         $view = $this->viewPrefix . 'purchase_orders/' . 'form';
-        
         $data = [
                 'record' => $record,
                 'requisitions' => $requisitions,
@@ -390,6 +368,7 @@ class PurchaseOrderController extends AdminController
                 'now' => $this->now,
                 'today' => $this->today,
                 'adminLink' => $this->adminLink,
+                'backLink' => $this->backLink,
             ];
 
         return $this->render($view, $data);
@@ -458,7 +437,6 @@ class PurchaseOrderController extends AdminController
         }
 
         $supplier = $this->supplierModel->find($record->supplier_id);
-
         $view = $this->viewPrefix . 'purchase_orders/' . 'form';
 
         $data = [
@@ -471,11 +449,10 @@ class PurchaseOrderController extends AdminController
                 'now' => $this->now,
                 'today' => $this->today,
                 'adminLink' => $this->adminLink,
+                'backLink' => $this->backLink,
             ];
 
-        return $this->render($view, $data);
-
-        
+        return $this->render($view, $data);        
     }
 
     
@@ -791,9 +768,6 @@ class PurchaseOrderController extends AdminController
         }
     }
 
-
-
-
     /**
      * Load modal for draft requisition to pending for approval
      */
@@ -801,7 +775,7 @@ class PurchaseOrderController extends AdminController
     {
         $currentUserId = intval(auth()->id());
 
-        $record = $this->poModel->getOrdersByHashId(
+        $record = $this->poModel->getOrderWithRelations(
                     $hashId,
                 );
 
@@ -820,18 +794,6 @@ class PurchaseOrderController extends AdminController
             $record->id,
         );
 
-        // Requested by fullname
-        $requestor = $this->userModel->find($record->submitted_by);
-
-        // Get approved by information
-        $approver = $this->userModel->find($record->approved_by);
-
-        //  Get department details
-        //$department = $this->departmentModel->find($record->department_id);
-
-        //  Get supplier details
-        $supplier = $this->supplierModel->find($record->supplier_id);        
-
         return $this->render(
             $this->viewPrefix .
                 'purchase_orders/' .
@@ -839,20 +801,11 @@ class PurchaseOrderController extends AdminController
             [
                 'hashId' => $hashId,
                 'record' => $record,
-                'items' => $items,
-                'requestor' => $requestor,
-                'approver' => $approver,
-                //'department' => $department,
-                'supplier' => $supplier,
+                'items' => $items,                               
                 'adminLink' => $this->adminLink,
             ],
         );
     }
-
-
-
-
-
 
     /**
      * Load modal for draft order to pending for approval
@@ -1030,7 +983,7 @@ class PurchaseOrderController extends AdminController
     {
         $currentUserId = intval(auth()->id());
 
-        $record = $this->poModel->getOrdersByHashId(
+        $record = $this->poModel->getOrderWithRelations(
             $hashId,
         );
 
@@ -1049,45 +1002,30 @@ class PurchaseOrderController extends AdminController
             $record->id,
         );
 
-        // Requisition information
+        // Purchase requisition information
         $requisition = $this->prModel->find($record->purchase_requisition_id);
-
-        // Requestor information
-        $requestor = $this->userModel->find($record->created_by);
-
-        // Approver information
-        $approver = $this->userModel->find($record->approved_by);
-
-        // Supplier information
-        $supplier = $this->supplierModel->find($record->supplier_id);
-
-        return $this->render(
+        $view = 
             $this->viewPrefix .
                 'purchase_orders/' .
-                'form_return_to_draft',
-            [
+                'form_return_to_draft';
+               
+        $data =  [
                 'hashId' => $hashId,
                 'record' => $record,
                 'items' => $items,
                 'requisition' => $requisition,
-                'requestor' => $requestor,                
-                'approver' => $approver,
-                'supplier' => $supplier,
                 'adminLink' => $this->adminLink,
-            ],
-        );
-    }
+                ];
+
+        return $this->render($view, $data);
+        }
 
    
-        /*
-
-        */
+        /**
+         * 
+         */
         public function approve()
         {
-            // Possible PO States: 'draft', 'pending_procurement', 'pending_gm', 'approved', 'rejected'
-            // 'draft','pending_approval','approved','issued','partially_received','received','closed','cancelled'
-
-            // 'draft','pending_procurement','pending_gm','approved','issued','partially_received','received','closed','rejected'
             
             $hashId = $this->request->getPost('hash_id');
 
@@ -1359,81 +1297,91 @@ class PurchaseOrderController extends AdminController
     exit();
 }
 
-    /**
-     * Display the Show form for a single customer.
-     *
-     * @return \CodeIgniter\HTTP\RedirectResponse|string
-     */
-    public function print($hashId)
-    {
+  /**
+ * Prepares and displays the print view for a specific Purchase Order.
+ * * This function checks for user permissions, ensures the order is approved,
+ * gathers all related data (items, supplier, users), and sends it to the print view.
+ *
+ * @param string $hashId The unique hashed ID of the purchase order.
+ * @return \CodeIgniter\HTTP\RedirectResponse|string
+ */
+public function print($hashId)
+{
+    // 1. Identify the current logged-in user
+    $currentUserId = intval(auth()->id());
 
-        $currentUserId = intval(auth()->id());
-
-        if (!auth()->user()->can('purchaseorders.view')) {
-            return redirect()
-                ->back()
-                ->with('error', lang('Bonfire.notAuthorized'));
-        }
-
-        $record = $this->poModel->getOrdersByHashId(
-            $hashId,
-        );
-
-        if ($record === null) {
-            return redirect()
-                ->back()
-                ->with(
-                    'error',
-                    lang('Bonfire.resourceNotFound', [
-                        lang('Purchasing.purchaseOrder'),
-                    ]),
-                );
-        }
-
-         // If not approved yet, print will not show
-        if ($record->approval_status !== 'approved') {
-            return redirect()
-                ->back()
-                ->with(
-                    'error',
-                    lang('Purchasing.notAuthorizedToPrint'),
-                );                
-        }
-
-        $items = $this->poItemsModel->getItemsForOrder(
-            $record->id,
-        );
-
-        // Requisition information
-        $requisition = $this->prModel->find($record->purchase_requisition_id);
-
-        // Requested by fullname
-        $requestor = $this->userModel->find($record->created_by);
-
-        // Get approved by information
-        $approver = $this->userModel->find($record->approved_by);
-
-        //  Get supplier details
-        $supplier = $this->supplierModel->find($record->supplier_id);
-
-        //  Get user details
-        $user = $this->userModel->find($currentUserId);
-
-        return $this->render(
-            $this->viewPrefix . 'purchase_orders/' . 'print',
-            [
-                'hashId' => $hashId,
-                'record' => $record,
-                'items' => $items,
-                'requisition' => $requisition,
-                'requestor' => $requestor,
-                'approver' => $approver,
-                'supplier' => $supplier,
-                'user' => $user,
-                'adminLink' => $this->adminLink,
-            ],
-        );
+    // 2. Security Check: Does the user have permission to view purchase orders?
+    if (!auth()->user()->can('purchaseorders.view')) {
+        return redirect()
+            ->back()
+            ->with('error', lang('Bonfire.notAuthorized'));
     }
+
+    // 3. Fetch the specific Purchase Order using its Hash ID
+    $record = $this->poModel->getOrdersByHashId($hashId);
+
+    // 4. Validation: If the record doesn't exist, go back with an error
+    if ($record === null) {
+        return redirect()
+            ->back()
+            ->with(
+                'error',
+                lang('Bonfire.resourceNotFound', [
+                    lang('Purchasing.purchaseOrder'),
+                ]),
+            );
+    }
+
+    // 5. Logic Check: Only 'approved' orders can be printed
+    if ($record->approval_status !== 'approved') {
+        return redirect()
+            ->back()
+            ->with(
+                'error',
+                lang('Purchasing.notAuthorizedToPrint'),
+            );                
+    }
+
+    // 6. Data Gathering: Collect all related information for the print layout
+    
+    // Get all line items belonging to this order
+    $items = $this->poItemsModel->getItemsForOrder($record->id);
+
+    // Get the original Requisition details
+    $requisition = $this->prModel->find($record->purchase_requisition_id);
+
+    // Get the name/details of the person who created the order
+    $requestor = $this->userModel->find($record->created_by);
+
+    // Get the name/details of the person who approved the order
+    $approver = $this->userModel->find($record->approved_by);
+
+    // Get the Supplier/Vendor details
+    $supplier = $this->supplierModel->find($record->supplier_id);
+
+    // Get details of the person currently performing the print action
+    $user = $this->userModel->find($currentUserId);
+
+    // Get company information details
+    $company = $this->companyModel->first();
+
+    // 7. Render the View: Send all collected data to the 'print' template
+    return $this->render(
+        $this->viewPrefix . 'purchase_orders/' . 'print',
+        [
+            'hashId'      => $hashId,
+            'record'      => $record,
+            'items'       => $items,
+            'requisition' => $requisition,
+            'requestor'   => $requestor,
+            'approver'    => $approver,
+            'supplier'    => $supplier,
+            'user'        => $user,
+            'company'     => $company,
+            'adminLink'   => $this->adminLink,
+        ],
+    );
+}
 
     /**
      * Delete the specified Purchase Order.
@@ -1458,7 +1406,6 @@ class PurchaseOrderController extends AdminController
 
         return redirect()->to($this->adminLink)->with('message', lang('Bonfire.resourceDeleted', [lang('Purchasing.purchaseOrder')]));
     }
-
 
 
     /**
@@ -1625,7 +1572,11 @@ class PurchaseOrderController extends AdminController
     
     /**
      * Fetches Purchase Orders by Supplier ID data for DataTables.
-     * Returns JSON data. getPurchaseOrdersBySupplierIdTableData
+     * Returns JSON data.
+     * GET /purchase-orders/get-purchase-orders-by-supplier-id-table-data/{supplierId}  
+     * 
+     * @param int $supplierId
+    
      */
     public function getPurchaseOrdersBySupplierIdTableData(int $supplierId = 0)
     {
@@ -1648,7 +1599,6 @@ class PurchaseOrderController extends AdminController
             $createdById = esc($record->created_by);
             $user = $this->userModel->find($createdById);
 
-
             if ($createdById > 0) {
                
                 $createdByFullName = $user->first_name . ' ' . $user->last_name;
@@ -1658,7 +1608,6 @@ class PurchaseOrderController extends AdminController
                 
                 $createdByFullName = 'Undefined';
             }
-
 
             $ordersTotalQuantity = $this->poItemsModel->getTotalQuantityByOrderId(
                 $id,
@@ -1724,7 +1673,6 @@ class PurchaseOrderController extends AdminController
                 $printLink = NULL;
             }
 
-
             $buttons =
                 "<div class='dropdown'><button class='btn btn-default btn-sm dropdown-toggle btn-3-dots' type='button' data-bs-toggle='dropdown' aria-expanded='false'></button><ul class='dropdown-menu'>" .
                 $showLink .
@@ -1748,12 +1696,15 @@ class PurchaseOrderController extends AdminController
                 $buttons,
             ];
         }
-
         return $this->response->setJSON(['data' => $dataSet]);
     }
 
     /**
      * Validation for any field
+     * POST /purchase-orders/validate-supplier-field/{fieldName}
+     * 
+     * @param string $fieldName
+     * @return string   
      */
     public function validateSupplierField(string $fieldName): string
     {
@@ -1766,5 +1717,27 @@ class PurchaseOrderController extends AdminController
 
         return $validation->getError($fieldName);
     }
+
+    public function sendToVendor(string $hashId)
+    {
+        // ... code ...
+
+        // Update order status
+        $this->poModel->update($order->id, [
+            'approval_status' => 'sent_to_vendor',
+            'sent_to_vendor_at' => date('Y-m-d H:i:s'),
+            'sent_by' => auth()->id(),
+            'updated_at' => date('Y-m-d H:i:s'),
+        ]);
+
+        // Initialize receiving status
+        $receivingStatusModel = new POReceivingStatusModel();
+        $receivingStatusModel->initializeForPurchaseOrder($order->id);
+
+        return redirect()
+            ->to($this->adminLink . 'show/' . $hashId)
+            ->with('success', lang('Purchasing.orderSentToVendor'));
+    }
+
 
 }

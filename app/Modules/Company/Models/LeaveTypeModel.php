@@ -42,4 +42,54 @@ class LeaveTypeModel extends Model
     protected $createdField   = 'created_at';
     protected $updatedField   = 'updated_at';
     protected $deletedField   = 'deleted_at';
+
+  
+
+    /**
+     * Get annual leave type by code
+     *
+     * @param string $code Leave code (e.g., 'AN' for Annual Leave)
+     * @return object|null Annual leave type object or null
+     */
+    public function getAnnualLeaveTypeByCode($code): ?object
+    {
+        return $this->where('leave_code', $code)->first();
+    }
+
+    /**
+     * Get annual leave type (default method)
+     *
+     * @return object|null Annual leave type object or null
+     */
+    public function getAnnualLeaveType(): ?object
+    {
+        return $this->where('name', 'Annual Leave')
+                    ->where('is_active', 1)
+                    ->first();
+    }
+
+
+    /**
+    * Get a specific leave type by its hash ID
+    *
+    * @param string $hashId
+    * @return object|null
+    */
+    public function getLeaveTypeByHashId(string $hashId): ?object
+    {
+        return $this->where('hash_id', $hashId)
+                    ->where('deleted_at', null)
+                    ->first();
+    }
+
+    /**
+     * Get annual leave by code 
+     * 
+     * @return object|null 
+     */
+    public function getAnnualleave()
+    {
+        return $this->where('leave_code', 'AN')->first();
+    }
+
 }

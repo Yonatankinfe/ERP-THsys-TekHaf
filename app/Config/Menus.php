@@ -58,6 +58,14 @@ class Menus
         ]);
         $sidebar->menu('sidebar')->collection('main')->addItem($dashboard); // Add to the same collection
 
+        $documentsReports = new MenuItem([
+            'title' => 'Documents Reports',
+            'url' => site_url(ADMIN_AREA . '/reports/documents'),
+            'icon' => 'fas fa-chart-column',
+            'permission' => 'documents.list',
+        ]);
+        $sidebar->menu('sidebar')->collection('main')->addItem($documentsReports);
+
         return $sidebar;
     }
 }

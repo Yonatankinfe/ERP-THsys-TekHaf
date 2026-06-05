@@ -1,25 +1,132 @@
 <div id="modal-backdrop" class="modal-backdrop fade" style="display:block;"></div>
 <div class="modal fade" id="modal" style="display:block;">
-    <div class="modal-dialog">
-        <form id="bulkApproveForm" method="post" action="<?= $adminLink ?>bulk-update-status/<?= esc($period->hash_id) ?>">
+    <div class="modal-dialog modal-dialog-centered">
+        <form
+            id="bulkApproveForm"
+            method="post"
+            action="<?= $adminLink ?>bulk-update-status/<?= esc($period->hash_id) ?>"
+            hx-post="<?= $adminLink ?>bulk-update-status/<?= esc($period->hash_id) ?>"
+            hx-swap="none"
+            data-disable-buttons="true"
+            onsubmit="var els=this.querySelectorAll('button,input[type=submit],input[type=button]');for(var i=0;i<els.length;i++){els[i].disabled=true;}"
+        >
             <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title">Approve Payroll Sheets</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" onclick="closeModal()"></button>
+                <div class="modal-header border-0">
+                    <h5 class="modal-title"><?= lang('PayrollPeriods.bulkApproveTitle') ?></h5>
+                    <button id="bulkApproveCloseBtn" type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" data-bs-dismiss="modal" aria-label="<?= lang('Branches.close') ?>" onclick="closeModal()"></button>
                 </div>
                 <div class="modal-body">
-                    <p>Are you sure you want to mark <strong><?= $count ?> payroll sheet(s)</strong> as <strong>Approved</strong>?</p>
+                    <p><?= str_replace([':count', ':status'], [esc($count), lang('Payroll.approved')], lang('PayrollPeriods.bulkUpdateConfirm')) ?></p>
                 </div>
-                <div class="modal-footer">
+                <div class="modal-footer border-0">
                     <input type="hidden" name="status" value="Approved">
                     <input type="hidden" name="<?= csrf_token() ?>" value="<?= csrf_hash() ?>">
                     <?php foreach ($sheetIds as $id): ?>
                         <input type="hidden" name="sheet_ids[]" value="<?= esc($id) ?>">
                     <?php endforeach; ?>
-                    <button type="submit" class="btn btn-success rounded-pill">Yes, Approve</button>
-                    <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal" onclick="closeModal()">Cancel</button>
+                    <button id="bulkApproveSubmitBtn" type="submit" class="btn btn-success rounded-pill">
+                        <?= lang('PayrollPeriods.save') ?>
+                        <span class="htmx-indicator ms-2" aria-hidden="true">
+                            <span class="spinner-border spinner-border-sm" role="status"></span>
+                        </span>
+                    </button>
+                    <button id="bulkApproveCancelBtn" type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal" onclick="closeModal()"><?= lang('Branches.cancel') ?></button>
                 </div>
             </div>
         </form>
     </div>
 </div>
+
+<style>
+    #bulkApproveSubmitBtn[disabled],
+    #bulkApproveCancelBtn[disabled],
+    #bulkApproveCloseBtn[disabled] {
+        opacity: .6;
+        cursor: not-allowed;
+        pointer-events: none;
+    }
+
+    #bulkApproveSubmitBtn .htmx-indicator {
+        display: none;
+    }
+
+    #bulkApproveSubmitBtn[disabled] .htmx-indicator,
+    #bulkApproveSubmitBtn.htmx-request .htmx-indicator {
+        display: inline-flex;
+    }
+</style>
+
+<script>
+document.addEventListener('htmx:beforeRequest', function (ev) {
+    var form = ev.target && ev.target.closest ? ev.target.closest('form') : null;
+    if (!form || form.id !== 'bulkApproveForm') {
+        return;
+    }
+
+    var submitBtn = document.getElementById('bulkApproveSubmitBtn');
+    if (submitBtn) {
+        submitBtn.disabled = true;
+    }
+
+    var cancelBtn = document.getElementById('bulkApproveCancelBtn');
+    if (cancelBtn) {
+        cancelBtn.disabled = true;
+    }
+
+    var closeBtn = document.getElementById('bulkApproveCloseBtn');
+    if (closeBtn) {
+        closeBtn.disabled = true;
+    }
+});
+
+document.addEventListener('htmx:afterRequest', function (ev) {
+    var form = ev.target && ev.target.closest ? ev.target.closest('form') : null;
+    if (!form || form.id !== 'bulkApproveForm') {
+        return;
+    }
+
+    if (ev.detail && ev.detail.xhr && ev.detail.xhr.getResponseHeader) {
+        var redirectUrl = ev.detail.xhr.getResponseHeader('HX-Redirect');
+        if (redirectUrl) {
+            return;
+        }
+    }
+
+    var submitBtn = document.getElementById('bulkApproveSubmitBtn');
+    if (submitBtn) {
+        submitBtn.disabled = false;
+    }
+
+    var cancelBtn = document.getElementById('bulkApproveCancelBtn');
+    if (cancelBtn) {
+        cancelBtn.disabled = false;
+    }
+
+    var closeBtn = document.getElementById('bulkApproveCloseBtn');
+    if (closeBtn) {
+        closeBtn.disabled = false;
+    }
+});
+
+document.addEventListener('htmx:responseError', function (ev) {
+    var form = ev.target && ev.target.closest ? ev.target.closest('form') : null;
+    if (!form || form.id !== 'bulkApproveForm') {
+        return;
+    }
+
+    var submitBtn = document.getElementById('bulkApproveSubmitBtn');
+    if (submitBtn) {
+        submitBtn.disabled = false;
+    }
+
+    var cancelBtn = document.getElementById('bulkApproveCancelBtn');
+    if (cancelBtn) {
+        cancelBtn.disabled = false;
+    }
+
+    var closeBtn = document.getElementById('bulkApproveCloseBtn');
+    if (closeBtn) {
+        closeBtn.disabled = false;
+    }
+});
+</script>

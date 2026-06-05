@@ -17,29 +17,29 @@ class DepartmentsFilter extends DepartmentsModel
      */
     protected $filters = [];
 
-    function __construct()
+    public function __construct()
     {
         parent::__construct();
 
         $this->filters = [
-            /*'category' => [
+            'category' => [
                 'title'   => lang('Departments.headingCategory'),
                 'type'    => 'checkbox',
                 'options' => ['Article' => lang('Departments.labelArticles'), 'Department' => lang('Departments.labelDepartments'), 'News' => lang('Departments.labelNews')],
-            ],*/
+            ],
             'created_at' => [
                 'title'   => lang('Departments.headingCreated'),
-                'type'    => 'radio', //or 'checkbox'
+                'type'    => 'radio', // or 'checkbox'
                 'options' => [
-                    1   => '1 ' . lang('Departments.labelDay'),
-                    2   => '2 ' . lang('Departments.labelDays'),
-                    3   => '3 ' . lang('Departments.labelDays'),
-                    7   => '1 ' . lang('Departments.labelWeek'),
-                    14  => '2 ' . lang('Departments.labelWeeks'),
-                    30  => '1 ' . lang('Departments.labelMonth'),
-                    90  => '3 ' . lang('Departments.labelMonths'),
-                    180 => '6 ' . lang('Departments.labelMonths'),
-                    365 => '1 ' . lang('Departments.labelYear'),
+                    1     => '1 ' . lang('Departments.labelDay'),
+                    2     => '2 ' . lang('Departments.labelDays'),
+                    3     => '3 ' . lang('Departments.labelDays'),
+                    7     => '1 ' . lang('Departments.labelWeek'),
+                    14    => '2 ' . lang('Departments.labelWeeks'),
+                    30    => '1 ' . lang('Departments.labelMonth'),
+                    90    => '3 ' . lang('Departments.labelMonths'),
+                    180   => '6 ' . lang('Departments.labelMonths'),
+                    365   => '1 ' . lang('Departments.labelYear'),
                     'all' => lang('Departments.labelAnyTime'),
                 ],
             ],
@@ -49,27 +49,22 @@ class DepartmentsFilter extends DepartmentsModel
     /**
      * Provides filtering functionality.
      *
-     * @param array $params
-     *
      * @return DepartmentsFilter
      */
     public function filter(?array $params = null)
     {
         $this->select('departments.*');
 
-        if (isset($params['category']) && count($params['category'])) {
-            $this->whereIn('departments.category', $params['category']);
-        }
+    
 
         if (
             isset($params['created_at'])
-            && !empty($params['created_at'])
-            && $params['created_at'] != 'all'
+            && ! empty($params['created_at'])
+            && $params['created_at'] !== 'all'
         ) {
             $days = $params['created_at'];
             $this->where('created_at >=', Time::now()->subDays($days)->toDateTimeString());
         }
-        $this->orderBy('title', 'asc');
 
         return $this;
     }

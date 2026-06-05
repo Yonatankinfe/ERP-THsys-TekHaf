@@ -123,4 +123,17 @@ class VehiclesModel extends Model
             ],
         ];
     }
+
+    /**
+     * Get all vehicles.
+     *
+     * @return array|null Returns the vehicles array or null if not found
+     */
+    public function getAllVehicles()
+    {
+        // Perform the query to retrieve all vehicles
+        return $this->orderBy('plate_number ', 'ASC')->findAll();
+    }
+
+
 }

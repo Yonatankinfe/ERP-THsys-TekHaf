@@ -6,19 +6,20 @@
             <div class="col">
                 <h2 class="text-2xl font-semibold"><?= lang('Purchasing.storeRequisitionsTitle') ?></h2>
             </div>
-            <?php if (auth()->user()->can('storerequisitions.create')): ?>
-                <div class="col-auto">          
+            
+            <div class="col-auto">        
+                <a href="<?= url_to('storerequisitions-pending-list') ?>" class="d-inline-flex align-items-center btn btn-outline-warning px-4 py-2 text-decoration-none rounded-pill me-2"><i class="fas fa-spinner  me-2" title="Pending Approval"></i> <?= lang(
+                'Purchasing.pendingApprovals',
+                ) ?></a>
 
-            <a href="<?= url_to('storerequisitions-pending-list') ?>" class="d-inline-flex align-items-center btn btn-outline-warning text-decoration-none px-3 me-1 rounded-pill"><?= lang(
-            'Purchasing.pendingApprovals',
-            ) ?></a>
-
-            <a href="<?= url_to('storerequisition-new') ?>" class="d-inline-flex align-items-center btn btn-primary text-decoration-none px-3 rounded-pill"><?= lang(
-            'Purchasing.newRequisitionPage',
-            ) ?></a>
+                <?php if (auth()->user()->can('storerequisitions.create')): ?>
+                    <a href="<?= url_to('storerequisition-new') ?>" class="d-inline-flex align-items-center btn btn-primary px-4 py-2 text-decoration-none rounded-pill">
+                        <i class="fas fa-plus me-2"></i><?= lang('Purchasing.newRequisitionPage') ?>
+                    </a>
+                <?php endif ?>
 
                 </div>
-            <?php endif ?>
+            
         </div>
     </x-page-head>
 
@@ -67,10 +68,10 @@
                     <button 
                         @click="filtersOpen = !filtersOpen" 
                         :class="{ 'collapsed': !filtersOpen }"
-                        class="btn filter-toggle-btn btn-outline-dark d-flex align-items-center"
+                        class="btn filter-toggle-btn btn-outline-dark d-flex align-items-center rounded-pill px-4"
                         type="button"
                     >
-                        <span x-text="filtersOpen ? 'Hide Filters' : 'Show Filters'"></span>
+                        <span x-text="filtersOpen ? 'Hide filters' : 'Show filters'"></span>
                         <span class="ms-2">
                             <svg x-show="!filtersOpen" xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-chevron-down" viewBox="0 0 16 16">
                                 <path fill-rule="evenodd" d="M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708z"/>
@@ -86,7 +87,7 @@
                 <div x-show="filtersOpen" x-collapse.duration.300ms class="filter-container">
 
                     <div class="row">
-                        <div class="col-md-8 mb-3">
+                        <div class="col-md-10 mb-3">
                             <input type="search" class="form-control form-control-sm" id="item_search" name="item_search" placeholder="Search" aria-controls="storeRequisitionsVouchersTable">
                         </div>                        
                     </div>
@@ -107,19 +108,30 @@
                             <option value=""><?= lang('Purchasing.labelAll') ?></option>
 
                             <?php if (isset($departments) && count($departments)): ?>
-
-                            <?php foreach ($departments as $departments_item): ?>  
-
-                            <?php
-                            $departmentName = esc($departments_item->department_name);                            
-                            ?>
-
-                            <option value="<?= $departmentName ?>"><?= $departmentName ?></option>    
-                            <?php endforeach; ?>
+                                <?php foreach ($departments as $departments_item): ?>
+                                <?php $departmentName = esc($departments_item->department_name); ?>
+                                <option value="<?= $departmentName ?>"><?= $departmentName ?></option>    
+                                <?php endforeach; ?>
                             <?php endif; ?>                                 
                                
                             </select>
                         </div>
+
+                        <div class="col-md-2">
+                            <label for="vehicleId" class="form-label"><?= lang('Purchasing.plateNumber2') ?></label>
+                            <select class="form-control" id="vehicleId" name="vehicleId">
+                            <option value=""><?= lang('Purchasing.labelAll') ?></option>
+                            <?php if (isset($vehicles) && count($vehicles)): ?>
+                                <?php foreach ($vehicles as $vehicles_item): ?>
+                                <?php $vehicleId = esc($vehicles_item->vehicle_id); ?>
+                                <?php $plateNumber = esc($vehicles_item->plate_number); ?>
+                                <option value="<?= $vehicleId ?>"><?= $plateNumber ?></option>
+                                <?php endforeach; ?>
+                            <?php endif; ?>                                 
+                               
+                            </select>
+                        </div>
+
                         <div class="col-md-2 d-none">
                             <!-- 'low','normal','urgent','top_urgent' -->
                             <label for="requested_by_user_id" class="form-label"><?= lang('Purchasing.labelRequestedBy') ?></label>
@@ -127,30 +139,31 @@
                             <option value=""><?= lang('Purchasing.labelAll') ?></option>                           
                                
                             </select>
-                        </div>                        
-                        
+                        </div>    
+                    
                         <div class="col-md-2">
                             <label for="approvalStatus" class="form-label">Status</label>
                             <select class="form-control" id="approvalStatus" name="approvalStatus">
                                 <option value=""><?= lang('Purchasing.labelAll') ?></option>
                                 <option value="draft">Draft</option>
                                 <option value="pending_supervisor">Pending Supervisor</option>
-                                <option value="pending_procurement">Pending Procurement</option>
-                                <option value="approved">Approved</option>
-                                <option value="rejected">Rejected</option>
-                                <option value="issued">Issued</option>
+                                <option value="pending_procurement">Pending Procurement</option>                               
+                                <!-- <option value="rejected">Rejected</option>
+                                <option value="issued">Issued</option> -->
+                                <option value="pending_gm">Pending GM</option>
+                                 <option value="approved">Approved</option>
+                                <option value="converted_to_pr">Converted to PR</option>
                             </select>
                         </div>
                         <div class="col-md-2 d-flex align-items-end">
-                            <button id="applyFilters" class="btn btn-dark me-2">Apply</button>
-                            <button id="clearFilters" class="btn btn-outline-dark">Clear</button>
+                            <button id="applyFilters" class="btn btn-dark rounded-pill px-3 me-2">Search</button>
+                            <button id="clearFilters" class="btn btn-outline-dark rounded-pill px-3">Clear</button>
                         </div>
                     </div>
                 </div>        
 
 
 <div class="table-responsive mt-4">
-
 <table id="storeRequisitionsTable" class="table table-sm table-hover nowrap" style="width:100%">
             <thead>
                 <tr>
@@ -165,12 +178,8 @@
             </thead>
 </table>
 </div>   
-
  </div>
-
-
 </x-admin-box>
-
 
 <?php $this->endSection() ?>
 
@@ -181,12 +190,12 @@
     let storeRequisitionsTable;
 
     $(document).ready(function() {
+
         storeRequisitionsTable = $('#storeRequisitionsTable').DataTable({
 
             responsive: false,
-            processing: false, // Show processing indicator
-            serverSide: false, // Set to true if you ever switch to server-side processing for large datasets
-
+            processing: true, // Show processing indicator
+            
             ajax: {
                 url: '<?= $adminLink . 'get-store-requisitions-data' ?>',
                 dataSrc: 'data', // Expects data in a 'data' key from the JSON response
@@ -195,6 +204,7 @@
                     d.start_date = $('#startDate').val();
                     d.end_date = $('#endDate').val();
                     d.department_name = $('#department_name').val();
+                    d.vehicleId = $('#vehicleId').val();
                     d.requested_by_user_id = $('#requested_by_user_id').val();
                     d.approvalStatus = $('#approvalStatus').val();
                     d.item_search = $('#item_search').val();
@@ -235,15 +245,35 @@
                 {
                     extend: 'excelHtml5',
                     text: '<i class="fa fa-file-excel"></i> Export to Excel',
-                    title: 'Store requisitions list',
-                    className: 'btn btn-success btn-sm me-1',
+                    title: 'Store_Requisitions_<?= date('Y-m-d') ?>',
+                    className: 'btn btn-success btn-sm',
                     exportOptions: {
-                        columns: ':visible'
+                        columns: [0, 1, 2, 3, 4, 5], // Exclude the action column (index 6)
+                        format: {
+                            body: function (data, row, column, node) {
+                                // Strip HTML tags from cell data for cleaner Excel export
+                                return stripHtml(data);
+                            }
+                        }
+                    },
+                    customize: function(xlsx) {
+                        var sheet = xlsx.xl.worksheets['sheet1.xml'];
+                        // Optional: Add custom styling or formatting to the Excel file
+                        $('row c', sheet).attr('s', '25');
                     }
                 }
-
             ]
+
         });
+
+    // Helper function to strip HTML tags
+    function stripHtml(html) {
+        if (!html) return '';
+        var tmp = document.createElement('DIV');
+        tmp.innerHTML = html;
+        return tmp.textContent || tmp.innerText || '';
+    }
+
 
         // Event listener for filter buttons
         $('#applyFilters').on('click', function() {
@@ -254,6 +284,7 @@
             $('#startDate').val('');
             $('#endDate').val('');
             $('#department_name').val('');
+            $('#vehicleId').val('');
             $('#requested_by_user_id').val('');
             $('#approvalStatus').val('');
             $('#item_search').val('');
@@ -298,7 +329,4 @@ flatpickr("#endDate", {
     },
   });
 </script>
-
-
-
 <?= $this->endSection() ?>

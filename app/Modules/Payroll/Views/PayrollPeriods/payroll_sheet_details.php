@@ -1,7 +1,7 @@
 <?php $this->extend('master') ?>
 
 <?php $this->section('main') ?>
-<div class="container-fluid px-4">
+
     <!-- Page Header -->
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div class="flex-grow-1">
@@ -20,7 +20,7 @@
                 </div>
                 <div>
                     <h1 class="h3 mb-1"><?= lang('PayrollPeriods.payrollSheetDetails') ?></h1>
-                    <p class="text-muted mb-0"><?= esc($employee->employee_code) ?> - <?= esc(trim(($employee->first_name ?? '') . ' ' . ($employee->father_name ?? '') . ' ' . ($employee->grand_father_name ?? ''))) ?></p>
+                    <p class="text-muted mb-0"><?= esc($employee->employee_code) ?> - <?= esc(trim(($employee->first_name ?? '') . ' ' . ($employee->last_name ?? '') . ' ' . ($employee->grand_father_name ?? ''))) ?></p>
                 </div>
             </div>
         </div>
@@ -55,7 +55,7 @@
                             </div>
                             <div class="mb-3">
                                 <label class="form-label text-muted small mb-1"><?= lang('PayrollPeriods.fullName') ?></label>
-                                <div class="fw-medium"><?= esc(trim(($employee->first_name ?? '') . ' ' . ($employee->father_name ?? '') . ' ' . ($employee->grand_father_name ?? ''))) ?></div>
+                                <div class="fw-medium"><?= esc(trim(strtoupper($employee->first_name ?? '') . ' ' . strtoupper($employee->last_name ?? '') . ' ' . strtoupper($employee->grand_father_name ?? ''))) ?></div>
                             </div>
                             <div class="mb-3">
                                 <label class="form-label text-muted small mb-1"><?= lang('PayrollPeriods.email') ?></label>
@@ -110,10 +110,28 @@
                                     <td class="text-muted"><?= lang('PayrollPeriods.overtimePay') ?></td>
                                     <td class="text-end fw-semibold"><?= number_format($sheet->overtime_pay, 2) ?></td>
                                 </tr>
+                                <?php if (!empty($sheet->commission_and_incentive) && (float) $sheet->commission_and_incentive > 0): ?>
+                                <tr>
+                                    <td class="text-muted">Commission &amp; Incentive</td>
+                                    <td class="text-end fw-semibold"><?= number_format($sheet->commission_and_incentive, 2) ?></td>
+                                </tr>
+                                <?php endif; ?>
                                 <?php 
-                                // Calculate benefits/allowances as the difference
-                                $benefitsAmount = $sheet->gross_pay - $sheet->basic_salary - $sheet->overtime_pay;
-                                if ($benefitsAmount > 0): 
+                                $benefitsAmount = 0.0;
+                                foreach (($benefits ?? []) as $benefit) {
+                                    $benefitsAmount += (float) ($benefit->amount ?? 0);
+                                }
+
+                                if (! empty($benefits)):
+                                ?>
+                                <?php foreach ($benefits as $benefit): ?>
+                                <tr>
+                                    <td class="text-muted"><?= esc($benefit->benefit_name) ?></td>
+                                    <td class="text-end fw-semibold"><?= number_format((float) ($benefit->amount ?? 0), 2) ?></td>
+                                </tr>
+                                <?php endforeach; ?>
+                                <?php endif; ?>
+                                <?php if ($benefitsAmount > 0): 
                                 ?>
                                 <tr>
                                     <td class="text-muted"><?= lang('PayrollPeriods.benefitsAllowances') ?></td>
@@ -353,7 +371,7 @@
             </div>
         </div>
     </div>
-</div>
+
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {

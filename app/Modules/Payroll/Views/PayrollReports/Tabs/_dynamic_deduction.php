@@ -1,9 +1,17 @@
 <div class="p-4">
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h5 class="mb-0"><?= esc($deductionName) ?> Summary</h5>
-        <button class="btn btn-sm btn-outline-primary" onclick="window.print()">
-            <i data-lucide="printer" class="me-1" style="width: 14px; height: 14px;"></i>Print
-        </button>
+        <?php if (empty($isPrint ?? false)): ?>
+            <?php if (!empty($printUrl ?? '')): ?>
+                <a class="btn btn-sm btn-outline-primary" href="<?= esc($printUrl) ?>" target="_blank" rel="noopener noreferrer">
+                    <i data-lucide="printer" class="me-1" style="width: 14px; height: 14px;"></i>Print
+                </a>
+            <?php else: ?>
+                <button class="btn btn-sm btn-outline-primary" onclick="window.print()">
+                    <i data-lucide="printer" class="me-1" style="width: 14px; height: 14px;"></i>Print
+                </button>
+            <?php endif; ?>
+        <?php endif; ?>
     </div>
     
     <div class="table-responsive">
@@ -22,14 +30,26 @@
                     <?php 
                     $total = 0;
                     $index = 1;
-                    foreach ($deductions as $deduction):
-                        $total += $deduction->amount;
+                    foreach ((array) ($deductions ?? []) as $deduction):
+                        $total += (float) ($deduction->amount ?? 0);
                         $employeeName = 'N/A';
                         $branchName = 'N/A';
                         $deptName = 'N/A';
-                        foreach ($sheets as $sheet) {
-                            if ($sheet->employee_id == $deduction->employee_id) {
-                                $employeeName = $sheet->first_name . ' ' . $sheet->father_name . ' ' . $sheet->grand_father_name;
+                        foreach (($sheets ?? []) as $sheet) {
+                            if ((int) ($sheet->employee_id ?? 0) === (int) ($deduction->employee_id ?? 0)) {
+                                $fatherPart = trim((string) ($sheet->last_name ?? ($sheet->father_name ?? '')));
+                                $grandPart  = trim((string) ($sheet->grand_father_name ?? ''));
+
+                                $nameParts = [trim((string) ($sheet->first_name ?? ''))];
+                                if ($fatherPart !== '') {
+                                    $nameParts[] = $fatherPart;
+                                }
+                                if ($grandPart !== '') {
+                                    $nameParts[] = $grandPart;
+                                }
+
+                                $employeeName = trim(implode(' ', array_filter($nameParts, static fn ($p) => $p !== '')));
+                                $employeeName = function_exists('mb_strtoupper') ? mb_strtoupper($employeeName, 'UTF-8') : strtoupper($employeeName);
                                 $branchName = $sheet->branch_name ?? 'N/A';
                                 $deptName = $sheet->department_name ?? 'N/A';
                                 break;
@@ -41,7 +61,7 @@
                             <td><?= esc($employeeName) ?></td>
                             <td><?= esc($branchName) ?></td>
                             <td><?= esc($deptName) ?></td>
-                            <td class="text-end"><?= number_format($deduction->amount, 2) ?></td>
+                            <td class="text-end"><?= number_format((float) ($deduction->amount ?? 0), 2) ?></td>
                         </tr>
                     <?php endforeach; ?>
                     <tr class="table-secondary fw-bold">

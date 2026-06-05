@@ -5,7 +5,7 @@ namespace App\Modules\Payroll\Controllers;
 use Config\Services;
 use CodeIgniter\HTTP\RedirectResponse;
 use App\Models\LoansModel;
-use App\Modules\Employees\Models\EmployeesModel;
+use App\Modules\Hr\Models\EmployeesModel;
 use Bonfire\Core\AdminController;
 use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
@@ -27,7 +27,7 @@ class LoansController extends AdminController
     ) {
         parent::initController($request, $response, $logger);
         $this->loansModel = model($this->modelPrefix . 'LoansModel');
-        $this->employeesModel = model('App\Modules\Employees\Models\EmployeesModel');
+        $this->employeesModel = model(EmployeesModel::class);
         $this->adminLink = site_url(ADMIN_AREA . '/payroll/loans/');
     }
 
@@ -38,11 +38,14 @@ class LoansController extends AdminController
         }
 
         $loans = $this->loansModel->getLoansWithEmployeeDetails();
-
-        return $this->render($this->viewPrefix . 'index', [
-            'loans' => $loans,
+        
+        $view = $this->viewPrefix . 'index';
+        $data = [
+            'loans'     => $loans,
             'adminLink' => $this->adminLink,
-        ]);
+        ];
+
+        return $this->render($view, $data);
     }
 
     public function create()
@@ -72,13 +75,16 @@ class LoansController extends AdminController
         $loanTypes = $this->loansModel->getLoanTypes();
 
         helper('form');
-
-        return $this->render($this->viewPrefix . 'form', [
-            'loan' => $loan,
+        
+        $view = $this->viewPrefix . 'form';
+        $data = [
+            'loan'      => $loan,
             'employees' => $employees,
             'loanTypes' => $loanTypes,
             'adminLink' => $this->adminLink,
-        ]);
+        ];
+
+        return $this->render($view, $data);
     }
 
     public function edit($hashId)
@@ -103,14 +109,17 @@ class LoansController extends AdminController
         $loanStatuses = $this->loansModel->getLoanStatuses();
 
         helper('form');
-
-        return $this->render($this->viewPrefix . 'form', [
-            'loan' => (object) $loan,
-            'employees' => $employees,
-            'loanTypes' => $loanTypes,
+        
+        $view = $this->viewPrefix . 'form';
+        $data = [
+            'loan'         => (object) $loan,
+            'employees'    => $employees,
+            'loanTypes'    => $loanTypes,
             'loanStatuses' => $loanStatuses,
-            'adminLink' => $this->adminLink,
-        ]);
+            'adminLink'    => $this->adminLink,
+        ];
+
+        return $this->render($view, $data);
     }
 
     public function save()
@@ -163,17 +172,20 @@ class LoansController extends AdminController
         }
     
         $loan = $this->loansModel->getLoansWithEmployeeDetails();
-        $loan = array_filter($loan, fn($l) => $l['hash_id'] === $hashId);
+        $loan = array_filter($loan, fn ($l) => $l['hash_id'] === $hashId);
         $loan = reset($loan);
     
         if (!$loan) {
             return redirect()->to($this->adminLink)->with('error', 'Loan not found.');
         }
     
-        return $this->render($this->viewPrefix . 'show', [
-            'loan' => (object) $loan,
+        $view = $this->viewPrefix . 'show';
+        $data = [
+            'loan'      => (object) $loan,
             'adminLink' => $this->adminLink,
-        ]);
+        ];
+
+        return $this->render($view, $data);
     }
     public function delete($hashId)
     {
@@ -233,11 +245,14 @@ class LoansController extends AdminController
             }
         }
 
-        return $this->render($this->viewPrefix . 'transactions', [
-            'loan' => $loan,
-            'employee' => $employee,
+        $view = $this->viewPrefix . 'transactions';
+        $data = [
+            'loan'         => $loan,
+            'employee'     => $employee,
             'transactions' => $transactions,
-            'adminLink' => $this->adminLink,
-        ]);
+            'adminLink'    => $this->adminLink,
+        ];
+
+        return $this->render($view, $data);
     }
 }

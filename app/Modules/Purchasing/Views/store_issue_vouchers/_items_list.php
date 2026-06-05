@@ -1,16 +1,18 @@
 <?php 
-use App\Modules\RawMaterials\Models\WarehouseLocationModel;
-$warehouseLocationModel = new WarehouseLocationModel();
+use App\Modules\Inventory\Models\WarehouseLocationModel;
+$wlModel = new WarehouseLocationModel();
 ?>
 <table class="table table-bordered table-hover table-sm">
       <thead class="table-light">
         <tr>
           <th>#</th>
-          <th><?= mb_strtoupper(lang('Purchasing.labelMaterialCode')) ?></th>
-          <th><?= mb_strtoupper(lang('Purchasing.labelMaterialDescription')) ?></th>
-          <th><?= mb_strtoupper(lang('Purchasing.labelMaterialUM')) ?></th>
-          <th><?= mb_strtoupper(lang('Purchasing.labelMaterialQuantity')) ?></th>
-          <th><?= mb_strtoupper(lang('RawMaterials.labelWarehouseLocation')) ?></th>
+          <th><?= mb_strtoupper(lang('Purchasing.labelCode')) ?></th>
+          <th><?= mb_strtoupper(lang('Purchasing.labelDescription')) ?></th>
+          <th><?= mb_strtoupper(lang('Purchasing.labelUnitOfMeasurementShort2')) ?></th>
+          <th><?= mb_strtoupper(lang('Purchasing.labelQuantity')) ?></th>
+          <th><?= mb_strtoupper(lang('Purchasing.labelUnitCost')) ?></th>
+          <th><?= mb_strtoupper(lang('Purchasing.labelLineTotal')) ?></th>
+          <th><?= mb_strtoupper(lang('Purchasing.labelWarehouseLocation')) ?></th>
           
         </tr>
       </thead>
@@ -25,10 +27,11 @@ $warehouseLocationModel = new WarehouseLocationModel();
       $itemDescription = esc(mb_strtoupper($item->item_description));
       $unitOfMeasure = esc(mb_strtoupper($item->unit_of_measure));
       $quantity = esc($item->quantity_issued);
-      //$location = $warehouseLocationModel->find($item->warehouse_location_id);
-      $locationName = $warehouseLocationModel->getLocationName($item->warehouse_location_id);
+      $unitCost = formatDecimal(esc($item->unit_cost)) ?? '0.00';
+      $totalCost = formatDecimal(esc($item->total_cost)) ?? '0.00';
+      $locationName = $wlModel->getLocationName($item->warehouse_location_id);
 
-      ?>
+    ?>
  
 
         <tr>
@@ -37,8 +40,9 @@ $warehouseLocationModel = new WarehouseLocationModel();
           <td><?= $itemDescription ?></td>
           <td><?= $unitOfMeasure ?></td>
           <td><?= $quantity ?></td>
+          <td><?= $unitCost ?></td>
+          <td><?= $totalCost ?></td>
           <td><?= $locationName ?></td>
-          
         </tr>
         
     <?php $serialNumber++; ?>     
@@ -49,9 +53,8 @@ $warehouseLocationModel = new WarehouseLocationModel();
 
       <tfoot>
         <tr>
-        <td colspan="4" class="text-end"><strong><?= mb_strtoupper(lang('Purchasing.labelTotalQuantity')) ?></strong></td>
-        <td><b><?= formatDecimal($grandTotalQuantity) ?></b></td>
+        <td colspan="6" class="text-end"><strong><?= mb_strtoupper(lang('Purchasing.grandTotal')) ?></strong></td>
+        <td><b><?= formatDecimal($voucher->grand_total) ?></b></td>
         </tr>
       </tfoot>
-
 </table>

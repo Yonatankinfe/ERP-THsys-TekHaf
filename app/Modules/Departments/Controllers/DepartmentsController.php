@@ -2,30 +2,78 @@
 
 namespace App\Modules\Departments\Controllers;
 
+use Config\Services;
 use CodeIgniter\Controller;
 use CodeIgniter\HTTP\CLIRequest;
 use CodeIgniter\HTTP\IncomingRequest;
+use CodeIgniter\HTTP\RedirectResponse;
+use App\Modules\Departments\Entities\Department;
+use Bonfire\Core\AdminController;
 use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
+use Bonfire\Users\Models\UserModel;
+use App\Modules\Hr\Models\EmployeesModel;
 use Psr\Log\LoggerInterface;
-
-use Bonfire\Core\AdminController;
 use CodeIgniter\I18n\Time;
-
-use App\Modules\Departments\Models\DepartmentsModel;
-use App\Modules\Departments\Entities\Department;
 
 class DepartmentsController extends AdminController
 {
+    /**
+     * Filter object for department listings
+     * 
+     * @var object
+     */
     protected $departmentsFilter;
+    
+    /**
+     * Department model instance
+     * 
+     * @var \App\Modules\Departments\Models\DepartmentsModel
+     */
     protected $departmentsModel;
-    protected $adminLink;
 
-    protected $theme      = 'Admin';
+    /**
+     * User model instance
+     * 
+     * @var \Bonfire\Users\Models\UserModel
+     */
+    protected $userModel;
+    
+    /**
+     * Admin link for department operations
+     * 
+     * @var string
+     */
+    protected $adminLink;
+    
+    /**
+     * Theme for rendering views
+     * 
+     * @var string
+     */
+    protected $theme = 'Admin';
+    
+    /**
+     * View path prefix
+     * 
+     * @var string
+     */
     protected $viewPrefix = 'App\Modules\Departments\Views\\';
+    
+    /**
+     * Model path prefix
+     * 
+     * @var string
+     */
     protected $modelPrefix = 'App\Modules\Departments\Models\\';
 
-
+    /**
+     * Initialize the controller
+     *
+     * @param RequestInterface $request
+     * @param ResponseInterface $response
+     * @param LoggerInterface $logger
+     */
     public function initController(
         RequestInterface $request,
         ResponseInterface $response,
@@ -33,41 +81,55 @@ class DepartmentsController extends AdminController
     ) {
         parent::initController($request, $response, $logger);
         
-        // $this->pagesFilter = model($this->modelPrefix . 'DepartmentsFilter');
-        $this->departmentsModel = new DepartmentsModel();
+        $this->departmentsFilter = model($this->modelPrefix . 'DepartmentsFilter');
+        $this->departmentsModel = model($this->modelPrefix . 'DepartmentsModel');
+        $this->userModel = new UserModel();
         $this->adminLink = site_url(ADMIN_AREA . '/settings/departments/');
     }
 
     /**
-     * Display the "new department" form.
-     */  
-
+     * Display list of all departments with filtering and pagination
+     *
+     * @return RedirectResponse|string
+     */
     public function list()
     {
         if (!auth()->user()->can('departments.list')) {
             return redirect()->to(ADMIN_AREA)->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $departments = $this->departmentsModel->getSortedDepartments();
-
-        $view = $this->request->is('post')
+        $this->departmentsFilter->filter($this->request->getGet('filters'));
+        
+        // Get employees with details from UserModel
+        $employeesAll = $this->userModel->getEmployeesWithDetails();
+        
+        // Determine view based on HTMX request
+        $view = $this->request->hasHeader('HX-Request')
             ? $this->viewPrefix . '_table'
             : $this->viewPrefix . 'list';
 
-
-        return $this->render($view, [
+        $data = [
             'headers' => [
-                'title'         => lang('Departments.title'),
-                'updated_at'    => lang('Departments.updated'),
-            ],            
-            'departments'         => $departments,
-            
-        ]);
+                'id' => lang('Departments.id'),
+                'title' => lang('Departments.title'),
+                'excerpt' => lang('Departments.excerpt'),
+                'category' => lang('Departments.category'),
+                'updated_at' => lang('Departments.updated'),
+            ],
+            'showSelectAll' => true,
+            'employeesAll' => $employeesAll,
+            'departments' => $this->departmentsFilter->findAll(),
+            'pager' => $this->departmentsFilter->pager,
+            'adminLink' => $this->adminLink,
+        ];
+
+        return $this->render($view, $data);
     }
 
-
     /**
-     * Display the "new department" form.
+     * Display form to create a new department
+     *
+     * @return RedirectResponse|string
      */
     public function create()
     {
@@ -75,110 +137,351 @@ class DepartmentsController extends AdminController
             return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $department       = new Department();
-
+        $department = $this->departmentsModel;
         
-        return $this->render($this->viewPrefix . 'form', [
+        // Get active employees from UserModel
+        $employeesAll = $this->userModel->getActiveEmployees();
+        
+        // Initialize rich text editor
+        $this->getHugeRTE();
+        
+        helper('form');
+
+        $data = [
             'department' => $department,
+            'employeesAll' => $employeesAll,
             'adminLink' => $this->adminLink,
-           
-        ]);
+        ];
+
+        $view = $this->viewPrefix . 'form';
+
+        return $this->render($view, $data);
     }
 
     /**
-     * Display the Edit form for a single department.
+     * Display approval form for a department
      *
-     * @return \CodeIgniter\HTTP\RedirectResponse|string
+     * @param string $hash_id Department hash ID
+     * @return RedirectResponse|string
      */
-    public function edit(int $departmentId)
+    public function approvalForm($hash_id)
+    {
+        if (!auth()->user()->can('departments.create')) {
+            return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+        $department = $this->departmentsModel->getDepartmentByHashId($hash_id);
+
+        if (!$department) {
+            return redirect()->to($this->adminLink)->with('error', lang('Departments.departmentNotFound'));
+        }
+
+        helper('form');
+
+        $data = [
+            'department' => $department,
+            'adminLink' => $this->adminLink,
+        ];
+
+        $view = $this->viewPrefix . '_approval';
+
+        return $this->render($view, $data);
+    }
+
+    /**
+     * Display back to draft form for a department
+     *
+     * @param string $hash_id Department hash ID
+     * @return RedirectResponse|string
+     */
+    public function backToDraftForm($hash_id)
+    {
+        if (!auth()->user()->can('departments.create')) {
+            return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+        $department = $this->departmentsModel->getDepartmentByHashId($hash_id);
+
+        if (!$department) {
+            return redirect()->to($this->adminLink)->with('error', lang('Departments.departmentNotFound'));
+        }
+
+        helper('form');
+
+        $data = [
+            'department' => $department,
+            'adminLink' => $this->adminLink,
+        ];
+
+        $view = $this->viewPrefix . '_back_to_draft';
+
+        return $this->render($view, $data);
+    }
+
+    /**
+     * Display rejection form for a department
+     *
+     * @param string $hash_id Department hash ID
+     * @return RedirectResponse|string
+     */
+    public function rejectedForm($hash_id)
+    {
+        if (!auth()->user()->can('departments.create')) {
+            return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+        $department = $this->departmentsModel->getDepartmentByHashId($hash_id);
+
+        if (!$department) {
+            return redirect()->to($this->adminLink)->with('error', lang('Departments.departmentNotFound'));
+        }
+
+        helper('form');
+
+        $data = [
+            'department' => $department,
+            'adminLink' => $this->adminLink,
+        ];
+        $view = $this->viewPrefix . '_reject';
+
+        return $this->render($view, $data);
+    }
+
+    /**
+     * Display request approval form for a department
+     *
+     * @param string $hash_id Department hash ID
+     * @return RedirectResponse|string
+     */
+    public function requestForm($hash_id)
+    {
+        if (!auth()->user()->can('departments.create')) {
+            return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+        $department = $this->departmentsModel->getDepartmentByHashId($hash_id);
+
+        if (!$department) {
+            return redirect()->to($this->adminLink)->with('error', lang('Departments.departmentNotFound'));
+        }
+
+        helper('form');
+
+        $data = [
+            'department' => $department,
+            'adminLink' => $this->adminLink,
+        ];
+
+        $view = $this->viewPrefix . '_request_approval';
+
+        return $this->render($view, $data);
+    }
+
+    /**
+     * Display edit form for a department
+     *
+     * @param string $hashId Department hash ID
+     * @return RedirectResponse|string
+     */
+    public function edit($hashId)
     {
         if (!auth()->user()->can('users.edit')) {
             return redirect()->back()->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $department = $this->departmentsModel->withDeleted()->find($departmentId);
+        $department = $this->departmentsModel->getDepartmentByHashId($hashId);
+
         if ($department === null) {
-            return redirect()->back()->with('error', lang('Bonfire.resourceNotFound', [lang('Departments.department')]));
+            return redirect()->back()->with('error', lang('Bonfire.resourceNotFound', [lang('departments.department')]));
         }
 
+        // Restrict editing for certain statuses unless superadmin
+        $restrictedStatuses = ['approved', 'rejected', 'pending', 'ceo_pending', 'hr_pending'];
+        if (in_array($department->approval_status, $restrictedStatuses)) {
+            if (!auth()->user()->inGroup('superadmin')) {
+                return redirect()->back()->with('error', 'You are not authorized to edit this request.');
+            }
+        }
+
+        // Get active employees
+        $employeesAll = $this->userModel->getActiveEmployees();
+
+        $this->getHugeRTE();
         helper('form');
-        return $this->render($this->viewPrefix . 'form', [
-            'department'   => $department,
+
+        $data = [
+            'department' => $department,
+            'employeesAll' => $employeesAll,
             'adminLink' => $this->adminLink,
-            
-        ]);
+        ];
+
+        $view = $this->viewPrefix . 'form';
+
+        return $this->render($view, $data);
     }
 
     /**
-     * Creates new or saves an edited a department.
+     * Save a new or existing department
      *
-     * @return \CodeIgniter\HTTP\RedirectResponse|void
-     *
+     * @return RedirectResponse
      * @throws ReflectionException
      */
     public function save()
     {
         $departmentId = $this->request->getPost('id');
-        $hashId = $this->request->getPost('hash_id');
-        //need this link to use in ->to instead of ->back
-        //(because it is messed up by htmx validation calls)
         $currentUrl = $this->adminLink . ($departmentId ?: 'new');
 
         if (!auth()->user()->can('departments.edit')) {
             return redirect()->to($currentUrl)->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $departmentsModel = model($this->modelPrefix . 'DepartmentsModel');
-
         $department = $departmentId !== null
-            ? $departmentsModel->find($departmentId)
+            ? $this->departmentsModel->find($departmentId)
             : new Department();
 
-        /**
-         * if there is a department id (so we run an update operation)
-         * but such department is not in db:
-         */
-        /** @phpstan-ignore-next-line */
         if ($department === null) {
-            return redirect()->to($currentUrl)->withInput()->with('error', lang('Bonfire.resourceNotFound', [lang('Departments.department')]));
+            return redirect()->to($currentUrl)->withInput()->with('error', lang('Bonfire.resourceNotFound', [lang('departments.department')]));
         }
 
+        // Fill and update department data
         $department->fill($this->request->getPost());
+        $userId = auth()->user()->id ?? null;
 
         if (empty($department->hash_id)) {
-            $department->hash_id = $this->departmentsModel->generateUniqueHashId();
-        }       
+            $department->created_by = $userId;
+            $department->hash_id = $this->generateUniqueHashId();
+        } else {
+            $department->updated_by = $userId;
+        }
 
+        // Validate the department
+        $validation = Services::validation();
+        $validation->setRules(array_merge($this->departmentsModel->validationRules, $department->validationRules('meta')));
 
-        $validation = \Config\Services::validation();
-
-        /** add validation rules of meta to the model */
-        $validation->setRules(array_merge($departmentsModel->validationRules, $department->validationRules('meta')));
-
-        /** attempt validate */
-        if (! $validation->run($department->toArray())) {
-            //dd($validation->getErrors());
+        if (!$validation->run($department->toArray())) {
             return redirect()->to($currentUrl)->withInput()->with('errors', $validation->getErrors());
         }
 
-        /** do the saving */
-        if ($department->hasChanged('title') || $department->hasChanged('description')) {
-            $departmentsModel->save($department);
+        // Save if any field changed
+        if ($department->hasChanged('title') ||
+            $department->hasChanged('employee_id') ||
+            $department->hasChanged('description')
+        ) {
+            $this->departmentsModel->save($department);
         }
 
         if (!isset($department->id) || !is_numeric(($department->id))) {
-            $department->id = $departmentsModel->getInsertID();
+            $department->id = $this->departmentsModel->getInsertID();
         }
 
         $department->syncMeta($this->request->getPost('meta') ?? []);
 
-        return redirect()->to($this->adminLink . $department->id)->with('message', lang('Bonfire.resourceSaved', [lang('Departments.department')]));
+        return redirect()->to($this->adminLink . 'edit/' . $department->hash_id)->with('message', lang('Hr.departmentSave'));
     }
 
     /**
-     * Delete the specified user.
+     * Display department details
      *
-     * @return \CodeIgniter\HTTP\RedirectResponse
+     * @param string $hashId Department hash ID
+     * @return RedirectResponse|string
+     */
+    public function show($hashId)
+    {
+        if (!$hashId) {
+            return redirect()->to($this->adminLink . '/')->with('error', 'Missing department identifier.');
+        }
+
+        $department = $this->departmentsModel->getDepartmentByHashId($hashId);
+
+        if (!$department) {
+            log_message('error', "No department found: '{$hashId}'");
+            return redirect()->to($this->adminLink)->with('error', 'Department not found.');
+        }
+
+        $employeesAll = $this->userModel->getEmployeesWithDetails();
+
+        $data = [
+            'department' => $department,
+            'employeesAll' => $employeesAll,
+            'adminLink' => $this->adminLink,
+        ];
+
+        $view = $this->viewPrefix . 'show';
+
+        return $this->render($view, $data);
+    }
+
+    /**
+     * Approve a department request
+     *
+     * @param string $hashId Department hash ID
+     * @return RedirectResponse
+     */
+    public function approve($hashId)
+    {
+        $department = $this->departmentsModel->getDepartmentByHashId($hashId);
+
+        if (!$department) {
+            return redirect()->back()->with('error', 'Department not found.');
+        }
+
+        $comment = $this->request->getPost('comment');
+        $now = date('Y-m-d');
+
+        $this->departmentsModel->approveDepartment($department, $comment, auth()->user()->id, $now);
+
+        return redirect()->to($this->adminLink . 'show/' . $department->hash_id)->with('message', lang('Departments.successfullApproved', [$department->title]));
+    }
+
+    /**
+     * Reject a department request
+     *
+     * @param string $hashId Department hash ID
+     * @return RedirectResponse
+     */
+    public function rejected($hashId)
+    {
+        $department = $this->departmentsModel->getDepartmentByHashId($hashId);
+
+        if (!$department) {
+            return redirect()->back()->with('error', 'Department not found.');
+        }
+
+        $comment = $this->request->getPost('comment_rejection');
+        $now = date('Y-m-d');
+
+        $this->departmentsModel->rejectDepartment($department, $comment, auth()->user()->id, $now);
+
+        return redirect()->to($this->adminLink . 'show/' . $department->hash_id)->with('message', lang('Departments.successfullRejected', [$department->title]));
+    }
+
+    /**
+     * Move a department back to draft status
+     *
+     * @param string $hashId Department hash ID
+     * @return RedirectResponse
+     */
+    public function backToDraft($hashId)
+    {
+        $department = $this->departmentsModel->getDepartmentByHashId($hashId);
+
+        if (!$department) {
+            return redirect()->back()->with('error', 'Department not found.');
+        }
+
+        $comment = $this->request->getPost('comment_back-to-draft');
+        $now = date('Y-m-d');
+
+        $this->departmentsModel->revertToDraft($department, $comment, auth()->user()->id, $now);
+
+        return redirect()->to($this->adminLink)->with('message', lang('Departments.successfullConvertedToDraft', [$department->title]));
+    }
+
+    /**
+     * Delete a single department
+     *
+     * @param int $departmentId Department ID
+     * @return RedirectResponse
      */
     public function delete(int $departmentId)
     {
@@ -186,25 +489,23 @@ class DepartmentsController extends AdminController
             return redirect()->back()->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $departmentsModel = model($this->modelPrefix . 'DepartmentsModel');
-        /** @var User|null $user */
-        $department = $departmentsModel->find($departmentId);
+        $department = $this->departmentsModel->find($departmentId);
 
         if ($department === null) {
             return redirect()->back()->with('error', lang('Bonfire.resourceNotFound', [lang('Departments.department')]));
         }
 
-        if (!$departmentsModel->delete($department->id)) {
+        if (!$this->departmentsModel->delete($department->id)) {
             return redirect()->back()->with('error', lang('Bonfire.unknownError'));
         }
 
         return redirect()->back()->with('message', lang('Bonfire.resourceDeleted', [lang('Departments.department')]));
     }
 
-
     /**
-     * Deletes multiple departments from the database.
-     * Called via the checked() records in the table.
+     * Delete multiple departments in batch
+     *
+     * @return RedirectResponse
      */
     public function deleteBatch()
     {
@@ -219,9 +520,7 @@ class DepartmentsController extends AdminController
         }
         $ids = array_keys($ids);
 
-        $departmentsModel = model($this->modelPrefix . 'DepartmentsModel');
-
-        if (!$departmentsModel->delete($ids)) {
+        if (!$this->departmentsModel->delete($ids)) {
             return redirect()->back()->with('error', lang('Bonfire.unknownError'));
         }
 
@@ -229,28 +528,88 @@ class DepartmentsController extends AdminController
     }
 
     /**
-     * Validation for any field
+     * Validate a specific field
+     *
+     * @param string $fieldName Field name to validate
+     * @return string Validation error message
      */
     public function validateField(string $fieldName): string
     {
-        $departmentsModel = model($this->modelPrefix . 'DepartmentsModel');
-        $validation = \Config\Services::validation();
-        $validation->setRules($departmentsModel->getValidationRules(['only' => [$fieldName, 'id']]));
+        $validation = Services::validation();
+        $validation->setRules($this->departmentsModel->getValidationRules(['only' => [$fieldName, 'id']]));
         $validation->withRequest($this->request)->run();
 
         return $validation->getError($fieldName);
     }
 
-
-
-    private function flattenArray($array, $key)
+    /**
+     * Request approval for a department
+     *
+     * @param string $hashId Department hash ID
+     * @return RedirectResponse
+     */
+    public function requestApproval($hashId)
     {
-        $result = array();
-        foreach ($array as $subarray) {
-            $result[] = $subarray[$key];
+        $department = $this->departmentsModel->getDepartmentByHashId($hashId);
+
+        if (!$department) {
+            return redirect()->back()->with('error', 'Department not found.');
         }
-        return $result;
+
+        $this->departmentsModel->requestApproval($department);
+
+        return redirect()->to($this->adminLink . 'show/' . $department->hash_id)->with('message', lang('Departments.successfullRequested', [$department->title]));
     }
 
+    /**
+     * Get departments list for AJAX calls (JSON response)
+     *
+     * @return \CodeIgniter\HTTP\ResponseInterface
+     */
+    public function getDepartmentsList()
+    {
+        if (!auth()->user()->can('departments.list')) {
+            return $this->response->setJSON(['error' => 'Not authorized']);
+        }
 
+        $departments = $this->departmentsModel->getActiveDepartmentsForDropdown();
+        
+        return $this->response->setJSON($departments);
+    }
+
+    /**
+     * Initialize rich text editor for the view
+     */
+    private function getHugeRTE()
+    {
+        $viewMeta = service('viewMeta');
+        $viewMeta->addScript([
+            'src' => 'https://cdn.jsdelivr.net/npm/hugerte@1/hugerte.min.js',
+            'referrerpolicy' => 'origin',
+        ]);
+        $script = view('\App\Modules\Departments\Views\_hugerte', [
+            'locale' => $this->request->getLocale(),
+            'url' => $this->adminLink . 'validateField/content',
+        ]);
+        $viewMeta->addRawScript($script);
+    }
+
+    /**
+     * Generate unique hash ID for a department
+     *
+     * @return string Generated hash ID
+     */
+    private function generateUniqueHashId(): string
+    {
+        $randomBytes = random_bytes(9);
+        $hashId = bin2hex($randomBytes);
+
+        // Check for collisions
+        while ($this->departmentsModel->where('hash_id', $hashId)->first()) {
+            $randomBytes = random_bytes(9);
+            $hashId = bin2hex($randomBytes);
+        }
+
+        return $hashId;
+    }
 }

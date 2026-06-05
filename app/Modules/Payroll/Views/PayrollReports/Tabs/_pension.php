@@ -1,9 +1,17 @@
 <div class="p-4">
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h5 class="mb-0"><?= lang('Payroll.pensionPayableSummary') ?></h5>
-        <button class="btn btn-sm btn-outline-primary" onclick="window.print()">
-            <i data-lucide="printer" class="me-1" style="width: 14px; height: 14px;"></i><?= lang('Payroll.print') ?>
-        </button>
+        <?php if (empty($isPrint ?? false)): ?>
+            <?php if (!empty($printUrl ?? '')): ?>
+                <a class="btn btn-sm btn-outline-primary" href="<?= esc($printUrl) ?>" target="_blank" rel="noopener noreferrer">
+                    <i data-lucide="printer" class="me-1" style="width: 14px; height: 14px;"></i><?= lang('Payroll.print') ?>
+                </a>
+            <?php else: ?>
+                <button class="btn btn-sm btn-outline-primary" onclick="window.print()">
+                    <i data-lucide="printer" class="me-1" style="width: 14px; height: 14px;"></i><?= lang('Payroll.print') ?>
+                </button>
+            <?php endif; ?>
+        <?php endif; ?>
     </div>
     
     <div class="table-responsive">
@@ -33,7 +41,24 @@
                     ?>
                         <tr>
                             <td><?= $index + 1 ?></td>
-                            <td><?= esc($sheet->first_name . ' ' . $sheet->father_name) ?></td>
+                            <td>
+                                <?php
+                                    $fatherPart = trim((string) ($sheet->last_name ?? ($sheet->father_name ?? '')));
+                                    $grandPart  = trim((string) ($sheet->grand_father_name ?? ''));
+
+                                    $nameParts = [trim((string) ($sheet->first_name ?? ''))];
+                                    if ($fatherPart !== '') {
+                                        $nameParts[] = $fatherPart;
+                                    }
+                                    if ($grandPart !== '') {
+                                        $nameParts[] = $grandPart;
+                                    }
+
+                                    $employeeName = trim(implode(' ', array_filter($nameParts, static fn ($p) => $p !== '')));
+                                    $employeeName = function_exists('mb_strtoupper') ? mb_strtoupper($employeeName, 'UTF-8') : strtoupper($employeeName);
+                                ?>
+                                <?= esc($employeeName) ?>
+                            </td>
                             <td><?= esc($sheet->tin_number ?? lang('Payroll.na')) ?></td>
                             <td><?= esc($sheet->branch_name ?? lang('Payroll.na')) ?></td>
                             <td class="text-end"><?= number_format($sheet->basic_salary, 2) ?></td>

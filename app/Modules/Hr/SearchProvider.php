@@ -1,9 +1,9 @@
 <?php
 
-namespace App\Modules\Employees;
+namespace App\Modules\Hr;
 
-use App\Modules\Employees\Entities\Employee;
-use App\Modules\Employees\Models\EmployeesModel;
+use App\Modules\Hr\Entities\Employee;
+use App\Modules\Hr\Models\EmployeesModel;
 use Bonfire\Core\Traits\SearchInMeta;
 use Bonfire\Search\Interfaces\SearchProviderInterface;
 
@@ -50,7 +50,7 @@ class SearchProvider extends EmployeesModel implements SearchProviderInterface
      */
     public function resourceName(): string
     {
-        return lang('Employees.employees');
+        return lang('Hr.employees');
     }
 
     /**
@@ -59,7 +59,7 @@ class SearchProvider extends EmployeesModel implements SearchProviderInterface
      */
     public function resourceUrl(): string
     {
-        return ADMIN_AREA . '/employees';
+        return ADMIN_AREA . '/hr/employees';
     }
 
     /**
@@ -69,6 +69,6 @@ class SearchProvider extends EmployeesModel implements SearchProviderInterface
      */
     public function resultView(): string
     {
-        return 'App\Modules\Employees\Views\_search_list';
+        return 'App\Modules\Hr\Views\employees/_search_list';
     }
 }

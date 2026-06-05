@@ -23,6 +23,7 @@ return [
     'openingDate' => 'Opening date',
     'inActive' => 'Inactive',
     'phoneNumber' => 'Phone number',
+    'successfullRequested' => 'Successfully requested for approval',
     'status' => 'Status',
     'country' => 'Country',
     'branches'         => 'Branches',

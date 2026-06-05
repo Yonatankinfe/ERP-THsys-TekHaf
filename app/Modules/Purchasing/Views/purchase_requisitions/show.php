@@ -1,8 +1,6 @@
 <?php $this->extend('master') ?>
 <?php $this->section('main') ?>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
-<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 
 <x-page-head>
 <div class="row">
@@ -14,6 +12,95 @@ class="back">&larr;
 </div>
 
 <div class="col-auto">
+
+<!-- Click "Convert to Purchase Order (PO)" button -->
+<?php if (auth()->user()->inGroup('procurement', 'procurement_manager', 'procurement_officer') && $requisition->approval_status === 'approved' && !$requisition->is_converted_to_po): ?>
+    <a href="<?= url_to('purchase-requisition-convert-po', intval($requisition->id)) ?>" 
+       onclick="convertPO(event, this.href)"
+       class="d-inline-flex align-items-center btn btn-outline-danger text-decoration-none px-4 rounded-pill me-1">
+        <?= lang('Purchasing.prConvertBtn') ?>
+    </a>
+<?php endif; ?>
+
+<?php if ($requisition->approval_status === 'draft'): ?>
+<button 
+  class="d-inline-flex align-items-center btn btn-primary text-decoration-none px-4 rounded-pill me-1"
+  hx-boost="true" 
+    hx-get="<?= url_to('show-pr-form-submit-for-approval', $requisition->hash_id) ?>" 
+    hx-target='#modals-container' 
+    hx-trigger="click" 
+    hx-swap='innerHTML' 
+    _='on htmx:afterOnLoad wait 10ms then add .show to #modal then add .show to #modal-backdrop'>
+    <?= lang('Purchasing.requestForApproval') ?>
+</button>
+<?php endif ?>
+
+
+<?php if ($user->inGroup('superadmin', 'procurement_manager') && auth()->user()->can('purchaserequisitions.approve') && $requisition->approval_status === 'pending_procurement'): ?>
+
+<a class='btn btn-primary text-decoration-none px-4 rounded-pill mb-1 me-1' 
+hx-get='<?= url_to('show-requisition-form-return-to-draft', $requisition->hash_id) ?>' 
+hx-target='#modals-container' 
+hx-trigger='click' 
+hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'>
+<?= lang('Purchasing.labelReturnToDraft') ?>
+</a>
+
+<a class='d-inline-flex align-items-center btn btn-primary text-decoration-none px-4 rounded-pill mb-1 me-1' 
+hx-boost="true" 
+hx-get='<?= url_to('show-pr-form-submit-for-approval', $requisition->hash_id) ?>' 
+hx-target='#modals-container' 
+hx-trigger='click' 
+hx-swap='innerHTML' 
+hx-indicator='#loading-spinner'
+_='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'><?= lang('Purchasing.labelVerifyAndForward') ?>
+</a>
+
+<div id="loading-spinner" class="htmx-indicator">
+    Loading...
+</div>
+
+<?php endif ?>
+
+<?php if ($user->inGroup('general_manager') && auth()->user()->can('purchaserequisitions.approve') && $requisition->approval_status === 'pending_gm'): ?>
+
+<a class='btn btn-primary text-decoration-none px-4 rounded-pill mb-1 me-1' 
+hx-get='<?= url_to('show-requisition-form-return-to-draft', $requisition->hash_id) ?>' 
+hx-target='#modals-container' 
+hx-trigger='click' 
+hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'>
+<?= lang('Purchasing.labelReturnToDraft') ?>    
+</a>
+
+<a class='d-inline-flex align-items-center btn btn-primary text-decoration-none px-4 rounded-pill mb-1 me-1' hx-get='<?= url_to('show-pr-form-submit-for-approval', $requisition->hash_id) ?>' hx-target='#modals-container' hx-trigger='click' hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'><?= lang('Purchasing.labelFinalApprove') ?></a>
+
+<?php endif ?>
+
+<?php if (auth()->user()->can('purchaserequisitions.edit') && $requisition->approval_status === 'draft'): ?>
+<a class="d-inline-flex align-items-center btn btn-primary text-decoration-none px-4 rounded-pill me-1" href="<?= url_to('purchaserequisition-edit', $requisition->hash_id) ?>"><?= lang('Purchasing.edit') ?></a>
+<?php endif ?>
+
+
+<?php if (auth()->user()->can('purchaserequisitions.view')): ?>
+<a class="btn btn-outline-dark text-decoration-none px-4 rounded-pill mb-1 me-2" target="_blank" href="<?= url_to('purchaserequisition-print', $requisition->hash_id) ?>"><i class="fas fa-print me-1"></i> Print</a>
+<?php endif ?>
+
+
+<div class="d-flex justify-content-end mb-3">
+<!-- Old print area -->
+</div>
+
+</div>
+</div>
+</x-page-head>
+
+<div class="row justify-content-end">
+<div class="col-auto">
+<?php if (isset($requisition->id)): ?>
+<?= renderStepper($requisition->approval_status, 'purchase_requisitions') ?>
+<?php endif ?>
+</div>
+</div>
 
 <?php if ($requisition->is_converted_to_po): ?>
     <div class="alert alert-info d-flex align-items-center" role="alert">
@@ -32,102 +119,6 @@ class="back">&larr;
     </div>
 <?php endif; ?>
 
-
-<!-- Click "Convert to PO" button -->
-<?php if (auth()->user()->can('purchaserequisitions.delete') && $requisition->approval_status === 'draft'): ?>
-
-    <a data-bs-toggle="tooltip" 
-       data-bs-placement="bottom" 
-       data-bs-title="Permanently delete this Purchase Requisition" 
-       class="d-inline-flex align-items-center btn btn-outline-danger text-decoration-none px-3 rounded-pill me-1"
-       onclick="deletePR(event, '<?= url_to('purchaserequisition-delete', $requisition->hash_id) ?>')">
-        <?= lang('Purchasing.deletePr') ?>
-    </a>
-    
-<?php endif; ?>
-
-
-<?php if ($requisition->approval_status === 'draft'): ?>
-<button 
-  class="d-inline-flex align-items-center btn btn-primary text-decoration-none px-3 rounded-pill me-1"
-    hx-get="<?= url_to('show-requisition-form-submit-for-approval', $requisition->hash_id) ?>" 
-    hx-target='#modals-container' 
-    hx-trigger="click" 
-    hx-swap='innerHTML' 
-    _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'>
-    <?= lang('Purchasing.requestApproval') ?>
-</button>
-<?php endif ?>
-
-
-<?php if ($user->inGroup('superadmin', 'procurement_manager') && auth()->user()->can('purchaserequisitions.approve') && $requisition->approval_status === 'pending_procurement'): ?>
-
-<a class='btn btn-primary text-decoration-none px-3 rounded-pill mb-1 me-1' 
-hx-get='<?= url_to('show-requisition-form-return-to-draft', $requisition->hash_id) ?>' 
-hx-target='#modals-container' 
-hx-trigger='click' 
-hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'>
-<?= lang('Purchasing.labelReturnToDraft') ?>
-</a>
-
-<a class='d-inline-flex align-items-center btn btn-primary text-decoration-none px-3 rounded-pill mb-1 me-1' hx-get='<?= url_to('show-requisition-form-submit-for-approval', $requisition->hash_id) ?>' hx-target='#modals-container' hx-trigger='click' hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'><?= lang('Purchasing.labelVerifyAndForward') ?></a>
-
-<?php endif ?>
-
-<?php if ($user->inGroup('superadmin', 'general_manager') && auth()->user()->can('purchaserequisitions.approve') && $requisition->approval_status === 'pending_gm'): ?>
-
-<a class='btn btn-primary text-decoration-none px-3 rounded-pill mb-1 me-1' 
-hx-get='<?= url_to('show-requisition-form-return-to-draft', $requisition->hash_id) ?>' 
-hx-target='#modals-container' 
-hx-trigger='click' 
-hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'>
-<?= lang('Purchasing.labelReturnToDraft') ?>    
-</a>
-
-<a class='d-inline-flex align-items-center btn btn-primary text-decoration-none px-3 rounded-pill mb-1 me-1' hx-get='<?= url_to('show-requisition-form-submit-for-approval', $requisition->hash_id) ?>' hx-target='#modals-container' hx-trigger='click' hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'><?= lang('Purchasing.labelFinalApprove') ?></a>
-
-<?php endif ?>
-
-
-
-<!-- Click "Convert to PO" button -->
-<?php if ($requisition->approval_status === 'approved' && !$requisition->converted_to_po_id): ?>
-  <button 
-    hx-get="<?= url_to('po-convert-modal', $requisition->id) ?>"
-    hx-target="#modals-container"
-    hx-trigger="click"
-    hx-swap="innerHTML"
-    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
-    class="d-inline-flex align-items-center btn btn-outline-danger text-decoration-none px-3 rounded-pill me-1">
-    <i class="bi bi-file-earmark-arrow-right"></i> <?= lang('Purchasing.prConvertBtn') ?>
-  </button>
-<?php endif; ?>
-
-
-<!-- class="btn btn-primary text-decoration-none mb-1 me-1" -->
-<?php if (auth()->user()->can('purchaserequisitions.edit') && $requisition->approval_status === 'draft'): ?>
-<a class="d-inline-flex align-items-center btn btn-primary text-decoration-none px-3 rounded-pill me-1" href="<?= url_to('purchaserequisition-edit', $requisition->hash_id) ?>"><?= lang('Purchasing.edit') ?></a>
-<?php endif ?>
-
-
-<?php if (auth()->user()->can('purchaserequisitions.view') && $requisition->approval_status === 'approved'): ?>
-<a class="d-inline-flex align-items-center btn btn-dark text-decoration-none rounded-pill me-1 d-none" target="_blank" href="<?= url_to('purchaserequisition-print', $requisition->hash_id) ?>"><span class="fas fa-print"></span></a>
-<?php endif ?>
-
-</div>
-
-</div>
-</x-page-head>
-
-
-<div class="row justify-content-end">
-<div class="col-auto">
-<?php if (isset($requisition->id)): ?>
-<?= renderStepper($requisition->approval_status, 'purchase_requisitions') ?>
-<?php endif ?>
-</div>
-</div>
-
 <x-admin-box>
 
 <!-- Header Section -->
@@ -140,19 +131,18 @@ hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal the
         <h5>TEKHAF TRADING PLC</h5>
         <p>
           Kirkos Sub City Woreda 02<br>
-          Email<?= lang('Purchasing.colon') ?> info@tekhaftrading.com<br>
-          Phone<?= lang('Purchasing.colon') ?> +251 11 470 3793
+          Email<?= lang('Purchasing.colon') ?> info@tekhaftrading.com
         </p>
       </div>
     </div>
 
-
-    <?= view('App\Modules\Purchasing\Views\purchase_requisitions\_header_info', ['department' => $department, 'requestor' => $requestor, 'approver' => $approver, 'requisition' => $requisition]) ?>
+<?= view('App\Modules\Purchasing\Views\purchase_requisitions\_header_info', ['requisition' => $requisition]) ?>
 
 </x-admin-box>
 
 <x-admin-box>
     <h4 class="mb-3"><?= lang('Purchasing.items') ?></h4>
+    
     <!-- Requisition Table -->
     <div class="table-responsive">
         <?= view('App\Modules\Purchasing\Views\purchase_requisitions\partials\pr_items_list', ['items' => $items]) ?>
@@ -160,16 +150,49 @@ hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal the
 
     <?= view('App\Modules\Purchasing\Views\purchase_requisitions\_footer_info', ['requisition' => $requisition]) ?>
 
-
 </x-admin-box>
-
-<div id="modals-container"></div>
 
 <?php $this->endSection() ?>
 
 <?php $this->section('scripts') ?>
-<script>
 
+<script>    
+    /**
+     * SweetAlert confirmation for converting PR to PO.
+     * @param {Event} event - The click event.
+     * @param {string} url - The URL to redirect to upon confirmation.
+     */
+    function convertPO(event, url) {
+        event.preventDefault(); // Stop the link from opening immediately
+        
+        Swal.fire({
+            title: "<?= lang('Purchasing.prConvertTitle') ?>",
+            text: "<?= lang('Purchasing.prConvertText') ?>",
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#d33', // Red color to indicate an important action
+            cancelButtonColor: '#6c757d',
+            confirmButtonText: "<?= lang('Purchasing.confirmButtonTextConvertPO') ?>",
+            cancelButtonText: "<?= lang('Purchasing.cancel') ?>",
+            reverseButtons: true
+        }).then((result) => {
+            if (result.isConfirmed) {
+                // Show a loading state if you like
+                Swal.fire({
+                    title: 'Processing...',
+                    allowOutsideClick: false,
+                    didOpen: () => {
+                        Swal.showLoading();
+                    }
+                });
+                // Redirect to your controller method
+                window.location.href = url;
+            }
+        });
+    }
+</script>
+
+<script>
 /**
  * SweetAlert confirmation for deleting the PR
  */
@@ -190,8 +213,6 @@ function deletePR(event, url) {
         }
     });
 }
-
-
 </script>
 
 <script>
@@ -225,8 +246,6 @@ function deletePR(event, url) {
     });
 
 </script>
-
-
 
 <script>
 document.addEventListener('htmx:afterRequest', function (event) {
@@ -264,9 +283,5 @@ document.addEventListener('htmx:afterRequest', function (event) {
 });
 
 </script>
-
-
-
-
 
 <?php $this->endSection() ?>

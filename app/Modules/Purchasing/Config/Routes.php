@@ -43,8 +43,9 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Purchasing\Controllers']
         // approved_by_supervisor (no need)
         
         // Request for pending_supervisor (Change from draft to pending_supervisor)
-        $routes->get('showRequisitionFormSubmitForPendingSupervisor/(:any)', 'StoreRequisitionController::showRequisitionFormSubmitForPendingSupervisor/$1', ['as' => 'show-store-requisition-form-submit-for-pending-supervisor']);
+    $routes->get('showRequisitionFormSubmitForApproval/(:any)', 'StoreRequisitionController::showRequisitionFormSubmitForApproval/$1', ['as' => 'show-requisition-form-submit-for-approval']); 
 
+        $routes->get('showRequisitionFormSubmitForPendingSupervisor/(:any)', 'StoreRequisitionController::showRequisitionFormSubmitForPendingSupervisor/$1', ['as' => 'show-store-requisition-form-submit-for-pending-supervisor']);
         $routes->post('submitForPendingSupervisor', 'StoreRequisitionController::submitForPendingSupervisor');
 
         // Request for pending_procurement (Change from pending_supervisor to pending_procurement)
@@ -53,22 +54,17 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Purchasing\Controllers']
         // Changer status from pending_supervisor to pending_procurement
         // Submitted by supervisor
         $routes->post('forwardToProcurement', 'StoreRequisitionController::forwardToProcurement');
-
-        // Return to draft
         $routes->get('showReturnToDraftForm/(:any)', 'StoreRequisitionController::showReturnToDraftForm/$1', ['as' => 'show-store-requisition-form-return-to-draft']);
         $routes->post('returnToDraft', 'StoreRequisitionController::returnToDraft');
-
-        // Request for approved_by_procurement (Change from pending_procurement to approved)
         $routes->get('showRequisitionFormForApproveProcurement/(:any)', 'StoreRequisitionController::showRequisitionFormForApproveProcurement/$1', ['as' => 'show-store-requisition-form-for-approve-procurement']);
         $routes->post('approveProcurementRequisition', 'StoreRequisitionController::approveProcurementRequisition');
-
-        // Store Requisition Items that have item_id IS NULL (Free Text Handling)
         $routes->get('free-text-items', 'StoreRequisitionController::getFreeTextItems', ['as' => 'store-requisition-free-text-items']);
         $routes->get('showItemConversionModal/(:num)', 'StoreRequisitionController::showItemConversionModal/$1', ['as' => 'show-store-item-conversion-modal']);
 
         // Route to convert a Store Requisition to a Purchase Requisition
         $routes->get('convert-pr/(:num)', 'StoreRequisitionController::convertPr/$1', ['as' => 'store-requisition-convert-pr']);
-
+        // Final approve
+        $routes->post('approve', 'StoreRequisitionController::approve');
     });
 
     // --- Purchase Requisitions Master Routes ---
@@ -81,7 +77,6 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Purchasing\Controllers']
         $routes->get('edit/(:any)', 'PurchaseRequisitionsController::edit/$1', ['as' => 'purchaserequisition-edit']);
         $routes->get('show/(:any)', 'PurchaseRequisitionsController::show/$1', ['as' => 'purchaserequisition-show']);
         $routes->post('save', 'PurchaseRequisitionsController::save');
-
         $routes->get('delete/(:any)', 'PurchaseRequisitionsController::delete/$1', ['as' => 'purchaserequisition-delete']);
         $routes->post('validateField/(:any)', 'PurchaseRequisitionsController::validateField/$1');
 
@@ -93,23 +88,26 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Purchasing\Controllers']
         $routes->get('duplicate/(:num)', 'PurchaseRequisitionsController::duplicate/$1', ['as' => 'purchaserequisition-duplicate']);
 
         // Request for approval (Change from draft pending)
-        $routes->get('showRequisitionFormSubmitForApproval/(:any)', 'PurchaseRequisitionsController::showRequisitionFormSubmitForApproval/$1', ['as' => 'show-requisition-form-submit-for-approval']);  
+        $routes->get('showPRFormSubmitForApproval/(:any)', 'PurchaseRequisitionsController::showPRFormSubmitForApproval/$1', ['as' => 'show-pr-form-submit-for-approval']); 
+
         $routes->get('showReturnToDraftForm/(:any)', 'PurchaseRequisitionsController::showReturnToDraftForm/$1', ['as' => 'show-requisition-form-return-to-draft']);
         $routes->get('showRequisitionFormForApproveRequisition/(:any)', 'PurchaseRequisitionsController::showRequisitionFormForApproveRequisition/$1', ['as' => 'show-requisition-form-approve-requisition']);
         $routes->post('submitForApproval', 'PurchaseRequisitionsController::submitForApproval'); 
         $routes->post('returnToDraft', 'PurchaseRequisitionsController::returnToDraft');   
         $routes->post('approveRequisition', 'PurchaseRequisitionsController::approveRequisition');
         $routes->post('approve', 'PurchaseRequisitionsController::approve');
+        
+        // Route to convert a Purchase Requisition to a Purchase Order
+        $routes->get('convert-po/(:num)', 'PurchaseRequisitionsController::convertPo/$1', ['as' => 'purchase-requisition-convert-po']);
+                
+    });
 
-});    
-
-    // Purchase Orders  Master Routes ---
+    // Purchase Orders Master Routes ---
     $routes->group('purchasing/purchase-orders', static function ($routes) {
 
         $routes->match(['GET', 'POST'], '/', 'PurchaseOrderController::list', ['as' => 'purchaseorders-list']);
         $routes->get('all', 'PurchaseOrderController::showAll');
         $routes->get('get-purchase-orders-data', 'PurchaseOrderController::getPurchaseOrdersTableData');
-
         $routes->get('new', 'PurchaseOrderController::create', ['as' => 'purchaseorder-new']);
         $routes->get('edit/(:any)', 'PurchaseOrderController::edit/$1', ['as' => 'purchaseorder-edit']);
         $routes->get('show/(:any)', 'PurchaseOrderController::show/$1', ['as' => 'purchaseorder-show']);
@@ -141,7 +139,7 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Purchasing\Controllers']
         $routes->post('validateSupplierField/(:any)', 'PurchaseOrderController::validateSupplierField/$1');
 
         // Route to convert a Purchase Requisition to a Purchase Order
-        $routes->get('convert-modal/(:num)', 'PurchaseOrderController::showConvertModal/$1', ['as' => 'po-convert-modal']);  
+        $routes->get('convert-modal/(:num)', 'PurchaseOrderController::showConvertModal/$1', ['as' => 'po-convert-modal']);
         $routes->post('create-from-pr', 'PurchaseOrderController::createFromPR', ['as' => 'po-create-from-pr']);
 
         // Purchase Order Approval Workflow
@@ -149,21 +147,18 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Purchasing\Controllers']
         //$routes->post('approve/(:segment)', 'PurchaseOrderController::approve/$1', ['as' => 'purchaseorder-approve']);
         $routes->post('reject/(:segment)', 'PurchaseOrderController::reject/$1', ['as' => 'purchaseorder-reject']);
         $routes->post('send-to-vendor/(:segment)', 'PurchaseOrderController::sendToVendor/$1', ['as' => 'purchaseorder-send']);
-        $routes->post('cancel/(:segment)', 'PurchaseOrderController::cancel/$1', ['as' => 'purchaseorder-cancel']);    
-
+        $routes->post('cancel/(:segment)', 'PurchaseOrderController::cancel/$1', ['as' => 'purchaseorder-cancel']);
     });
 
     // --- Goods Receiving Vouchers Routes ---
     $routes->group('purchasing/goods-receiving', static function ($routes) {
 
         $routes->match(['GET', 'POST'], '/', 'GoodsReceivingController::list', ['as' => 'grv-list']);
-        $routes->get('get-goods-receiving-vouchers-data', 'GoodsReceivingController::getGoodsReceivingVouchersTableData');
-
+        $routes->get('get-goods-receiving-data', 'GoodsReceivingController::getGoodsReceivingTableData');
         $routes->get('show/(:any)', 'GoodsReceivingController::show/$1', ['as' => 'grv-show']);
         $routes->get('edit/(:any)', 'GoodsReceivingController::edit/$1', ['as' => 'grv-edit']);
         $routes->get('print/(:any)', 'GoodsReceivingController::print/$1', ['as' => 'grv-print']);
         $routes->get('new', 'GoodsReceivingController::create', ['as' => 'grv-new']);
-
         $routes->post('get-po-items', 'GoodsReceivingController::getPOItems');
         $routes->post('save', 'GoodsReceivingController::save');
         $routes->get('searchSupplier', 'GoodsReceivingController::searchSupplier');
@@ -171,14 +166,21 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Purchasing\Controllers']
         $routes->get('getItemDetails', 'GoodsReceivingController::getItemDetails');
         $routes->post('approve/(:num)', 'GoodsReceivingController::approveGRV/$1', ['as' => 'grv-approve']);
 
+        // Route to convert a Purchase Order to a Goods Receiving Voucher
+        $routes->get('grv-convert-modal/(:num)', 'GoodsReceivingController::showGrvConvertModal/$1', ['as' => 'grv-convert-modal']);
+        $routes->post('create-from-po', 'GoodsReceivingController::createFromPO', ['as' => 'grv-create-from-po']);        
+
     });
 
     // --- Store Issue Vouchers Routes ---
     $routes->group('purchasing/store-issues', static function ($routes) {
 
         $routes->match(['GET', 'POST'], '/', 'StoreIssueController::list', ['as' => 'store-issue-vouchers-list']);
-        $routes->get('get-store-issue-vouchers-data', 'StoreIssueController::getStoreIssueVouchersTableData');
-        
+        $routes->get('get-store-issue-vouchers-data', 'StoreIssueController::getStoreIssueVouchersTableData'); 
+
+        // Quick view modal
+        $routes->get('quick-view/(:num)', 'StoreIssueController::quickView/$1', ['as' => 'store-issue-vouchers-quick-view']);
+                     
         $routes->get('new', 'StoreIssueController::create', ['as' => 'store-issue-voucher-new']);
         $routes->get('edit/(:any)', 'StoreIssueController::edit/$1', ['as' => 'store-issue-voucher-edit']);
         $routes->get('show/(:any)', 'StoreIssueController::show/$1', ['as' => 'store-issue-voucher-show']);
@@ -190,12 +192,18 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Purchasing\Controllers']
         $routes->get('getItemDetails', 'StoreIssueController::getItemDetails');
         $routes->post('update-status/(:num)', 'StoreIssueController::updateStatus/$1', ['as' => 'siv-update-status']);
         $routes->post('approve/(:num)', 'StoreIssueController::approveSIV/$1', ['as' => 'store-issue-voucher-approve']);
+        $routes->get('searchCustomer', 'StoreIssueController::searchCustomer');
 
+        // Add this route for fixing inconsistent totals
+        $routes->get('fix-totals', 'StoreIssueController::fixInconsistentTotals', ['as' => 'store-issue-vouchers-fix-totals']);
+        
+        // Or if using POST for security
+        $routes->post('fix-totals', 'StoreIssueController::fixInconsistentTotals', ['as' => 'store-issue-vouchers-fix-totals']);
+        
     });
 
     // --- Suppliers Routes ---
     $routes->group('purchasing/suppliers', static function ($routes) {
-
         $routes->match(['GET', 'POST'], '/', 'SupplierController::list', ['as' => 'suppliers-list']);
         $routes->get('get-suppliers-data', 'SupplierController::getSuppliersTableData');        
         $routes->get('new', 'SupplierController::create', ['as' => 'supplier-new']);
@@ -205,7 +213,5 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Purchasing\Controllers']
         $routes->post('validateField/(:any)', 'SupplierController::validateField/$1');        
         $routes->get('get-purchase-orders-by-supplier-id-data/(:num)', 'PurchaseOrderController::getPurchaseOrdersBySupplierIdTableData/$1');
         $routes->get('get-goods-receiving-vouchers-by-supplier-id-data/(:num)', 'GoodsReceivingController::getGoodsReceivingVouchersBySupplierIdTableData/$1');
-
-    });
-        
+    });        
 });

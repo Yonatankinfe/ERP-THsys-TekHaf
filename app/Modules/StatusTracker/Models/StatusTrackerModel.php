@@ -138,26 +138,33 @@ class StatusTrackerModel extends Model
 
     public function getFollowedUp($entity_type = 'client', $userId = 0)
     {
-        return $this->select(
-            '
-                clients.id, clients.hash_id, clients.title, clients.tin, clients.contact_person, clients.phone, clients.user_id, 
-                MAX(status_follow_up.follow_up_date) AS follow_up_date, 
-                MAX(status_follow_up.next_follow_up_date) AS next_follow_up_date, 
-                MAX(status_follow_up.status) AS status, 
-                MAX(status_follow_up.created_at) AS created_at, 
-                GROUP_CONCAT(predefined_feedback.feedback_text SEPARATOR ", ") AS feedback_text
-            ',
-        )
-            ->where('status_follow_up.entity_type', $entity_type)
-            ->join('clients', 'clients.id = status_follow_up.entity_id')
+        $db = db_connect();
+
+        $latestSubQuery = $db
+            ->table('status_follow_up')
+            ->select('entity_id, MAX(id) AS latest_id')
+            ->where('entity_type', $entity_type)
+            ->where('deleted_at', null)
+            ->groupBy('entity_id')
+            ->getCompiledSelect();
+
+        return $db
+            ->table('clients')
+            ->select(
+                'clients.id, clients.hash_id, clients.title, clients.tin, clients.contact_person, clients.phone, clients.user_id,
+                 sf.follow_up_date, sf.next_follow_up_date, sf.status, sf.created_at,
+                 predefined_feedback.feedback_text AS feedback_text',
+            )
+            ->join("({$latestSubQuery}) latest", 'latest.entity_id = clients.id', 'inner', false)
+            ->join('status_follow_up sf', 'sf.id = latest.latest_id', 'inner')
             ->join(
                 'predefined_feedback',
-                'predefined_feedback.id = status_follow_up.feedback_id',
+                'predefined_feedback.id = sf.feedback_id',
                 'left',
             )
-            ->groupBy('clients.id') // Groups by unique client ID
             ->orderBy('clients.title', 'ASC')
-            ->findAll();
+            ->get()
+            ->getResult();
     }
 
     /**
@@ -167,20 +174,34 @@ class StatusTrackerModel extends Model
      */
     public function getFollowedUpByAgent($entity_type = 'client', $agentId = 0)
     {
-        return $this->select(
-            'clients.id, clients.hash_id, clients.title, clients.tin, clients.contact_person, clients.phone,clients.user_id, status_follow_up.follow_up_date, status_follow_up.next_follow_up_date, status_follow_up.status,status_follow_up.created_at, predefined_feedback.feedback_text',
-        )
-            ->where('status_follow_up.entity_type', "$entity_type")
-            ->where('status_follow_up.user_id', $agentId)
-            ->join('clients', 'clients.id = status_follow_up.entity_id')
+        $db = db_connect();
+
+        $latestSubQuery = $db
+            ->table('status_follow_up')
+            ->select('entity_id, MAX(id) AS latest_id')
+            ->where('entity_type', $entity_type)
+            ->where('user_id', $agentId)
+            ->where('deleted_at', null)
+            ->groupBy('entity_id')
+            ->getCompiledSelect();
+
+        return $db
+            ->table('clients')
+            ->select(
+                'clients.id, clients.hash_id, clients.title, clients.tin, clients.contact_person, clients.phone, clients.user_id,
+                 sf.follow_up_date, sf.next_follow_up_date, sf.status, sf.created_at,
+                 predefined_feedback.feedback_text AS feedback_text',
+            )
+            ->join("({$latestSubQuery}) latest", 'latest.entity_id = clients.id', 'inner', false)
+            ->join('status_follow_up sf', 'sf.id = latest.latest_id', 'inner')
             ->join(
                 'predefined_feedback',
-                'predefined_feedback.id = status_follow_up.feedback_id',
+                'predefined_feedback.id = sf.feedback_id',
                 'left',
             )
-            ->groupBy('clients.id') // Avoid duplicate rows if multiple follow-ups exist
             ->orderBy('clients.title', 'ASC')
-            ->findAll();
+            ->get()
+            ->getResult();
     }
 
     /**

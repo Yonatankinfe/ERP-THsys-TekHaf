@@ -59,10 +59,12 @@ class PurchaseOrderModel extends Model
     // Add before update/insert handling
     protected $beforeInsert = ['handleNullDate'];
     protected $beforeUpdate = ['handleNullDate'];
+    public $now;
+    public $today;    
 
     // Callback to generate the PO number
     //protected $beforeInsert = ['generateRequisitionNumber'];
-
+    
     protected function handleNullDate(array $data)
     {
         if (
@@ -73,6 +75,18 @@ class PurchaseOrderModel extends Model
         }
         return $data;
     }
+
+    /**
+     * Constructor
+     */
+    public function __construct()
+    {
+        parent::__construct();
+
+        $this->now = date('Y-m-d H:i:s');
+        $this->today = date('Y-m-d');
+    }
+
 
     /**
      * Automatically generates a unique PO number before a new record is inserted.
@@ -111,6 +125,29 @@ class PurchaseOrderModel extends Model
     {
         return $this->where('hash_id', $hashId)->first();
     }
+
+    // Add this method for optimized single order loading
+    public function getOrderWithRelations($hashId)
+    {
+        return $this->select('purchase_orders.*, 
+                              requestor.username as requestor_username,
+                              requestor.first_name as requestor_first_name,
+                              requestor.last_name as requestor_last_name,
+                              approver.username as approver_username,
+                              approver.first_name as approver_first_name,
+                              approver.last_name as approver_last_name,
+                              suppliers.name as supplier_name,
+                              suppliers.tin as supplier_tin,
+                              suppliers.phone as supplier_phone,
+                              suppliers.primary_email as supplier_primary_email')
+                    ->join('users as requestor', 'requestor.id = purchase_orders.created_by', 'left')
+                    ->join('users as approver', 'approver.id = purchase_orders.approved_by', 'left')
+                    ->join('suppliers', 'suppliers.id = purchase_orders.supplier_id', 'left')
+                    ->where('purchase_orders.hash_id', $hashId)
+                    ->first();
+    }
+
+
 
     /**
      * Fetches inventory transaction history with optional filters.
@@ -1266,6 +1303,25 @@ class PurchaseOrderModel extends Model
         return $hashId;
     }
 
+
+
+    /**
+     * Get the approved reference number
+     */
+    public function getApprovedPOs()
+    {
+        return $this->select('id, reference_number')
+                    ->where('approval_status', 'approved')
+                    ->orderBy('reference_number', 'DESC')
+                    ->findAll();
+    }
+
+
+    /**
+     * Get the latest reference number from the database.
+     *
+     * @return string|null The latest reference number or null if none exists.
+     */
     /**
      * Get the latest reference number
      */
@@ -1275,6 +1331,9 @@ class PurchaseOrderModel extends Model
             ->orderBy('id', 'DESC')
             ->first();
     }
+    
+
+
 
     /**
      * Generate the next sequential reference number for a Purchase Requisition (SR) for the current year.
@@ -1291,7 +1350,7 @@ class PurchaseOrderModel extends Model
      * @return string The next formatted reference number (e.g., "PR-0005051").
      */
 
-    public function generateNextReferenceNumber($lastReference)
+      public function generateNextReferenceNumber($lastReference)
     {
         // If there is no last reference, start from 1
         if (!$lastReference || !$lastReference->reference_number) {
@@ -1333,6 +1392,8 @@ class PurchaseOrderModel extends Model
         // Fallback: if nothing works, start from 1
         return sprintf('%07d', 1);
     }
+
+    
 
     /**
      * Generates a unique and sequential reference number for financial documents such as requisitions.
@@ -1405,6 +1466,8 @@ class PurchaseOrderModel extends Model
 
         return $referenceNumber;
     }
+
+
 
     /**
      * Creates a new Purchase Order from an improved Purchase Requisition.
@@ -1522,4 +1585,229 @@ class PurchaseOrderModel extends Model
             throw $e;
         }
     }
+
+    /**
+     * Creates a Purchase Order from a Purchase Requisition
+     *
+     * This method performs the core conversion logic, transforming a Purchase Requisition
+     * (internal inventory request) into a Purchase Requisition (external procurement document).
+     * It operates within a database transaction to ensure data consistency and integrity.
+     *
+     * Process Flow:
+     * 1. Retrieves the source Purchase Requisition and its items
+     * 2. Generates a new reference number for the Purchase Order
+     * 3. Creates the Purchase Order header with mapped data
+     * 4. Copies and transforms items from PR to PO format
+     * 5. Marks the source PR as converted to prevent duplicate conversions
+     *
+     * Database Transaction Benefits:
+     * - Atomic operation: All steps succeed or fail together
+     * - Data consistency: Prevents partial conversions
+     * - Rollback capability: Automatically reverts on errors
+     * - Integrity: Maintains referential relationships between documents
+     *
+     * @param int $prId The ID of the Purchase Requisition to convert
+     * @return int|false Returns the new Purchase Order ID on success, false on failure
+     *
+     * @throws \Exception Propagates database exceptions if transaction fails
+     *
+     * Dependencies:
+     * - Relies on sequential reference number generation (getLatestReferenceNumber, generateNextReferenceNumber)
+     * - Assumes specific database schema with required fields
+     * - Requires 'is_converted_to_po' field in purchase_requisitions table
+     *
+     * Data Mapping Notes:
+     * - purchase_requisition_id: Creates audit trail linking PO back to PR
+     * - approval_status: Set to 'draft' for Storekeeper review before submission
+     * - item_type/sourcing_type/priority: Default values can be configured based on business rules
+     */
+    public function createFromPurchaseRequisition($prId)
+    {
+        // Initialize database connection for transaction management
+        $db = \Config\Database::connect();
+
+        // Initialize Store Requisition model (though not used in current implementation,
+        // kept for potential future business logic validation)
+        $prModel = model(PurchaseRequisitionModel::class);
+
+        /**
+         * STEP 1: Retrieve Source Data
+         * Fetches the Store Requisition header and its line items.
+         * Consider adding validation here to ensure:
+         * - SR exists and is in a convertible state
+         * - SR hasn't already been converted
+         * - User has permission to convert this SR
+         */
+
+        $pr = $prModel->getPRsById($prId);
+
+        $prItems = $db
+            ->table('purchase_requisition_items')
+            ->where('purchase_requisition_id', $prId)
+            ->get()
+            ->getResult();
+
+        // Validate that PR exists before proceeding
+        if (!$pr) {
+            throw new \Exception("Purchase Requisition #{$prId} not found");
+        }
+
+        // Validate that PR hasn't already been converted
+        if (!empty($pr->is_converted_to_po)) {
+            throw new \Exception(
+                "Purchase Requisition #{$prId} has already been converted to a Purchase Order",
+            );
+        }
+
+        // Begin database transaction to ensure all operations succeed or fail together
+        $db->transStart();
+
+        /**
+         * STEP 2: Generate Reference Number
+         * Creates a sequential reference number for the new Purchase Requisition.
+         * Business Rules:
+         * - Typically follows company numbering scheme (e.g., PR-2024-00123)
+         * - Sequential for easy tracking and auditing
+         * - Should be unique and non-repeating
+         */
+        $lastReferenceNumber = $this->getLatestReferenceNumber();
+        $referenceNumber = $this->generateNextReferenceNumber(
+            $lastReferenceNumber,
+        );
+
+        $hashId = $this->generateUniqueHashId();
+        $procurementOfficerId = auth()->id();
+
+        /**
+         * STEP 3: Create Purchase Requisition Header
+         * Maps data from Store Requisition to Purchase Requisition with appropriate defaults.
+         * Field Mapping Strategy:
+         * - Direct copies: Data that transfers 1:1 (department_id, requested_by_user_id)
+         * - System-generated: Reference numbers, timestamps
+         * - Business logic defaults: Item type, sourcing, priority
+         * - Audit trail: Link back to original SR, conversion notes
+         */
+        $poData = [
+            // System-generated identifier
+            'hash_id' => $hashId,
+            'reference_number' => $referenceNumber,
+            'order_date' => $this->today,
+            'supplier_id' => null,
+
+            // Direct mapping from PR
+            'user_id' => $procurementOfficerId, // THE PROCUREMENTOFFICER
+            'created_by' => $procurementOfficerId, // THE PROCUREMENTOFFICER
+
+            // Timestamps and system data
+            'created_at' => $this->now,
+            'updated_at' => $this->now,
+
+            // Audit trail - links PO back to source PR
+            'purchase_requisition_id' => $prId,
+            //'is_converted_from_sr' => 1,
+
+            // Business logic defaults (consider making these configurable)
+            'approval_status' => 'draft', // Requires Storekeeper review before submission
+            'item_type' => 'finished_good', // Default, could be derived from item analysis
+            
+            // Informational notes for tracking
+            'notes' =>
+                'Converted from Purchase Requisition #' .
+                $pr->reference_number .
+                (isset($pr->purpose) ? ' - Purpose: ' . $pr->purpose : ''),
+        ];
+
+        // Insert PR header and capture the new ID for item linking
+        $db->table('purchase_orders')->insert($poData);
+        $newPoId = $db->insertID();
+
+        /**
+         * STEP 4: Create Purchase Requisition Items
+         * Transforms SR items to PR items with necessary field mapping.
+         * Key Considerations:
+         * - Item quantities are copied directly (no adjustment)
+         * - Descriptions are preserved for clarity
+         * - Unit of measure maintains consistency
+         * - Additional PR-specific fields (budget codes, cost centers) could be added here
+         */
+
+        foreach ($prItems as $item) {
+            $poItemData = [
+                // Link to parent PR
+                'purchase_order_id' => $newPoId,
+
+                // Default values (could be item-category specific)
+                'item_type' => 'finished_good',
+
+                // Item details from SR
+                'item_id' => $item->item_id,
+                'item_code' => $item->code,
+                'item_description' => $item->description,
+                'quantity' => $item->quantity,
+                'ordered_qty' => $item->quantity,
+                'unit_of_measure' => $item->unit_of_measure,
+
+                // Optional fields to consider adding:
+                'unit_price' => 0.0, // For budget tracking
+                //'delivery_date' => $this->today, // Based on delivery needs
+                //'expected_delivery_date' => $this->today,
+            ];
+
+            $db->table('purchase_order_items')->insert($poItemData);
+        }
+
+        /**
+         * STEP 5: Update Source Purchase Requisition
+         * Marks the original PR as converted to prevent duplicate conversions.
+         * Business Rules:
+         * - The 'is_converted_to_pr' flag controls UI visibility (hides convert button)
+         * - Original PR remains as historical record
+         * - Consider also updating status field if PR lifecycle includes "converted" state
+         * 'draft','pending','pending_supervisor','pending_procurement','approved','rejected','issued','converted_to_pr','converted_to_po'
+         */
+        $db->table('purchase_requisitions')
+            ->where('id', $prId)
+            ->update([
+                'is_converted_to_po' => 1,
+                'converted_at' => $this->now,
+                'converted_to_po_id' => $newPoId,
+                'approval_status' => 'converted_to_po',
+                'converted_by' => $procurementOfficerId, // TRACK WHO DID IT
+            ]);
+
+        // Complete transaction - automatically commits if all operations succeed
+        $db->transComplete();
+
+        /**
+         * Return Results:
+         * - Success: Returns new PR ID for redirection to edit page
+         * - Failure: Returns false, transaction automatically rolls back
+         *
+         * Post-Conversion Considerations:
+         * 1. The PR is in 'draft' status and requires Storekeeper review
+         * 2. Storekeeper should add vendor details, pricing, and terms
+         * 3. Approval workflow would begin after Storekeeper submits
+         * 4. Consider triggering notifications to purchasing department
+         */
+        return $db->transStatus() ? $hashId : false;
+    }
+
+
+
+    /**
+     * Retrieves all Purchase Orders that are ready to be received.
+     *
+     * @return array
+     */
+    public function getPendingArrivals()
+    {
+        // We only want POs that are fully approved
+        // and not marked as 'completed' or 'closed'
+        return $this->select('purchase_orders.id, purchase_orders.reference_number, purchase_orders.supplier_id')
+                    ->where('purchase_orders.approval_status', 'approved')
+                    ->whereIn('purchase_orders.status', ['open', 'partial'])
+                    ->orderBy('purchase_orders.created_at', 'DESC')
+                    ->findAll();
+    }
+
 }

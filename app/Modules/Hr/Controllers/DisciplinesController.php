@@ -14,134 +14,164 @@ use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
 use Psr\Log\LoggerInterface;
 use CodeIgniter\I18n\Time;
-
-
 use Bonfire\Users\Models\UserModel;
-$userModel = new UserModel();
-
-
-// use CodeIgniter\Database\Exceptions\DataException;
 
 class DisciplinesController extends AdminController
 {
+    /**
+     * Filter object for discipline listings
+     * 
+     * @var object
+     */
     protected $disciplinesFilter;
+
+    /**
+     * Discipline model instance
+     * 
+     * @var \App\Modules\Hr\Models\DisciplinesModel
+     */
     protected $disciplinesModel;
+
+    /**
+     * Admin link for discipline operations
+     * 
+     * @var string
+     */
     protected $adminLink;
-    protected $theme       = 'Admin';
-    protected $viewPrefix  = 'App\Modules\Hr\Views\\';
+
+    /**
+     * Theme for rendering views
+     * 
+     * @var string
+     */
+    protected $theme = 'Admin';
+
+    /**
+     * 
+     * 
+     */
+    protected $userModel;
+
+
+    /**
+     * View path prefix
+     * 
+     * @var string
+     */
+    protected $viewPrefix = 'App\Modules\Hr\Views\\';
+
+    /**
+     * Model path prefix
+     * 
+     * @var string
+     */
     protected $modelPrefix = 'App\Modules\Hr\Models\\';
 
+    /**
+     * Initialize the controller
+     *
+     * @param RequestInterface $request
+     * @param ResponseInterface $response
+     * @param LoggerInterface $logger
+     */
     public function initController(
         RequestInterface $request,
         ResponseInterface $response,
         LoggerInterface $logger
     ) {
         parent::initController($request, $response, $logger);
-        /** user code below */
+
         $this->disciplinesFilter = model($this->modelPrefix . 'DisciplinesFilter');
-        $this->adminLink   = site_url(ADMIN_AREA . '/disciplines/');
+        $this->disciplinesModel = model($this->modelPrefix . 'DisciplinesModel');
+        $this->adminLink = site_url(ADMIN_AREA . '/hr/disciplines/');
+        $this->userModel = new UserModel();
+
     }
 
-   public function list()
+    /**
+     * Display list of all discipline cases with statistics
+     *
+     * @return RedirectResponse|string
+     */
+    public function list()
     {
-        $userModel = new UserModel();
-        $disciplineModel = model($this->modelPrefix . 'DisciplinesModel');
-
-
-        if (! auth()->user()->can('disciplines.list')) {
+        if (!auth()->user()->can('disciplines.list')) {
             return redirect()->to(ADMIN_AREA)->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $employeesAll = $userModel->select('users.id, users.first_name, users.last_name, employees.id as employee_id, employees.employee_code, employees.cell_phone')
-                                    ->join('employees', 'employees.user_id = users.id', 'inner')
-                                    ->where('users.deleted_at', null)
-                                    ->where('employees.deleted_at', null)
-                                    ->findAll();
+        
+        // Get employees with details
+        $employeesAll = $this->userModel->getEmployeeDetailsFromUser();
 
-        // Counts for stats
-        $pendingCases = $disciplineModel->where('status', 'pending')->countAllResults();
+        // Get discipline statistics
+        $disciplineStats = $this->disciplinesModel->getDisciplineStatistics();
 
-        $currentMonthStart = date('Y-m-01 00:00:00');
-        $currentMonthEnd = date('Y-m-t 23:59:59');
-        $thisMonthCases = $disciplineModel->where('created_at >=', $currentMonthStart)
-                                         ->where('created_at <=', $currentMonthEnd)
-                                         ->countAllResults();
-
-        // Assuming $this->disciplinesFilter is set up to select necessary fields: id, hash_id, employee_id, status, policy_violated, created_at
+        // Apply filters
         $this->disciplinesFilter->filter($this->request->getGet('filters'));
 
         $view = $this->request->hasHeader('HX-Request')
             ? $this->viewPrefix . 'disciplines/_table'
             : $this->viewPrefix . 'disciplines/list';
 
-        return $this->render($view, [
-            'disciplines'         => $this->disciplinesFilter->findAll(),
-            'employeesAll'   => $employeesAll,
-            'pendingCases' => $pendingCases,
-            'thisMonthCases' => $thisMonthCases,
-            'adminLink'      => $this->adminLink,
-        ]);
+        $data = [
+            'disciplines' => $this->disciplinesFilter->findAll(),
+            'employeesAll' => $employeesAll,
+            'pendingCases' => $disciplineStats['pendingCases'],
+            'thisMonthCases' => $disciplineStats['thisMonthCases'],
+            'adminLink' => $this->adminLink,
+        ];
+
+        return $this->render($view, $data);
     }
 
     /**
-     * Display the "new discipline" form.
+     * Display form to create a new discipline case
+     *
+     * @return RedirectResponse|string
      */
-public function create()
-{
-    if (! auth()->user()->can('disciplines.create')) {
-        return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
-    }
-
-    $disciplinesModel = model($this->modelPrefix . 'DisciplinesModel');
-    $discipline       = $disciplinesModel;
-
-    $userModel      = model(UserModel::class);
-    $employeesAll   = $userModel
-        ->select('users.id, users.first_name, users.last_name, employees.id as employee_id, employees.employee_code')
-        ->join('employees', 'employees.user_id = users.id', 'inner')
-        ->where('users.deleted_at', null)
-        ->where('employees.deleted_at', null)
-        //->limit(50)
-        ->findAll();
-
-    $this->getHugeRTE();
-    helper('form');
-
-    return $this->render($this->viewPrefix . 'disciplines/form', [
-        'discipline'    => $discipline,
-        'employeesAll'  => $employeesAll,   // <-- now includes employee_id
-        'adminLink'     => $this->adminLink,
-    ]);
-}
-    public function search(): ResponseInterface
+    public function create()
     {
-        $userModel      = model(UserModel::class);
-        $searchQuery    = trim($this->request->getPost('employee_search') ?? '');
-
-        $builder = $userModel
-            ->select('users.id, users.first_name, users.last_name, employees.employee_code')
-            ->join('employees', 'employees.user_id = users.id', 'inner')   // only real employees
-            ->where('users.deleted_at', null)      // active users
-            ->where('employees.deleted_at', null); // active employee record
-
-        if ($searchQuery !== '') {
-            $builder->groupStart()
-                    ->like('users.first_name',  $searchQuery, 'both', true)
-                    ->orLike('users.last_name', $searchQuery, 'both', true)
-                    ->orLike('employees.employee_code', $searchQuery, 'both', true)
-                    ->groupEnd();
+        if (!auth()->user()->can('disciplines.create')) {
+            return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $employees = $builder->limit(50)->findAll();
+        $discipline = new Discipline();
 
-        // ---------- Render the list ----------
+        // Get active employees
+        $employeesAll = $this->userModel->getActiveEmployeesWithContactInfo();
+
+        $this->getHugeRTE();
+        helper('form');
+
+        $data = [
+            'discipline' => $discipline,
+            'employeesAll' => $employeesAll,
+            'adminLink' => $this->adminLink,
+        ];
+
+        $view = $this->viewPrefix . 'disciplines/form';
+        return $this->render($view, $data);
+    }
+
+    /**
+     * Search for employees (AJAX endpoint)
+     *
+     * @return ResponseInterface
+     */
+    public function search(): ResponseInterface
+    {
+        $searchQuery = trim($this->request->getPost('employee_search') ?? '');
+
+        $employees = $this->userModel->searchEmployees($searchQuery);
+
+        // Render the list
         $html = '';
         if (empty($employees)) {
             $html .= '<li class="dropdown-item text-center text-muted py-2">No employees found</li>';
         } else {
             foreach ($employees as $e) {
                 $fullName = trim(($e->first_name ?? '') . ' ' . ($e->last_name ?? ''));
-                $code     = $e->employee_code ?? 'N/A';
+                $code = $e->employee_code ?? 'N/A';
 
                 $html .= <<<LI
                 <li>
@@ -156,464 +186,476 @@ public function create()
         }
 
         return $this->response
-                    ->setHeader('Content-Type', 'text/html')
-                    ->setBody($html);
+            ->setHeader('Content-Type', 'text/html')
+            ->setBody($html);
     }
+
+    /**
+     * Display approval form for a discipline case
+     *
+     * @param string $hash_id Discipline hash ID
+     * @return RedirectResponse|string
+     */
     public function approvalForm($hash_id)
     {
-        if (! auth()->user()->can('disciplines.create')) {
+        if (!auth()->user()->can('disciplines.create')) {
             return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $disciplinesModel = model($this->modelPrefix . 'DisciplinesModel');
-        $discipline = $disciplinesModel->where('hash_id', $hash_id)->first();
+        $discipline = $this->disciplinesModel->getDisciplineByHashId($hash_id);
 
-        if (! $discipline) {
-            return redirect()->to($this->adminLink)->with('error', lang('Disciplines.disciplineNotFound'));
+        if (!$discipline) {
+            return redirect()->to($this->adminLink)->with('error', lang('Hr.disciplineNotFound'));
         }
 
         helper('form');
 
-        return $this->render($this->viewPrefix . 'disciplines/_approval', [
+        $data = [
             'discipline' => $discipline,
             'adminLink' => $this->adminLink,
-        ]);
+        ];
+
+        $view = $this->viewPrefix . 'disciplines/_approval';
+
+        return $this->render($view, $data);
     }
+
+    /**
+     * Display back to draft form for a discipline case
+     *
+     * @param string $hash_id Discipline hash ID
+     * @return RedirectResponse|string
+     */
     public function backToDraftForm($hash_id)
     {
-        if (! auth()->user()->can('disciplines.create')) {
+        if (!auth()->user()->can('disciplines.create')) {
             return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $disciplinesModel = model($this->modelPrefix . 'DisciplinesModel');
-        $discipline = $disciplinesModel->where('hash_id', $hash_id)->first();
+        $discipline = $this->disciplinesModel->getDisciplineByHashId($hash_id);
 
-        if (! $discipline) {
-            return redirect()->to($this->adminLink)->with('error', lang('Disciplines.disciplineNotFound'));
+        if (!$discipline) {
+            return redirect()->to($this->adminLink)->with('error', lang('Hr.disciplineNotFound'));
         }
 
         helper('form');
 
-        return $this->render($this->viewPrefix . 'disciplines/_back_to_draft', [
+        $data = [
             'discipline' => $discipline,
             'adminLink' => $this->adminLink,
-        ]);
+        ];
+
+        $view = $this->viewPrefix . 'disciplines/_back_to_draft';
+
+        return $this->render($view, $data);
     }
+
+    /**
+     * Display rejection form for a discipline case
+     *
+     * @param string $hash_id Discipline hash ID
+     * @return RedirectResponse|string
+     */
     public function rejectedForm($hash_id)
     {
-        if (! auth()->user()->can('disciplines.create')) {
+        if (!auth()->user()->can('disciplines.create')) {
             return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $disciplinesModel = model($this->modelPrefix . 'DisciplinesModel');
-        $discipline = $disciplinesModel->where('hash_id', $hash_id)->first();
+        $discipline = $this->disciplinesModel->getDisciplineByHashId($hash_id);
 
-        if (! $discipline) {
-            return redirect()->to($this->adminLink)->with('error', lang('Disciplines.disciplineNotFound'));
+        if (!$discipline) {
+            return redirect()->to($this->adminLink)->with('error', lang('Hr.disciplineNotFound'));
         }
 
         helper('form');
 
-        return $this->render($this->viewPrefix . 'disciplines/_reject', [
+        $data = [
             'discipline' => $discipline,
             'adminLink' => $this->adminLink,
-        ]);
+        ];
+         
+        $view = $this->viewPrefix . 'disciplines/_reject';
+
+        return $this->render($view, $data);
     }
 
-     public function showForm($hash_id){
-
-        $userModel = new UserModel;
-
-        if (! auth()->user()->can('disciplines.create')) {
+    /**
+     * Display show form for a discipline case
+     *
+     * @param string $hash_id Discipline hash ID
+     * @return RedirectResponse|string
+     */
+    public function showForm($hash_id)
+    {
+        if (!auth()->user()->can('disciplines.create')) {
             return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $disciplinesModel = model($this->modelPrefix . 'DisciplinesModel');
-        $employeesAll = $userModel->select('users.id, users.first_name, users.last_name, employees.id as employee_id, employees.employee_code, employees.cell_phone')
-                            ->join('employees', 'employees.user_id = users.id', 'inner')
-                            ->where('users.deleted_at', null)
-                            ->where('employees.deleted_at', null)
-                            ->findAll();
-        $discipline = $disciplinesModel->where('hash_id', $hash_id)->first();
+        $discipline = $this->disciplinesModel->getDisciplineByHashId($hash_id);
 
-        if (! $discipline) {
-            return redirect()->to($this->adminLink)->with('error', lang('Disciplines.disciplineNotFound'));
+        if (!$discipline) {
+            return redirect()->to($this->adminLink)->with('error', lang('Hr.disciplineNotFound'));
         }
+
+        $employeesAll = $this->userModel->getEmployeesWithDetails();
 
         helper('form');
 
-        return $this->render($this->viewPrefix . 'disciplines/_show', [
+        $data = [
             'discipline' => $discipline,
             'employeesAll' => $employeesAll,
             'adminLink' => $this->adminLink,
-        ]);
-     }
+        ];
+        $view = $this->viewPrefix . 'disciplines/_show';
+        return $this->render($view, $data);
+    }
 
-        public function requestForm($hash_id)
+    /**
+     * Display request form for a discipline case
+     *
+     * @param string $hash_id Discipline hash ID
+     * @return RedirectResponse|string
+     */
+    public function requestForm($hash_id)
     {
-        if (! auth()->user()->can('disciplines.create')) {
+        if (!auth()->user()->can('disciplines.create')) {
             return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $disciplinesModel = model($this->modelPrefix . 'DisciplinesModel');
-        $discipline = $disciplinesModel->where('hash_id', $hash_id)->first();
+        $discipline = $this->disciplinesModel->getDisciplineByHashId($hash_id);
 
-        if (! $discipline) {
-            return redirect()->to($this->adminLink)->with('error', lang('Disciplines.disciplineNotFound'));
+        if (!$discipline) {
+            return redirect()->to($this->adminLink)->with('error', lang('Hr.disciplineNotFound'));
         }
 
         helper('form');
 
-        return $this->render($this->viewPrefix . 'disciplines/_request_approval', [
+        $data = [
             'discipline' => $discipline,
             'adminLink' => $this->adminLink,
-        ]);
+        ];
+
+        $view = $this->viewPrefix . 'disciplines/_request_approval';
+
+        return $this->render($view, $data);
     }
-   /**
-     * Display the Edit form for a single discipline.
+
+    /**
+     * Display edit form for a discipline case
      *
+     * @param string $hashId Discipline hash ID
      * @return RedirectResponse|string
      */
     public function edit($hashId)
     {
-        $userModel = new UserModel;
-
-        if (! auth()->user()->can('users.edit')) {
+        if (!auth()->user()->can('users.edit')) {
             return redirect()->back()->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $disciplinesModel = model($this->modelPrefix . 'disciplinesModel');
+        $discipline = $this->disciplinesModel->getDisciplineByHashId($hashId);
 
-        $discipline = $disciplinesModel->where('hash_id', $hashId)->first();
-
-        $restrictedStatuses = ['approved', 'rejected', 'pending','ceo_pending', 'hr_pending'];
-        // Check if the current request has a restricted status
-        if (in_array($discipline->approval_status, $restrictedStatuses)) {
-            // Only allow superadmin to edit
-            if (!auth()->user()->inGroup('superadmin')) {
-                return redirect()->back()->with('error', 'You are not authorized to edit this request.');
-            }
-        }
         if ($discipline === null) {
             return redirect()->back()->with('error', lang('Bonfire.resourceNotFound', [lang('disciplines.discipline')]));
         }
 
-        $employeesAll   = $userModel
-            ->select('users.id, users.first_name, users.last_name, employees.id as employee_id, employees.employee_code')
-            ->join('employees', 'employees.user_id = users.id', 'inner')
-            ->where('users.deleted_at', null)
-            ->where('employees.deleted_at', null)
-            //->limit(50)
-            ->findAll();
+        // Restrict editing for certain statuses unless superadmin
+        $restrictedStatuses = ['approved', 'rejected', 'pending', 'ceo_pending', 'hr_pending'];
+        if (in_array($discipline->approval_status, $restrictedStatuses)) {
+            if (!auth()->user()->inGroup('superadmin')) {
+                return redirect()->back()->with('error', 'You are not authorized to edit this request.');
+            }
+        }
+
+        $employeesAll = $this->userModel->getEmployeesWithDetails();
 
         $this->getHugeRTE();
-
         helper('form');
 
-        return $this->render($this->viewPrefix . 'disciplines/form', [
-            'discipline'           => $discipline,
+        $data = [
+            'discipline' => $discipline,
             'employeesAll' => $employeesAll,
-            'adminLink'      => $this->adminLink,
-        ]);
+            'adminLink' => $this->adminLink,
+        ];
+
+        $view = $this->viewPrefix . 'disciplines/form';
+
+        return $this->render($view, $data);
     }
 
     /**
-     * Creates new or saves an edited a discipline.
+     * Save a new or existing discipline case
      *
-     * @return RedirectResponse|void
-     *
+     * @return RedirectResponse
      * @throws ReflectionException
      */
     public function save()
     {
         $disciplineId = $this->request->getPost('id');
-        // need this link to use in ->to instead of ->back
-        // (because it is messed up by htmx validation calls)
         $currentUrl = $this->adminLink . ($disciplineId ?: 'new');
 
-        if (! auth()->user()->can('disciplines.edit')) {
+        if (!auth()->user()->can('disciplines.edit')) {
             return redirect()->to($currentUrl)->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $disciplinesModel = model($this->modelPrefix . 'disciplinesModel');
-
         $discipline = $disciplineId !== null
-            ? $disciplinesModel->find($disciplineId)
-            : new discipline();
+            ? $this->disciplinesModel->find($disciplineId)
+            : new Discipline();
 
-        /**
-         * if there is a discipline id (so we run an update operation)
-         * but such discipline is not in db:
-         */
-        /** @phpstan-ignore-next-line */
         if ($discipline === null) {
             return redirect()->to($currentUrl)->withInput()->with('error', lang('Bonfire.resourceNotFound', [lang('disciplines.discipline')]));
         }
 
-        /** set the post values to the object */
-        
+        // Fill and update discipline data
         $discipline->fill($this->request->getPost());
-        /** storing the id to store the updated by value  */
         $userId = auth()->user()->id ?? null;
 
         if (empty($discipline->hash_id)) {
-        
             $discipline->created_by = $userId;
-
-        // If you want to store the user ID instead, use this:
             $discipline->hash_id = $this->generateUniqueHashId();
-    }else{
-        // set updated_by for existing record
-        $discipline->updated_by = $userId;
-    }
-    
+        } else {
+            $discipline->updated_by = $userId;
+        }
 
+        // Validate the discipline
         $validation = Services::validation();
+        $validation->setRules(array_merge($this->disciplinesModel->validationRules, $discipline->validationRules('meta')));
 
-        /** add validation rules of meta to the model */
-        $validation->setRules(array_merge($disciplinesModel->validationRules, $discipline->validationRules('meta')));
-
-        // $disciplinesModel->checkRules();
-
-        /** attempt validate */
-        if (! $validation->run($discipline->toArray())) {
-            // dd($validation->getErrors());
+        if (!$validation->run($discipline->toArray())) {
             return redirect()->to($currentUrl)->withInput()->with('errors', $validation->getErrors());
         }
 
-        /** do the saving */
-        if ($discipline->hasChanged('employee_id')||
-            $discipline->hasChanged('offence_type')||
-            $discipline->hasChanged('date_of_incident')||
-            $discipline->hasChanged('date_reported')||
-            $discipline->hasChanged('offence_type')||
-            $discipline->hasChanged('description_hidden')||
-            $discipline->hasChanged('status')||
-            $discipline->hasChanged('policy_violated')||
-            $discipline->hasChanged('findings_summary')||
-            $discipline->hasChanged('action_details')||
-            $discipline->hasChanged('severity')) {
-            $disciplinesModel->save($discipline);
+        // Save if any field changed
+        if (
+            $discipline->hasChanged('employee_id') ||
+            $discipline->hasChanged('offence_type') ||
+            $discipline->hasChanged('date_of_incident') ||
+            $discipline->hasChanged('date_reported') ||
+            $discipline->hasChanged('offence_type') ||
+            $discipline->hasChanged('description_hidden') ||
+            $discipline->hasChanged('status') ||
+            $discipline->hasChanged('policy_violated') ||
+            $discipline->hasChanged('findings_summary') ||
+            $discipline->hasChanged('action_details') ||
+            $discipline->hasChanged('severity')
+        ) {
+            $this->disciplinesModel->save($discipline);
         }
 
-        if (! isset($discipline->id) || ! is_numeric(($discipline->id))) {
-            $discipline->id = $disciplinesModel->getInsertID();
+        if (!isset($discipline->id) || !is_numeric(($discipline->id))) {
+            $discipline->id = $this->disciplinesModel->getInsertID();
         }
 
         $discipline->syncMeta($this->request->getPost('meta') ?? []);
 
-        return redirect()->to($this->adminLink .'edit/'.  $discipline->hash_id)->with('message', lang('Bonfire.resourceSaved', [lang('disciplines.discipline')]));
+        return redirect()->to($this->adminLink . 'edit/' . $discipline->hash_id)->with('message', lang('Bonfire.resourceSaved'));
     }
-   
-    public function show($hashId){
-            if (!$hashId) {
-                return redirect()->to($this->adminLink .'/')->with('error', 'Missing discipline identifier.');
-            }
-
-            $disciplinesModel = model($this->modelPrefix . 'DisciplinesModel');
-            $discipline = $disciplinesModel->where('hash_id', $hashId)->first();
-    
-            if (!$discipline) {
-                log_message('error', "No discipline founded: '{$hashId}'");
-            }
-            
-            return $this->render($this->viewPrefix . 'disciplines/show', [
-                'discipline'           => $discipline,
-                'adminLink'      => $this->adminLink,
-                
-            ]);
-    }
-
-
-    public function approve($hashId)
-            {
-            $disciplinesModel = model($this->modelPrefix . 'DisciplinesModel');
-            $discipline = $disciplinesModel->where('hash_id', $hashId)->first();
-
-            if (!$discipline) {
-                 return redirect()->back()->with('error', 'Discipline not found.');
-            }
-
-                $comment = $this->request->getPost('comment');
-                $now = date('Y-m-d');// if the time is needed add this H:i:s
-                
-            
-                $discipline->approval_status = 'approved'; 
-                $discipline->approval_comment = $comment;
-                $discipline->approved_by = auth()->user()->id;
-                $discipline->approved_at = $now;
-                $disciplinesModel->save($discipline);
-
-                return redirect()->to($this->adminLink . 'show/' . $discipline->hash_id)->with('message', lang('Disciplines.successfullApproved', [$discipline->title]));
-            }
-
-
-            public function rejected($hashId)
-            {
-
-
-            $disciplinesModel = model($this->modelPrefix . 'DisciplinesModel');
-            $discipline = $disciplinesModel->where('hash_id', $hashId)->first();
-
-            if (!$discipline) {
-                 return redirect()->back()->with('error', 'Discipline not found.');
-            }
-
-                $comment = $this->request->getPost('comment_rejection');
-                $now = date('Y-m-d');// if the time is needed add this H:i:s
-            
-                $discipline->approval_status = 'rejected'; 
-                $discipline->rejected_comment = $comment;
-                $discipline->rejected_by = auth()->user()->id;
-                $discipline->rejected_at = $now;
-                $disciplinesModel->save($discipline);
-
-                return redirect()->to($this->adminLink . 'show/' . $discipline->hash_id)->with('message', lang('Disciplines.successfullRejected', [$discipline->title]));
-            }
-
-
-             public function backToDraft($hashId)
-            {
-
-
-            $disciplinesModel = model($this->modelPrefix . 'DisciplinesModel');
-            $discipline = $disciplinesModel->where('hash_id', $hashId)->first();
-
-            if (!$discipline) {
-                 return redirect()->back()->with('error', 'Discipline not found.');
-            }
-
-                $comment = $this->request->getPost('comment_back-to-draft');
-                $now = date('Y-m-d');// if the time is needed add this H:i:s
-            
-            
-                $discipline->approval_status = 'draft';
-                $discipline->revert_comment = $comment;
-                $discipline->revert_by = auth()->user()->id;
-                $discipline->revert_at = $now;
-                
-                
-                $disciplinesModel->save($discipline);
-
-                return redirect()->to($this->adminLink)->with('message', lang('Disciplines.successfullConvertedToDraft', [$discipline->title]));
-            }
-
 
     /**
-     * Delete the specified user.
+     * Display discipline case details
      *
+     * @param string $hashId Discipline hash ID
+     * @return RedirectResponse|string
+     */
+    public function show($hashId)
+    {
+        if (!$hashId) {
+            return redirect()->to($this->adminLink . '/')->with('error', 'Missing discipline identifier.');
+        }
+
+        $discipline = $this->disciplinesModel->getDisciplineByHashId($hashId);
+
+        if (!$discipline) {
+            log_message('error', "No discipline found: '{$hashId}'");
+            return redirect()->to($this->adminLink)->with('error', 'Discipline not found.');
+        }
+
+        $data = [
+            'discipline' => $discipline,
+            'adminLink' => $this->adminLink,
+        ];
+
+        $view = $this->viewPrefix . 'disciplines/show';
+
+        return $this->render($view, $data);
+    }
+
+    /**
+     * Approve a discipline case
+     *
+     * @param string $hashId Discipline hash ID
+     * @return RedirectResponse
+     */
+    public function approve($hashId)
+    {
+        $discipline = $this->disciplinesModel->getDisciplineByHashId($hashId);
+
+        if (!$discipline) {
+            return redirect()->back()->with('error', 'Discipline not found.');
+        }
+
+        $comment = $this->request->getPost('comment');
+        $now = date('Y-m-d');
+
+        $this->disciplinesModel->approveDiscipline($discipline, $comment, auth()->user()->id, $now);
+
+        return redirect()->to($this->adminLink . 'show/' . $discipline->hash_id)->with('message', lang('Hr.successfullApproved', [$discipline->title]));
+    }
+
+    /**
+     * Reject a discipline case
+     *
+     * @param string $hashId Discipline hash ID
+     * @return RedirectResponse
+     */
+    public function rejected($hashId)
+    {
+        $discipline = $this->disciplinesModel->getDisciplineByHashId($hashId);
+
+        if (!$discipline) {
+            return redirect()->back()->with('error', 'Discipline not found.');
+        }
+
+        $comment = $this->request->getPost('comment_rejection');
+        $now = date('Y-m-d');
+
+        $this->disciplinesModel->rejectDiscipline($discipline, $comment, auth()->user()->id, $now);
+
+        return redirect()->to($this->adminLink . 'show/' . $discipline->hash_id)->with('message', lang('Hr.successfullRejected', [$discipline->title]));
+    }
+
+    /**
+     * Move a discipline case back to draft
+     *
+     * @param string $hashId Discipline hash ID
+     * @return RedirectResponse
+     */
+    public function backToDraft($hashId)
+    {
+        $discipline = $this->disciplinesModel->getDisciplineByHashId($hashId);
+
+        if (!$discipline) {
+            return redirect()->back()->with('error', 'Discipline not found.');
+        }
+
+        $comment = $this->request->getPost('comment_back-to-draft');
+        $now = date('Y-m-d');
+
+        $this->disciplinesModel->revertToDraft($discipline, $comment, auth()->user()->id, $now);
+
+        return redirect()->to($this->adminLink)->with('message', lang('Hr.successfullConvertedToDraft', [$discipline->title]));
+    }
+
+    /**
+     * Delete a single discipline case
+     *
+     * @param int $disciplineId Discipline ID
      * @return RedirectResponse
      */
     public function delete(int $disciplineId)
     {
-        if (! auth()->user()->can('disciplines.delete')) {
+        if (!auth()->user()->can('disciplines.delete')) {
             return redirect()->back()->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $disciplinesModel = model($this->modelPrefix . 'DisciplinesModel');
-        /** @var User|null $user */
-        $discipline = $disciplinesModel->find($disciplineId);
+        $discipline = $this->disciplinesModel->find($disciplineId);
 
         if ($discipline === null) {
-            return redirect()->back()->with('error', lang('Bonfire.resourceNotFound', [lang('Disciplines.discipline')]));
+            return redirect()->back()->with('error', lang('Bonfire.resourceNotFound', [lang('Hr.discipline')]));
         }
 
-        if (! $disciplinesModel->delete($discipline->id)) {
+        if (!$this->disciplinesModel->delete($discipline->id)) {
             return redirect()->back()->with('error', lang('Bonfire.unknownError'));
         }
 
-        return redirect()->back()->with('message', lang('Bonfire.resourceDeleted', [lang('Disciplines.discipline')]));
+        return redirect()->back()->with('message', lang('Bonfire.resourceDeleted', [lang('Hr.discipline')]));
     }
 
     /**
-     * Deletes multiple disciplines from the database.
-     * Called via the checked() records in the table.
+     * Delete multiple discipline cases in batch
+     *
+     * @return RedirectResponse
      */
     public function deleteBatch()
     {
-        if (! auth()->user()->can('disciplines.delete')) {
+        if (!auth()->user()->can('disciplines.delete')) {
             return redirect()->back()->with('error', lang('Bonfire.notAuthorized'));
         }
 
         $ids = $this->request->getPost('selects');
 
         if (empty($ids)) {
-            return redirect()->back()->with('error', lang('Bonfire.resourcesNotSelected', [lang('Disciplines.disciplines')]));
+            return redirect()->back()->with('error', lang('Bonfire.resourcesNotSelected', [lang('Hr.disciplines')]));
         }
         $ids = array_keys($ids);
 
-        $disciplinesModel = model($this->modelPrefix . 'DisciplinesModel');
-
-        if (! $disciplinesModel->delete($ids)) {
+        if (!$this->disciplinesModel->delete($ids)) {
             return redirect()->back()->with('error', lang('Bonfire.unknownError'));
         }
 
-        return redirect()->back()->with('message', lang('Bonfire.resourcesDeleted', [lang('Disciplines.disciplines')]));
+        return redirect()->back()->with('message', lang('Bonfire.resourcesDeleted', [lang('Hr.disciplines')]));
     }
 
     /**
-     * Validation for any field
+     * Validate a specific field
+     *
+     * @param string $fieldName Field name to validate
+     * @return string Validation error message
      */
     public function validateField(string $fieldName): string
     {
-        $disciplinesModel = model($this->modelPrefix . 'DisciplinesModel');
         $validation = Services::validation();
-        $validation->setRules($disciplinesModel->getValidationRules(['only' => [$fieldName, 'id']]));
+        $validation->setRules($this->disciplinesModel->getValidationRules(['only' => [$fieldName, 'id']]));
         $validation->withRequest($this->request)->run();
 
         return $validation->getError($fieldName);
     }
 
-    private function getHugeRTE()
-    {
-        $viewMeta = service('viewMeta');
-        $viewMeta->addScript([
-            'src'            => 'https://cdn.jsdelivr.net/npm/hugerte@1/hugerte.min.js',
-            'referrerpolicy' => 'origin',
-        ]);
-        $script = view('\App\Modules\Hr\Views\disciplines\_hugerte', [
-            'locale' => $this->request->getLocale(),
-            'url'    => $this->adminLink . 'validateField/content',
-        ]);
-        $viewMeta->addRawScript($script);
-        
-    }
+    /**
+     * Request approval for a discipline case
+     *
+     * @param string $hashId Discipline hash ID
+     * @return RedirectResponse
+     */
     public function requestApproval($hashId)
     {
-
-        $disciplinesModel = model($this->modelPrefix . 'DisciplinesModel');
-        $discipline = $disciplinesModel->where('hash_id', $hashId)->first();
+        $discipline = $this->disciplinesModel->getDisciplineByHashId($hashId);
 
         if (!$discipline) {
             return redirect()->back()->with('error', 'Discipline not found.');
         }
 
-        $discipline->approval_status = 'pending'; // or whatever status you use
-        $disciplinesModel->save($discipline);
+        $this->disciplinesModel->requestApproval($discipline);
 
-        return redirect()->to($this->adminLink . 'show/' . $discipline->hash_id)->with('message', lang('Disciplines.successfullRequested', [$discipline->title]));
+        return redirect()->to($this->adminLink . 'show/' . $discipline->hash_id)->with('message', lang('Hr.successfullRequested', [$discipline->title]));
     }
 
+    /**
+     * Initialize rich text editor for the view
+     */
+    private function getHugeRTE()
+    {
+        $viewMeta = service('viewMeta');
+        $viewMeta->addScript([
+            'src' => 'https://cdn.jsdelivr.net/npm/hugerte@1/hugerte.min.js',
+            'referrerpolicy' => 'origin',
+        ]);
+        $script = view('\App\Modules\Hr\Views\disciplines\_hugerte', [
+            'locale' => $this->request->getLocale(),
+            'url' => $this->adminLink . 'validateField/content',
+        ]);
+        $viewMeta->addRawScript($script);
+    }
 
-
-
-
+    /**
+     * Generate unique hash ID for a discipline case
+     *
+     * @return string Generated hash ID
+     */
     private function generateUniqueHashId(): string
     {
-        // Generate 9 random bytes (results in 18 hex characters)
-        // You can adjust the number of bytes (e.g., 16 for 32 hex chars) if needed
         $randomBytes = random_bytes(9);
-
-        // Convert the binary data to a hexadecimal string
         $hashId = bin2hex($randomBytes);
-
-        // Optional: Check for collisions (very unlikely with 9 bytes, but good practice for critical systems)
-        // $disciplineModel = new DisciplineModel();
-        // while ($disciplineModel->where('hash_id', $hashId)->first()) {
-        //     $randomBytes = random_bytes(9);
-        //     $hashId = bin2hex($randomBytes);
-        // }
-
         return $hashId;
     }
 }

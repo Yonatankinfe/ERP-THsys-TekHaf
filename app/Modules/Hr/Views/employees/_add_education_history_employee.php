@@ -2,11 +2,17 @@
 <div class="modal fade" id="modal" style="display:block;">
     <div class="modal-dialog">
         <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="approvalModalLabel"><?= lang('Jobs.add') ?></h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" onclick="closeModal()"></button>
+            <div class="modal-header border-0">
+                <h5 class="modal-title" id="approvalModalLabel"><?= lang('Hr.add') ?></h5>
+                <button type="button" class="btn-close bg-secondary bg-opacity-10 rounded-circle p-2 m-3 position-absolute top-0 end-0" data-bs-dismiss="modal" aria-label="<?= lang('Branches.close') ?>" onclick="closeModal()"></button>
             </div>
-            <form action="<?= $adminLink .'/AddEmployeeEducation' .'/'. esc($employee->hash_id) ?>" method="post">
+            <div id="modal-response"></div>
+            <form 
+                hx-post="<?= $adminLink .'/AddEmployeeEducation' .'/'. esc($employee->hash_id) ?>"
+                hx-target="#modal-response"
+                hx-swap="innerHTML"
+                hx-disabled-elt="#submitBtn"
+                hx-indicator="#loading-spinner">
                 <div class="modal-body">
                     <style>
                         .work-entry {
@@ -61,43 +67,43 @@
             <div id="education-container">
                     <div class="education-entry">
                         <div class="mb-3">
-                            <label for="degree_name" class="form-label"><?= lang('Jobs.degree') ?></label>
+                            <label for="degree_name" class="form-label"><?= lang('Hr.degree') ?></label>
                             <select class="form-select" name="degree_name[]" id="degree_name" required>
                                 <option value=""></option>
-                                <option value="certificate"><?= lang('Employees.certificate') ?></option>
-                                <option value="diploma"><?= lang('Employees.diploma') ?></option>
-                                <option value="advanced_diploma"><?= lang('Employees.advancedDiploma') ?></option>
-                                <option value="bachelor's_degree"><?= lang('Employees.bachelorsDegree') ?></option>
-                                <option value="master's_Degree"><?= lang('Employees.mastersDegree') ?></option>
-                                <option value="doctorate/phD"><?= lang('Employees.doctoratePhD') ?></option>
-                                <option value="professional_certification"><?= lang('Employees.professionalCertification') ?></option>
-                                <option value="TVET_level_I"><?= lang('Employees.TVETLevelI') ?></option>
-                                <option value="TVET_level_II"><?= lang('Employees.TVETLevelII') ?></option>
-                                <option value="TVET_level_III"><?= lang('Employees.TVETLevelIII') ?></option>
-                                <option value="TVET_level_IV"><?= lang('Employees.TVETLevelIV') ?></option>
-                                <option value="TVET_level_V"><?= lang('Employees.TVETLevelV') ?></option>
+                                <option value="certificate"><?= lang('Hr.certificate') ?></option>
+                                <option value="diploma"><?= lang('Hr.diploma') ?></option>
+                                <option value="advanced_diploma"><?= lang('Hr.advancedDiploma') ?></option>
+                                <option value="bachelor's_degree"><?= lang('Hr.bachelorsDegree') ?></option>
+                                <option value="master's_Degree"><?= lang('Hr.mastersDegree') ?></option>
+                                <option value="doctorate/phD"><?= lang('Hr.doctoratePhD') ?></option>
+                                <option value="professional_certification"><?= lang('Hr.professionalCertification') ?></option>
+                                <option value="TVET_level_I"><?= lang('Hr.TVETLevelI') ?></option>
+                                <option value="TVET_level_II"><?= lang('Hr.TVETLevelII') ?></option>
+                                <option value="TVET_level_III"><?= lang('Hr.TVETLevelIII') ?></option>
+                                <option value="TVET_level_IV"><?= lang('Hr.TVETLevelIV') ?></option>
+                                <option value="TVET_level_V"><?= lang('Hr.TVETLevelV') ?></option>
                             </select>
                         </div>
 
 
         <div class="form-group">
-            <label for="field_of_study"><?= lang('Jobs.fieldOfStudy') ?></label>
+            <label for="field_of_study"><?= lang('Hr.fieldOfStudy') ?></label>
             <input type="text" name="field_of_study[]" placeholder="" required>
         </div>
         <div class="form-group">
-            <label for="institution"><?= lang('Jobs.institution') ?></label>
+            <label for="institution"><?= lang('Hr.institution') ?></label>
             <input type="text" name="institution[]" placeholder="" required>
         </div>
         <div class="form-group">
-            <label for="start_date"><?= lang('Jobs.startDate') ?></label>
+            <label for="start_date"><?= lang('Hr.startDate') ?></label>
             <input type="text" class="start-date" name="start_date[]">
         </div>
         <div class="form-group">
-            <label for="end_date"><?= lang('Jobs.endDate') ?></label>
+            <label for="end_date"><?= lang('Hr.endDate') ?></label>
             <input type="text" class="end-date" name="end_date[]">
         </div>
         <div class="form-group">
-            <label for="cgpa"><?= lang('Jobs.cgpa') ?></label>
+            <label for="cgpa"><?= lang('Hr.cgpa') ?></label>
             <input type="text" name="cgpa[]" placeholder="">
         </div>
     </div>
@@ -115,7 +121,7 @@
             <div id="education-container">
                 <div class="education-entry">
                     <div class="mb-3">
-                        <label for="degree_name" class="form-label"><?= lang('Jobs.degree') ?></label>
+                        <label for="degree_name" class="form-label"><?= lang('Hr.degree') ?></label>
                         <select class="form-select" name="degree_name[]" id="degree_name" required>
                                 <option value="certificate">Certificate</option>
                                 <option value="diploma">Diploma</option>
@@ -185,8 +191,8 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 });
 </script>
-<div class="modal-footer">
-    <button type="submit" class="btn btn-primary rounded-pill"><?= lang('Jobs.save') ?></button>
+<div class="modal-footer border-0">
+    <button type="submit" id='submitBtn' class="btn btn-primary rounded-pill"><?= lang('Hr.save') ?></button>
     <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal" onclick="closeModal()"><?= lang('Branches.cancel') ?></button>
 </div>
 
@@ -212,4 +218,42 @@ flatpickr(".start-date", {
     },
   });
 
+</script>
+<script>
+    // Add event listener for `hx:beforeRequest`
+    document.addEventListener("htmx:beforeRequest", function (event) {
+        const form = event.target; // The form being submitted
+        if (form.tagName === "FORM") {
+            // Disable all inputs in the form
+            form.querySelectorAll("input, textarea, select, button").forEach(el => el.disabled = true);
+
+                
+        }
+    });
+
+    // Add event listener for `hx:afterRequest`
+    document.addEventListener("htmx:afterRequest", function (event) {
+        const form = event.target; // The form being submitted
+        if (form.tagName === "FORM") {
+            // Re-enable all inputs in the form
+            form.querySelectorAll("input, textarea, select, button").forEach(el => el.disabled = false);
+            
+                if (typeof closeModal === 'function') {
+                    closeModal();
+                    }
+        }
+    });
+
+    // Optionally handle errors using `htmx:responseError`
+    document.addEventListener("htmx:responseError", function (event) {
+        const form = event.target; // The form being submitted
+        if (form.tagName === "FORM") {
+            // Re-enable all inputs if there's an error
+            form.querySelectorAll("input, textarea, select, button").forEach(el => el.disabled = false);
+
+
+        }
+        
+        alert("An error occurred: " + event.detail.xhr.statusText);
+    });
 </script>

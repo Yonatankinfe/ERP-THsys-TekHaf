@@ -7,7 +7,7 @@
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title">
-                    <i class="bi bi-dash-circle me-2"></i> <?= lang('Employees.addDeduction') ?>
+                    <i class="bi bi-dash-circle me-2"></i> <?= lang('Hr.addDeduction') ?>
                 </h5>
                 <button type="button" class="btn-close" aria-label="Close" onclick="closeModal()"></button>
             </div>
@@ -19,9 +19,9 @@
                     <?= csrf_field() ?>
                     
                     <div class="mb-3">
-                        <label for="deduction_type_id" class="form-label"><?= lang('Employees.deductionType') ?></label>
+                        <label for="deduction_type_id" class="form-label"><?= lang('Hr.deductionType') ?></label>
                         <select class="form-select" id="deduction_type_id" name="deduction_type_id" required>
-                            <option value=""><?= lang('Employees.selectDeductionType') ?></option>
+                            <option value=""><?= lang('Hr.selectDeductionType') ?></option>
                             <?php if (isset($deductionTypes)): ?>
                                 <?php foreach ($deductionTypes as $deductionType): ?>
                                     <option value="<?= $deductionType->id ?>"><?= esc($deductionType->name) ?></option>
@@ -31,17 +31,17 @@
                     </div>
                     
                     <!-- <div class="mb-3">
-                        <label for="amount" class="form-label"><?= lang('Employees.amount') ?></label>
+                        <label for="amount" class="form-label"><?= lang('Hr.amount') ?></label>
                         <input type="number" step="0.01" class="form-control" id="amount" name="amount" required>
                     </div>
                    -->
                     <div class="mb-3">
-                        <label for="deduction_effective_date" class="form-label"><?= lang('Employees.effectiveDate') ?></label>
+                        <label for="deduction_effective_date" class="form-label"><?= lang('Hr.effectiveDate') ?></label>
                         <input type="date" class="form-control" id="deduction_effective_date" name="effective_date" required>
                     </div>
                     
                     <div class="mb-3">
-                        <label for="deduction_end_date" class="form-label"><?= lang('Employees.endDate') ?></label>
+                        <label for="deduction_end_date" class="form-label"><?= lang('Hr.endDate') ?></label>
                         <input type="date" class="form-control" id="deduction_end_date" name="end_date">
                     </div>
                     

@@ -9,7 +9,7 @@
             <?php if (auth()->user()->can('purchaseorders.create')): ?>
                 <div class="col-auto">          
 
-            <a href="<?= url_to('purchaseorder-new') ?>" class="d-inline-flex align-items-center btn btn-primary text-decoration-none px-3 rounded-pill"><?= lang(
+            <a href="<?= url_to('purchaseorder-new') ?>" class="d-inline-flex align-items-center btn btn-primary px-4 py-2 text-decoration-none rounded-pill"><i class="fas fa-plus me-2"></i><?= lang(
     'Purchasing.newPurchaseOrderPage',
 ) ?></a>
                 </div>
@@ -65,10 +65,10 @@
                     <button 
                         @click="filtersOpen = !filtersOpen" 
                         :class="{ 'collapsed': !filtersOpen }"
-                        class="btn filter-toggle-btn btn-outline-dark d-flex align-items-center"
+                        class="btn filter-toggle-btn btn-outline-dark d-flex align-items-center rounded-pill"
                         type="button"
                     >
-                        <span x-text="filtersOpen ? 'Hide Filters' : 'Show Filters'"></span>
+                        <span x-text="filtersOpen ? 'Hide filters' : 'Show filters'"></span>
                         <span class="ms-2">
                             <svg x-show="!filtersOpen" xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-chevron-down" viewBox="0 0 16 16">
                                 <path fill-rule="evenodd" d="M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708z"/>
@@ -135,8 +135,8 @@
                             </select>
                         </div>
                         <div class="col-md-3 d-flex align-items-end">
-                            <button id="applyFilters" class="btn btn-dark me-2">Apply</button>
-                            <button id="clearFilters" class="btn btn-outline-dark">Clear</button>
+                            <button id="applyFilters" class="btn btn-dark rounded-pill me-2">Search</button>
+                            <button id="clearFilters" class="btn btn-outline-dark rounded-pill">Clear</button>
                         </div>
                     </div>
                 </div>        
@@ -176,7 +176,7 @@
     $(document).ready(function() {
         purchaseOrdersTable = $('#purchaseOrdersTable').DataTable({
             responsive: false,
-            processing: false, // Show processing indicator
+            processing: true, // Show processing indicator
             serverSide: false, // Set to true if you ever switch to server-side processing for large datasets
             ajax: {
                 url: '<?= $adminLink . 'get-purchase-orders-data' ?>',

@@ -2,7 +2,7 @@
 <?php $this->section('main') ?>
 
 <x-page-head>
-    <a href="<?= site_url(ADMIN_AREA . '/branches') ?>" class="back">&larr; <?= lang('Branches.branchTitle') ?></a>
+    <a href="<?= url_to('branches-list') ?>" class="back">&larr; <?= lang('Branches.branchTitle') ?></a>
     <h2><?= ! is_null($branch->id ?? null) ? lang('Branches.editBranches') : lang('Branches.newBranches') ?></h2> 
 </x-page-head>
 
@@ -155,7 +155,7 @@
 
     <div class="text-end mt-4">
         <button type="submit" class="btn btn-primary btn-lg px-5 rounded-pill">
-            <?= lang('Employees.save') ?>
+            <?= lang('Hr.save') ?>
         </button>
     </div>
 </x-admin-box>

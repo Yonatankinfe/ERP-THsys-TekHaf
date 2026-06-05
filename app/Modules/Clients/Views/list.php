@@ -10,7 +10,7 @@
         <div class="col-auto">
             <a href="<?= url_to(
                 'customer-new',
-            ) ?>" class="d-inline-flex align-items-center btn btn-primary text-decoration-none px-3 rounded-pill"><?= lang(
+            ) ?>" class="d-inline-flex align-items-center btn btn-primary px-4 py-2 text-decoration-none rounded-pill"><i class="fas fa-plus me-2"></i><?= lang(
 'Clients.newClient',
 ) ?></a>
         </div>
@@ -18,10 +18,7 @@
 </div>
 </x-page-head>
 
-
-
-
- <!-- Tabs -->
+<!-- Tabs -->
 <ul class="nav nav-tabs nav-fill" id="customerTabs" role="tablist" style="margin-bottom: -2px;">
     
     <li class="nav-item" role="presentation">
@@ -37,7 +34,6 @@
             <?= lang('Clients.followedUp') ?>
         </button>
     </li>
-
 
     <li class="nav-item" role="presentation">
         <button class="nav-link" id="unFollowed-tab" data-bs-toggle="tab" data-bs-target="#unFollowed" type="button" role="tab" aria-controls="unFollowed" aria-selected="false"

@@ -120,6 +120,20 @@ class BenefitTypesModel extends Model
         return $this->where('is_taxable', 0)->where('status', 'Active')->findAll();
     }
 
+    
+    /**
+     * Get all benefit types 
+     * 
+     * @return array|BenefitType[]
+     */
+    public function getAllBenefitType()
+    {
+        return $this->where('status', 'Active')
+                    ->orderBy('name', 'ASC')
+                    ->findAll();
+
+    }
+
     /**
      * Get benefit types by status
      *
@@ -174,5 +188,79 @@ class BenefitTypesModel extends Model
             'percentage' => $this->where('calculation_method', 'Percentage')->countAllResults(false),
             'formula' => $this->where('calculation_method', 'Formula')->countAllResults(false),
         ];
+    }
+
+    /**
+     * Find a benefit type by its hash_id.
+     *
+     * @param string $hashId
+     * @return BenefitType|null
+     */
+    public function findByHashId(string $hashId): ?BenefitType
+    {
+        return $this->where('hash_id', $hashId)->first();
+    }
+
+    /**
+     * Get associated benefit groups for a benefit type
+     */
+    public function getGroups(int $benefitTypeId)
+    {
+        return $this->db->table('benefit_group_items')
+            ->select('benefit_id')
+            ->where('benefit_type_id', $benefitTypeId)
+            ->get()
+            ->getResultArray();
+    }
+
+    /**
+     * Save associated benefit groups for a benefit type
+     */
+    public function saveGroups(int $benefitTypeId, array $groupIds)
+    {
+        $this->db->table('benefit_group_items')->where('benefit_type_id', $benefitTypeId)->delete();
+
+        if (empty($groupIds)) {
+            return true;
+        }
+
+        $data = [];
+        foreach ($groupIds as $groupId) {
+            $data[] = [
+                'benefit_id'      => $groupId,
+                'benefit_type_id' => $benefitTypeId,
+                'created_at'      => date('Y-m-d H:i:s'),
+                'updated_at'      => date('Y-m-d H:i:s'),
+            ];
+        }
+
+        return $this->db->table('benefit_group_items')->insertBatch($data);
+    }
+
+    /**
+     * Get mapping of benefit type names to benefit group IDs
+     *
+     * @return array
+     */
+    public function getNameToGroupMappings()
+    {
+        return $this->db->table($this->table)
+            ->select($this->table . '.name, benefit_group_items.benefit_id')
+            ->join('benefit_group_items', 'benefit_group_items.benefit_type_id = ' . $this->table . '.id')
+            ->where($this->table . '.deleted_at', null)
+            ->get()
+            ->getResult();
+    }
+
+    /**
+     * Get benefit types associated with a specific benefit group (benefit_id)
+     */
+    public function getByBenefitId(int $benefitId): array
+    {
+        return $this->select('benefit_types.*')
+                   ->join('benefit_group_items', 'benefit_group_items.benefit_type_id = benefit_types.id')
+                   ->where('benefit_group_items.benefit_id', $benefitId)
+                   ->orderBy('benefit_types.name', 'ASC')
+                   ->findAll();
     }
 }
