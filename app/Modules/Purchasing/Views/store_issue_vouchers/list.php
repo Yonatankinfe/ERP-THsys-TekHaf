@@ -416,7 +416,7 @@ $(document).on('click', '.dispatch-transfer-btn', function(e) {
     const transferRef = $(this).data('voucher-ref');
     
     if (typeof htmx !== 'undefined') {
-            htmx.ajax('GET', `<?= $adminLink ?>dispatch-modal/${transferId}`, {
+            htmx.ajax('GET', `<?= $adminLink ?>approval-modal/${transferId}`, {
                 target: '#modals-container',
                 swap: 'innerHTML'
             });
@@ -447,8 +447,8 @@ window.closeModal = function() {
     document.body.style.paddingRight = '';
     
     // Refresh table after modal closes
-    if (typeof stockTransferVouchersTable !== 'undefined') {
-        stockTransferVouchersTable.ajax.reload(null, false);
+    if (typeof storeIssueVouchersTable !== 'undefined') {
+        storeIssueVouchersTable.ajax.reload(null, false);
     }
 };
 

@@ -484,7 +484,7 @@ class StoreIssueController extends AdminController
         // Dispatch (Only for pending status)
         if (
             auth()->user()->can("storeissuevouchers.edit") &&
-            $status === "pending"
+            $status === "draft"
         ) {
             $menuItems[] =
                 '
@@ -494,12 +494,12 @@ class StoreIssueController extends AdminController
                 <li>
                     <button class="dropdown-item dispatch-transfer-btn" 
                             data-voucher-id="' .
-                $hashId .
+                $id .
                 '"
                             data-voucher-ref="' .
                 $referenceNumber .
                 '">
-                        <i class="fas fa-truck me-2"></i> Approve Issue
+                        <i class="fas fa-truck me-2"></i> Approval Issue
                     </button>
                 </li>';
         }
@@ -812,7 +812,7 @@ class StoreIssueController extends AdminController
         // Get items
         $items = $this->sivItemModel->getItemsForSIV($voucher->id);
 
-        $view = $this->viewPrefix . "store_issue_vouchers/_quick_view_modal";
+        $view = $this->viewPrefix . "store_issue_vouchers/quick_view_modal";
         $data = [
             "voucher" => $voucher,
             "items" => $items,
@@ -1035,13 +1035,16 @@ class StoreIssueController extends AdminController
             } else {
                 // CREATE new voucher
                 $hashId = $this->sivModel->generateUniqueHashId();
-                $referenceNumber = $this->sivModel->generateReferenceNumber($type);
+
+                $lastReferenceNumber = $this->sivModel->getLatestReferenceNumber();
+                $referenceNumber = $this->sivModel->generateNextReferenceNumber($lastReferenceNumber);
+
                 $status = "draft";
 
                 $voucherData = [
                     "hash_id" => $hashId,
-                    //"reference_number" => $referenceNumber,
-                    "reference_number" => $this->request->getPost('reference_number'),                    
+                    "reference_number" => $referenceNumber,
+                    //"reference_number" => $this->request->getPost('reference_number'),                    
                     "transaction_type" => $this->request->getPost(
                         "transaction_type"
                     ),
@@ -1273,6 +1276,170 @@ class StoreIssueController extends AdminController
             ->setHeader("HX-Redirect", $this->adminLink . "show/" . $hashId)
             ->setStatusCode(200);
     }
+
+
+    /**
+     * Get dispatch modal content
+     */
+    public function approvalModal($voucherId)
+    {
+        $view = $this->viewPrefix . "store_issue_vouchers/approval_modal";
+        $data = [
+            "voucherId" => $voucherId,
+            "adminLink" => $this->adminLink
+        ];
+        return $this->render($view, $data);
+    }
+
+
+
+ /**
+     * Get dispatch content (HTMX - loads after modal opens)
+     */
+    public function getApprovalContent($voucherId)
+    {
+        if (!auth()->user()->can("storeissuevouchers.edit")) {
+            return $this->response->setJSON(["error" => "Not authorized"]);
+        }
+
+        // Get transfer details
+        $voucher = $this->sivModel->getVoucherDetailsById($voucherId);
+
+        if (!$voucher) {
+            return $this->response->setBody(
+                '<div class="alert alert-danger">Store Issue Voucher not found.</div>'
+            );
+        }
+
+        // Get items with stock availability
+        $items = $this->sivItemModel->getItemsForSIV($voucherId);
+
+        // Get current stock for each item
+        $inventoryService = new \App\Modules\InventoryTransactions\Services\InventoryTransactionService();
+        foreach ($items as $item) {
+            $item->current_stock = $inventoryService->getCurrentStock($item->item_id);
+            $item->stock_sufficient = $item->current_stock >= $item->quantity_issued;
+        }
+        
+
+        $view = $this->viewPrefix . "store_issue_vouchers/_approval_content";
+        $data = [
+            "voucher" => $voucher,
+            "items" => $items,
+            "adminLink" => $this->adminLink
+        ];
+
+        return $this->render($view, $data);
+    }
+
+    /**
+     * Process the approval (HTMX POST)
+     */
+    public function processApprovalOLD()
+    {
+        if (!auth()->user()->can("storeissuevouchers.edit")) {
+            return $this->response->setJSON([
+                'success' => false,
+                'message' => 'You are not authorized to approve this SIV.'
+            ]);
+        }
+        
+        $voucherId = $this->request->getPost('voucher_id');
+        
+        if (!$voucherId) {
+            return $this->response->setJSON([
+                'success' => false,
+                'message' => 'Invalid request. Voucher ID is required.'
+            ]);
+        }
+        
+        $inventoryService = new \App\Modules\InventoryTransactions\Services\InventoryTransactionService();
+        $result = $inventoryService->processInventoryDeduction($voucherId);
+        
+        if ($result['success']) {
+            return $this->response->setJSON([
+                'success' => true,
+                'message' => $result['message'],
+                //'redirect_url' => $this->adminLink . 'show/' . $this->sivModel->find($voucherId)->hash_id
+                'redirect_url' => $this->adminLink
+            ]);
+        }
+        
+        return $this->response->setJSON([
+            'success' => false,
+            'message' => $result['message'],
+            'insufficient_stock' => $result['insufficient_stock'] ?? []
+        ]);
+    }
+
+
+    /**
+     * Process the approval via HTMX
+     */
+    public function processApproval()
+    {
+        if (!auth()->user()->can("storeissuevouchers.edit")) {
+            return $this->response->setJSON([
+                'success' => false,
+                'message' => 'You are not authorized to approve this SIV.'
+            ]);
+        }
+        
+        $voucherId = $this->request->getPost('voucher_id');
+        $approvalDate = $this->request->getPost('approval_date');
+        $approvalRemarks = $this->request->getPost('approval_remarks');
+        
+        if (!$voucherId) {
+            return $this->response->setJSON([
+                'success' => false,
+                'message' => 'Invalid request. Voucher ID is required.'
+            ]);
+        }
+        
+        $inventoryService = new \App\Modules\InventoryTransactions\Services\InventoryTransactionService();
+        $result = $inventoryService->processInventoryDeduction($voucherId);
+        
+        // Add approval remarks if provided
+     /*   if ($result['success'] && !empty($approvalRemarks)) {
+            $this->sivModel->update($voucherId, [
+                'notes' => ($this->sivModel->find($voucherId)->notes ?? '') . "\n\nApproval Remarks: " . $approvalRemarks
+            ]);
+        }
+        
+        return $this->response->setJSON($result);
+
+        */
+
+
+        if ($result['success'] && !empty($approvalRemarks)) {
+
+            $this->sivModel->update($voucherId, [
+                'notes' => ($this->sivModel->find($voucherId)->notes ?? '') . "\n\nApproval Remarks: " . $approvalRemarks
+            ]);
+
+
+            return view(
+                $this->viewPrefix . "store_issue_vouchers/_approval_success",
+                [
+                    "message" =>
+                        $result["message"] ?? "Stock issued successfully"
+                ]
+            );
+        }
+
+        return $this->response->setBody(
+            '<div class="alert alert-danger alert-dismissible fade show m-3" role="alert">' .
+                '<i class="fas fa-exclamation-triangle"></i> ' .
+                esc($result["message"]) .
+                '<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>' .
+                "</div>"
+        );
+
+
+
+    }
+
+
 
     /**
      * Approves a DRAFT SIV, deducts raw material stock from the specified locations,
@@ -1542,129 +1709,10 @@ class StoreIssueController extends AdminController
         throw new \CodeIgniter\Exceptions\PageNotFoundException();
     }
 
-    /**
-     * Generate unique hash id
-     */
-    public function generateUniqueHashId()
+    
+    public function closeModal()
     {
-        // Generate 16 random bytes of binary data
-        $randomBytes = random_bytes(9);
+        return $this->response->setBody('');
+    }    
 
-        // Convert the binary data to a hexadecimal string
-        $hashId = bin2hex($randomBytes);
-
-        return $hashId;
-    }
-
-    /**
-     * Generates a unique and sequential reference number for financial documents such as requisitions.
-     *
-     * The generated reference number follows the format: PREFIX-YYYY-XXXX
-     * - PREFIX: "PR" for Purchase requisitions (Purchase Orders), "PR".
-     * - YYYY: The current year.
-     * - XXXX: A 4-digit incrementing number that resets every year per document type.
-     *
-     * The method:
-     * - Checks if there is already a number tracker entry for the given type and year.
-     * - If found, it increments the last used number and updates the tracker.
-     * - If not found, it initializes a new entry starting with 0001.
-     * - Uses a database transaction to ensure atomicity and consistency.
-     *
-     * @param string $type The document type, either 'purchase_requisition' or 'purchase_orders'. Defaults to 'purchase_requisition'.
-     * @return string The generated reference number, e.g., "PR-2025-0003" or "PO-2025-0001".
-     * @throws \RuntimeException If the database transaction fails.
-     */
-    public function generateReferenceNumber($type = "store_issues")
-    {
-        $db = \Config\Database::connect();
-        $currentYear = date("Y");
-        $invoiceNumber = "";
-
-        $db->transStart();
-
-        // Check if an entry exists for the type and year
-        $query = $db
-            ->table("purchasing_number_tracker")
-            ->where(["type" => $type, "year" => $currentYear])
-            ->get();
-
-        if ($query->getNumRows() > 0) {
-            // Increment the last number
-            $row = $query->getRow();
-            $newNumber = $row->last_number + 1;
-
-            // Update the last number
-            $db->table("purchasing_number_tracker")
-                ->where(["type" => $type, "year" => $currentYear])
-                ->update(["last_number" => $newNumber]);
-        } else {
-            // Create an entry for the new type and year
-            $newNumber = 1;
-            $db->table("purchasing_number_tracker")->insert([
-                "type" => $type,
-                "year" => $currentYear,
-                "last_number" => $newNumber
-            ]);
-        }
-
-        $db->transComplete();
-
-        if ($db->transStatus() === false) {
-            throw new \RuntimeException("Failed to generate invoice number.");
-        }
-
-        // Format the invoice number (e.g., "SIV-2024-0001" or "SIV-2024-0001")
-        $prefix = $type === "store_issue_vouchers" ? "SIV" : "SIV";
-        $invoiceNumber = sprintf(
-            "%s-%d-%04d",
-            $prefix,
-            $currentYear,
-            $newNumber
-        );
-
-        return $invoiceNumber;
-    }
-
-    /**
-     * Generate the next sequential reference number for a Purchase Requisition (PR) for the current year.
-     *
-     * The reference number follows the format: PR-YYYY-XXXX
-     * - PI: A fixed prefix indicating Purchase Requisition.
-     * - YYYY: The current year.
-     * - XXXX: A 4-digit incrementing number starting from 0001 each year.
-     *
-     * If a last reference number exists and is from the current year, this method increments its numeric part.
-     * If no reference exists or the last reference is from a different year, numbering starts from 0001.
-     *
-     * @param object|null $lastReference The last reference object containing `reference_number` (e.g., "PR-2025-0032").
-     * @return string The next formatted reference number (e.g., "PR-2025-0033").
-     */
-
-    private function generateNextReferenceNumber($lastReference)
-    {
-        $currentYear = date("Y");
-        $invoicePrefix = "SIV"; // Prefix for Purchase Requisitions (e.g., "PR")
-
-        // If there is a last invoice, extract its number
-        if ($lastReference) {
-            $lastReferenceNumber = $lastReference->reference_number;
-            // Extract the numeric part after the year prefix
-            $lastParts = explode("-", $lastReferenceNumber);
-
-            // Check if last number is valid and in the same year
-            if (count($lastParts) === 3 && $lastParts[1] == $currentYear) {
-                $lastNumber = (int) $lastParts[2];
-            } else {
-                $lastNumber = 0; // If it's the first invoice of the year
-            }
-        } else {
-            $lastNumber = 0; // No invoices yet, start from 0
-        }
-
-        // Increment the last number by 1
-        $newNumber = $lastNumber + 1;
-
-        // Generate the new invoice number
-        return sprintf("%s-%d-%04d", $invoicePrefix, $currentYear, $newNumber);
-    }
 }

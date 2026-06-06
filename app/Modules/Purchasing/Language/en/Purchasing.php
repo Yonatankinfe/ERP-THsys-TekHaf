@@ -543,6 +543,23 @@ return [
     'labelClose' => 'Close',
     'labelShowDetails' => 'Show details',
     'labelNotAvailable' => 'N/A',
+    'labelApprovalIssue' => 'Approval Issue',
+    'labelCurrentStatus' => 'Current Status',
+    
+    'labelItemsToIssue' => 'Items to Issue',
+    'labelUnitCost' => 'Unit Cost',
+    'labelTotalCost' => 'Total Cost',
+    'labelCurrentStock' => 'Current Stock',
+    'labelAvailable' => 'Available',
+    'labelInsufficientStock' => 'Insufficient',
+    'labelSomeItemsInsufficientStock' => 'Some items have insufficient stock. Please review before approving.',
+    'labelApprovalDate' => 'Approval Date',
+    'labelApprovalNotes' => 'Enter approval notes here...',
+    'labelConfirmApproval' => 'Confirm Approval',
+    'labelCancel' => 'Cancel',
+    'labelRemarks' => 'Remarks',
+    'labelOptional' => 'Optional',
+    'labelGrandTotal' => 'Grand Total',    
     
     //''       => '',
 ];
