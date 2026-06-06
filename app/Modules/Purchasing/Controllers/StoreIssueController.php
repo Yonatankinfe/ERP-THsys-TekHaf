@@ -1400,13 +1400,43 @@ class StoreIssueController extends AdminController
         $result = $inventoryService->processInventoryDeduction($voucherId);
         
         // Add approval remarks if provided
-        if ($result['success'] && !empty($approvalRemarks)) {
+     /*   if ($result['success'] && !empty($approvalRemarks)) {
             $this->sivModel->update($voucherId, [
                 'notes' => ($this->sivModel->find($voucherId)->notes ?? '') . "\n\nApproval Remarks: " . $approvalRemarks
             ]);
         }
         
         return $this->response->setJSON($result);
+
+        */
+
+
+        if ($result['success'] && !empty($approvalRemarks)) {
+
+            $this->sivModel->update($voucherId, [
+                'notes' => ($this->sivModel->find($voucherId)->notes ?? '') . "\n\nApproval Remarks: " . $approvalRemarks
+            ]);
+
+
+            return view(
+                $this->viewPrefix . "store_issue_vouchers/_approval_success",
+                [
+                    "message" =>
+                        $result["message"] ?? "Stock issued successfully"
+                ]
+            );
+        }
+
+        return $this->response->setBody(
+            '<div class="alert alert-danger alert-dismissible fade show m-3" role="alert">' .
+                '<i class="fas fa-exclamation-triangle"></i> ' .
+                esc($result["message"]) .
+                '<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>' .
+                "</div>"
+        );
+
+
+
     }
 
 

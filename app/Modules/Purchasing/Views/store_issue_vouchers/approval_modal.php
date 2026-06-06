@@ -11,7 +11,7 @@
     <button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" aria-label="Close" onclick="closeModal()"></button>
 </div>
 
-<div id="dispatch-content" 
+<div id="approval-content" 
      hx-get="<?= url_to('store-issue-voucher-approval-content', $voucherId) ?>"
      hx-trigger="load"
      hx-target="this"
@@ -36,24 +36,28 @@
 
 <style>
 .info-box {
-    padding: 10px;
+    padding: 12px;
     background: #f8f9fa;
     border-radius: 8px;
-}
-#modal .modal-body {
+    border-left: 3px solid #0d6efd;
+}    
+.modal-body {
     max-height: 70vh;
     overflow-y: auto;
 }
+.table th, .table td {
+    vertical-align: middle;
+}
+#approval-alerts {
+    margin-bottom: 1rem;
+}
 </style>
-
-
-
 
 
 <script>
 // Auto-show modal after HTMX loads content
 document.addEventListener('htmx:afterSwap', function(evt) {
-    if (evt.detail.target.id === 'dispatch-content') {
+    if (evt.detail.target.id === 'approval-content') {
         // Modal is already visible, just ensure body has correct classes
         document.body.classList.add('modal-open');
         document.body.style.overflow = 'hidden';
@@ -67,24 +71,4 @@ document.addEventListener('htmx:beforeSwap', function(evt) {
         closeModal();
     }
 });
-
-
-// In the PARENT page script (where the main modal is rendered)
-function closeModal() {
-    const modal    = document.getElementById('modal');
-    const backdrop = document.getElementById('modal-backdrop');
-    if (modal)    modal.remove();
-    if (backdrop) backdrop.remove();
-    document.body.classList.remove('modal-open');
-    document.body.style.overflow    = '';
-    document.body.style.paddingRight = '';
-}
-
-// Listen for the child content to request a close
-document.addEventListener('siv:approvalSuccess', function() {
-    closeModal();
-    setTimeout(() => window.location.reload(), 400);
-});
-
-
 </script>

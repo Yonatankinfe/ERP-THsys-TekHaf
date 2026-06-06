@@ -126,7 +126,9 @@
       hx-post="<?= url_to('store-issue-voucher-process-approval') ?>"
       hx-target="#approval-alerts"
       hx-swap="innerHTML"
-      hx-indicator="#approval-submit-indicator">
+      hx-indicator="#approval-submit-indicator"
+      hx-on::after-request="if(event.detail.successful) { setTimeout(closeModal, 1500); }">
+
     
     <input type="hidden" name="voucher_id" value="<?= $voucher->id ?>">
     
@@ -140,7 +142,7 @@
             <i class="fas fa-check-circle"></i> <?= lang('Purchasing.labelConfirmApproval') ?>
         </button>
         <button type="button" class="btn btn-outline-secondary px-4 rounded-pill" onclick="closeModal()">
-            <i class="fas fa-times"></i> <?= lang('Purchasing.labelCancel') ?>
+            <i class="fas fa-times"></i> <?= lang('Purchasing.labelClose') ?>
         </button>        
     </div>
 
@@ -151,8 +153,11 @@
 
 </div>
 
+
 <script>
+// Handle form submission button state
 document.getElementById('approval-form')?.addEventListener('htmx:configRequest', function(evt) {
+    // Show loading state on button
     const submitBtn = document.getElementById('approval-submit');
     const indicator = document.getElementById('approval-submit-indicator');
     if (submitBtn && indicator) {
@@ -163,8 +168,8 @@ document.getElementById('approval-form')?.addEventListener('htmx:configRequest',
     }
 });
 
+// Reset button state after request
 document.getElementById('approval-form')?.addEventListener('htmx:afterRequest', function(evt) {
-    // Re-enable button
     const submitBtn = document.getElementById('approval-submit');
     const indicator = document.getElementById('approval-submit-indicator');
     if (submitBtn && indicator) {
@@ -173,106 +178,18 @@ document.getElementById('approval-form')?.addEventListener('htmx:afterRequest', 
         const icon = submitBtn.querySelector('i');
         if (icon) icon.style.display = 'inline-block';
     }
-
-    if (!evt.detail.successful || !evt.detail.xhr) return;
-
-    try {
-        const response = JSON.parse(evt.detail.xhr.response);
-
-        if (response.success) {
-            // Show success alert with countdown
-            const CLOSE_AFTER_MS = 3000;
-            const alertContainer = document.getElementById('approval-alerts');
-            let secondsLeft = Math.round(CLOSE_AFTER_MS / 1000);
-
-            if (alertContainer) {
-                alertContainer.innerHTML = `
-                    <div class="alert alert-success d-flex align-items-start gap-3 mb-0" role="alert">
-                        <i class="fas fa-check-circle fa-lg mt-1 flex-shrink-0"></i>
-                        <div>
-                            <strong>Approval successful!</strong><br>
-                            <span>${escapeHtml(response.message)}</span>
-                            <div class="mt-1 text-muted" style="font-size:.82rem;">
-                                Closing in <span id="siv-countdown">${secondsLeft}</span>s…
-                            </div>
-                        </div>
-                    </div>`;
-            }
-
-            // Disable all buttons
-            document.querySelectorAll('#approval-form button')
-                .forEach(b => b.setAttribute('disabled', true));
-
-            // Countdown tick
-            const ticker = setInterval(() => {
-                secondsLeft--;
-                const el = document.getElementById('siv-countdown');
-                if (el) el.textContent = secondsLeft;
-                if (secondsLeft <= 0) clearInterval(ticker);
-            }, 1000);
-
-            // After countdown: fire HTMX to return empty → triggers your
-            // existing htmx:beforeSwap → closeModal() flow
-            setTimeout(() => {
-                clearInterval(ticker);
-                htmx.ajax('GET', 
-                    '<?= site_url(ADMIN_AREA . "/purchasing/store-issues/close-modal") ?>', 
-                    {
-                        target: '#modals-container',
-                        swap: 'innerHTML'
-                    }
-                );
-                // Also reload the list after modal is gone
-                setTimeout(() => window.location.reload(), 500);
-            }, CLOSE_AFTER_MS);
-
-        } else if (response.message) {
-            const alertContainer = document.getElementById('approval-alerts');
-            if (alertContainer) {
-                const stockDetails = response.insufficient_stock
-                    ? '<ul class="mb-0 mt-2">' +
-                        response.insufficient_stock.map(item =>
-                            `<li>${escapeHtml(item.item_code)}: requested ${item.requested}, available ${item.available}</li>`
-                        ).join('') + '</ul>'
-                    : '';
-                alertContainer.innerHTML = `
-                    <div class="alert alert-danger alert-dismissible fade show" role="alert">
-                        <i class="fas fa-exclamation-triangle me-1"></i>
-                        ${escapeHtml(response.message)}
-                        ${stockDetails}
-                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                    </div>`;
-            }
+    
+    // Close modal on success
+    if (evt.detail.successful && evt.detail.xhr.response.includes('success')) {
+        setTimeout(closeModal, 1500);
+        
+        // Refresh parent page content if needed
+        if (typeof refreshTransferList === 'function') {
+            setTimeout(refreshTransferList, 2000);
+        } else {
+            // Reload page to show updated status
+            setTimeout(() => window.location.reload(), 2000);
         }
-
-    } catch(e) {
-        console.error('Error parsing approval response:', e);
     }
 });
-
-function escapeHtml(text) {
-    if (!text) return '';
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
-}
 </script>
-
-<style>
-.info-box {
-    padding: 12px;
-    background: #f8f9fa;
-    border-radius: 8px;
-    border-left: 3px solid #0d6efd;
-}    
-.modal-body {
-    max-height: 70vh;
-    overflow-y: auto;
-}
-.table th, .table td {
-    vertical-align: middle;
-}
-#approval-alerts {
-    margin-bottom: 1rem;
-}
-</style>

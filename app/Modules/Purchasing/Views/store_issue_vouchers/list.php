@@ -447,8 +447,8 @@ window.closeModal = function() {
     document.body.style.paddingRight = '';
     
     // Refresh table after modal closes
-    if (typeof stockTransferVouchersTable !== 'undefined') {
-        stockTransferVouchersTable.ajax.reload(null, false);
+    if (typeof storeIssueVouchersTable !== 'undefined') {
+        storeIssueVouchersTable.ajax.reload(null, false);
     }
 };
 
