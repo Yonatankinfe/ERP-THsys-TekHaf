@@ -1266,12 +1266,12 @@ class TrainingsController extends AdminController
                     'title' => $title,
                     'start' => $t->start_date,
                     'end'   => $t->end_date ? date('Y-m-d', strtotime($t->end_date . ' +1 day')) : null,
-                    'url'   => site_url($this->adminLink . 'show/' . $t->hash_id),
+                    'url' => base_url('admin/hr/trainings/show/' . $t->hash_id),
                 ];
 
                 // Color by status
                 $event['backgroundColor'] = $event['borderColor'] = match($t->status) {
-                    'scheduled' => '#28a745',  // Success
+                    'scheduled' => '#28a745',
                     'completed' => '#0d6efd',
                     'rejected'  => '#f90b0bff',
                     'pending'  => '#fd9d0dff',
