@@ -134,11 +134,12 @@ $wlModel = new WarehouseLocationModel();
 </div>
 
 <div class="modal-footer border-top-0">
-    <?php if (auth()->user()->can('stocktransfer.edit') && $voucher->status === 'pending'): ?>
+
+    <?php if (auth()->user()->can('stocktransfer.edit') && $voucher->status === 'draft'): ?>
         <button type="button" 
                 class="btn btn-success px-3 rounded-pill"
                 onclick="openDispatchFromQuickView(<?= $voucher->id ?>, '<?= esc($voucher->reference_number) ?>')">
-            <i class="fas fa-truck"></i> <?= lang('Inventory.labelDispatchTransfer') ?>
+            <i class="fas fa-truck"></i> <?= lang('Purchasing.labelApprovalIssue') ?>
         </button>
     <?php endif; ?>
 
@@ -148,15 +149,16 @@ $wlModel = new WarehouseLocationModel();
 
 
     <!-- Edit -->
-    <?php if (auth()->user()->can('storeissuevouchers.edit') && $voucher->status !== 'issued'): ?>
-    <a class="btn btn-outline-primary text-decoration-none px-3 rounded-pill" href="<?= url_to('store-issue-voucher-edit', $voucher->hash_id) ?>">
+    <?php if (auth()->user()->can('storeissuevouchers.edit') && $voucher->status === 'draft'): ?>
+    <a class="btn btn-secondary text-decoration-none px-3 rounded-pill" href="<?= url_to('store-issue-voucher-edit', $voucher->hash_id) ?>">
             <i class="fas fa-pencil-alt me-1"></i> <?= lang('Purchasing.edit') ?></a>
     <?php endif ?>
 
-
-    <a target="_new" href="<?= url_to('store-issue-voucher-print', $voucher->hash_id) ?>" class="btn btn-outline-dark text-decoration-none px-3 rounded-pill">
-        <i class="fas fa-print me-1"></i> <?= lang('Purchasing.print') ?>
-    </a>
+    <?php if (auth()->user()->can('storeissuevouchers.edit') && $voucher->status === 'approved'): ?>
+        <a target="_new" href="<?= url_to('store-issue-voucher-print', $voucher->hash_id) ?>" class="btn btn-outline-dark text-decoration-none px-3 rounded-pill">
+            <i class="fas fa-print me-1"></i> <?= lang('Purchasing.print') ?>
+        </a>
+    <?php endif ?>
 
 
     <button type="button" class="btn btn-light px-3 rounded-pill" onclick="closeQuickView()">
@@ -198,7 +200,7 @@ function openDispatchFromQuickView(transferId, transferRef) {
     closeQuickView();
     
     // Open dispatch modal
-    htmx.ajax('GET', `<?= $adminLink ?>dispatch-modal/${transferId}`, {
+    htmx.ajax('GET', `<?= $adminLink ?>approval-modal/${transferId}`, {
         target: '#modals-container',
         swap: 'innerHTML'
     });

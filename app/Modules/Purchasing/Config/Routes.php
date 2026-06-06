@@ -193,12 +193,20 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Purchasing\Controllers']
         $routes->post('update-status/(:num)', 'StoreIssueController::updateStatus/$1', ['as' => 'siv-update-status']);
         $routes->post('approve/(:num)', 'StoreIssueController::approveSIV/$1', ['as' => 'store-issue-voucher-approve']);
         $routes->get('searchCustomer', 'StoreIssueController::searchCustomer');
+            
+        // Approval routes
+        $routes->get('approval-modal/(:num)', 'StoreIssueController::approvalModal/$1', ['as' => 'store-issue-voucher-approval-modal']);
+        $routes->get('approval-content/(:num)', 'StoreIssueController::getApprovalContent/$1', ['as' => 'store-issue-voucher-approval-content']);
+        $routes->post('process-approval', 'StoreIssueController::processApproval', ['as' => 'store-issue-voucher-process-approval']);               
 
         // Add this route for fixing inconsistent totals
         $routes->get('fix-totals', 'StoreIssueController::fixInconsistentTotals', ['as' => 'store-issue-vouchers-fix-totals']);
         
         // Or if using POST for security
         $routes->post('fix-totals', 'StoreIssueController::fixInconsistentTotals', ['as' => 'store-issue-vouchers-fix-totals']);
+     
+        // routes
+        $routes->get('close-modal', 'StoreIssueController::closeModal');        
         
     });
 

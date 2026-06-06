@@ -43,7 +43,7 @@ class="back">&larr;
 </x-page-head>
 
 <div id="hx_response"></div>
-<form id="myForm" method="POST" autocomplete="off" hx-post="<?= $adminLink . 'save' ?>" hx-target="#hx_response" hx-swap="innerHTML" class="needs-validation" novalidate>
+<form id="myForm" method="POST" autocomplete="off" hx-post="<?= $adminLink . 'save' ?>" hx-target="#hx_response" hx-swap="innerHTML" class="needs-validation">
 
 <?= csrf_field() ?>
 
@@ -212,7 +212,7 @@ class="back">&larr;
     </div>
     </div>
 
-        <div class="col-md-3">
+        <div class="col-md-3" style="display: none;">
             <div class="mb-0">
                 <label for="work_order_id" class="form-label"><?= lang('Purchasing.workOrderId') ?></label>
                 <input type="number" name="work_order_id" id="work_order_id" class="form-control" 
@@ -222,7 +222,7 @@ class="back">&larr;
             </div>
         </div>
 
-        <div class="col-md-3">
+        <div class="col-md-3" style="display: none;">
             <div class="mb-0">
                 <label for="project_id" class="form-label"><?= lang('Purchasing.labelProject') ?></label>
                 <select class="form-control" id="project_id" name="project_id">
@@ -236,7 +236,7 @@ class="back">&larr;
             </div>
         </div>
 
-        <div class="col-md-3">
+        <div class="col-md-3" style="display: none;">
             <div class="mb-0">
                 <label for="cost_center_id" class="form-label"><?= lang('Purchasing.labelCostCenter') ?></label>
                 <select class="form-control" id="cost_center_id" name="cost_center_id">
@@ -625,6 +625,7 @@ $(document).ready(function() {
             $('#internal_fields').hide();
             $('#department_id').prop('required', false);
             $('#customer_id').prop('required', true);
+            $('#customer_name').prop('required', true);
         } else {
             $('#customer_section').hide();
             $('#shipping_fields').hide();
@@ -632,6 +633,7 @@ $(document).ready(function() {
             $('#internal_fields').show();
             $('#department_id').prop('required', true);
             $('#customer_id').prop('required', false);
+            $('#customer_name').prop('required', false);
         }
     }
     
