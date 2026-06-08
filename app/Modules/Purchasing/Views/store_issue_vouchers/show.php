@@ -47,7 +47,7 @@
 
     <?php if (auth()->user()->can('storeissuevouchers.view')): ?>
     <li style="display: none;"><hr class="dropdown-divider"></li>
-    <li><a class="dropdown-item" target="_blank" href="<?= url_to('store-issue-voucher-print', $voucher->hash_id) ?>"><span class="fas fa-print me-3"></span> <?= lang('Purchasing.print') ?></a></li>
+    <li><a class="dropdown-item" target="_new" href="<?= url_to('store-issue-voucher-print', $voucher->hash_id) ?>"><span class="fas fa-print me-3"></span> <?= lang('Purchasing.print') ?></a></li>
     <?php endif ?>
 
   </ul>

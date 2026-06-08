@@ -573,6 +573,21 @@ class PayrollPeriodsController extends AdminController
             return $this->response->setJSON(['success' => false, 'message' => 'Payroll period not found']);
         }
 
+
+
+        if (in_array($period->status, ['Completed', 'Locked'])) {            
+            /*throw new \Exception(
+                "Payroll #{$hashId} cannot be deleted. Current status is '{$period->status}'."
+            );
+            */
+            echo alert('danger', "Cannot Delete Payroll. This payroll cannot be deleted because its status is already marked as '<b>{$period->status}</b>.'");
+            exit();
+
+
+        }
+
+
+
         try {
             $db = \Config\Database::connect();
 

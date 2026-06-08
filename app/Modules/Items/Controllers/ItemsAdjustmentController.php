@@ -292,6 +292,29 @@ class ItemsAdjustmentController extends AdminController
 
 
 
+public function applyAdjustment($adjustmentId)
+{
+    $adjustment = $this->adjustmentModel->find($adjustmentId);
+    $items = $this->adjustmentItemModel->getItemsForAdjustment($adjustmentId);
+    
+    $inventoryService = new \App\Modules\InventoryTransactions\Services\InventoryTransactionService();
+    $result = $inventoryService->processStockAdjustment(
+        $adjustmentId,
+        $items,
+        'ADJ-' . $adjustment->reference_number,
+        $adjustment->type
+    );
+    
+    if ($result['success']) {
+        $this->adjustmentModel->update($adjustmentId, ['status' => 'applied']);
+        return redirect()->back()->with('success', $result['message']);
+    }
+    
+    return redirect()->back()->with('error', $result['message']);
+}    
+
+
+
 
 
     /**
