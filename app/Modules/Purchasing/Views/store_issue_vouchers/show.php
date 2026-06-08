@@ -9,17 +9,31 @@
 </div>
 
 <div class="col-auto">
-<!-- Edit -->
-<?php if (auth()->user()->can('storeissuevouchers.edit') && $voucher->status !== 'issued'): ?>
-<a class="d-inline-flex align-items-center btn btn-primary text-decoration-none px-4 rounded-pill me-1" href="<?= url_to('store-issue-voucher-edit', $voucher->hash_id) ?>"><?= lang('Purchasing.edit') ?></a>
+<!-- Approval -->
+<?php if (auth()->user()->can('storeissuevouchers.edit') && $voucher->status === 'draft'): ?>
+
+<a href="#" class="d-inline-flex align-items-center btn btn-success text-decoration-none px-4 rounded-pill me-1"
+   hx-get="<?= $adminLink ?>approval-modal/<?= $voucher->id ?>"
+   hx-target="#modals-container"
+   hx-trigger="click"
+   hx-swap="innerHTML">
+   <i class="fas fa-truck me-2"></i><?= lang('Purchasing.labelApprovalIssue') ?>
+</a> 
+
 <?php endif ?>
+
+<!-- Edit -->
+<?php if (auth()->user()->can('storeissuevouchers.edit') && $voucher->status === 'draft'): ?>
+<a class="d-inline-flex align-items-center btn btn-primary text-decoration-none px-4 rounded-pill me-1" href="<?= url_to('store-issue-voucher-edit', $voucher->hash_id) ?>"><i class="fas fa-pencil-alt me-2"></i><?= lang('Purchasing.edit') ?></a>
+<?php endif ?>
+
 
 <!-- Print -->
-<?php if (auth()->user()->can('storeissuevouchersOLD.view') && $voucher->status === 'issuedOLD'): ?>
-<a class="d-inline-flex align-items-center btn btn-dark text-decoration-none px-4 rounded-pill me-1" target="_blank" href="<?= url_to('store-issue-voucher-print', $voucher->hash_id) ?>"><span class="fas fa-print"></span> </a>
-<?php endif ?>
+<?php if (auth()->user()->can('storeissuevouchers.view') && $voucher->status === 'approved'): ?>
 
-<a class="btn btn-outline-dark text-decoration-none px-4 rounded-pill mb-1 me-2" target="_blank" href="<?= url_to('store-issue-voucher-print', $voucher->hash_id) ?>"><i class="fas fa-print me-1"></i> Print</a>
+<a class="btn btn-outline-dark text-decoration-none px-4 rounded-pill mb-1 me-2" target="_new" href="<?= url_to('store-issue-voucher-print', $voucher->hash_id) ?>"><i class="fas fa-print me-1"></i> Print</a>
+
+<?php endif ?>
 
 <div class="btn-group">
   <button type="button" class="btn btn-default btn-sm dropdown-toggle btn-3-dots-new" data-bs-toggle="dropdown" aria-expanded="false" title="More actions"></button>
@@ -249,6 +263,25 @@
             }
         }
     });
+
+
+// Handle Dispatch button clicks
+$(document).on('click', '.dispatch-transfer-btn', function(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    
+    const transferId = $(this).data('voucher-id');
+    const transferRef = $(this).data('voucher-ref');
+    
+    if (typeof htmx !== 'undefined') {
+            htmx.ajax('GET', `<?= $adminLink ?>approval-modal/${transferId}`, {
+                target: '#modals-container',
+                swap: 'innerHTML'
+            });
+        }
+    
+});
+
 </script>
 
 <?php $this->endSection() ?>

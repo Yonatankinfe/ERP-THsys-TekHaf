@@ -306,7 +306,7 @@ class ItemController extends AdminController
 
 
         // Recalculate and update `current_quantity`
-        $newCurrentQuantity = $itemModel->recalculateCurrentQuantity($item->id);
+        //$newCurrentQuantity = $itemModel->recalculateCurrentQuantity($item->id);
 
         return $this->response
             ->setHeader('HX-Redirect', $this->adminLink . $item->id)

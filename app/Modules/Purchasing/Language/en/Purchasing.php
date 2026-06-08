@@ -68,6 +68,7 @@ return [
     'labelPOTotal'       => 'PO total',
     'labelCreatedBy'       => 'Created by',
     'labelPostedBy'       => 'Posted by',
+    'labelPostedAt'       => 'Posted at',
     'labelPurchaseOrderTotal'       => 'Purchase order total',
     'labelOrderedTo'       => 'Ordered to',
     'labelDateIssued'       => 'Date issued',

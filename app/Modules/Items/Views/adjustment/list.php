@@ -8,8 +8,8 @@
             </div>
             <?php if (auth()->user()->can('itemsadjustment.create')): ?>
                 <div class="col-auto">
-                    <a href="<?= route_to('items-adjustment-create') ?>" class="d-inline-flex align-items-center btn btn-primary text-decoration-none px-3 rounded-pill">
-                        <i class="mdi mdi-plus"></i> <?= lang('Items.adjustmentCreate') ?>
+                    <a href="<?= route_to('items-adjustment-create') ?>" class="d-inline-flex align-items-center btn btn-primary px-4 py-2 text-decoration-none rounded-pill">
+                        <i class="fas fa-plus me-2"></i> <?= lang('Items.newItemAdjustment') ?>
                     </a>
                 </div>
             <?php endif ?>
@@ -49,7 +49,7 @@
                 { title: '<?= lang('Items.quantity') ?>' },
                 { title: '<?= lang('Items.previousStock') ?>' },
                 { title: '<?= lang('Items.newStock') ?>' },
-                { title: '<?= lang('Items.type') ?>' },
+                { title: '<?= lang('Items.adjustmentType') ?>' },
                 { title: '<?= lang('Items.createdAt') ?>' },
                 { title: '<?= lang('Items.actions') ?>' },
             ],    

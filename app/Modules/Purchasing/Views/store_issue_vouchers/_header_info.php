@@ -32,36 +32,16 @@
         <p class="mb-0"><?= lang('Purchasing.labelWorkOrderNumber') ?><?= lang('Purchasing.colon') ?> <?= $voucher->work_order_id ?></p>
     <?php endif; ?>
     
-    <p class="mb-0"><?= lang('Purchasing.labelIssuedBy') ?><?= lang('Purchasing.colon') ?> <?= $voucher->issuer_full_name ?? 'Undefined' ?> </p>
-    <p class="mb-0"><?= lang('Purchasing.labelIssuedAt') ?><?= lang('Purchasing.colon') ?> <?= $voucher->created_at ?? 'N/A' ?> </p>
-    
+    <p class="mb-0"><?= lang('Purchasing.labelPostedBy') ?><?= lang('Purchasing.colon') ?> <?= $voucher->issuer_full_name ?? 'Undefined' ?> </p>
+    <p class="mb-0"><?= lang('Purchasing.labelPostedAt') ?><?= lang('Purchasing.colon') ?> <?= $voucher->created_at ?? 'N/A' ?> </p>
+
+
+    <?php if (auth()->user()->can('storeissuevouchers.view') && $voucher->status === 'approved'): ?>
+        <p class="mb-0 mt-2"><?= lang('Purchasing.labelApprovedBy') ?><?= lang('Purchasing.colon') ?> <?= $voucher->approver_full_name ?? 'Undefined' ?> </p>
+        <p class="mb-0"><?= lang('Purchasing.labelApprovedAt') ?><?= lang('Purchasing.colon') ?> <?= $voucher->approved_at ?? 'N/A' ?> </p>
+    <?php endif ?>    
+
     <p><?= lang('Purchasing.labelStatus') ?><?= lang('Purchasing.colon') ?> <?= getApprovalBadge($voucher->status) ?></p>
-    
-    <?php if ($voucher->status === 'draft' || $voucher->status === 'submitted' || $voucher->status === 'approved'): ?>
-        <div class="mt-1">
-            <h6 class="mb-2"><?= lang('Purchasing.updateStatus') ?></h6>
-            <div id="hx_response"></div>
-            <form id="siv-form-1234">
-                <input type="hidden" name="hash_id" value="<?= $voucher->hash_id ?>">
-                
-                <?php if ($voucher->status === 'draft'): ?>
-                    <input type="hidden" name="status" value="submitted">
-                    <button type="button" onclick="approveSiv(event, '<?= $adminLink . 'approve/' . $voucher->id ?>', 'submitted')" class="btn btn-info btn-sm px-3 rounded-pill">
-                        <?= lang('Purchasing.submitForApproval') ?>
-                    </button>
-                <?php elseif ($voucher->status === 'submitted'): ?>
-                    <input type="hidden" name="status" value="approved">
-                    <button type="button" onclick="approveSiv(event, '<?= $adminLink . 'approve/' . $voucher->id ?>', 'approved')" class="btn btn-success btn-sm px-3 rounded-pill">
-                        <?= lang('Purchasing.approve') ?>
-                    </button>
-                <?php elseif ($voucher->status === 'approved'): ?>
-                    <input type="hidden" name="status" value="issued">
-                    <button type="button" onclick="approveSiv(event, '<?= $adminLink . 'approve/' . $voucher->id ?>', 'issued')" class="btn btn-primary btn-sm px-3 rounded-pill">
-                        Issue (Deduct Stock)
-                    </button>
-                <?php endif; ?>
-            </form>
-        </div>
-    <?php endif; ?>
+
   </div>
 </div>
