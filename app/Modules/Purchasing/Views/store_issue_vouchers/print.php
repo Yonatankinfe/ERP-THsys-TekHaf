@@ -291,7 +291,7 @@
                     
                 </div>
                 <div class="detail-item">
-                    <span class="detail-label"><?= lang('Purchasing.labelIssueDate') ?>: <?= date('d-m-Y', strtotime($voucher->issue_date)) ?></span>
+                    <span class="detail-label"><?= lang('Purchasing.labelIssueDate') ?>: <?= date('d-M-Y', strtotime($voucher->issue_date)) ?></span>
                 </div>
 
             </div>
@@ -303,19 +303,34 @@
             <div class="column">
                 <h2>TO</h2>
                 <div class="address-block">
-                    <?= mb_strtoupper($voucher->customer_name) ?><br>
-                    TIN: <?= $voucher->customer_tin ?><br>
-                    <?php if (!empty($voucher->customer_mobile_phone)): ?>
-                    Phone: <?= $voucher->customer_mobile_phone ?><br>
-                    <?php endif ?>
+
+                <?php
+                    // Determine who it was issued to (Internal vs External)
+                    $issuedTo = "";
+                    if ($voucher->transaction_type == "internal") {
+                        $issuedTo = esc($voucher->department_name ?: "Undefined");
+                        $tin = lang('Purchasing.labelNotAvailable');
+                        $phone = lang('Purchasing.labelNotAvailable');
+                    } else {
+                        $issuedTo = esc($voucher->customer_name ?: "Undefined");
+                        $tin = esc($voucher->customer_tin ?: "N/A");
+                        $phone = esc($voucher->customer_mobile_phone ?: "N/A");
+                    }
+                ?>
+
+
+                    <?= mb_strtoupper($issuedTo) ?><br>
+                    TIN: <?= $tin ?><br>
+                    Phone: <?= $phone ?><br>
+                   
                                         
                 </div>
             </div>
         </div>
         
+    <?php if ($voucher->transaction_type == "external"): ?>
         <!-- Order Details Grid -->
-        <div class="details-grid">
-    
+        <div class="details-grid">    
 
             <div class="detail-item">
                 <div class="detail-label"><?= lang('Purchasing.labelDeliveryNote') ?></div>
@@ -337,6 +352,8 @@
                 <div class="detail-value"><?= esc($voucher->tracking_number) ?? 'N/A' ?></div>
             </div> 
         </div>
+    
+    <?php endif; ?>
         
         <!-- Items Table -->        
         <table class="compact-table">
@@ -400,8 +417,8 @@
 
             <div class="signature-box">
                 <?= lang('Purchasing.labelApprovedBy') ?><?= lang('Purchasing.colon') ?> 
-                    <?php if($voucher->status === 'approved' &&  isset($approver_full_name)): ?> 
-                        <?= $approver->approver_full_name ?>
+                    <?php if($voucher->status === 'approved'): ?> 
+                        <?= $voucher->approver_full_name ?>
                     <?php endif; ?>
             </div>
 

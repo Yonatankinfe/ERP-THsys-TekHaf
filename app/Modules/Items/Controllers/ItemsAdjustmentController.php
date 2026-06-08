@@ -21,6 +21,7 @@ class ItemsAdjustmentController extends AdminController
     protected $itemModel;
     protected $adminLink;
     protected $backLink;
+    protected $createLink;
 
     protected $theme = 'Admin';
     protected $viewPrefix = 'App\Modules\Items\Views\\';
@@ -39,6 +40,7 @@ class ItemsAdjustmentController extends AdminController
         
         $this->adminLink = site_url(ADMIN_AREA . '/items/adjustment/');              
         $this->backLink = site_url(ADMIN_AREA . '/items/adjustment');
+        $this->createLink = site_url(ADMIN_AREA . "/items/adjustment/create");
     }
 
 
@@ -92,8 +94,7 @@ class ItemsAdjustmentController extends AdminController
         
 
             $createdAt = function_exists('format_timestamp')
-                ? format_timestamp(esc($record['created_at']))
-                : esc($record['created_at']);
+                ? esc($record['created_at'])                : esc($record['created_at']);
 
             $showLink = NULL;
             $editLink = NULL;
@@ -147,9 +148,7 @@ class ItemsAdjustmentController extends AdminController
 
         $view = $this->viewPrefix . 'adjustment\create';
         $data = [
-            'title' => lang('Items.newAdjustment'),
-            //'items' => $this->itemModel->orderBy('title', 'asc')->limit(15)->findAll(),
-            //'validation' => \Config\Services::validation(),
+            'title' => lang('Items.newItemAdjustment'),
             'adminLink' => $this->adminLink,
         ];
 
@@ -229,18 +228,19 @@ class ItemsAdjustmentController extends AdminController
         // Save adjustment
         if ($this->adjustmentModel->insert($data)) {
 
-
-        echo alert(
-            'primary',
-            lang('Bonfire.resourceSaved', ['Item adjustment']),
-        );        
-
-        exit();    
-
-
-          /*  return $this->response
-                ->setHeader('HX-Redirect', $this->adminLink)
-                ->setStatusCode(200); */           
+            echo alert(
+                "primary",
+                lang("Bonfire.resourceSaved", ["Item adjustment"]),
+            );
+            // Return script to redirect after 1 second
+            echo '<script>setTimeout(function() { window.location.href = "' .
+                $this->createLink .
+                '"; }, 1000);</script>';
+            session()->setFlashdata(
+                "primary",
+                lang("Bonfire.resourceSaved", ["Item adjustment"]),
+            );
+            exit();
         }
 
         return $this->response->setJSON([

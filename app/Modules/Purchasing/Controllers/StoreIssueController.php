@@ -1200,6 +1200,14 @@ class StoreIssueController extends AdminController
                 );
         }
 
+        if ($voucher->status !== 'approved') {
+            return redirect()
+                ->back()
+                ->with(
+                    "error", "Error: Printing denied. The Store Issue Voucher requires approval before it can be printed.");
+        }
+
+
         $items = $this->sivItemModel->getItemsForSIV($voucher->id);
 
         // Assigned HashId
@@ -1293,7 +1301,7 @@ class StoreIssueController extends AdminController
 
 
 
- /**
+    /**
      * Get dispatch content (HTMX - loads after modal opens)
      */
     public function getApprovalContent($voucherId)
@@ -1360,7 +1368,6 @@ class StoreIssueController extends AdminController
             return $this->response->setJSON([
                 'success' => true,
                 'message' => $result['message'],
-                //'redirect_url' => $this->adminLink . 'show/' . $this->sivModel->find($voucherId)->hash_id
                 'redirect_url' => $this->adminLink
             ]);
         }
@@ -1371,7 +1378,6 @@ class StoreIssueController extends AdminController
             'insufficient_stock' => $result['insufficient_stock'] ?? []
         ]);
     }
-
 
     /**
      * Process the approval via HTMX
@@ -1399,19 +1405,8 @@ class StoreIssueController extends AdminController
         $inventoryService = new \App\Modules\InventoryTransactions\Services\InventoryTransactionService();
         $result = $inventoryService->processInventoryDeduction($voucherId);
         
-        // Add approval remarks if provided
-     /*   if ($result['success'] && !empty($approvalRemarks)) {
-            $this->sivModel->update($voucherId, [
-                'notes' => ($this->sivModel->find($voucherId)->notes ?? '') . "\n\nApproval Remarks: " . $approvalRemarks
-            ]);
-        }
-        
-        return $this->response->setJSON($result);
 
-        */
-
-
-        if ($result['success'] && !empty($approvalRemarks)) {
+        if ($result['success']) {
 
             $this->sivModel->update($voucherId, [
                 'notes' => ($this->sivModel->find($voucherId)->notes ?? '') . "\n\nApproval Remarks: " . $approvalRemarks
@@ -1434,8 +1429,6 @@ class StoreIssueController extends AdminController
                 '<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>' .
                 "</div>"
         );
-
-
 
     }
 
