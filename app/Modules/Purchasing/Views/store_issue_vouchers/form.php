@@ -105,21 +105,21 @@ class="back">&larr;
         <div class="mb-3 row">
             <label for="customer_name" class="col-md-4 form-label required"><?= lang('Purchasing.labelCustomerName') ?></label>
             <div class="col-md-8">           
-            <input type="text" class="form-control" id="customer_name" name="customer_name" value="<?= !is_null($voucher->customer_id) ? mb_strtoupper($voucher->customer_name) : '' ?>" required autocomplete="off" placeholder="<?= lang('Purchasing.placeholderSearchCompany') ?>">     
+            <input type="text" class="form-control" id="customer_name" name="customer_name" value="<?= !is_null($voucher->customer_name) ? mb_strtoupper($voucher->customer_name) : '' ?>" required autocomplete="off" placeholder="<?= lang('Purchasing.placeholderSearchCompany') ?>">     
             <input type="hidden" class="form-control" id="customer_id" name="customer_id" value="<?= old('customer_id', $voucher->customer_id ?? '') ?>" readonly>     
             </div>
         </div>
         <div class="mb-2 row">
             <label for="customer_tin" class="col-md-4 form-label"><?= lang('Purchasing.labelTin') ?></label>
             <div class="col-md-8">
-            <input type="text" class="form-control" id="customer_tin" name="customer_tin" value="<?= !is_null($voucher->customer_id) ? $voucher->customer_tin : '' ?>" readonly>
+            <input type="text" class="form-control" id="customer_tin" name="customer_tin" value="<?= !is_null($voucher->customer_tin) ? $voucher->customer_tin : '' ?>" readonly>
             </div>
         </div>
         
         <div class="mb-3 row">
             <label for="customer_phone" class="col-md-4 form-label"><?= lang('Purchasing.labelMobilePhone') ?></label>
             <div class="col-md-8">
-            <input type="text" class="form-control" id="customer_phone" name="customer_phone" value="<?= !is_null($voucher->customer_id) ? $voucher->customer_mobile_phone : '' ?>" readonly>
+            <input type="text" class="form-control" id="customer_phone" name="customer_phone" value="<?= !is_null($voucher->customer_mobile_phone) ? $voucher->customer_mobile_phone : '' ?>" readonly>
             </div>
         </div>
         </div>

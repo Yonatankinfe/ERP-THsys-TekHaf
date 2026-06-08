@@ -671,6 +671,7 @@ class SalesInvoicesController extends AdminController
                     $item = $itemModel->find($itemId);
 
                 // Check if the item exists and is a stock item
+                /*
                     if ($item && $item->type == 'stock_item') {
                         try {
                             $itemModel->reduceStock(
@@ -686,6 +687,8 @@ class SalesInvoicesController extends AdminController
                             exit();
                         }
                     }
+                */
+
                 }
             }
 
