@@ -1145,6 +1145,30 @@ class StockTransferController extends AdminController
         }
     }
 
+    public function dispatchTransfer($transferId)
+    {
+        $transfer = $this->transferModel->find($transferId);
+        $items = $this->transferItemModel->getItemsForTransfer($transferId);
+        
+        $inventoryService = new \App\Modules\InventoryTransactions\Services\InventoryTransactionService();
+        $result = $inventoryService->processStockTransfer(
+            $transferId,
+            $items,
+            'TRF-' . $transfer->reference_number,
+            $transfer->source_location_id,
+            $transfer->destination_location_id
+        );
+        
+        if ($result['success']) {
+            $this->transferModel->update($transferId, ['status' => 'dispatched']);
+            return redirect()->back()->with('success', $result['message']);
+        }
+        
+        return redirect()->back()->with('error', $result['message']);
+    }
+
+    
+
     /**
      * Autocomplete item search for use in dynamic form fields.
      *
