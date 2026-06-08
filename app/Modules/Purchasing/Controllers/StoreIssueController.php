@@ -1044,18 +1044,22 @@ class StoreIssueController extends AdminController
                 $voucherData = [
                     "hash_id" => $hashId,
                     "reference_number" => $referenceNumber,
-                    //"reference_number" => $this->request->getPost('reference_number'),                    
+                    
                     "transaction_type" => $this->request->getPost(
                         "transaction_type"
                     ),
                     "issue_date" => $this->request->getPost("issue_date"),
                     "issued_by" => auth()->id(),
-                    "department_id" => $this->request->getPost("department_id"),
+                    "customer_id" => $this->request->getPost("customer_id"),
+                    "department_id" => $this->request->getPost("department_id"),                    
                     "work_order_id" => $this->request->getPost("work_order_id"),
                     "delivery_note_number" => $this->request->getPost("delivery_note_number"),
                     "shipping_address" => $this->request->getPost("shipping_address"),
                     "shipping_method" => $this->request->getPost("shipping_method"),
                     "tracking_number" => $this->request->getPost("tracking_number"),
+                    "financial_document_id" => null,
+                    "issue_reason" => 'sales',
+                    "notes" => $this->request->getPost("notes"),
                     "status" => $status,
                     "created_at" => date("Y-m-d H:i:s"),
                     "updated_at" => date("Y-m-d H:i:s")
