@@ -339,6 +339,7 @@ class PayrollSheetsModel extends Model
             e.tin_number, e.hire_date as employment_date, e.terminated_date, e.pension_id_number, e.branch_id,
             br.branch_name,
             d.title as department_name,
+            p.title as position_name,
             prepared.first_name as prepared_by_name, prepared.last_name as prepared_by_lastname,
             verified.first_name as verified_by_name, verified.last_name as verified_by_lastname,
             approved.first_name as approved_by_name, approved.last_name as approved_by_lastname')
@@ -346,6 +347,9 @@ class PayrollSheetsModel extends Model
             ->join('users u', 'u.id = e.user_id', 'left')
             ->join('branches br', 'br.id = e.branch_id', 'left')
             ->join('departments d', 'd.id = e.department_id', 'left')
+            ->join('(SELECT employee_id, MAX(id) AS latest_ep_id FROM employee_positions GROUP BY employee_id) AS lep', 'lep.employee_id = e.id', 'left', false)
+            ->join('employee_positions ep', 'ep.id = lep.latest_ep_id', 'left', false)
+            ->join('positions p', 'p.id = ep.position_id', 'left', false)
             ->join('users prepared', 'prepared.id = ps.prepared_by', 'left')
             ->join('users verified', 'verified.id = ps.verified_by', 'left')
             ->join('users approved', 'approved.id = ps.approved_by', 'left')

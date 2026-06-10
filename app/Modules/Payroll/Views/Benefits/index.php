@@ -179,7 +179,7 @@ $uniqueStatuses = array_keys($uniqueStatuses);
                                                 </a>
                                             </li>
                                         <?php endif ?>
-                                        <?php if (auth()->user()->can('payroll.delete')): ?>
+                                        <?php if (auth()->user()->can('benefits.delete')): ?>
                                             <li><hr class="dropdown-divider"></li>
                                             <li>
                                                 <a
