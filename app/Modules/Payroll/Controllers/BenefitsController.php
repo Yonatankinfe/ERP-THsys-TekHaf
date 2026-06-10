@@ -20,10 +20,10 @@ class BenefitsController extends AdminController
     private function findBenefitByHashOrId(string $hashOrId)
     {
         if ($hashOrId !== '' && ctype_digit($hashOrId)) {
-            return $this->benefitsModel->find((int) $hashOrId);
+            return $this->benefitsModel->where('deleted_at', null)->find((int) $hashOrId);
         }
 
-        return $this->benefitsModel->findByHashId($hashOrId);
+        return $this->benefitsModel->where('deleted_at', null)->where('hash_id', $hashOrId)->first();
     }
 
     public function initController(
@@ -44,7 +44,7 @@ class BenefitsController extends AdminController
             return redirect()->to(ADMIN_AREA)->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $benefits = $this->benefitsModel->findAll();
+        $benefits = $this->benefitsModel->where('deleted_at', null)->findAll();
 
         $view = $this->viewPrefix . 'index';
         $data = [
@@ -81,6 +81,7 @@ class BenefitsController extends AdminController
             'benefit'         => $benefit,
             'allBenefitTypes' => $allBenefitTypes,
             'selectedItems'   => [],
+            'sortOrders'      => [],
             'adminLink'       => $this->adminLink,
         ];
 
@@ -111,6 +112,7 @@ class BenefitsController extends AdminController
             'benefit'         => $benefit,
             'allBenefitTypes' => $allBenefitTypes,
             'selectedItems'   => $selectedItems,
+            'sortOrders'      => $this->benefitsModel->getSortOrders((int) $benefit->id),
             'adminLink'       => $this->adminLink,
         ];
 
@@ -140,6 +142,9 @@ class BenefitsController extends AdminController
             'name'        => $this->request->getPost('name'),
             'description' => $this->request->getPost('description'),
             'include_in'  => $this->request->getPost('include_in') ? implode(',', $this->request->getPost('include_in')) : null,
+            'sort_order'  => $this->request->getPost('sort_order') !== null && $this->request->getPost('sort_order') !== ''
+                                ? (int) $this->request->getPost('sort_order')
+                                : null,
             'status'      => $this->request->getPost('status'),
         ];
 
@@ -158,6 +163,15 @@ class BenefitsController extends AdminController
         $bId = $benefitId ?: $this->benefitsModel->getInsertID();
         $itemIds = $this->request->getPost('item_ids') ?: [];
         $this->benefitsModel->saveItems((int) $bId, $itemIds);
+
+        // Save per-report sort orders
+        $includeInValues = $this->request->getPost('include_in') ?: [];
+        $sortOrders      = $this->request->getPost('report_sort_order') ?: [];
+        $ordersToSave    = [];
+        foreach ($includeInValues as $tag) {
+            $ordersToSave[$tag] = isset($sortOrders[$tag]) && $sortOrders[$tag] !== '' ? (int) $sortOrders[$tag] : null;
+        }
+        $this->benefitsModel->saveSortOrders((int) $bId, $ordersToSave);
 
         return redirect()->to($this->adminLink)->with('message', lang('Bonfire.resourceSaved', ['Benefit']));
     }
@@ -184,6 +198,7 @@ class BenefitsController extends AdminController
         $data = [
             'benefit'      => $benefit,
             'benefitTypes' => $benefitTypes,
+            'sortOrders'   => $this->benefitsModel->getSortOrders((int) $benefit->id),
             'adminLink'    => $this->adminLink,
         ];
 
@@ -223,7 +238,12 @@ class BenefitsController extends AdminController
             return redirect()->back()->with('error', lang('Bonfire.resourceNotFound', ['Benefit']));
         }
 
-        if (! $this->benefitsModel->delete($benefit->id)) {
+        $id = (int) $benefit->id;
+
+        $this->benefitsModel->db->table('benefit_group_items')->where('benefit_id', $id)->delete();
+        $this->benefitsModel->db->table('benefit_sort_orders')->where('benefit_id', $id)->delete();
+
+        if (! $this->benefitsModel->db->table('benefits')->where('id', $id)->delete()) {
             return redirect()->back()->with('error', lang('Bonfire.unknownError'));
         }
 

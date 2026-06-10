@@ -36,7 +36,6 @@
                     action="<?= $adminLink . 'delete/' . ($benefit->hash_id ?? '') ?>"
                     method="post"
                     class="d-inline"
-                    onsubmit="var b=this.querySelector('#submit-btn'); if(b){b.disabled=true;b.innerHTML='<span class=&quot;spinner-border spinner-border-sm me-2&quot;></span><?= esc(lang('Benefits.loading')) ?>';} var f=this; setTimeout(function(){f.submit();},50); return false;"
                 >
                     <?= csrf_field() ?>
                     <button id="submit-btn" type="submit" class="btn btn-danger rounded-pill">

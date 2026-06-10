@@ -1237,11 +1237,14 @@ private function exportPayrollSheet($sheet, $sheets, $period)
 {
     $db = \Config\Database::connect();
 
-    $benefitGroups = $db->table('benefits')
-        ->select('id, name')
-        ->where('deleted_at', null)
-        ->where("FIND_IN_SET('payroll-sheet', include_in) >", 0)
-        ->orderBy('name', 'ASC')
+    $benefitGroups = $db->table('benefits b')
+        ->select('b.id, b.name, bso.sort_order')
+        ->join('benefit_sort_orders bso', "bso.benefit_id = b.id AND bso.report_type = 'payroll-sheet'", 'left')
+        ->where('b.deleted_at', null)
+        ->where("FIND_IN_SET('payroll-sheet', b.include_in) >", 0)
+        ->orderBy('bso.sort_order IS NULL', 'ASC', false)
+        ->orderBy('bso.sort_order', 'ASC')
+        ->orderBy('b.name', 'ASC')
         ->get()
         ->getResult();
 
@@ -1255,27 +1258,30 @@ private function exportPayrollSheet($sheet, $sheets, $period)
             ];
         }
     }
-    // REMOVED: $benefitGroupCols[] = ['id' => 0, 'label' => 'Ungrouped'];
 
     $benefitGroupTotalsTemplate = [];
     foreach ($benefitGroupCols as $groupCol) {
         $benefitGroupTotalsTemplate[(int) $groupCol['id']] = 0.0;
     }
 
+   
+    $pensionStartIndex  = 9;
+    $benefitStartIndex  = 14;
+
     $headers = [
         '#',
-        'Employee Name',
-        'TIN',
-        'Branch',
+        'Name',
+        'Job Title',
         'Basic Salary',
         'Expected Working',
         'Pay per Day',
-        'Absence Days',
         'Actual Worked Day',
-        'Actual Working (Birr)',
-        'Overtime Pay',
-        'Commission & Incentive',
-        'Gross Pay',
+        'Actual Working In Birr',
+        '7%',       
+        '11%',  
+        '18%',
+        'OVER TIME',
+        'SALES COMMISSION AND INCENTIVE',
     ];
 
     foreach ($benefitGroupCols as $groupCol) {
@@ -1283,26 +1289,22 @@ private function exportPayrollSheet($sheet, $sheets, $period)
     }
 
     $headers = array_merge($headers, [
-        'Pension Employee',
-        'Pension Employer',
-        'Taxable Income',
+        'Gross Pay',
+        'Taxable Gross',
         'Income Tax',
-        'Other Deductions',
-        'Total Deductions',
+        'Advance, Loan, Tele. & Others',
+        'Total Deduction',
         'Net Pay',
     ]);
 
     $startRow = $this->applyExportTemplate($sheet, 'Payroll Sheet', $period, count($headers));
 
-    $benefitStartIndex = 14; // 1-based column index
-    $pensionStartIndex = $benefitStartIndex + count($benefitGroupCols);
-
     $headerRow = $this->writeGroupedTwoRowHeaders($sheet, $headers, [
         [
             'label'      => 'Pension',
             'startIndex' => $pensionStartIndex,
-            'endIndex'   => $pensionStartIndex + 1,
-            'subLabels'  => ['7%', '11%'],
+            'endIndex'   => $pensionStartIndex + 2, // spans cols 9, 10, 11
+            'subLabels'  => ['7%', '11%', '18%'],
         ],
     ], $startRow);
 
@@ -1382,35 +1384,35 @@ private function exportPayrollSheet($sheet, $sheets, $period)
 
     $makeTotalsRow = static function (array $totals, array $benefitGroupCols, int $colCount): array {
         $rowData = array_fill(0, $colCount, '');
-        $rowData[4]  = (float) ($totals['basic_salary'] ?? 0);
-        $rowData[6]  = (float) ($totals['pay_per_day'] ?? 0);
-        $rowData[9]  = (float) ($totals['actual_working_birr'] ?? 0);
-        $rowData[10] = (float) ($totals['overtime_pay'] ?? 0);
-        $rowData[11] = (float) ($totals['commission_and_incentive'] ?? 0);
-        $rowData[12] = (float) ($totals['gross_pay'] ?? 0);
 
+        $rowData[3]  = (float) ($totals['basic_salary'] ?? 0);
+        $rowData[5]  = (float) ($totals['pay_per_day'] ?? 0);
+        $rowData[7]  = (float) ($totals['actual_working_birr'] ?? 0);
+        $rowData[8]  = (float) ($totals['pension_employee'] ?? 0);
+        $rowData[9]  = (float) ($totals['pension_employer'] ?? 0);
+        $rowData[10] = (float) ($totals['pension_employee'] ?? 0) + (float) ($totals['pension_employer'] ?? 0);
+        $rowData[11] = (float) ($totals['overtime_pay'] ?? 0);
+        $rowData[12] = (float) ($totals['commission_and_incentive'] ?? 0);
         $col = 13;
         foreach ($benefitGroupCols as $groupCol) {
             $gid = (int) ($groupCol['id'] ?? 0);
+            $rowData[$col] = (float) (($totals['benefits_groups'] ?? [])[$gid] ?? 0);
             $col++;
-            $rowData[$col - 1] = (float) (($totals['benefits_groups'] ?? [])[$gid] ?? 0);
         }
+        
+        $grossPayIndex           = 13 + count($benefitGroupCols);
+        $taxableGrossIndex       = $grossPayIndex + 1;
+        $incomeTaxIndex          = $taxableGrossIndex + 1;
+        $otherDeductionsIndex    = $incomeTaxIndex + 1;
+        $totalDeductionsIndex    = $otherDeductionsIndex + 1;
+        $netPayIndex             = $totalDeductionsIndex + 1;
 
-        $pensionEmployeeIndex = 13 + count($benefitGroupCols) + 1;
-        $pensionEmployerIndex = $pensionEmployeeIndex + 1;
-        $taxableIncomeIndex   = $pensionEmployerIndex + 1;
-        $incomeTaxIndex       = $taxableIncomeIndex + 1;
-        $otherDeductionsIndex = $incomeTaxIndex + 1;
-        $totalDeductionsIndex = $otherDeductionsIndex + 1;
-        $netPayIndex          = $totalDeductionsIndex + 1;
-
-        $rowData[$pensionEmployeeIndex - 1] = (float) ($totals['pension_employee'] ?? 0);
-        $rowData[$pensionEmployerIndex - 1] = (float) ($totals['pension_employer'] ?? 0);
-        $rowData[$taxableIncomeIndex - 1]   = (float) ($totals['taxable_income'] ?? 0);
-        $rowData[$incomeTaxIndex - 1]       = (float) ($totals['income_tax'] ?? 0);
-        $rowData[$otherDeductionsIndex - 1] = (float) ($totals['other_deductions'] ?? 0);
-        $rowData[$totalDeductionsIndex - 1] = (float) ($totals['total_deductions'] ?? 0);
-        $rowData[$netPayIndex - 1]          = (float) ($totals['net_pay'] ?? 0);
+        $rowData[$grossPayIndex]        = (float) ($totals['gross_pay'] ?? 0);
+        $rowData[$taxableGrossIndex]    = (float) ($totals['taxable_income'] ?? 0);
+        $rowData[$incomeTaxIndex]       = (float) ($totals['income_tax'] ?? 0);
+        $rowData[$otherDeductionsIndex] = (float) ($totals['other_deductions'] ?? 0);
+        $rowData[$totalDeductionsIndex] = (float) ($totals['total_deductions'] ?? 0);
+        $rowData[$netPayIndex]          = (float) ($totals['net_pay'] ?? 0);
 
         return $rowData;
     };
@@ -1447,7 +1449,7 @@ private function exportPayrollSheet($sheet, $sheets, $period)
 
                 $subRowData = $makeTotalsRow($departmentTotals, $benefitGroupCols, count($headers));
 
-                $sheet->mergeCells('A' . $row . ':D' . $row);
+                $sheet->mergeCells('A' . $row . ':C' . $row);
                 $sheet->setCellValue('A' . $row, 'SUBTOTAL');
                 $sheet->fromArray($subRowData, null, 'A' . $row);
 
@@ -1480,12 +1482,11 @@ private function exportPayrollSheet($sheet, $sheets, $period)
         }
 
         $employeeName = strtoupper(trim((string) ($s->first_name ?? '') . ' ' . (string) ($s->father_name ?? '') . ' ' . (string) ($s->grand_father_name ?? '')));
-        $tin = (string) ($s->tin_number ?? '');
+        $jobTitle = (string) ($s->position_name ?? '');
 
         $basicSalary = (float) ($s->basic_salary ?? 0);
         $expectedWorking = (float) ($s->expected_working_days ?? $s->expected_working ?? 0);
         $payPerDay = $expectedWorking > 0 ? $basicSalary / $expectedWorking : 0.0;
-        $absenceDays = (float) ($s->absence_days ?? 0);
         $actualWorkedDay = (float) ($s->actual_working_days ?? 0);
         $absenceDeduction = (float) ($s->absence_deduction ?? 0);
         $actualWorkingBirr = $basicSalary - $absenceDeduction;
@@ -1495,6 +1496,7 @@ private function exportPayrollSheet($sheet, $sheets, $period)
 
         $pensionEmployee = (float) ($s->pension_employee_amount ?? $s->pension_employee ?? 0);
         $pensionEmployer = (float) ($s->pension_employer_amount ?? $s->pension_employer ?? 0);
+        $pension18 = $pensionEmployee + $pensionEmployer; // 18% = 7% + 11%
         $taxableIncome = (float) ($s->taxable_income ?? 0);
         $incomeTax = (float) ($s->income_tax ?? 0);
         $otherDeductions = (float) ($s->other_deductions ?? 0);
@@ -1507,17 +1509,17 @@ private function exportPayrollSheet($sheet, $sheets, $period)
         $rowData = [
             $sn,
             $employeeName,
-            $tin,
-            (string) ($s->branch_name ?? ''),
+            $jobTitle,
             $basicSalary,
             $expectedWorking,
             $payPerDay,
-            $absenceDays,
             $actualWorkedDay,
             $actualWorkingBirr,
+            $pensionEmployee,
+            $pensionEmployer,
+            $pension18,
             $overtimePay,
             $commissionAndIncentive,
-            $grossPay,
         ];
 
         foreach ($benefitGroupCols as $groupCol) {
@@ -1526,8 +1528,7 @@ private function exportPayrollSheet($sheet, $sheets, $period)
         }
 
         $rowData = array_merge($rowData, [
-            $pensionEmployee,
-            $pensionEmployer,
+            $grossPay,
             $taxableIncome,
             $incomeTax,
             $otherDeductions,
@@ -1536,11 +1537,37 @@ private function exportPayrollSheet($sheet, $sheets, $period)
         ]);
 
         $sheet->fromArray($rowData, null, 'A' . $row);
-        $sheet->setCellValueExplicit(
-            'C' . $row,
-            $tin,
-            \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING
+
+        $n = count($benefitGroupCols);
+
+        $sheet->setCellValue('F' . $row, "=IF(E{$row}>0,D{$row}/E{$row},0)");
+
+        $sheet->setCellValue('K' . $row, "=I{$row}+J{$row}");
+
+        $grossPayCol        = $this->columnLetterFromIndex(14 + $n);
+        $incomeTaxCol       = $this->columnLetterFromIndex(16 + $n);
+        $otherDeductCol     = $this->columnLetterFromIndex(17 + $n);
+        $totalDeductionCol  = $this->columnLetterFromIndex(18 + $n);
+        $netPayCol          = $this->columnLetterFromIndex(19 + $n);
+
+        $benefitParts = [];
+        for ($i = 0; $i < $n; $i++) {
+            $benefitParts[] = $this->columnLetterFromIndex(14 + $i) . $row;
+        }
+        $benefitSum = ! empty($benefitParts) ? '+' . implode('+', $benefitParts) : '';
+
+        $sheet->setCellValue($grossPayCol . $row,
+            "=H{$row}+L{$row}+J{$row}{$benefitSum}"
         );
+
+        $sheet->setCellValue($totalDeductionCol . $row,
+            "=I{$row}+J{$row}+{$incomeTaxCol}{$row}+{$otherDeductCol}{$row}"
+        );
+
+        $sheet->setCellValue($netPayCol . $row,
+            "={$grossPayCol}{$row}-{$totalDeductionCol}{$row}"
+        );
+        // ─────────────────────────────────────────────────────────────────────
 
         if (is_array($departmentTotals)) {
             $departmentTotals['basic_salary'] += $basicSalary;
@@ -1593,7 +1620,7 @@ private function exportPayrollSheet($sheet, $sheets, $period)
 
         $subRowData = $makeTotalsRow($departmentTotals, $benefitGroupCols, count($headers));
 
-        $sheet->mergeCells('A' . $row . ':D' . $row);
+        $sheet->mergeCells('A' . $row . ':C' . $row);
         $sheet->setCellValue('A' . $row, 'SUBTOTAL');
         $sheet->fromArray($subRowData, null, 'A' . $row);
 
@@ -1607,7 +1634,7 @@ private function exportPayrollSheet($sheet, $sheets, $period)
     $lastCol = $this->columnLetterFromIndex(count($headers));
     $grandRowData = $makeTotalsRow($grandTotals, $benefitGroupCols, count($headers));
 
-    $sheet->mergeCells('A' . $row . ':D' . $row);
+    $sheet->mergeCells('A' . $row . ':C' . $row);
     $sheet->setCellValue('A' . $row, 'GRAND TOTAL');
     $sheet->fromArray($grandRowData, null, 'A' . $row);
 
@@ -1617,19 +1644,18 @@ private function exportPayrollSheet($sheet, $sheets, $period)
     $sheet->getStyle('A' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
 
     $endRow = $row;
-
-    $moneyColIndexes = [5, 7, 10, 11, 12, 13];
-    for ($i = 0; $i < count($benefitGroupCols); $i++) {
+    $n = count($benefitGroupCols);
+    $moneyColIndexes = [4, 6, 8, 9, 10, 11, 12, 13];
+    for ($i = 0; $i < $n; $i++) {
         $moneyColIndexes[] = 14 + $i;
     }
     $moneyColIndexes = array_merge($moneyColIndexes, [
-        14 + count($benefitGroupCols),
-        15 + count($benefitGroupCols),
-        16 + count($benefitGroupCols),
-        17 + count($benefitGroupCols),
-        18 + count($benefitGroupCols),
-        19 + count($benefitGroupCols),
-        20 + count($benefitGroupCols),
+        14 + $n,        
+        15 + $n,       
+        16 + $n,        
+        17 + $n,        
+        18 + $n,        
+        19 + $n,        
     ]);
 
     $moneyCols = [];
@@ -1638,49 +1664,56 @@ private function exportPayrollSheet($sheet, $sheets, $period)
     }
 
     $this->applyMoneyNumberFormats($sheet, $headerRow + 1, $endRow, $moneyCols);
+    // Col C is Job Title (text)
     $sheet->getStyle('C' . ($headerRow + 1) . ':C' . $endRow)
         ->getNumberFormat()
         ->setFormatCode('@');
     $this->applyTableGrid($sheet, $startRow, $endRow, 1, count($headers));
-    
-    // OPTIMIZED COLUMN WIDTHS FOR PRINTING ON ONE LANDSCAPE PAGE
+
+   
     $totalColumns = count($headers);
-    
+
     $sheet->getPageSetup()
         ->setOrientation(\PhpOffice\PhpSpreadsheet\Worksheet\PageSetup::ORIENTATION_LANDSCAPE)
         ->setFitToWidth(1)
         ->setFitToHeight(0);
-    
+
     $sheet->getPageMargins()
         ->setTop(0.5)
         ->setBottom(0.5)
         ->setLeft(0.25)
         ->setRight(0.25);
-    
-   
+
     $availableWidth = 270;
     $optimalWidth = max(8, floor($availableWidth / $totalColumns));
-    
+
     for ($col = 1; $col <= $totalColumns; $col++) {
         $colLetter = $this->columnLetterFromIndex($col);
         $sheet->getColumnDimension($colLetter)->setWidth($optimalWidth);
     }
-    
+
     $customWidths = [
         'A' => 5,   
-        'B' => 20,
-        'C' => 14,  
-        'D' => 14,  
-        'H' => 8,   
-        'I' => 10,  
+        'B' => 20,  
+        'C' => 16,  
+        'D' => 12,  
+        'E' => 8,   
+        'F' => 8,   
+        'G' => 8,   
+        'H' => 10,  
+        'I' => 8,   
+        'J' => 8,   
+        'K' => 8,   
+        'L' => 10,  
+        'M' => 14, 
     ];
-    
-    $benefitStartLetter = $this->columnLetterFromIndex(14); // Column N
-    for ($i = 0; $i < count($benefitGroupCols); $i++) {
+
+   
+    for ($i = 0; $i < $n; $i++) {
         $colLetter = $this->columnLetterFromIndex(14 + $i);
-        $customWidths[$colLetter] = 12;
+        $customWidths[$colLetter] = 14;
     }
-    
+
     foreach ($customWidths as $column => $width) {
         $sheet->getColumnDimension($column)->setWidth($width);
     }
@@ -1702,12 +1735,14 @@ private function exportPayrollSheet($sheet, $sheets, $period)
     {
         $db = \Config\Database::connect();
 
-        // Fetch benefit groups marked for bank-summary
-        $benefitGroups = $db->table('benefits')
-            ->select('id, name')
-            ->where('deleted_at', null)
-            ->where("FIND_IN_SET('bank-summary', include_in) >", 0)
-            ->orderBy('name', 'ASC')
+        $benefitGroups = $db->table('benefits b')
+            ->select('b.id, b.name, bso.sort_order')
+            ->join('benefit_sort_orders bso', "bso.benefit_id = b.id AND bso.report_type = 'bank-summary'", 'left')
+            ->where('b.deleted_at', null)
+            ->where("FIND_IN_SET('bank-summary', b.include_in) >", 0)
+            ->orderBy('bso.sort_order IS NULL', 'ASC', false)
+            ->orderBy('bso.sort_order', 'ASC')
+            ->orderBy('b.name', 'ASC')
             ->get()
             ->getResult();
 
