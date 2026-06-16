@@ -19,7 +19,7 @@
 
 <x-admin-box>
 <div class="table-responsive mt-4">
-<table id="itemAdjustmentsTable" class="table table-hover table-sm dt-responsive nowrap" style="width:100%"></table>
+<table id="itemAdjustmentsTable" class="table table-hover align-middle" style="width:100%"></table>
 </div>
 </x-admin-box>
 
@@ -36,7 +36,7 @@
     $(document).ready(function() {
         itemAdjustmentsTable = $('#itemAdjustmentsTable').DataTable({
             responsive: false,
-            processing: false,
+            processing: true,
             serverSide: false,
             ajax: {
                 url: '<?= $adminLink . 'get-data' ?>',
@@ -52,7 +52,8 @@
                 { title: '<?= lang('Items.adjustmentType') ?>' },
                 { title: '<?= lang('Items.createdAt') ?>' },
                 { title: '<?= lang('Items.actions') ?>' },
-            ],    
+            ],   
+            pageLength: 25,
 
             order: [[2, 'desc']], // Default sort by Transaction Date descending
             layout: {

@@ -54,7 +54,7 @@ $inventory_links = [
     lang('Parts.partTitle') => 'parts',
     lang('VehiclesIdentification.vehicleTitle') => 'tractors',
     //lang('Items.warehouseLocationsTitle') => 'inventory/warehouse-locations',
-    lang('Inventory.stockTransferVoucherTitle') => 'inventory/stock-transfer',
+    //lang('Inventory.stockTransferVoucherTitle') => 'inventory/stock-transfer',
     lang('Items.adjustmentTitle') => 'items/adjustment',
 ];
 
@@ -91,20 +91,14 @@ $report_links = [
 $settings_links = [
     'Company' => 'settings/company',
     'Document' => 'settings/documents',
-    'Specification' => 'items/categories',
+    'Item categories' => 'items/categories',
     'Banks' => 'settings/banks',
     'Departments' => 'settings/departments',
-    'Predefined feedback' => 'settings/predefined-feedback',
-    'Email' => 'settings/email',
-    'General' => 'settings/general',
-    'Consent' => 'settings/consent',
-    'QPM items' => 'settings/qpmitems',
-    'Tax rates' => 'settings/tax-rates',
     'Branches' => 'settings/branches',
-    'User groups' => 'settings/groups',
-    'Users' => 'settings/users',
-    'Widgets' => 'settings/widgets',
-    'Payroll banks' => 'payroll/banks',
+    'Predefined feedback' => 'settings/predefined-feedback',
+
+    // Payroll Module Settings
+    //'Payroll banks' => 'payroll/banks',
     'Payroll vehicles' => 'payroll/vehicles',
     'Payroll income tax rules' => 'payroll/income-tax-rules',
     'Payroll benefit types' => 'payroll/benefit-types',
@@ -112,12 +106,48 @@ $settings_links = [
     'Payroll provident fund plans' => 'payroll/provident-fund-plans',
     'Payroll pension rules' => 'payroll/pension-rules',
     'Salary settings'=> 'settings/job-settings',
-  
+
+    // General Settings
+    'Tax rates' => 'settings/tax-rates',
+    'Email' => 'settings/email',
+    'General' => 'settings/general',
+    'Consent' => 'settings/consent',
+    'Widgets' => 'settings/widgets', 
+    'Users' => 'settings/users',
+    'User groups' => 'settings/groups',     
 ];
 
 $documents_links = [
     'Documents' => 'documents',
 ];
+
+
+// Define the array once at the top
+$settings_urls = [
+    'settings/company', 
+    'settings/banks', 
+    'settings/consent', 
+    'settings/departments', 
+    'settings/email', 
+    'settings/general', 
+    'settings/predefined-feedback', 
+    'settings/itemprices', 
+    'settings/pricelevels', 
+    'settings/job-settings',
+    'settings/tax-rates', 
+    'settings/groups', 
+    'settings/users', 
+    'settings/widgets', 
+    'settings/standard-boms', 
+    'settings/warehouses/assignments',
+    'payroll/vehicles',
+    'payroll/income-tax-rules',
+    'payroll/benefit-types',
+    'payroll/deduction-types',
+    'payroll/provident-fund-plans',
+    'payroll/pension-rules',
+];
+
 
 ?> 
 
@@ -327,7 +357,7 @@ $documents_links = [
     <a class="nav-link <?= is_active_url(['documents']) ?>" href="<?= site_url(ADMIN_AREA . '/documents') ?>">
         <i class="fas fa-folder-open"></i><span>Documents</span>
     </a>
-</li>
+    </li>
 
         <!-- Qpmmetrics Group -->
         <li class="nav-item d-none">
@@ -426,13 +456,13 @@ $documents_links = [
 
         <!-- Settings Group -->
         <li class="nav-item">
-        <a class="nav-link <?= is_active_url(['settings/banks', 'settings/consent', 'settings/departments', 'settings/email', 'settings/general', 'settings/predefined-feedback', 'settings/qpmitems', 'settings/tax-rates', 'settings/groups', 'settings/users', 'settings/widgets', 'settings/documents', 'items/categories', 'payroll/banks', 'payroll/vehicles', 'payroll/income-tax-rules', 'payroll/benefit-types', 'payroll/deduction-types', 'payroll/provident-fund-plans', 'payroll/pension-rules', 'settings/job-settings']) ?>" data-bs-toggle="collapse" href="#settingsGroup" role="button" aria-expanded="false" aria-controls="settingsGroup">
+        <a class="nav-link <?= is_active_url($settings_urls) ?>" data-bs-toggle="collapse" href="#settingsGroup" role="button" aria-expanded="false" aria-controls="settingsGroup">
 
         <i class="fas fas fa-cog"></i> <span>Settings
         <i class="fas fa-angle-down float-end"></i></span>
         </a>
         
-         <div class="collapse <?= is_active_collapse(['settings/banks', 'settings/consent', 'settings/departments', 'settings/email', 'settings/general', 'settings/predefined-feedback', 'settings/qpmitems', 'settings/tax-rates', 'settings/groups', 'settings/users', 'settings/widgets', 'settings/documents', 'items/categories', 'payroll/banks', 'payroll/vehicles', 'payroll/income-tax-rules', 'payroll/benefit-types', 'payroll/deduction-types', 'payroll/provident-fund-plans', 'payroll/pension-rules', 'settings/job-settings']) ?>" id="settingsGroup">            
+         <div class="collapse <?= is_active_collapse($settings_urls) ?>" id="settingsGroup">            
         <ul class="nav flex-column px-0">
             <?php foreach ($settings_links as $setting => $url): ?>  <li class="nav-item">
                     <a class="nav-link <?= is_active_url(["$url"]) ?>" href="<?= site_url(ADMIN_AREA . '/' . $url) ?>">

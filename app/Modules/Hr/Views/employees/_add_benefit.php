@@ -56,9 +56,11 @@
 
 <script>
     if (typeof flatpickr !== 'undefined') {
+        
         flatpickr("#benefit_effective_date", {
             dateFormat: "Y-m-d"
         });
+
         flatpickr("#benefit_end_date", {
             dateFormat: "Y-m-d"
         });

@@ -5,7 +5,7 @@ namespace App\Modules\InventoryTransactions\Services;
 use App\Modules\Purchasing\Models\StoreIssueModel;
 use App\Modules\Purchasing\Models\StoreIssueItemModel;
 use App\Modules\Items\Models\ItemModel;
-use App\Modules\Inventory\Models\ItemLedgerModel;
+use App\Modules\Items\Models\ItemLedgerModel;
 use App\Modules\InventoryTransactions\Models\InventoryTransactionsModel;
 
 class InventoryTransactionService

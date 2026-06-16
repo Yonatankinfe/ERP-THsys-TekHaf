@@ -58,7 +58,7 @@
 
 <x-admin-box>  
 <div class="table-responsive">
-<table data-order='[[ 1, "asc" ]]' id="itemsDatatable2" class="table table-sm table-hover" width="100%" style="width:100%;"></table>
+<table data-order='[[ 1, "asc" ]]' id="itemsDatatable2" class="table table-hover align-middle" width="100%" style="width:100%;"></table>
 </div>
 </x-admin-box>
 
@@ -162,6 +162,7 @@ new DataTable('#itemsDatatable2', {
         { title: '<?= lang('Items.currentStock') ?>' },
         { title: '<?= lang('Items.labelAction') ?>' }
     ],
+    pageLength: 25,
                 layout: {
                 topStart: {
                     search: {

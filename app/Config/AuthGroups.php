@@ -1039,7 +1039,7 @@ class AuthGroups extends BonfireAuthGroups
             "exits.*",
             "workentries.list",
             "workentries.all_access",
-            "workentries.view"
+            "workentries.view",
         ],
         "developer" => [
             "admin.access",
@@ -1712,7 +1712,7 @@ class AuthGroups extends BonfireAuthGroups
             "exits.list",
             "exits.view",
             "exits.create",
-            "exits.edit"
+            "exits.edit",
         ],
         "procurement_officer" => [
             "admin.access",
@@ -2369,6 +2369,6 @@ class AuthGroups extends BonfireAuthGroups
             "documents.list",
             "documents.all_access",
             "documents.view"
-        ]
+        ],
     ];
 }

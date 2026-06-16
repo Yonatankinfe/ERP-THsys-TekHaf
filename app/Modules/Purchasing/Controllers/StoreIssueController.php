@@ -442,7 +442,6 @@ class StoreIssueController extends AdminController
                 esc($record->issue_date),
                 $typeBadge,
                 $issuedTo,
-                esc($record->first_name . " " . $record->last_name),
                 getApprovalBadge($record->status),
                 number_format($record->grand_total_amount ?? 0, 2),
                 $actionButtons
