@@ -164,7 +164,7 @@
 
 
 <div class="table-responsive mt-4">
-<table id="storeRequisitionsTable" class="table table-sm table-hover nowrap" style="width:100%">
+<table id="storeRequisitionsTable" class="table table-hover align-middle" style="width:100%">
             <thead>
                 <tr>
                     <th><?= lang('Purchasing.labelSRNumber') ?></th>
@@ -230,6 +230,7 @@
             // { targets: '_all', className: 'text-start' } // make everything left-aligned
         ],
         */
+            pageLength: 25,
 
             layout: {
                 topStart: {

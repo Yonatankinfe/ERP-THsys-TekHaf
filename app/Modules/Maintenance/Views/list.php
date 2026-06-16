@@ -95,7 +95,7 @@
 
 <x-admin-box>  
 <div class="table-responsive">
-<table data-order='[[ 4, "desc" ]]' id="maintenanceRequestsDatatable" class="table table-sm table-hover nowrap" width="100%" style="width:100%;"></table>
+<table data-order='[[ 4, "desc" ]]' id="maintenanceRequestsDatatable" class="table table-hover align-middle nowrap" width="100%" style="width:100%;"></table>
 </div>
 </x-admin-box>
 <?php $this->endSection() ?>
@@ -243,7 +243,7 @@ new DataTable('#maintenanceRequestsDatatable', {
         { title: '<?= lang('Maintenance.labelAction') ?>' }
     ],
 
-
+pageLength: 25,
 
     layout: {
             topEnd: ['pageLength', 'buttons'],

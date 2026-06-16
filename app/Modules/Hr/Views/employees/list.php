@@ -406,7 +406,7 @@ $(document).ready(function() {
         }
     },
     order: [[0, 'asc']],
-    pageLength: 10,
+    pageLength: 25,
     columns: [
         { data: null, render: renderEmployeeName },
         { data: null, render: renderJobAndDept },
@@ -458,7 +458,7 @@ $(document).ready(function() {
             }
         },
         order: [[0, 'asc']],
-        pageLength: 10,
+        pageLength: 25,
         columns: [
             { data: null, render: renderEmployeeName },
             { data: 'job_title_display' },

@@ -255,14 +255,13 @@
             </div>
 
             <div class="table-responsive mt-4">
-                <table id="storeIssueVouchersTable" class="table table-sm table-hover nowrap" style="width:100%">
+                <table id="storeIssueVouchersTable" class="table table-hover align-middle" style="width:100%">
                     <thead>
                         <tr>
                             <th><?= lang('Purchasing.labelSIVNumber') ?></th>
                             <th><?= lang('Purchasing.labelIssueDate') ?></th>
                             <th>Issued type</th>
                             <th>Issued to</th>
-                            <th><?= lang('Purchasing.labelIssuedBy') ?></th>
                             <th>Status</th>
                             <th>Amount</th>
                             <th><?= lang('Purchasing.labelAction') ?></th>

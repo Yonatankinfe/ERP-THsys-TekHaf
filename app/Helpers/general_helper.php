@@ -48,11 +48,11 @@ if (!function_exists("getFollowUpStatus")) {
         $oneWeekLater = date("Y-m-d", strtotime("+7 days"));
 
         if ($nextFollowUpDate < $currentDate) {
-            return "<span class='badge rounded-pill bg-danger text-bg-danger'>Overdue</span>";
+            return "<span class='badge rounded-pill bg-danger text-bg-danger px-3'>OVERDUE</span>";
         } elseif ($nextFollowUpDate <= $oneWeekLater) {
-            return "<span class='badge rounded-pill bg-warning text-bg-warning'>Due soon</span>";
+            return "<span class='badge rounded-pill bg-warning text-bg-warning px-3'>DUE SOON</span>";
         } else {
-            return "<span class='badge rounded-pill bg-success text-bg-success'>Upcoming</span>";
+            return "<span class='badge rounded-pill bg-success text-bg-success px-3'>UPCOMING</span>";
         }
     }
 }
