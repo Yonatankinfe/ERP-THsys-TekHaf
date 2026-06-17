@@ -204,8 +204,8 @@
             buttons: [
                 {
                     extend: 'excelHtml5',
-                    text: '<i class="fa fa-file-excel"></i> Export to Excel',
-                    title: 'Purchase requisitions list',
+                    text: '<i class="fa fa-file-excel"></i> <?= lang('Purchasing.exportExcel') ?>',
+                    title: 'Purchase_Requisitions_list<?= date("YmdHis") ?>',
                     className: 'btn btn-success btn-sm me-1',
                     exportOptions: {
                         columns: ':visible'

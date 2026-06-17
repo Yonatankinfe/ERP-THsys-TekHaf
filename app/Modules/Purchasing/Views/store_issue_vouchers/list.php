@@ -16,102 +16,98 @@
         </div>
     </x-page-head>
 
-    
-
-
-<!-- Enhanced Statistics Cards -->
-<div class="row mb-4">
-    <div class="col-12 col-md-6 col-xl-3 mb-3">
-        <div class="card border rounded-3 shadow-sm">
-            <div class="card-body">
-                <h6 class="card-title"><?= lang('Purchasing.labelSIV') ?> <br>
-                    <span class="card-subtitle font-weight-light text-sm"><?= lang('Purchasing.labelToday') ?></span>
-                </h6>
-                <div class="d-flex justify-content-between align-items-end">
-                    <div>
-                        <span class="h2"><?= $stats['today']['total_count'] ?></span>
-                        <small class="text-muted">vouchers</small>
-                        <br>
-                        <span class="h5"><?= short_number($stats['today']['total_amount']) ?></span>
+    <!-- Enhanced Statistics Cards -->
+    <div class="row mb-4">
+        <div class="col-12 col-md-6 col-xl-3 mb-3">
+            <div class="card border rounded-3 shadow-sm">
+                <div class="card-body">
+                    <h6 class="card-title"><?= lang('Purchasing.labelSIV') ?> <br>
+                        <span class="card-subtitle font-weight-light text-sm"><?= lang('Purchasing.labelToday') ?></span>
+                    </h6>
+                    <div class="d-flex justify-content-between align-items-end">
+                        <div>
+                            <span class="h2"><?= $stats['today']['total_count'] ?></span>
+                            <small class="text-muted"><?= lang('Purchasing.statVouchers') ?></small>
+                            <br>
+                            <span class="h5"><?= short_number($stats['today']['total_amount']) ?></span>
+                        </div>
+                        <div class="text-end">
+                            <span class="badge bg-primary"><?= lang('Purchasing.statInternal') ?>: <?= $stats['today']['internal_count'] ?></span><br>
+                            <span class="badge bg-warning mt-1"><?= lang('Purchasing.statExternal') ?>: <?= $stats['today']['external_count'] ?></span>
+                        </div>
                     </div>
-                    <div class="text-end">
-                        <span class="badge bg-primary">Int: <?= $stats['today']['internal_count'] ?></span><br>
-                        <span class="badge bg-warning mt-1">Ext: <?= $stats['today']['external_count'] ?></span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-12 col-md-6 col-xl-3 mb-3">
+            <div class="card border rounded-3 shadow-sm">
+                <div class="card-body">
+                    <h6 class="card-title"><?= lang('Purchasing.labelSIV') ?> <br>
+                        <span class="card-subtitle font-weight-light text-sm"><?= lang('Purchasing.labelPast7Days') ?></span>
+                    </h6>
+                    <div class="d-flex justify-content-between align-items-end">
+                        <div>
+                            <span class="h2"><?= $stats['past7Days']['total_count'] ?></span>
+                            <small class="text-muted"><?= lang('Purchasing.statVouchers') ?></small>
+                            <br>
+                            <span class="h5"><?= short_number($stats['past7Days']['total_amount']) ?></span>
+                        </div>
+                        <div class="text-end">
+                            <span class="badge bg-primary"><?= lang('Purchasing.statInternal') ?>: <?= $stats['past7Days']['internal_count'] ?></span><br>
+                            <span class="badge bg-warning mt-1"><?= lang('Purchasing.statExternal') ?>: <?= $stats['past7Days']['external_count'] ?></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-12 col-md-6 col-xl-3 mb-3">
+            <div class="card border rounded-3 shadow-sm">
+                <div class="card-body">
+                    <h6 class="card-title"><?= lang('Purchasing.labelSIV') ?> <br>
+                        <span class="card-subtitle font-weight-light text-sm"><?= lang('Purchasing.labelPast30Days') ?></span>
+                    </h6>
+                    <div class="d-flex justify-content-between align-items-end">
+                        <div>
+                            <span class="h2"><?= $stats['past30Days']['total_count'] ?></span>
+                            <small class="text-muted"><?= lang('Purchasing.statVouchers') ?></small>
+                            <br>
+                            <span class="h5"><?= short_number($stats['past30Days']['total_amount']) ?></span>
+                        </div>
+                        <div class="text-end">
+                            <span class="badge bg-primary"><?= lang('Purchasing.statInternal') ?>: <?= $stats['past30Days']['internal_count'] ?></span><br>
+                            <span class="badge bg-warning mt-1"><?= lang('Purchasing.statExternal') ?>: <?= $stats['past30Days']['external_count'] ?></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Growth Indicator Card -->
+        <div class="col-12 col-md-6 col-xl-3 mb-3">
+            <div class="card border rounded-3 shadow-sm <?= $stats['monthOverMonthGrowth'] >= 0 ? 'border-success' : 'border-danger' ?>">
+                <div class="card-body">
+                    <h6 class="card-title"><?= lang('Purchasing.statGrowth') ?> <br>
+                        <span class="card-subtitle font-weight-light text-sm"><?= lang('Purchasing.statMonthOverMonth') ?></span>
+                    </h6>
+                    <div class="d-flex align-items-center">
+                        <span class="h2 me-2">
+                            <?php if ($stats['monthOverMonthGrowth'] >= 0): ?>
+                                <i class="fas fa-arrow-up text-success"></i>
+                            <?php else: ?>
+                                <i class="fas fa-arrow-down text-danger"></i>
+                            <?php endif; ?>
+                            <?= number_format(abs($stats['monthOverMonthGrowth']), 1) ?>%
+                        </span>
+                        <div>
+                            <small class="text-muted"><?= lang('Purchasing.statAveragePerDay') ?>: <?= short_number($stats['avgPerDay']) ?>/<?= lang('Purchasing.labelDay') ?></small>
+                        </div>
                     </div>
                 </div>
             </div>
         </div>
     </div>
-    
-    <div class="col-12 col-md-6 col-xl-3 mb-3">
-        <div class="card border rounded-3 shadow-sm">
-            <div class="card-body">
-                <h6 class="card-title"><?= lang('Purchasing.labelSIV') ?> <br>
-                    <span class="card-subtitle font-weight-light text-sm"><?= lang('Purchasing.labelPast7Days') ?></span>
-                </h6>
-                <div class="d-flex justify-content-between align-items-end">
-                    <div>
-                        <span class="h2"><?= $stats['past7Days']['total_count'] ?></span>
-                        <small class="text-muted">vouchers</small>
-                        <br>
-                        <span class="h5"><?= short_number($stats['past7Days']['total_amount']) ?></span>
-                    </div>
-                    <div class="text-end">
-                        <span class="badge bg-primary">Int: <?= $stats['past7Days']['internal_count'] ?></span><br>
-                        <span class="badge bg-warning mt-1">Ext: <?= $stats['past7Days']['external_count'] ?></span>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-    
-    <div class="col-12 col-md-6 col-xl-3 mb-3">
-        <div class="card border rounded-3 shadow-sm">
-            <div class="card-body">
-                <h6 class="card-title"><?= lang('Purchasing.labelSIV') ?> <br>
-                    <span class="card-subtitle font-weight-light text-sm"><?= lang('Purchasing.labelPast30Days') ?></span>
-                </h6>
-                <div class="d-flex justify-content-between align-items-end">
-                    <div>
-                        <span class="h2"><?= $stats['past30Days']['total_count'] ?></span>
-                        <small class="text-muted">vouchers</small>
-                        <br>
-                        <span class="h5"><?= short_number($stats['past30Days']['total_amount']) ?></span>
-                    </div>
-                    <div class="text-end">
-                        <span class="badge bg-primary">Int: <?= $stats['past30Days']['internal_count'] ?></span><br>
-                        <span class="badge bg-warning mt-1">Ext: <?= $stats['past30Days']['external_count'] ?></span>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-    
-    <!-- Growth Indicator Card -->
-    <div class="col-12 col-md-6 col-xl-3 mb-3">
-        <div class="card border rounded-3 shadow-sm <?= $stats['monthOverMonthGrowth'] >= 0 ? 'border-success' : 'border-danger' ?>">
-            <div class="card-body">
-                <h6 class="card-title">Growth <br>
-                    <span class="card-subtitle font-weight-light text-sm">Month over Month</span>
-                </h6>
-                <div class="d-flex align-items-center">
-                    <span class="h2 me-2">
-                        <?php if ($stats['monthOverMonthGrowth'] >= 0): ?>
-                            <i class="fas fa-arrow-up text-success"></i>
-                        <?php else: ?>
-                            <i class="fas fa-arrow-down text-danger"></i>
-                        <?php endif; ?>
-                        <?= number_format(abs($stats['monthOverMonthGrowth']), 1) ?>%
-                    </span>
-                    <div>
-                        <small class="text-muted">Avg: <?= short_number($stats['avgPerDay']) ?>/day</small>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-    
 
     <x-admin-box>
         <div x-data="{ 
@@ -128,7 +124,7 @@
                     class="btn filter-toggle-btn btn-outline-dark d-flex align-items-center rounded-pill"
                     type="button"
                 >
-                    <span x-text="filtersOpen ? 'Hide filters' : 'Show filters'"></span>
+                    <span x-text="filtersOpen ? '<?= lang('Purchasing.filterHide') ?>' : '<?= lang('Purchasing.filterShow') ?>'"></span>
                     <span class="ms-2">
                         <svg x-show="!filtersOpen" xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-chevron-down" viewBox="0 0 16 16">
                             <path fill-rule="evenodd" d="M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708z"/>
@@ -145,11 +141,11 @@
                 <div class="row">
                     <div class="col-md-6 mb-3">
                         <input type="search" class="form-control" id="item_search" name="item_search" 
-                               placeholder="Search by item code, description, reference, etc.">
+                               placeholder="<?= lang('Purchasing.filterSearchPlaceholder') ?>">
                     </div>
                     <div class="col-md-4 mb-3">
                         <input type="text" class="form-control" id="reference_number" 
-                               placeholder="Reference Number">
+                               placeholder="<?= lang('Purchasing.filterReferenceNumber') ?>">
                     </div>
                 </div>
 
@@ -163,36 +159,36 @@
                         <input type="text" class="form-control" id="endDate" autocomplete="off">
                     </div>
                     <div class="col-md-2">
-                        <label for="transactionType" class="form-label">Transaction Type</label>
+                        <label for="transactionType" class="form-label"><?= lang('Purchasing.filterTransactionType') ?></label>
                         <select class="form-control" id="transactionType" x-model="transactionType" 
                                 @change="showInternalFilters = (transactionType == 'internal'); 
                                          showExternalFilters = (transactionType == 'external')">
-                            <option value="">All Types</option>
-                            <option value="internal">Internal</option>
-                            <option value="external">External</option>
+                            <option value=""><?= lang('Purchasing.filterAllTypes') ?></option>
+                            <option value="internal"><?= lang('Purchasing.filterInternal') ?></option>
+                            <option value="external"><?= lang('Purchasing.filterExternal') ?></option>
                         </select>
                     </div>
                     <div class="col-md-2">
-                        <label for="approvalStatus" class="form-label"><?= lang('Purchasing.labelStatus') ?></label>
+                        <label for="approvalStatus" class="form-label"><?= lang('Purchasing.filterApprovalStatus') ?></label>
                         <select class="form-control" id="approvalStatus" name="approvalStatus">
                             <option value=""><?= lang('Purchasing.labelAll') ?></option>
-                            <option value="draft">Draft</option>
-                            <option value="pending">Pending</option>
-                            <option value="approved">Approved</option>
-                            <option value="cancelled">Cancelled</option>
+                            <option value="draft"><?= lang('Purchasing.filterDraft') ?></option>
+                            <option value="pending"><?= lang('Purchasing.filterPending') ?></option>
+                            <option value="approved"><?= lang('Purchasing.filterApproved') ?></option>
+                            <option value="cancelled"><?= lang('Purchasing.filterCancelled') ?></option>
                         </select>
                     </div>
                     <div class="col-md-2">
-                        <label for="issueReason" class="form-label">Issue Reason</label>
+                        <label for="issueReason" class="form-label"><?= lang('Purchasing.filterIssueReason') ?></label>
                         <select class="form-control" id="issueReason">
-                            <option value="">All Reasons</option>
-                            <option value="production">Production</option>
-                            <option value="repair">Repair</option>
-                            <option value="sales">Sales</option>
-                            <option value="sample">Sample</option>
-                            <option value="damaged">Damaged</option>
-                            <option value="return_to_vendor">Return to Vendor</option>
-                            <option value="internal_transfer">Internal Transfer</option>
+                            <option value=""><?= lang('Purchasing.filterAllReasons') ?></option>
+                            <option value="production"><?= lang('Purchasing.filterProduction') ?></option>
+                            <option value="repair"><?= lang('Purchasing.filterRepair') ?></option>
+                            <option value="sales"><?= lang('Purchasing.filterSales') ?></option>
+                            <option value="sample"><?= lang('Purchasing.filterSample') ?></option>
+                            <option value="damaged"><?= lang('Purchasing.filterDamaged') ?></option>
+                            <option value="return_to_vendor"><?= lang('Purchasing.filterReturnToVendor') ?></option>
+                            <option value="internal_transfer"><?= lang('Purchasing.filterInternalTransfer') ?></option>
                         </select>
                     </div>
                 </div>
@@ -201,9 +197,9 @@
                 <div x-show="showInternalFilters" x-transition.duration.300ms>
                     <div class="row mb-3">
                         <div class="col-md-3">
-                            <label for="departmentFilter" class="form-label">Department</label>
+                            <label for="departmentFilter" class="form-label"><?= lang('Purchasing.filterDepartment') ?></label>
                             <select class="form-control" id="departmentFilter">
-                                <option value="">All Departments</option>
+                                <option value=""><?= lang('Purchasing.filterAllDepartments') ?></option>
                                 <?php if (isset($departments)): ?>
                                     <?php foreach ($departments as $dept): ?>
                                         <option value="<?= $dept->id ?>"><?= esc($dept->title) ?></option>
@@ -218,9 +214,9 @@
                 <div x-show="showExternalFilters" x-transition.duration.300ms>
                     <div class="row mb-3">
                         <div class="col-md-3">
-                            <label for="customerFilter" class="form-label">Customer</label>
+                            <label for="customerFilter" class="form-label"><?= lang('Purchasing.filterCustomer') ?></label>
                             <select class="form-control" id="customerFilter">
-                                <option value="">All Customers</option>
+                                <option value=""><?= lang('Purchasing.filterAllCustomers') ?></option>
                                 <?php if (isset($customers)): ?>
                                     <?php foreach ($customers as $cust): ?>
                                         <option value="<?= $cust->id ?>"><?= esc($cust->title) ?></option>
@@ -229,12 +225,12 @@
                             </select>
                         </div>
                         <div class="col-md-3">
-                            <label for="deliveryNote" class="form-label">Delivery Note number</label>
-                            <input type="text" class="form-control" id="deliveryNote" placeholder="Delivery Note #">
+                            <label for="deliveryNote" class="form-label"><?= lang('Purchasing.filterDeliveryNote') ?></label>
+                            <input type="text" class="form-control" id="deliveryNote" placeholder="<?= lang('Purchasing.filterDeliveryNotePlaceholder') ?>">
                         </div>
                         <div class="col-md-3">
-                            <label for="trackingNumber" class="form-label">Tracking number</label>
-                            <input type="text" class="form-control" id="trackingNumber" placeholder="Tracking #">
+                            <label for="trackingNumber" class="form-label"><?= lang('Purchasing.filterTrackingNumber') ?></label>
+                            <input type="text" class="form-control" id="trackingNumber" placeholder="<?= lang('Purchasing.filterTrackingPlaceholder') ?>">
                         </div>
                     </div>
                 </div>
@@ -242,13 +238,13 @@
                 <div class="row mb-4 border-bottom pb-4">
                     <div class="col-md-12 d-flex">
                         <button id="applyFilters" class="btn btn-dark rounded-pill me-2">
-                            <i class="fas fa-search me-1"></i><?= lang('Purchasing.labelApply') ?>
+                            <i class="fas fa-search me-1"></i><?= lang('Purchasing.filterApply') ?>
                         </button>
                         <button id="clearFilters" class="btn btn-outline-dark rounded-pill">
-                            <i class="fas fa-eraser me-1"></i><?= lang('Purchasing.labelClear') ?>
+                            <i class="fas fa-eraser me-1"></i><?= lang('Purchasing.filterClear') ?>
                         </button>
                         <button id="resetFilters" class="btn btn-outline-secondary rounded-pill ms-2">
-                            <i class="fas fa-sync-alt me-1"></i>Reset All
+                            <i class="fas fa-sync-alt me-1"></i><?= lang('Purchasing.filterResetAll') ?>
                         </button>
                     </div>
                 </div>
@@ -260,10 +256,10 @@
                         <tr>
                             <th><?= lang('Purchasing.labelSIVNumber') ?></th>
                             <th><?= lang('Purchasing.labelIssueDate') ?></th>
-                            <th>Issued type</th>
-                            <th>Issued to</th>
-                            <th>Status</th>
-                            <th>Amount</th>
+                            <th><?= lang('Purchasing.tableIssuedType') ?></th>
+                            <th><?= lang('Purchasing.tableIssuedTo') ?></th>
+                            <th><?= lang('Purchasing.labelStatus') ?></th>
+                            <th><?= lang('Purchasing.tableAmount') ?></th>
                             <th><?= lang('Purchasing.labelAction') ?></th>
                         </tr>
                     </thead>
@@ -277,6 +273,7 @@
 <div id="quickview-container"></div>
 
 <?php $this->endSection() ?>
+
 
 <?php $this->section('scripts') ?>
 <script>
@@ -311,7 +308,7 @@
             layout: {
                 topStart: {
                     search: {
-                        placeholder: 'Quick search...'
+                        placeholder: '<?= lang('Purchasing.filterQuickSearch') ?>'
                     }
                 },
                 topEnd: ['pageLength', 'buttons'],
@@ -321,8 +318,8 @@
             buttons: [
                 {
                     extend: 'excelHtml5',
-                    text: '<i class="fa fa-file-excel"></i> Export to Excel',
-                    title: 'Store Issue Vouchers List',
+                    text: '<i class="fa fa-file-excel"></i> <?= lang('Purchasing.exportExcel') ?>',
+                    title: 'Store_Issue_Vouchers_List_<?= date("YmdHis") ?>',
                     className: 'btn btn-success btn-sm me-1',
                     exportOptions: {
                         columns: [0, 1, 2, 3, 4, 5, 6]

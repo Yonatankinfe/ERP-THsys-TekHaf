@@ -44,12 +44,7 @@ class EmployeesEducationHistoryModel extends Model
     protected $updatedField   = 'updated_at';
     protected $deleted_at     = 'deleted_at';
 
-       public function getByEmployeeID($employeeId)
-        {
-            return $this->where('employee_id', $employeeId)
-                        ->where('deleted_at', null)
-                        ->findAll();
-        }
+
 
     public function __construct()
     {
@@ -69,6 +64,11 @@ class EmployeesEducationHistoryModel extends Model
 
         ];
     }
+
+       public function getByEmployeeID($employeeId)
+        {
+            return $this->where('employee_id', $employeeId)->findAll();
+        }    
 
     
 

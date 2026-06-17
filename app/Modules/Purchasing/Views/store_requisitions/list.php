@@ -245,8 +245,8 @@
             buttons: [
                 {
                     extend: 'excelHtml5',
-                    text: '<i class="fa fa-file-excel"></i> Export to Excel',
-                    title: 'Store_Requisitions_<?= date('Y-m-d') ?>',
+                    text: '<i class="fa fa-file-excel"></i> <?= lang('Purchasing.exportExcel') ?>',
+                    title: 'Store_Requisitions_<?= date("YmdHis") ?>',
                     className: 'btn btn-success btn-sm',
                     exportOptions: {
                         columns: [0, 1, 2, 3, 4, 5], // Exclude the action column (index 6)

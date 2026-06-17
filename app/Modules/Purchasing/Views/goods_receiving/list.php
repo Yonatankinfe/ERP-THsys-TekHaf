@@ -207,8 +207,8 @@
             buttons: [
                 {
                     extend: 'excelHtml5',
-                    text: '<i class="fa fa-file-excel"></i> Export to Excel',
-                    title: 'Goods Receiving Vouchers list',
+                    text: '<i class="fa fa-file-excel"></i> <?= lang('Purchasing.exportExcel') ?>',
+                    title: 'Goods_Receiving_Vouchers_list<?= date("YmdHis") ?>',
                     className: 'btn btn-success btn-sm me-1',
                     exportOptions: {
                         columns: ':visible'
