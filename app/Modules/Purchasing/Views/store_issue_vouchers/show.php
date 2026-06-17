@@ -31,7 +31,7 @@
 <!-- Print -->
 <?php if (auth()->user()->can('storeissuevouchers.view') && $voucher->status === 'approved'): ?>
 
-<a class="btn btn-outline-dark text-decoration-none px-4 rounded-pill mb-1 me-2" target="_new" href="<?= url_to('store-issue-voucher-print', $voucher->hash_id) ?>"><i class="fas fa-print me-1"></i> Print</a>
+<a class="btn btn-outline-dark text-decoration-none px-4 rounded-pill mb-1 me-2" target="_new" href="<?= url_to('store-issue-voucher-print', $voucher->hash_id) ?>"><i class="fas fa-print me-1"></i> <?= lang('Purchasing.print') ?></a>
 
 <?php endif ?>
 
@@ -45,10 +45,13 @@
       </a>
     </li>
 
-    <?php if (auth()->user()->can('storeissuevouchers.view')): ?>
-    <li style="display: none;"><hr class="dropdown-divider"></li>
-    <li><a class="dropdown-item" target="_new" href="<?= url_to('store-issue-voucher-print', $voucher->hash_id) ?>"><span class="fas fa-print me-3"></span> <?= lang('Purchasing.print') ?></a></li>
+    <?php if (auth()->user()->can('storeissuevouchers.view') && $voucher->status === 'approved'): ?>
+        <li style="display: none;"><hr class="dropdown-divider"></li>
+
+        <li><a class="dropdown-item" target="_new" href="<?= url_to('store-issue-voucher-print', $voucher->hash_id) ?>"><span class="fas fa-print me-3"></span> <?= lang('Purchasing.print') ?></a></li>
+    
     <?php endif ?>
+
 
   </ul>
 </div>

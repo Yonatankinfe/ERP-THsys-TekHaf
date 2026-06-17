@@ -1633,6 +1633,16 @@ class StoreIssueController extends AdminController
 
             // Prepare the response data for the frontend autocomplete
             $data = [];
+
+            // Check if any items were found
+            if (empty($items)) {
+                // Return a "no results" message
+                return $this->response->setJSON([
+                    'value' => 'No items found matching your search criteria.',
+                    'data' => [] // Empty data array
+                ]);
+            }
+            
             foreach ($items as $i) {
                 // Construct a friendly item label (could be used for display later)
                 $itemDescription = $i->code . " | " . $i->title;
