@@ -134,7 +134,6 @@ return [
     'labelDeliveryNoteNumber' => 'Delivery Note Number',
     'labelCarrierName' => 'Carrier Name',
     'labelVehicleNumber' => 'Vehicle Number',
-    'labelReceivedBy' => 'Received By',
     'labelPONumber' => 'Purchase Order Number',
     'labelOrdered' => 'Ordered',
     'labelPrevReceived' => 'Prev. Received',
@@ -185,6 +184,7 @@ return [
     'labelSIVNumber' => 'SIV number',
     'labelSIVNumberShort' => 'SIV #',
     'labelVoucherNumber' => 'Voucher #',
+    'labelSalesInvoiceNumber' => 'Sales Invoice number (FS#)',
     'labelIssueDate' => 'Issue date',
     'labelIssuedTo' => 'Issued to',
     'labelCreatedAt' => 'Created at',
@@ -404,6 +404,7 @@ return [
     'labelSelectDepartment'       => 'Select department',
     'labelSelectLocation'       => 'Select location',
     'labelWarehouseLocation'       => 'Warehouse location',
+    'labelWarehouse'       => 'Warehouse',
     'labelUser'           => 'User',   
       
     // General
@@ -541,6 +542,7 @@ return [
     'labelCloseModal' => 'Close',
     'labelClose' => 'Close',
     'labelShowDetails' => 'Show details',
+    'labelShow' => 'Show',
     'labelNotAvailable' => 'N/A',
     'labelApprovalIssue' => 'Approval Issue',
     'labelCurrentStatus' => 'Current Status',
@@ -554,14 +556,17 @@ return [
     'labelSomeItemsInsufficientStock' => 'Some items have insufficient stock. Please review before approving.',
     'labelApprovalDate' => 'Approval Date',
     'labelApprovalNotes' => 'Enter approval notes here...',
+    'labelSubmitApproval' => 'Submit Approval',
+    'labelApproveVoucher' => 'Approve Voucher',
+    'labelExecuteIssue' => 'Execute Issue',
     'labelConfirmApproval' => 'Confirm Approval',
+    'labelConfirmAndSubmit' => 'Confirm & Submit',
+    'labelConfirmAndIssueItems' => 'Confirm & Issue Items',
     'labelCancel' => 'Cancel',
     'labelRemarks' => 'Remarks',
     'labelOptional' => 'Optional',
     'labelGrandTotal' => 'Grand Total',
 
-    // ===== NEW KEYS ADDED FOR STORE ISSUE VOUCHER LISTING PAGE =====
-    
     // Store Issue Voucher List Page Headers
     'labelSIV' => 'SIV',
     'labelPast7Days' => 'Past 7 Days',
@@ -578,6 +583,7 @@ return [
     'labelSIVNumber' => 'Voucher #',
     'labelIssueDate' => 'Issue date',
     'labelAction' => 'Action',
+    'labelLocked' => '(Locked)',
     
     // Statistics Card Labels
     'statTotalVouchers' => 'Total Vouchers',

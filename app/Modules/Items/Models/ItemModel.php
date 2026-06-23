@@ -914,83 +914,6 @@ class ItemModel extends Model
      * @param
      * @return
      */
-    public function searchItems($query, $deptId = null, $limit = 15)
-    {
-        $builder = $this->db->table("items");
-
-        // Select columns
-        $builder->select(
-            '
-            items.id,
-            items.code,
-            items.title,
-            items.description,
-            items.category_type,
-            items.stocking_unit_measurement,
-            item_categories.name as category_name
-        '
-        );
-
-        // Escape the query
-        $escapedQuery = $this->db->escapeString($query);
-
-        // Add relevance score
-        $builder->select(
-            "(
-            (CASE WHEN items.title = '{$escapedQuery}' THEN 100 ELSE 0 END) +
-            (CASE WHEN items.code = '{$escapedQuery}' THEN 90 ELSE 0 END) +
-            (CASE WHEN items.title LIKE '{$escapedQuery}%' THEN 80 ELSE 0 END) +
-            (CASE WHEN items.code LIKE '{$escapedQuery}%' THEN 70 ELSE 0 END) +
-            (CASE WHEN items.title LIKE '%{$escapedQuery}%' THEN 50 ELSE 0 END) +
-            (CASE WHEN items.code LIKE '%{$escapedQuery}%' THEN 40 ELSE 0 END) +
-            (CASE WHEN items.category_type LIKE '%{$escapedQuery}%' THEN 30 ELSE 0 END) +
-            (CASE WHEN item_categories.name LIKE '%{$escapedQuery}%' THEN 30 ELSE 0 END) +
-            (CASE WHEN SOUNDEX(items.title) = SOUNDEX('{$escapedQuery}') THEN 60 ELSE 0 END)
-        ) as relevance_score"
-        );
-
-        $builder->join(
-            "item_categories",
-            "item_categories.id = items.category_id",
-            "left"
-        );
-
-        // Split the query into individual words
-        $words = preg_split("/\s+/", trim($query));
-
-        // Build search conditions with OR between words
-        $builder->groupStart();
-        foreach ($words as $word) {
-            if (strlen($word) >= 2) {
-                // Ignore very short words
-                $builder
-                    ->orGroupStart()
-                    ->like("items.title", $word)
-                    ->orLike("items.code", $word)
-                    ->orLike("items.category_type", $word)
-                    ->orLike("item_categories.name", $word)
-                    ->groupEnd();
-            }
-        }
-        $builder->groupEnd();
-
-        if ($deptId) {
-            $builder->where("items.department_id", $deptId);
-        }
-
-        return $builder
-            ->orderBy("relevance_score", "DESC")
-            ->orderBy("items.title", "ASC")
-            ->limit($limit)
-            ->get()
-            ->getResult();
-    }
-    /**
-     *
-     *
-     * @param
-     * @return
-     */
     public function searchForAutocomplete($searchTerm, $limit = 10)
     {
         return $this->groupStart()
@@ -1301,5 +1224,482 @@ class ItemModel extends Model
             log_message("error", "Exception trace: " . $e->getTraceAsString());
             return false;
         }
+    }
+
+    /**
+     * Search items with fuzzy matching and similarity scoring
+     * Combines database search with PHP similar_text for better results
+     *
+     * @param string $query Search query
+     * @param int|null $deptId Department ID filter
+     * @param int $limit Maximum results to return
+     * @return array
+     */
+    public function searchItems($query, $deptId = null, $limit = 15)
+    {
+        $builder = $this->db->table("items");
+        $escapedQuery = $this->db->escapeString($query);
+
+        // Split query into words
+        $words = preg_split("/\s+/", trim($query));
+        $validWords = array_filter($words, function ($word) {
+            return strlen($word) >= 2;
+        });
+
+        // Select columns
+        $builder->select(
+            '
+            items.id,
+            items.code,
+            items.title,
+            items.description,
+            items.category_type,
+            items.stocking_unit_measurement,
+            item_categories.name as category_name
+        '
+        );
+
+        // Add relevance score with both exact and partial matching
+        $builder->select(
+            "(
+            -- Exact matches (highest priority)
+            (CASE WHEN items.title = '{$escapedQuery}' THEN 100 ELSE 0 END) +
+            (CASE WHEN items.code = '{$escapedQuery}' THEN 90 ELSE 0 END) +
+            
+            -- Starts with (high priority)
+            (CASE WHEN items.title LIKE '{$escapedQuery}%' THEN 80 ELSE 0 END) +
+            (CASE WHEN items.code LIKE '{$escapedQuery}%' THEN 70 ELSE 0 END) +
+            
+            -- Contains query (medium priority)
+            (CASE WHEN items.title LIKE '%{$escapedQuery}%' THEN 50 ELSE 0 END) +
+            (CASE WHEN items.code LIKE '%{$escapedQuery}%' THEN 40 ELSE 0 END) +
+            (CASE WHEN items.category_type LIKE '%{$escapedQuery}%' THEN 30 ELSE 0 END) +
+            (CASE WHEN item_categories.name LIKE '%{$escapedQuery}%' THEN 30 ELSE 0 END) +
+            
+            -- Soundex (phonetic matching)
+            (CASE WHEN SOUNDEX(items.title) = SOUNDEX('{$escapedQuery}') THEN 60 ELSE 0 END) +
+            
+            -- Individual word matches (for multi-word queries)
+            " .
+                $this->buildWordScoreSQL($validWords) .
+                "
+        ) as relevance_score"
+        );
+
+        $builder->join(
+            "item_categories",
+            "item_categories.id = items.category_id",
+            "left"
+        );
+
+        // Build search conditions with OR between words
+        if (!empty($validWords)) {
+            $builder->groupStart();
+            foreach ($validWords as $word) {
+                $builder
+                    ->orGroupStart()
+                    ->like("items.title", $word)
+                    ->orLike("items.code", $word)
+                    ->orLike("items.description", $word)
+                    ->orLike("items.category_type", $word)
+                    ->orLike("item_categories.name", $word)
+                    ->groupEnd();
+            }
+            $builder->groupEnd();
+        } else {
+            // Fallback for single character search
+            $builder
+                ->groupStart()
+                ->like("items.title", $query)
+                ->orLike("items.code", $query)
+                ->orLike("items.description", $query)
+                ->groupEnd();
+        }
+
+        if ($deptId) {
+            $builder->where("items.department_id", $deptId);
+        }
+
+        // Get initial results from database
+        $results = $builder
+            ->orderBy("relevance_score", "DESC")
+            ->orderBy("items.title", "ASC")
+            ->limit($limit * 2) // Get more results for re-scoring
+            ->get()
+            ->getResult();
+
+        // If no results or low relevance, apply PHP similar_text for fuzzy matching
+        if (empty($results) || $this->isLowRelevance($results)) {
+            $results = $this->applyFuzzyMatching($results, $query, $limit);
+        }
+
+        // Apply additional similarity scoring using PHP similar_text
+        $results = $this->applySimilarityScoring($results, $query);
+
+        // Limit final results
+        return array_slice($results, 0, $limit);
+    }
+
+    /**
+     * Build SQL for individual word scoring
+     */
+    private function buildWordScoreSQL($words)
+    {
+        if (empty($words)) {
+            return "0";
+        }
+
+        $scoreParts = [];
+        foreach ($words as $word) {
+            $escapedWord = $this->db->escapeString($word);
+            $scoreParts[] = "
+            (CASE WHEN items.title LIKE '%{$escapedWord}%' THEN 15 ELSE 0 END) +
+            (CASE WHEN items.code LIKE '%{$escapedWord}%' THEN 12 ELSE 0 END) +
+            (CASE WHEN items.description LIKE '%{$escapedWord}%' THEN 10 ELSE 0 END)
+        ";
+        }
+
+        return implode(" + ", $scoreParts);
+    }
+
+    /**
+     * Check if results have low relevance
+     */
+    private function isLowRelevance($results)
+    {
+        if (empty($results)) {
+            return true;
+        }
+
+        // Check if average relevance is below threshold
+        $totalScore = 0;
+        $count = count($results);
+
+        foreach ($results as $result) {
+            if (isset($result->relevance_score)) {
+                $totalScore += $result->relevance_score;
+            }
+        }
+
+        $averageScore = $totalScore / $count;
+
+        // If average score is low, try fuzzy matching
+        return $averageScore < 20;
+    }
+
+    /**
+     * Apply PHP similar_text for fuzzy matching
+     */
+    private function applyFuzzyMatching($existingResults, $query, $limit)
+    {
+        // Get all items if no results, otherwise get more for comparison
+        if (empty($existingResults)) {
+            $allItems = $this->select(
+                "
+                id, 
+                code, 
+                title, 
+                description, 
+                category_type, 
+                stocking_unit_measurement,
+                (SELECT name FROM item_categories WHERE id = items.category_id) as category_name
+            "
+            )->findAll();
+        } else {
+            // Already have some results, get additional similar items
+            $existingIds = array_column($existingResults, "id");
+            $allItems = $this->select(
+                "
+                id, 
+                code, 
+                title, 
+                description, 
+                category_type, 
+                stocking_unit_measurement,
+                (SELECT name FROM item_categories WHERE id = items.category_id) as category_name
+            "
+            )
+                ->whereNotIn("id", $existingIds)
+                ->limit($limit * 3)
+                ->findAll();
+        }
+
+        $similarItems = [];
+        $queryLower = strtolower(trim($query));
+
+        foreach ($allItems as $item) {
+            $titleLower = strtolower($item->title);
+            $codeLower = strtolower($item->code);
+            $descLower = strtolower($item->description ?? "");
+
+            // Calculate similarity scores
+            similar_text($queryLower, $titleLower, $titleSimilarity);
+            similar_text($queryLower, $codeLower, $codeSimilarity);
+            similar_text($queryLower, $descLower, $descSimilarity);
+
+            // Check if query is substring
+            $isSubstring =
+                strpos($titleLower, $queryLower) !== false ||
+                strpos($codeLower, $queryLower) !== false ||
+                strpos($descLower, $queryLower) !== false ||
+                strpos($queryLower, $titleLower) !== false;
+
+            // Check if any word matches
+            $words = explode(" ", $queryLower);
+            $wordMatch = false;
+            foreach ($words as $word) {
+                if (strlen($word) >= 2) {
+                    if (
+                        strpos($titleLower, $word) !== false ||
+                        strpos($codeLower, $word) !== false ||
+                        strpos($descLower, $word) !== false
+                    ) {
+                        $wordMatch = true;
+                        break;
+                    }
+                }
+            }
+
+            $maxSimilarity = max(
+                $titleSimilarity,
+                $codeSimilarity,
+                $descSimilarity
+            );
+
+            // Include if similarity is above threshold
+            if ($maxSimilarity > 30 || $isSubstring || $wordMatch) {
+                $itemArray = [
+                    "id" => $item->id,
+                    "code" => $item->code,
+                    "title" => $item->title,
+                    "description" => $item->description,
+                    "category_type" => $item->category_type,
+                    "stocking_unit_measurement" =>
+                        $item->stocking_unit_measurement,
+                    "category_name" => $item->category_name ?? "",
+                    "relevance_score" => $maxSimilarity * 1.5, // Convert to relevance score
+                    "similarity" => round($maxSimilarity, 1)
+                ];
+
+                $similarItems[] = (object) $itemArray;
+            }
+        }
+
+        // Merge with existing results
+        $mergedResults = array_merge($existingResults, $similarItems);
+
+        // Remove duplicates
+        $uniqueResults = [];
+        $seenIds = [];
+        foreach ($mergedResults as $result) {
+            if (!in_array($result->id, $seenIds)) {
+                $seenIds[] = $result->id;
+                $uniqueResults[] = $result;
+            }
+        }
+
+        return $uniqueResults;
+    }
+
+    /**
+     * Apply additional similarity scoring using PHP similar_text
+     */
+    private function applySimilarityScoring($results, $query)
+    {
+        if (empty($results)) {
+            return $results;
+        }
+
+        $queryLower = strtolower(trim($query));
+
+        foreach ($results as $result) {
+            $titleLower = strtolower($result->title ?? "");
+            $codeLower = strtolower($result->code ?? "");
+            $descLower = strtolower($result->description ?? "");
+
+            // Calculate similarity
+            similar_text($queryLower, $titleLower, $titleSim);
+            similar_text($queryLower, $codeLower, $codeSim);
+            similar_text($queryLower, $descLower, $descSim);
+
+            // Calculate word matches
+            $wordMatchScore = 0;
+            $queryWords = explode(" ", $queryLower);
+            foreach ($queryWords as $word) {
+                if (strlen($word) >= 2) {
+                    if (stripos($titleLower, $word) !== false) {
+                        $wordMatchScore += 10;
+                    }
+                    if (stripos($codeLower, $word) !== false) {
+                        $wordMatchScore += 8;
+                    }
+                    if (stripos($descLower, $word) !== false) {
+                        $wordMatchScore += 5;
+                    }
+                }
+            }
+
+            // Calculate substring bonus
+            $substringBonus = 0;
+            if (strpos($titleLower, $queryLower) !== false) {
+                $substringBonus += 20;
+            }
+            if (strpos($codeLower, $queryLower) !== false) {
+                $substringBonus += 15;
+            }
+            if (strpos($descLower, $queryLower) !== false) {
+                $substringBonus += 10;
+            }
+
+            // Add to existing relevance score
+            $existingScore = isset($result->relevance_score)
+                ? (float) $result->relevance_score
+                : 0;
+            $newScore =
+                $existingScore +
+                max($titleSim, $codeSim, $descSim) +
+                $wordMatchScore +
+                $substringBonus;
+
+            // Store both scores for debugging
+            $result->relevance_score = $newScore;
+            $result->similarity_score = max($titleSim, $codeSim, $descSim);
+            $result->word_match_score = $wordMatchScore;
+            $result->substring_bonus = $substringBonus;
+
+            // Store individual similarities for debugging
+            $result->title_similarity = round($titleSim, 1);
+            $result->code_similarity = round($codeSim, 1);
+            $result->desc_similarity = round($descSim, 1);
+        }
+
+        // Sort by relevance score
+        usort($results, function ($a, $b) {
+            return $b->relevance_score <=> $a->relevance_score;
+        });
+
+        return $results;
+    }
+
+    /**
+     * Simplified version: Hybrid search using both database and PHP fuzzy matching
+     * This is easier to use and maintain
+     */
+    public function searchItemsSimple($query, $deptId = null, $limit = 15)
+    {
+        // First, try database search
+        $dbResults = $this->searchItemsDatabase($query, $deptId, $limit * 2);
+
+        // If results found and relevance is good, return them
+        if (!empty($dbResults) && $this->hasGoodRelevance($dbResults)) {
+            return array_slice($dbResults, 0, $limit);
+        }
+
+        // Otherwise, apply fuzzy matching
+        $fuzzyResults = $this->findSimilarItems($query, 30);
+
+        // If we have fuzzy results, merge with database results
+        if (!empty($fuzzyResults)) {
+            return $this->mergeAndSortResults(
+                $dbResults,
+                $fuzzyResults,
+                $limit
+            );
+        }
+
+        return array_slice($dbResults, 0, $limit);
+    }
+
+    /**
+     * Database search only (original method)
+     */
+    private function searchItemsDatabase($query, $deptId = null, $limit = 15)
+    {
+        $builder = $this->db->table("items");
+        $escapedQuery = $this->db->escapeString($query);
+
+        $builder->select(
+            '
+            items.id,
+            items.code,
+            items.title,
+            items.description,
+            items.category_type,
+            items.stocking_unit_measurement,
+            item_categories.name as category_name
+        '
+        );
+
+        $builder->join(
+            "item_categories",
+            "item_categories.id = items.category_id",
+            "left"
+        );
+
+        // Split query into words
+        $words = preg_split("/\s+/", trim($query));
+        $validWords = array_filter($words, function ($word) {
+            return strlen($word) >= 2;
+        });
+
+        if (!empty($validWords)) {
+            $builder->groupStart();
+            foreach ($validWords as $word) {
+                $builder
+                    ->orGroupStart()
+                    ->like("items.title", $word)
+                    ->orLike("items.code", $word)
+                    ->orLike("items.description", $word)
+                    ->orLike("items.category_type", $word)
+                    ->orLike("item_categories.name", $word)
+                    ->groupEnd();
+            }
+            $builder->groupEnd();
+        }
+
+        if ($deptId) {
+            $builder->where("items.department_id", $deptId);
+        }
+
+        return $builder
+            ->orderBy("items.title", "ASC")
+            ->limit($limit)
+            ->get()
+            ->getResult();
+    }
+
+    /**
+     * Check if results have good relevance
+     */
+    private function hasGoodRelevance($results)
+    {
+        return !empty($results) && count($results) >= 3;
+    }
+
+    /**
+     * Merge and sort database and fuzzy results
+     */
+    private function mergeAndSortResults($dbResults, $fuzzyResults, $limit)
+    {
+        $merged = [];
+        $seenIds = [];
+
+        // Add database results first
+        foreach ($dbResults as $item) {
+            if (!in_array($item->id, $seenIds)) {
+                $seenIds[] = $item->id;
+                $merged[] = $item;
+            }
+        }
+
+        // Add fuzzy results
+        foreach ($fuzzyResults as $item) {
+            if (!in_array($item["id"], $seenIds)) {
+                $seenIds[] = $item["id"];
+                $merged[] = (object) $item;
+            }
+        }
+
+        return array_slice($merged, 0, $limit);
     }
 }

@@ -294,6 +294,10 @@
                     <span class="detail-label"><?= lang('Purchasing.labelIssueDate') ?>: <?= date('d-M-Y', strtotime($voucher->issue_date)) ?></span>
                 </div>
 
+                <div class="detail-item">
+                    <span class="detail-label"><?= lang('Purchasing.labelSalesInvoiceNumber') ?>: <?= $voucher->sales_invoice_number ?? '' ?></span>
+                </div>                
+
             </div>
         </div>
         
@@ -422,12 +426,17 @@
                     <?php endif; ?>
             </div>
 
+            <div class="signature-box">
+                <?= lang('Purchasing.labelReceivedBy') ?> 
+            </div>
+
+
         </div>
         
         <!-- Footer -->
-        <div class="footer text-small" style="display: none;">
-            <p>ZELAKI MANUFACTURING PLC | Bole Road, Sur Construction Building 12" Floor</p>
-            <p>+251 95 466 6677 | tender@tekhafaluminium.com | www.tekhafaluminium.com</p>
+        <div class="footer text-small" style="display: none3;">
+            <p><?= $company->company_name ?? '' ?> |  <?= $company->address ?? '' ?></p>
+            <p><?= $company->email ?? '' ?> | <?= $company->website ?? '' ?></p>
         </div>
     </div>
     

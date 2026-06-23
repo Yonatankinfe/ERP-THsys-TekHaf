@@ -2,7 +2,7 @@
 use App\Modules\Inventory\Models\WarehouseLocationModel;
 $wlModel = new WarehouseLocationModel();
 ?>
-<table class="table table-bordered table-hover table-sm">
+<table class="table table-bordered table-hover align-middle">
       <thead class="table-light">
         <tr>
           <th>#</th>
@@ -12,7 +12,7 @@ $wlModel = new WarehouseLocationModel();
           <th><?= mb_strtoupper(lang('Purchasing.labelQuantity')) ?></th>
           <th><?= mb_strtoupper(lang('Purchasing.labelUnitCost')) ?></th>
           <th><?= mb_strtoupper(lang('Purchasing.labelLineTotal')) ?></th>
-          <th><?= mb_strtoupper(lang('Purchasing.labelWarehouseLocation')) ?></th>
+          <th><?= mb_strtoupper(lang('Purchasing.labelWarehouse')) ?></th>
           
         </tr>
       </thead>

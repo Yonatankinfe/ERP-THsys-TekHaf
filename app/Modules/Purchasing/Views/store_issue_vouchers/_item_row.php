@@ -34,7 +34,7 @@ $nextIndex = $_POST['next_item_index'] ?? 1;
         </div>
         <div class="col-md-1">
             <select class="form-control warehouselocation" name="warehouselocation[]" required>
-                <option value="">Select location</option>
+                <option value=""><?= lang('Purchasing.labelWarehouse') ?></option>
                 <?php foreach ($locations as $location): ?>
                     <option value="<?= esc($location->id) ?>"><?= esc($location->name) ?></option>
                 <?php endforeach; ?>
