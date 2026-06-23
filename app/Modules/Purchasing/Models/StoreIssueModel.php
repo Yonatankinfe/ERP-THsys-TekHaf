@@ -28,6 +28,7 @@ class StoreIssueModel extends Model
         "department_id",
         "store_requisition_id",
         "financial_document_id",
+        "sales_invoice_number",
         "delivery_note_number",
         "item_type",
         "issue_date",
@@ -353,7 +354,6 @@ class StoreIssueModel extends Model
             ->first();
     }
 
-
     /**
      * Fetches a single voucher record, joining necessary tables (Clients, Production Orders)
      * and locating the record by its unique hash_id.
@@ -399,8 +399,6 @@ class StoreIssueModel extends Model
             ->where("store_issues.hash_id", $hashId)
             ->first();
     }
-
-
 
     /**
      * Get SIV details with contextual information based on transaction type
@@ -752,7 +750,6 @@ class StoreIssueModel extends Model
             "store_issues" => "SIV",
             default => "SIV" // Defaults to SIV for 'store_issues'
         };
-
 
         $referenceNumber = sprintf("%07d", $newNumber);
         return $invoiceNumber;

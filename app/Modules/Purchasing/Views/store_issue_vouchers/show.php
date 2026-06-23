@@ -9,17 +9,24 @@
 </div>
 
 <div class="col-auto">
-<!-- Approval -->
-<?php if (auth()->user()->can('storeissuevouchers.edit') && $voucher->status === 'draft'): ?>
 
-<a href="#" class="d-inline-flex align-items-center btn btn-success text-decoration-none px-4 rounded-pill me-1"
-   hx-get="<?= $adminLink ?>approval-modal/<?= $voucher->id ?>"
-   hx-target="#modals-container"
-   hx-trigger="click"
-   hx-swap="innerHTML">
-   <i class="fas fa-truck me-2"></i><?= lang('Purchasing.labelApprovalIssue') ?>
-</a> 
+<?php 
+$isDraft   = (auth()->user()->can('storeissuevouchers.submit') && $voucher->status === 'draft');
+$isPending = (auth()->user()->can('storeissuevouchers.approve') && $voucher->status === 'pending');
 
+if ($isDraft || $isPending): 
+    // Determine button colors and icons dynamically
+    $btnClass  = $isDraft ? 'btn-primary' : 'btn-success'; 
+    $iconClass = $isDraft ? 'fa-paper-plane' : 'fa-check';
+?>
+    <a href="#" class="d-inline-flex align-items-center btn <?= $btnClass ?> text-decoration-none px-4 rounded-pill me-1"
+       hx-get="<?= $adminLink ?>approval-modal/<?= $voucher->id ?>"
+       hx-target="#modals-container"
+       hx-trigger="click"
+       hx-swap="innerHTML">
+         <i class="fas <?= $iconClass ?> me-2"></i>
+         <?= $isDraft ? lang('Purchasing.labelSubmitApproval') : lang('Purchasing.labelApproveVoucher') ?>
+    </a> 
 <?php endif ?>
 
 <!-- Edit -->
@@ -59,6 +66,14 @@
 </div>
 </x-page-head>
 
+<div class="row justify-content-end">
+<div class="col-auto">
+<?php if (isset($voucher->id)): ?>
+<?= renderStepper($voucher->status, 'store_issues') ?>
+<?php endif ?>
+</div>
+</div>
+
 <x-admin-box>
 <!-- Header Section -->
     <div class="d-flex justify-content-between align-items-center mb-4">
@@ -78,6 +93,7 @@
 <?= view('App\Modules\Purchasing\Views\store_issue_vouchers\_header_info', ['voucher' => $voucher, 'adminLink' => $adminLink]) ?>
 
 </x-admin-box>
+
 
 <x-admin-box>
 <h5 class="mb-3"><?= lang('Purchasing.items') ?></h5>    

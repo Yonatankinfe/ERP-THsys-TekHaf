@@ -26,6 +26,7 @@
   <div class="col-md-6 text-end">
     <p class="mb-0"><?= lang('Purchasing.labelSIVNumber') ?><?= lang('Purchasing.colon') ?> <?= $voucher->reference_number ?></p>
     <p class="mb-0"><?= lang('Purchasing.labelDate') ?><?= lang('Purchasing.colon') ?> <?= date('d-M-Y', strtotime($voucher->issue_date)) ?></p>
+    <p class="mb-0"><?= lang('Purchasing.labelSalesInvoiceNumber') ?><?= lang('Purchasing.colon') ?> <?= $voucher->sales_invoice_number ?></p>
     
     <!-- Only show Work Order Number for Internal Vouchers -->
     <?php if ($voucher->transaction_type === 'internal'): ?>

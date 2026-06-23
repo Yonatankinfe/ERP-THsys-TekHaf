@@ -6,7 +6,8 @@
 
 <div class="modal-header border-0">
     <h5 class="modal-title">
-        <i class="fas fa-truck text-primary"></i> Store Issue
+        <i class="fas <?= $voucher->status === 'draft' ? 'fa-paper-plane text-primary' : 'fa-truck text-success' ?> me-2"></i>  
+        <?= $voucher->status === 'draft' ? 'Submit Store Issue for Approval' : 'Execute Store Issue' ?>      
     </h5>
     <button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" aria-label="Close" onclick="closeModal()"></button>
 </div>

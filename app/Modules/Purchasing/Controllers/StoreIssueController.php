@@ -16,9 +16,7 @@ use App\Modules\Purchasing\Models\StockLedgerModel;
 use App\Modules\Items\Models\ItemModel;
 use App\Modules\Departments\Models\DepartmentsModel;
 use App\Modules\Purchasing\Models\StoreRequisitionModel;
-use App\Modules\Production\Models\ProductionOrderModel;
 use App\Modules\Inventory\Models\WarehouseLocationModel;
-use App\Modules\Inventory\Models\RawMaterialLedgerModel;
 use App\Modules\Clients\Models\ClientModel;
 use App\Modules\Company\Models\CompanyModel;
 
@@ -70,7 +68,6 @@ class StoreIssueController extends AdminController
         $this->warehouseLocationModel = new WarehouseLocationModel();
         $this->clientModel = new ClientModel();
         $this->companyModel = new CompanyModel();
-
         $this->now = date("Y-m-d H:i:s");
         $this->today = date("Y-m-d");
 
@@ -424,7 +421,7 @@ class StoreIssueController extends AdminController
                     <li><a class='dropdown-item' target='_new' href='" .
                     url_to("store-issue-voucher-print", $hashId) .
                     "'><i class='fas fa-eye me-2'></i>Print</a></li>";
-            }            
+            }
 
             $buttons = "<div class='dropdown'>
                         <button class='btn btn-default btn-sm dropdown-toggle btn-3-dots' type='button' data-bs-toggle='dropdown' aria-expanded='false'></button>
@@ -434,8 +431,8 @@ class StoreIssueController extends AdminController
                             {$printLink}
                         </ul>
                     </div>";
-            
-            $actionButtons = $this->buildCompactActionButtons($record);                    
+
+            $actionButtons = $this->buildCompactActionButtons($record);
 
             $dataSet[] = [
                 $referenceNumberLink,
@@ -451,7 +448,7 @@ class StoreIssueController extends AdminController
         return $this->response->setJSON(["data" => $dataSet]);
     }
 
-/**
+    /**
      * Build compact action buttons (dropdown style)
      */
     private function buildCompactActionButtons($record)
@@ -483,7 +480,7 @@ class StoreIssueController extends AdminController
         // Dispatch (Only for pending status)
         if (
             auth()->user()->can("storeissuevouchers.edit") &&
-            $status === "draft"
+            in_array($status, ["pending", "draft"])
         ) {
             $menuItems[] =
                 '
@@ -591,8 +588,6 @@ class StoreIssueController extends AdminController
             </div>';
     }
 
-
-
     /**
      * Helper method to get issue reason badge
      */
@@ -640,7 +635,8 @@ class StoreIssueController extends AdminController
             $lastReferenceNumber
         );
 
-        $approvedSRs = $this->srModel->getApprovedSRs();
+        //$approvedSRs = $this->srModel->getApprovedSRs();
+        $approvedSRs = [];
 
         $departments = $this->departmentModel->getActiveDepartments();
         $locations = $this->warehouseLocationModel->getLocations();
@@ -753,8 +749,8 @@ class StoreIssueController extends AdminController
                         lang("Purchasing.storeIssueVoucher")
                     ])
                 );
-        }    
-        
+        }
+
         $items = $this->sivItemModel->getItemsForSIV($voucher->id);
 
         // Assigned HashId
@@ -770,7 +766,7 @@ class StoreIssueController extends AdminController
             );
         }
 
-        $company = $this->companyModel->first();      
+        $company = $this->companyModel->first();
 
         $view = $this->viewPrefix . "store_issue_vouchers/show";
 
@@ -784,10 +780,8 @@ class StoreIssueController extends AdminController
             "backLink" => $this->backLink
         ];
 
-    return $this->render($view, $data);
-    
+        return $this->render($view, $data);
     }
-
 
     /**
      * Quick view voucher details in modal (HTMX)
@@ -816,13 +810,10 @@ class StoreIssueController extends AdminController
             "voucher" => $voucher,
             "items" => $items,
             "adminLink" => $this->adminLink
-        ];    
+        ];
 
-        return $this->render($view, $data);                
-
+        return $this->render($view, $data);
     }
-
-
 
     /**
      * Handles the HTMX request to add a new item row to the form.
@@ -871,8 +862,7 @@ class StoreIssueController extends AdminController
 
         $voucherId = $this->request->getPost("id");
         $hashId = $this->request->getPost("hash_id");
-
-        $referenceNumber = $this->request->getPost('reference_number');
+        $referenceNumber = $this->request->getPost("reference_number");
 
         $currentUrl = $this->adminLink . ($hashId ?: "new");
 
@@ -909,11 +899,15 @@ class StoreIssueController extends AdminController
         $validationRules = [
             "transaction_type" => [
                 "label" => "Issue type",
-                "rules" => "required"
+                "rules" => "required|in_list[internal,external]"
             ],
             "department_id" => [
                 "label" => "Department ID",
-                "rules" => "permit_empty|integer"
+                "rules" => "permit_empty|integer|greater_than[0]"
+            ],
+            "customer_id" => [
+                "label" => "Customer ID",
+                "rules" => "permit_empty|integer|greater_than[0]"
             ],
             "work_order_id" => [
                 "label" => "Work order ID",
@@ -927,6 +921,10 @@ class StoreIssueController extends AdminController
                 "label" => "SIV number",
                 "rules" => "required"
             ],
+            "sales_invoice_number" => [
+                "label" => "Sales Invoice number (FS#)",
+                "rules" => "permit_empty|required"
+            ],
             "itemid.*" => [
                 "label" => "Item ID",
                 "rules" => "required|integer"
@@ -939,15 +937,36 @@ class StoreIssueController extends AdminController
                 "label" => "Item description",
                 "rules" => "required|string"
             ],
+            "itemunitofmeasure.*" => [
+                "label" => "Unit of Measurement",
+                "rules" => "required|string"
+            ],
             "itemquantity.*" => [
                 "label" => "Quantity",
                 "rules" => "required|numeric|greater_than[0]"
             ],
             "warehouselocation.*" => [
-                "label" => "Warehouse Location",
+                "label" => "Warehouse",
                 "rules" => "required|integer|greater_than[0]"
             ]
         ];
+
+        // Add conditional validation rules
+        $transactionType = $this->request->getPost("transaction_type");
+
+        if ($transactionType === "internal") {
+            $validationRules["department_id"]["rules"] = "required|integer";
+            // Remove customer_id requirement for internal
+            $validationRules["customer_id"]["rules"] = "permit_empty|integer";
+            $validationRules["sales_invoice_number"]["rules"] =
+                "permit_empty|string";
+        } elseif ($transactionType === "external") {
+            $validationRules["customer_id"]["rules"] = "required|integer";
+            $validationRules["sales_invoice_number"]["rules"] =
+                "required|string";
+            // Remove department_id requirement for external
+            $validationRules["department_id"]["rules"] = "permit_empty|integer";
+        }
 
         if (!$this->validate($validationRules)) {
             $db->transRollback();
@@ -970,15 +989,20 @@ class StoreIssueController extends AdminController
                     "id" => $voucherId,
                     "hash_id" => $hashId,
                     "reference_number" => $postData["reference_number"],
+                    "sales_invoice_number" => $postData["sales_invoice_number"],
                     "transaction_type" => $postData["transaction_type"],
                     "issue_date" => $postData["issue_date"],
 
-                    "store_requisition_id" => !empty($postData["store_requisition_id"])
+                    "store_requisition_id" => !empty(
+                        $postData["store_requisition_id"]
+                    )
                         ? $postData["store_requisition_id"]
                         : null,
-                    "financial_document_id" => !empty($postData["financial_document_id"])
+                    "financial_document_id" => !empty(
+                        $postData["financial_document_id"]
+                    )
                         ? $postData["financial_document_id"]
-                        : null,                        
+                        : null,
 
                     "department_id" => !empty($postData["department_id"])
                         ? $postData["department_id"]
@@ -995,16 +1019,20 @@ class StoreIssueController extends AdminController
                     "cost_center_id" => !empty($postData["cost_center_id"])
                         ? $postData["cost_center_id"]
                         : null,
-                    "delivery_note_number" => !empty($postData["delivery_note_number"])
-                        ? $postData["delivery_note_number"] : null,
+                    "delivery_note_number" => !empty(
+                        $postData["delivery_note_number"]
+                    )
+                        ? $postData["delivery_note_number"]
+                        : null,
                     "shipping_address" => !empty($postData["shipping_address"])
-                        ? $postData["shipping_address"] : null,
+                        ? $postData["shipping_address"]
+                        : null,
                     "shipping_method" => !empty($postData["shipping_method"])
                         ? $postData["shipping_method"]
                         : null,
                     "tracking_number" => !empty($postData["tracking_number"])
                         ? $postData["tracking_number"]
-                        : null,                                                                 
+                        : null,
                     "notes" => !empty($postData["notes"])
                         ? $postData["notes"]
                         : null,
@@ -1036,28 +1064,40 @@ class StoreIssueController extends AdminController
                 $hashId = $this->sivModel->generateUniqueHashId();
 
                 $lastReferenceNumber = $this->sivModel->getLatestReferenceNumber();
-                $referenceNumber = $this->sivModel->generateNextReferenceNumber($lastReferenceNumber);
+                $referenceNumber = $this->sivModel->generateNextReferenceNumber(
+                    $lastReferenceNumber
+                );
 
                 $status = "draft";
 
                 $voucherData = [
                     "hash_id" => $hashId,
                     "reference_number" => $referenceNumber,
-                    
+                    "sales_invoice_number" => $this->request->getPost(
+                        "sales_invoice_number"
+                    ),
                     "transaction_type" => $this->request->getPost(
                         "transaction_type"
                     ),
                     "issue_date" => $this->request->getPost("issue_date"),
                     "issued_by" => auth()->id(),
                     "customer_id" => $this->request->getPost("customer_id"),
-                    "department_id" => $this->request->getPost("department_id"),                    
+                    "department_id" => $this->request->getPost("department_id"),
                     "work_order_id" => $this->request->getPost("work_order_id"),
-                    "delivery_note_number" => $this->request->getPost("delivery_note_number"),
-                    "shipping_address" => $this->request->getPost("shipping_address"),
-                    "shipping_method" => $this->request->getPost("shipping_method"),
-                    "tracking_number" => $this->request->getPost("tracking_number"),
+                    "delivery_note_number" => $this->request->getPost(
+                        "delivery_note_number"
+                    ),
+                    "shipping_address" => $this->request->getPost(
+                        "shipping_address"
+                    ),
+                    "shipping_method" => $this->request->getPost(
+                        "shipping_method"
+                    ),
+                    "tracking_number" => $this->request->getPost(
+                        "tracking_number"
+                    ),
                     "financial_document_id" => null,
-                    "issue_reason" => 'sales',
+                    "issue_reason" => "sales",
                     "notes" => $this->request->getPost("notes"),
                     "status" => $status,
                     "created_at" => date("Y-m-d H:i:s"),
@@ -1203,13 +1243,14 @@ class StoreIssueController extends AdminController
                 );
         }
 
-        if ($voucher->status !== 'approved') {
+        if ($voucher->status !== "approved") {
             return redirect()
                 ->back()
                 ->with(
-                    "error", "Error: Printing denied. The Store Issue Voucher requires approval before it can be printed.");
+                    "error",
+                    "Error: Printing denied. The Store Issue Voucher requires approval before it can be printed."
+                );
         }
-
 
         $items = $this->sivItemModel->getItemsForSIV($voucher->id);
 
@@ -1288,21 +1329,21 @@ class StoreIssueController extends AdminController
             ->setStatusCode(200);
     }
 
-
     /**
      * Get dispatch modal content
      */
     public function approvalModal($voucherId)
     {
         $view = $this->viewPrefix . "store_issue_vouchers/approval_modal";
+        $voucher = $this->sivModel->getVoucherDetailsById($voucherId);
+
         $data = [
             "voucherId" => $voucherId,
+            "voucher" => $voucher,
             "adminLink" => $this->adminLink
         ];
         return $this->render($view, $data);
     }
-
-
 
     /**
      * Get dispatch content (HTMX - loads after modal opens)
@@ -1328,10 +1369,12 @@ class StoreIssueController extends AdminController
         // Get current stock for each item
         $inventoryService = new \App\Modules\InventoryTransactions\Services\InventoryTransactionService();
         foreach ($items as $item) {
-            $item->current_stock = $inventoryService->getCurrentStock($item->item_id);
-            $item->stock_sufficient = $item->current_stock >= $item->quantity_issued;
+            $item->current_stock = $inventoryService->getCurrentStock(
+                $item->item_id
+            );
+            $item->stock_sufficient =
+                $item->current_stock >= $item->quantity_issued;
         }
-        
 
         $view = $this->viewPrefix . "store_issue_vouchers/_approval_content";
         $data = [
@@ -1350,35 +1393,35 @@ class StoreIssueController extends AdminController
     {
         if (!auth()->user()->can("storeissuevouchers.edit")) {
             return $this->response->setJSON([
-                'success' => false,
-                'message' => 'You are not authorized to approve this SIV.'
+                "success" => false,
+                "message" => "You are not authorized to approve this SIV."
             ]);
         }
-        
-        $voucherId = $this->request->getPost('voucher_id');
-        
+
+        $voucherId = $this->request->getPost("voucher_id");
+
         if (!$voucherId) {
             return $this->response->setJSON([
-                'success' => false,
-                'message' => 'Invalid request. Voucher ID is required.'
+                "success" => false,
+                "message" => "Invalid request. Voucher ID is required."
             ]);
         }
-        
+
         $inventoryService = new \App\Modules\InventoryTransactions\Services\InventoryTransactionService();
         $result = $inventoryService->processInventoryDeduction($voucherId);
-        
-        if ($result['success']) {
+
+        if ($result["success"]) {
             return $this->response->setJSON([
-                'success' => true,
-                'message' => $result['message'],
-                'redirect_url' => $this->adminLink
+                "success" => true,
+                "message" => $result["message"],
+                "redirect_url" => $this->adminLink
             ]);
         }
-        
+
         return $this->response->setJSON([
-            'success' => false,
-            'message' => $result['message'],
-            'insufficient_stock' => $result['insufficient_stock'] ?? []
+            "success" => false,
+            "message" => $result["message"],
+            "insufficient_stock" => $result["insufficient_stock"] ?? []
         ]);
     }
 
@@ -1387,55 +1430,100 @@ class StoreIssueController extends AdminController
      */
     public function processApproval()
     {
-        if (!auth()->user()->can("storeissuevouchers.edit")) {
-            return $this->response->setJSON([
-                'success' => false,
-                'message' => 'You are not authorized to approve this SIV.'
-            ]);
-        }
-        
-        $voucherId = $this->request->getPost('voucher_id');
-        $approvalDate = $this->request->getPost('approval_date');
-        $approvalRemarks = $this->request->getPost('approval_remarks');
-        
+        $voucherId = $this->request->getPost("voucher_id");
+        $approvalRemarks = $this->request->getPost("approval_remarks");
+
         if (!$voucherId) {
             return $this->response->setJSON([
-                'success' => false,
-                'message' => 'Invalid request. Voucher ID is required.'
+                "success" => false,
+                "message" => "Invalid request. Voucher ID is required."
             ]);
         }
-        
-        $inventoryService = new \App\Modules\InventoryTransactions\Services\InventoryTransactionService();
-        $result = $inventoryService->processInventoryDeduction($voucherId);
-        
 
-        if ($result['success']) {
-
-            $this->sivModel->update($voucherId, [
-                'notes' => ($this->sivModel->find($voucherId)->notes ?? '') . "\n\nApproval Remarks: " . $approvalRemarks
+        // Fetch the current voucher record to check its status
+        $voucher = $this->sivModel->find($voucherId);
+        if (!$voucher) {
+            return $this->response->setJSON([
+                "success" => false,
+                "message" => "Store Issue Voucher not found."
             ]);
+        }
 
+        // --- STEP 1: If current status is DRAFT (Store Keeper Submitting) ---
+        if ($voucher->status === "draft") {
+            if (!auth()->user()->can("storeissuevouchers.submit")) {
+                return $this->response->setJSON([
+                    "success" => false,
+                    "message" =>
+                        "You are not authorized to submit this SIV for approval."
+                ]);
+            }
+
+            // Move status from Draft to Pending
+            $this->sivModel->update($voucherId, [
+                "status" => "pending",
+                "notes" =>
+                    ($voucher->notes ?? "") .
+                    "\n\nSubmission Remarks: " .
+                    $approvalRemarks
+            ]);
 
             return view(
                 $this->viewPrefix . "store_issue_vouchers/_approval_success",
                 [
                     "message" =>
-                        $result["message"] ?? "Stock issued successfully"
+                        "Voucher successfully submitted and is now pending approval."
                 ]
             );
+
+            // Set flashdata for the next request
+            session()->setFlashdata(
+                "primary",
+                "Voucher successfully submitted and is now pending approval."
+            );
+
+            return $this->response
+                ->setHeader(
+                    "HX-Redirect",
+                    $this->adminLink . "show/" . $voucher->hash_id
+                )
+                ->setStatusCode(200);
         }
 
-        return $this->response->setBody(
-            '<div class="alert alert-danger alert-dismissible fade show m-3" role="alert">' .
-                '<i class="fas fa-exclamation-triangle"></i> ' .
-                esc($result["message"]) .
-                '<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>' .
-                "</div>"
-        );
+        // --- STEP 2: If current status is PENDING (Manager Approving) ---
+        if ($voucher->status === "pending") {
+            if (!auth()->user()->can("storeissuevouchers.approve")) {
+                return alert(
+                    "danger",
+                    "You are not authorized to approve this SIV."
+                );
+                exit();
+            }
 
+            // Proceed with your original stock transaction deduction logic
+            $inventoryService = new \App\Modules\InventoryTransactions\Services\InventoryTransactionService();
+            $result = $inventoryService->processInventoryDeduction($voucherId);
+
+            if ($result["success"]) {
+                // If the deduction successfully changed status to Approved/Issued, log the remarks
+                $this->sivModel->update($voucherId, [
+                    "notes" =>
+                        ($this->sivModel->find($voucherId)->notes ?? "") .
+                        "\n\nApproval Remarks: " .
+                        $approvalRemarks
+                ]);
+
+                return alert(
+                    "primary",
+                    "Store Issue Voucher approved successfully. Stock has been deducted."
+                );
+                exit();
+            }
+        }
+
+        return alert("danger", "This voucher has already been processed.");
+        exit();
     }
-
-
 
     /**
      * Approves a DRAFT SIV, deducts raw material stock from the specified locations,
@@ -1585,26 +1673,57 @@ class StoreIssueController extends AdminController
     public function searchCustomer()
     {
         if ($this->request->isAJAX()) {
-            $searchTerm = $this->request->getGet("term");
+            $searchTerm = trim($this->request->getGet("term"));
 
-            // Search clients matching the term
-            $clients = $this->clientModel->searchForAutocomplete($searchTerm);
-
-            // Prepare response data
-            $data = [];
-            foreach ($clients as $client) {
-                $data[] = [
-                    "id" => $client->id,
-                    "value" => strtoupper(strtolower($client->title)),
-                    "title" =>
-                        strtoupper(strtolower($client->title)) .
-                        " " .
-                        $client->phone,
-                    "tin" => $client->tin,
-                    "phone" => $client->phone
-                ];
+            // Validate search term
+            if (empty($searchTerm) || strlen($searchTerm) < 1) {
+                return $this->response->setJSON([
+                    "value" => "Please enter a search term.",
+                    "data" => []
+                ]);
             }
 
+            // Apply role-based filtering
+            $clientModel = $this->clientModel;
+
+            // Search clients
+            $clients = $clientModel->searchForAutocomplete($searchTerm);
+
+            // Prepare response
+            $data = [];
+            if (is_array($clients) && !empty($clients)) {
+                foreach ($clients as $client) {
+                    if (!is_object($client) || !isset($client->id)) {
+                        continue;
+                    }
+
+                    $data[] = [
+                        "id" => $client->id,
+                        "value" => strtoupper($client->title ?? ""),
+                        "title" =>
+                            strtoupper($client->title ?? "") .
+                            " " .
+                            ($client->phone ?? ""),
+                        "tin" => $client->tin ?? "",
+                        "phone" => $client->phone ?? "",
+                        "contact_person" => $client->contact_person ?? "",
+                        "primary_email" => $client->primary_email ?? ""
+                    ];
+                }
+            }
+
+            // Check if any items were found (matching itemSearch format)
+            if (empty($data)) {
+                $data[] = [
+                    //"id" => '',
+                    "value" =>
+                        "No clients found matching your search criteria.",
+                    "data" => [] // Empty data array
+                ];
+                return $this->response->setJSON($data);
+            }
+
+            // Return data (matching itemSearch format)
             return $this->response->setJSON($data);
         }
 
@@ -1638,11 +1757,11 @@ class StoreIssueController extends AdminController
             if (empty($items)) {
                 // Return a "no results" message
                 return $this->response->setJSON([
-                    'value' => 'No items found matching your search criteria.',
-                    'data' => [] // Empty data array
+                    "value" => "No items found matching your search criteria.",
+                    "data" => [] // Empty data array
                 ]);
             }
-            
+
             foreach ($items as $i) {
                 // Construct a friendly item label (could be used for display later)
                 $itemDescription = $i->code . " | " . $i->title;
@@ -1691,12 +1810,23 @@ class StoreIssueController extends AdminController
 
             // Prepare response data
             $data = [];
+            // Check if any items were found
+            if (empty($items)) {
+                // Return a "no results" message
+                return $this->response->setJSON([
+                    "value" => "No items found matching your search criteria.",
+                    "data" => [] // Empty data array
+                ]);
+            }
+
             foreach ($items as $item) {
                 $value = strtoupper(strtolower($item->title));
                 $itemName = $item->title;
                 $itemDescription = $item->description;
                 $itemUom =
                     mb_strtoupper($item->stocking_unit_measurement) ?? "PCS";
+
+                $weightedAverageCost = $item->weighted_average_cost;
 
                 $data[] = [
                     "id" => $item->id,
@@ -1705,7 +1835,8 @@ class StoreIssueController extends AdminController
                     "itemid" => $item->id,
                     "itemcode" => $item->code,
                     "itemdescription" => $itemName,
-                    "itemunitofmeasure" => $itemUom
+                    "itemunitofmeasure" => $itemUom,
+                    "weightedaveragecost" => $weightedAverageCost
                 ];
             }
 
@@ -1715,10 +1846,8 @@ class StoreIssueController extends AdminController
         throw new \CodeIgniter\Exceptions\PageNotFoundException();
     }
 
-    
     public function closeModal()
     {
-        return $this->response->setBody('');
-    }    
-
+        return $this->response->setBody("");
+    }
 }

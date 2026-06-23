@@ -144,7 +144,7 @@ $wlModel = new WarehouseLocationModel();
     <?php endif; ?>
 
     <a href="<?= url_to('store-issue-voucher-show', $voucher->hash_id) ?>" class="btn btn-secondary text-decoration-none px-3 rounded-pill">
-        <i class="fas fa-external-link-alt me-1"></i> <?= lang('Purchasing.labelShowDetails') ?>
+        <i class="fas fa-external-link-alt me-1"></i> <?= lang('Purchasing.labelShow') ?>
     </a>
 
 

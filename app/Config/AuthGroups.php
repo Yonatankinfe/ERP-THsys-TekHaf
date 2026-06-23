@@ -785,20 +785,19 @@ class AuthGroups extends BonfireAuthGroups
         | Store Issue Vouchers (SIV) Permissions
         |--------------------------------------------------------------------------
         | These are permissions for managing the store issue vouchers, including creation,
-        | editing, and approval/rejection workflows.
-        */
-        "storeissuevouchers.list" => "Can view a list of store issue vouchers",
-        "storeissuevouchers.all_access" =>
-            "Can view all store issue vouchers across the entire system (Super View)",
-        "storeissuevouchers.view" =>
-            "Can view details of a store issue voucher",
-        "storeissuevouchers.create" => "Can create a new store issue voucher",
-        "storeissuevouchers.edit" => "Can edit an existing store issue voucher",
-        "storeissuevouchers.delete" => "Can delete a store issue voucher",
-        "storeissuevouchers.approve" => "Can approve a store issue voucher",
-        "storeissuevouchers.reject" => "Can reject a store issue voucher",
-        "storeissuevouchers.settings" =>
-            "Can manage store issue voucher settings in admin area",
+        | editing, and approval/rejection/issuance workflows.
+        | */
+        "storeissuevouchers.list"       => "Can view a list of store issue vouchers",
+        "storeissuevouchers.all_access" => "Can view all store issue vouchers across the entire system (Super View)",
+        "storeissuevouchers.view"       => "Can view details of a store issue voucher",
+        "storeissuevouchers.create"     => "Can create a new store issue voucher (Draft)",
+        "storeissuevouchers.edit"       => "Can edit a draft store issue voucher",
+        "storeissuevouchers.delete"     => "Can delete a draft store issue voucher",
+        "storeissuevouchers.submit"     => "Can submit a store issue voucher for approval (Moves to Pending)",
+        "storeissuevouchers.approve"    => "Can approve a store issue voucher (Moves to Approved)",
+        "storeissuevouchers.reject"     => "Can reject a store issue voucher (Returns to Draft/Cancelled)",
+        "storeissuevouchers.issue"      => "Can issue items and finalize the voucher (Moves to Issued)",
+        "storeissuevouchers.settings"   => "Can manage store issue voucher settings in admin area",
         /*
         |--------------------------------------------------------------------------
         | Suppliers Permissions
@@ -1772,10 +1771,14 @@ class AuthGroups extends BonfireAuthGroups
         "store_keeper" => [
             "admin.access",
             "me.security",
+            
+            // Core References
             "banks.list",
             "banks.view",
             "items.list",
             "items.view",
+            
+            // Fleet & Parts Reference
             "vehicleidentification.list",
             "vehicleidentification.settings",
             "vehicleidentification.view",
@@ -1785,6 +1788,8 @@ class AuthGroups extends BonfireAuthGroups
             "parts.list",
             "parts.settings",
             "parts.view",
+            
+            // Requisitions & Orders
             "storerequisitions.*",
             "purchaserequisitions.list",
             "purchaserequisitions.all_access",
@@ -1793,12 +1798,24 @@ class AuthGroups extends BonfireAuthGroups
             "purchaserequisitions.edit",
             "purchaseorders.list",
             "purchaseorders.view",
+            
+            // Warehouse Operations & Logistics
             "goodsreceiving.*",
-            "storeissuevouchers.*",
             "warehouselocations.*",
             "stocktransfer.*",
             "itemadjustment.*",
             "suppliers.*",
+            
+            // Explicit Store Issue Vouchers (SIV) Workflow
+            "storeissuevouchers.list",
+            "storeissuevouchers.view",
+            "storeissuevouchers.create", // Creates as "Draft"
+            "storeissuevouchers.edit",   // Edits "Draft"
+            "storeissuevouchers.delete", // Deletes "Draft"
+            "storeissuevouchers.submit", // Submits to "Pending"
+            "storeissuevouchers.issue",  // Finalizes to "Issued" (Updates stock balances)
+            
+            // HR Self-Service
             "leaves.create",
             "leaves.edit",
             "leaves.list",

@@ -3,7 +3,6 @@
 <!-- Alert container for HTMX responses -->
 <div id="approval-alerts"></div>
 
-
 <div class="row mb-4">
   <div class="col-md-6">
     <!-- Check if it's Internal vs External for the recipient label -->
@@ -42,7 +41,7 @@
 </div>
 
     <?php if (!empty($voucher->notes)): ?>
-    <div class="row mb-4">
+    <div class="row mb-4 d-none">
         <div class="col-12">
             <div class="info-box p-3 rounded">
                 <small class="text-muted">Notes</small>
@@ -51,9 +50,6 @@
         </div>
     </div>
     <?php endif; ?>
-
-
-
 
 <!-- Items Table -->
 <h5><?= lang('Purchasing.labelItemsToIssue') ?></h5>
@@ -128,31 +124,33 @@
       hx-swap="innerHTML"
       hx-indicator="#approval-submit-indicator"
       hx-on::after-request="if(event.detail.successful) { setTimeout(closeModal, 1500); }">
-
     
-    <input type="hidden" name="voucher_id" value="<?= $voucher->id ?>">
-    
+    <input type="hidden" name="voucher_id" value="<?= $voucher->id ?>">    
     
     <div class="modal-footer border-top-0">
-        <button type="submit" 
-                class="btn btn-success px-4 rounded-pill"
-                <?= !$canApprove ? 'disabled' : '' ?>
-                id="approval-submit">
-            <span id="approval-submit-indicator" class="spinner-border spinner-border-sm d-none" role="status"></span>
-            <i class="fas fa-check-circle"></i> <?= lang('Purchasing.labelConfirmApproval') ?>
-        </button>
+
+                <?php if ($voucher->status === 'draft'): ?>
+                    <button type="submit" class="btn btn-success px-4 rounded-pill"
+                            <?= !$canApprove ? 'disabled' : '' ?> id="approval-submit">
+                        <span id="approval-submit-indicator" class="spinner-border spinner-border-sm d-none" role="status"></span>
+                        <i class="fas fa-check-circle me-1"></i> <?= lang('Purchasing.labelConfirmAndSubmit') ?>
+                    </button>
+                <?php else: ?>
+                    <button type="submit" class="btn btn-success rounded-pill"
+                            <?= !$canApprove ? 'disabled' : '' ?> id="approval-submit">
+                        <span id="approval-submit-indicator" class="spinner-border spinner-border-sm d-none" role="status"></span>
+                        <i class="fas fa-dolly me-1"></i> <?= lang('Purchasing.labelConfirmAndIssueItems') ?>
+                    </button>
+                <?php endif ?>
+
         <button type="button" class="btn btn-outline-secondary px-4 rounded-pill" onclick="closeModal()">
             <i class="fas fa-times"></i> <?= lang('Purchasing.labelClose') ?>
         </button>        
     </div>
 
-
-
-
 </form>
 
 </div>
-
 
 <script>
 // Handle form submission button state
