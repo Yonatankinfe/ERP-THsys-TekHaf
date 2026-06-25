@@ -314,6 +314,8 @@ return [
     'close' => 'Close',
     'copy' => 'Copy',
     'print' => 'Print',
+    'printSIV' => 'Print SIV',
+    'printGatePass' => 'Print Gate Pass',
     'provide_email' => 'Please provide a valid email address',
     'learnMore' => 'Learn more',
     'requestForApproval' => 'Request for approval',

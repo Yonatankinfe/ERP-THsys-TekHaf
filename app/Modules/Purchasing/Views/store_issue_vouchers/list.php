@@ -431,6 +431,18 @@ $(document).on('click', '.print-voucher-btn', function(e) {
     }
 });
 
+
+$(document).on('click', '.print-gate-pass-voucher-btn', function(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    
+    const hashId = $(this).data('hash-id');
+    if (hashId) {
+        window.open(`<?= $adminLink ?>print-gate-pass/${hashId}`, '_blank');
+    }
+});
+
+
 // Global modal close functions
 window.closeModal = function() {
     const modal = document.getElementById('modal');

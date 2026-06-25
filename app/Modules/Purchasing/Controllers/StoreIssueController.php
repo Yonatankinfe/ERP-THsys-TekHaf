@@ -538,7 +538,7 @@ class StoreIssueController extends AdminController
         // Print option (Optional - for completed/dispatched transfers)
         if (
             auth()->user()->can("storeissuevouchers.view") &&
-            in_array($status, ["draft", "pending", "approved"])
+            in_array($status, ["approved"])
         ) {
             $menuItems[] =
                 '
@@ -550,9 +550,25 @@ class StoreIssueController extends AdminController
                             data-hash-id="' .
                 $hashId .
                 '">
-                        <i class="fas fa-print me-2"></i> Print
+                        <i class="fas fa-print me-2"></i> Print SIV
                     </button>
-                </li>';
+                </li>
+
+                <li>
+                    <hr class="dropdown-divider">
+                </li>             
+                <li>
+                    <button class="dropdown-item print-gate-pass-voucher-btn" 
+                            data-hash-id="' .
+                $hashId .
+                '">
+                        <i class="fas fa-print me-2"></i> Print Gate Pass
+                    </button>
+                </li>
+
+
+
+                ';
         }
 
         // If no menu items, return empty
@@ -1222,7 +1238,7 @@ class StoreIssueController extends AdminController
      */
     public function print(string $hashId)
     {
-        if (!auth()->user()->can("storeissuevouchers.view")) {
+        if (!auth()->user()->can("storeissuevouchers.print")) {
             return redirect()
                 ->back()
                 ->with("error", lang("Bonfire.notAuthorized"));
@@ -1281,6 +1297,76 @@ class StoreIssueController extends AdminController
 
         return $this->render($view, $data);
     }
+
+
+    /**
+     * Display the Print form for a single SIV.
+     *
+     * @return \CodeIgniter\HTTP\RedirectResponse|string
+     */
+    public function printGatePass(string $hashId)
+    {
+        if (!auth()->user()->can("storeissuevouchers.print")) {
+            return redirect()
+                ->back()
+                ->with("error", lang("Bonfire.notAuthorized"));
+        }
+
+        $userId = auth()->id();
+
+        $voucher = $this->sivModel->getVoucherDetailsByHash($hashId);
+
+        if ($voucher === null) {
+            return redirect()
+                ->back()
+                ->with(
+                    "error",
+                    lang("Bonfire.resourceNotFound", [
+                        lang("Purchasing.storeIssueVoucher")
+                    ])
+                );
+        }
+
+        if ($voucher->status !== "approved") {
+            return redirect()
+                ->back()
+                ->with(
+                    "error",
+                    "Error: Printing denied. The Store Issue Voucher requires approval before it can be printed."
+                );
+        }
+
+        $items = $this->sivItemModel->getItemsForSIV($voucher->id);
+
+        // Assigned HashId
+        if (!empty($voucher->reference_number)) {
+            $referenceNumber = $voucher->reference_number;
+        } else {
+            // Generate a new reference_number
+            $lastReferenceNumber = $this->sivModel->getLatestReferenceNumber();
+
+            // Extract the number part from the reference number
+            $referenceNumber = $this->sivModel->generateNextReferenceNumber(
+                $lastReferenceNumber
+            );
+        }
+
+        $company = $this->companyModel->first();
+        $view = $this->viewPrefix . "store_issue_vouchers/print_gate_pass";
+
+        $data = [
+            "voucher" => $voucher,
+            "items" => $items,
+            "company" => $company,
+            "now" => $this->now,
+            "today" => $this->today,
+            "adminLink" => $this->adminLink
+        ];
+
+        return $this->render($view, $data);
+    }
+
+
 
     /**
      * Updates the status of a Store Issue Voucher.
@@ -1384,45 +1470,6 @@ class StoreIssueController extends AdminController
         ];
 
         return $this->render($view, $data);
-    }
-
-    /**
-     * Process the approval (HTMX POST)
-     */
-    public function processApprovalOLD()
-    {
-        if (!auth()->user()->can("storeissuevouchers.edit")) {
-            return $this->response->setJSON([
-                "success" => false,
-                "message" => "You are not authorized to approve this SIV."
-            ]);
-        }
-
-        $voucherId = $this->request->getPost("voucher_id");
-
-        if (!$voucherId) {
-            return $this->response->setJSON([
-                "success" => false,
-                "message" => "Invalid request. Voucher ID is required."
-            ]);
-        }
-
-        $inventoryService = new \App\Modules\InventoryTransactions\Services\InventoryTransactionService();
-        $result = $inventoryService->processInventoryDeduction($voucherId);
-
-        if ($result["success"]) {
-            return $this->response->setJSON([
-                "success" => true,
-                "message" => $result["message"],
-                "redirect_url" => $this->adminLink
-            ]);
-        }
-
-        return $this->response->setJSON([
-            "success" => false,
-            "message" => $result["message"],
-            "insufficient_stock" => $result["insufficient_stock"] ?? []
-        ]);
     }
 
     /**
