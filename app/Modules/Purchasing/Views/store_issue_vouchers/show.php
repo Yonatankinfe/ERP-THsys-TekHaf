@@ -34,34 +34,34 @@ if ($isDraft || $isPending):
 <a class="d-inline-flex align-items-center btn btn-primary text-decoration-none px-4 rounded-pill me-1" href="<?= url_to('store-issue-voucher-edit', $voucher->hash_id) ?>"><i class="fas fa-pencil-alt me-2"></i><?= lang('Purchasing.edit') ?></a>
 <?php endif ?>
 
-
 <!-- Print -->
 <?php if (auth()->user()->can('storeissuevouchers.view') && $voucher->status === 'approved'): ?>
 
-<a class="btn btn-outline-dark text-decoration-none px-4 rounded-pill mb-1 me-2" target="_new" href="<?= url_to('store-issue-voucher-print', $voucher->hash_id) ?>"><i class="fas fa-print me-1"></i> <?= lang('Purchasing.print') ?></a>
+<!-- Single button with dropdown (like "Create Contact") -->
+<div class="dropdown">
+  <button class="btn btn-outline-dark rounded-pill dropdown-toggle px-4" 
+          type="button" 
+          data-bs-toggle="dropdown" 
+          aria-expanded="false">
+    <i class="fas fa-print me-1"></i> Print
+  </button>
+  <ul class="dropdown-menu">
+    <li>
+      <a class="dropdown-item" target="_new" href="<?= url_to('store-issue-voucher-print', $voucher->hash_id) ?>">
+        <i class="fas fa-print me-2"></i> <?= lang('Purchasing.printSIV') ?>
+      </a>
+    </li>
+    <li><hr class="dropdown-divider"></li>
+    <li>
+      <a class="dropdown-item" target="_new" href="<?= url_to('store-issue-voucher-print-gate-pass', $voucher->hash_id) ?>">
+        <i class="fas fa-print me-2"></i> <?= lang('Purchasing.printGatePass') ?>
+      </a>
+    </li>
+  </ul>
+</div>
 
 <?php endif ?>
 
-<div class="btn-group">
-  <button type="button" class="btn btn-default btn-sm dropdown-toggle btn-3-dots-new" data-bs-toggle="dropdown" aria-expanded="false" title="More actions"></button>
-  <ul class="dropdown-menu">
-   
-    <li style="display: none;">
-      <a href="#" class="dropdown-item" onclick="confirmCopy(event, '<?= url_to('store-issue-voucher-duplicate', $voucher->id) ?>')">
-      <span class="fas fa-copy me-3"></span> <?= lang('Purchasing.copy') ?>
-      </a>
-    </li>
-
-    <?php if (auth()->user()->can('storeissuevouchers.view') && $voucher->status === 'approved'): ?>
-        <li style="display: none;"><hr class="dropdown-divider"></li>
-
-        <li><a class="dropdown-item" target="_new" href="<?= url_to('store-issue-voucher-print', $voucher->hash_id) ?>"><span class="fas fa-print me-3"></span> <?= lang('Purchasing.print') ?></a></li>
-    
-    <?php endif ?>
-
-
-  </ul>
-</div>
 </div>
 </div>
 </x-page-head>

@@ -185,6 +185,7 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Purchasing\Controllers']
         $routes->get('edit/(:any)', 'StoreIssueController::edit/$1', ['as' => 'store-issue-voucher-edit']);
         $routes->get('show/(:any)', 'StoreIssueController::show/$1', ['as' => 'store-issue-voucher-show']);
         $routes->get('print/(:any)', 'StoreIssueController::print/$1', ['as' => 'store-issue-voucher-print']);
+        $routes->get('print-gate-pass/(:any)', 'StoreIssueController::printGatePass/$1', ['as' => 'store-issue-voucher-print-gate-pass']);
         $routes->get('duplicate/(:num)', 'StoreIssueController::duplicate/$1', ['as' => 'store-issue-voucher-duplicate']);        
         $routes->post('save', 'StoreIssueController::save', ['as' => 'store-issue-vouchers-save']);
         $routes->post('add-item-row', 'StoreIssueController::addItemRow');

@@ -46,6 +46,13 @@
 
     <p class="mb-0"><?= lang('Purchasing.labelIssuedBy') ?><?= lang('Purchasing.colon') ?> <?= esc($voucher->issuer_full_name) ?? 'Undefined' ?> </p>
     <p class="mb-0"><?= lang('Purchasing.labelIssuedAt') ?><?= lang('Purchasing.colon') ?> <?= esc($voucher->created_at) ?? 'N/A' ?> </p>
+
+    <?php if (auth()->user()->can('storeissuevouchers.view') && $voucher->status === 'approved'): ?>
+        <p class="mb-0 mt-2"><?= lang('Purchasing.labelApprovedBy') ?><?= lang('Purchasing.colon') ?> <?= $voucher->approver_full_name ?? 'Undefined' ?> </p>
+        <p class="mb-0"><?= lang('Purchasing.labelApprovedAt') ?><?= lang('Purchasing.colon') ?> <?= $voucher->approved_at ?? 'N/A' ?> </p>
+    <?php endif ?>  
+
+
     <p><?= lang('Purchasing.labelStatus') ?><?= lang('Purchasing.colon') ?> <?= getApprovalBadge(esc($voucher->status)) ?></p>   
         
     
@@ -54,7 +61,7 @@
     
 
 <!-- Items Table -->
-<h5 class="mb-3"><?= lang('Purchasing.items') ?></h5>  
+<h5><?= lang('Purchasing.labelItemsToIssue') ?></h5>
 <div class="table-responsive">
 <?php 
 use App\Modules\Inventory\Models\WarehouseLocationModel;
@@ -137,7 +144,7 @@ $wlModel = new WarehouseLocationModel();
 
     <?php if (auth()->user()->can('stocktransfer.edit') && $voucher->status === 'draft'): ?>
         <button type="button" 
-                class="btn btn-success px-3 rounded-pill"
+                class="btn btn-success px-4 rounded-pill"
                 onclick="openDispatchFromQuickView(<?= $voucher->id ?>, '<?= esc($voucher->reference_number) ?>')">
             <i class="fas fa-truck"></i> <?= lang('Purchasing.labelApprovalIssue') ?>
         </button>
@@ -150,18 +157,38 @@ $wlModel = new WarehouseLocationModel();
 
     <!-- Edit -->
     <?php if (auth()->user()->can('storeissuevouchers.edit') && $voucher->status === 'draft'): ?>
-    <a class="btn btn-secondary text-decoration-none px-3 rounded-pill" href="<?= url_to('store-issue-voucher-edit', $voucher->hash_id) ?>">
+    <a class="btn btn-secondary text-decoration-none px-4 rounded-pill" href="<?= url_to('store-issue-voucher-edit', $voucher->hash_id) ?>">
             <i class="fas fa-pencil-alt me-1"></i> <?= lang('Purchasing.edit') ?></a>
     <?php endif ?>
 
     <?php if (auth()->user()->can('storeissuevouchers.edit') && $voucher->status === 'approved'): ?>
-        <a target="_new" href="<?= url_to('store-issue-voucher-print', $voucher->hash_id) ?>" class="btn btn-outline-dark text-decoration-none px-3 rounded-pill">
-            <i class="fas fa-print me-1"></i> <?= lang('Purchasing.print') ?>
-        </a>
+
+    <div class="dropdown">
+      <button class="btn btn-secondary rounded-pill dropdown-toggle px-4" 
+              type="button" 
+              data-bs-toggle="dropdown" 
+              aria-expanded="false">
+        <i class="fas fa-print me-1"></i> Print
+      </button>
+      <ul class="dropdown-menu">
+        <li>
+          <a class="dropdown-item" target="_new" href="<?= url_to('store-issue-voucher-print', $voucher->hash_id) ?>">
+            <i class="fas fa-print me-2"></i> <?= lang('Purchasing.printSIV') ?>
+          </a>
+        </li>
+        <li><hr class="dropdown-divider"></li>
+        <li>
+          <a class="dropdown-item" target="_new" href="<?= url_to('store-issue-voucher-print-gate-pass', $voucher->hash_id) ?>">
+            <i class="fas fa-print me-2"></i> <?= lang('Purchasing.printGatePass') ?>
+          </a>
+        </li>
+      </ul>
+    </div>        
+
     <?php endif ?>
 
 
-    <button type="button" class="btn btn-light px-3 rounded-pill" onclick="closeQuickView()">
+    <button type="button" class="btn btn-light px-4 rounded-pill" onclick="closeQuickView()">
         <i class="fas fa-times me-1"></i> <?= lang('Purchasing.labelClose') ?>
     </button>
 

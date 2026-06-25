@@ -1751,6 +1751,8 @@ class AuthGroups extends BonfireAuthGroups
             "me.*",
             "items.*",
             "parts.*",
+            "vehicleidentification.*",
+            "vehicles.*",
             "warehouselocations.*",
             "storerequisitions.*",
             "purchaserequisitions.*",
@@ -1764,7 +1766,17 @@ class AuthGroups extends BonfireAuthGroups
             "branches.list",
             "branches.view",
             "departments.list",
-            "departments.view"
+            "departments.view",
+            "suppliers.*",
+            "leaves.create",
+            "leaves.edit",
+            "leaves.list",
+            "leaves.view",
+            "exits.list",
+            "exits.view",
+            "exits.create",
+            "exits.edit"            
+
         ],
         "store_keeper" => [
             "admin.access",
@@ -1812,6 +1824,7 @@ class AuthGroups extends BonfireAuthGroups
             "storeissuevouchers.delete", // Deletes "Draft"
             "storeissuevouchers.submit", // Submits to "Pending"
             "storeissuevouchers.issue",  // Finalizes to "Issued" (Updates stock balances)
+            "storeissuevouchers.print",
             
             // HR Self-Service
             "leaves.create",
