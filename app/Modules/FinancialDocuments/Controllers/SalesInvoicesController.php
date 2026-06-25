@@ -670,25 +670,6 @@ class SalesInvoicesController extends AdminController
                     $itemQuantity =  $requestData['itemquantity'][$index];
                     $item = $itemModel->find($itemId);
 
-                // Check if the item exists and is a stock item
-                /*
-                    if ($item && $item->type == 'stock_item') {
-                        try {
-                            $itemModel->reduceStock(
-                                $itemId,
-                                $itemQuantity,
-                                $financialDocumentId,
-                                $issueDate,
-                                $referenceNumber,
-                                "Sale via Invoice # $referenceNumber",
-                            );
-                        } catch (\Exception $e) {
-                            echo alert('danger', $e->getMessage());
-                            exit();
-                        }
-                    }
-                */
-
                 }
             }
 
