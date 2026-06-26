@@ -1047,7 +1047,7 @@ class SalesInvoicesController extends AdminController
 
             $searchTerm = $this->request->getGet('term');
             $clientModel = new ClientModel();                
-            $clients = $clientModel->searchForAutocomplete($searchTerm);
+            $clients = $clientModel->searchClients($searchTerm);
 
             // Prepare response data
             $data = [];
@@ -1079,15 +1079,23 @@ class SalesInvoicesController extends AdminController
             $taxRateModel = new TaxRatesModel();
 
             // Search clients matching the term
-            $items = $itemModel
+          /*  $items = $itemModel
                 ->like('code', $searchTerm)
                 ->orLike('title', $searchTerm)
                 ->orLike('category_type', $searchTerm)
                 ->orderBy('title', 'ASC')
-                ->findAll(10); // Limit to 10 results
+                ->findAll(10);
+                */
+
+            $items = $itemModel->searchItems($searchTerm);
 
             // Prepare response data
             $data = [];
+
+            // Check if any items were found
+
+
+            if (is_array($items) && !empty($items)) {
             foreach ($items as $i) {
                 $taxRate = null;
                 // Retrieve the tax rate from the tax_rates table
@@ -1113,7 +1121,18 @@ class SalesInvoicesController extends AdminController
                     'default_tax_rate_id' => $defaultRateId,
                     
                 ];
+            }                
+
             }
+
+            if (empty($data)) {
+                $data[] = [
+                    "value" => "No items found matching your search criteria.",
+                    "data" => []
+                ];
+                return $this->response->setJSON($data);
+            }
+
 
             return $this->response->setJSON($data);
         }
@@ -1131,10 +1150,12 @@ class SalesInvoicesController extends AdminController
             $taxRateModel = new TaxRatesModel();
 
             // Search clients matching the term
-            $items = $itemModel
+           /* $items = $itemModel
                 ->like('code', $searchTerm)
                 ->orderBy('title', 'ASC')
-                ->findAll(10); // Limit to 10 results
+                ->findAll(10); // Limit to 10 results*/
+            
+            $items = $itemModel->getItemByCode($searchTerm);                
 
             // Prepare response data
             $data = [];

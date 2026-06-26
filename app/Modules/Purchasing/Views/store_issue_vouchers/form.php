@@ -822,6 +822,7 @@ document.addEventListener("htmx:responseError", function(event) {
     }
     alert("Error: " + (event.detail.xhr.statusText || "Something went wrong"));
 });
+
 </script>
 
 <style>

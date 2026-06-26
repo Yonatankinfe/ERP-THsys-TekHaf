@@ -161,6 +161,7 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Purchasing\Controllers']
         $routes->get('new', 'GoodsReceivingController::create', ['as' => 'grv-new']);
         $routes->post('get-po-items', 'GoodsReceivingController::getPOItems');
         $routes->post('save', 'GoodsReceivingController::save');
+        $routes->post('add-item-row', 'GoodsReceivingController::addItemRow');        
         $routes->get('searchSupplier', 'GoodsReceivingController::searchSupplier');
         $routes->get('searchItems', 'GoodsReceivingController::searchItems');
         $routes->get('getItemDetails', 'GoodsReceivingController::getItemDetails');

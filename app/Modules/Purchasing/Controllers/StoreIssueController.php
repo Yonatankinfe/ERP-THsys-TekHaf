@@ -1722,7 +1722,6 @@ class StoreIssueController extends AdminController
         if ($this->request->isAJAX()) {
             $searchTerm = trim($this->request->getGet("term"));
 
-            // Validate search term
             if (empty($searchTerm) || strlen($searchTerm) < 1) {
                 return $this->response->setJSON([
                     "value" => "Please enter a search term.",
@@ -1730,13 +1729,9 @@ class StoreIssueController extends AdminController
                 ]);
             }
 
-            // Apply role-based filtering
-            $clientModel = $this->clientModel;
+            // Search clients using the new searchClients method
+            $clients = $this->clientModel->searchClients($searchTerm);
 
-            // Search clients
-            $clients = $clientModel->searchForAutocomplete($searchTerm);
-
-            // Prepare response
             $data = [];
             if (is_array($clients) && !empty($clients)) {
                 foreach ($clients as $client) {
@@ -1747,10 +1742,7 @@ class StoreIssueController extends AdminController
                     $data[] = [
                         "id" => $client->id,
                         "value" => strtoupper($client->title ?? ""),
-                        "title" =>
-                            strtoupper($client->title ?? "") .
-                            " " .
-                            ($client->phone ?? ""),
+                        "title" => strtoupper($client->title ?? "") . " " . ($client->phone ?? ""),
                         "tin" => $client->tin ?? "",
                         "phone" => $client->phone ?? "",
                         "contact_person" => $client->contact_person ?? "",
@@ -1759,23 +1751,20 @@ class StoreIssueController extends AdminController
                 }
             }
 
-            // Check if any items were found (matching itemSearch format)
             if (empty($data)) {
                 $data[] = [
-                    //"id" => '',
-                    "value" =>
-                        "No clients found matching your search criteria.",
-                    "data" => [] // Empty data array
+                    "value" => "No clients found matching your search criteria.",
+                    "data" => []
                 ];
                 return $this->response->setJSON($data);
             }
 
-            // Return data (matching itemSearch format)
             return $this->response->setJSON($data);
         }
 
         throw new \CodeIgniter\Exceptions\PageNotFoundException();
-    }
+    }    
+    
 
     /**
      * Autocomplete item search for use in dynamic form fields.
