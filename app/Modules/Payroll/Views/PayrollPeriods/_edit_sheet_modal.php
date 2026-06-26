@@ -20,10 +20,6 @@
                         <div class="text-muted small mt-1">
                             <?= esc($period->getFormattedPeriodName()) ?>
                         </div>
-                        <div class="text-primary fw-semibold mt-1">
-                            <i data-lucide="user" class="inline-block" style="width: 14px; height: 14px;"></i>
-                            <?= esc($user ? ($user->first_name . ' ' . $user->last_name) : 'Employee') ?>
-                        </div>
                     </div>
                     <button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" data-bs-dismiss="modal" aria-label="<?= lang('Branches.close') ?>" onclick="closeModal()"></button>
                 </div>

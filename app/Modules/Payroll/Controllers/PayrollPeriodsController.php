@@ -1004,18 +1004,10 @@ class PayrollPeriodsController extends AdminController
             return $this->response->setStatusCode(400)->setBody('This payroll sheet cannot be edited in its current status.');
         }
 
-        $employee = $this->employeesModel->find($sheet->employee_id);
-        $user = null;
-        if ($employee && $employee->user_id) {
-            $user = $this->usersModel->find($employee->user_id);
-        }
-
         $view = $this->viewPrefix . '_edit_sheet_modal';
         $data = [
             'sheet'     => $sheet,
             'period'    => $period,
-            'employee'  => $employee,
-            'user'      => $user,
             'adminLink' => $this->adminLink,
         ];
 
