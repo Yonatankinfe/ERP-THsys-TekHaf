@@ -280,6 +280,7 @@ class EmployeesModel extends Model
 
         // Employee name from users table
         $builder->join('users u', 'u.id = employees.user_id', 'left');
+        $builder->where('employees.deleted_at', null);
 
         // === DEFAULT SORT: ASCENDING BY EMPLOYEE NAME ===
         $builder->orderBy('u.first_name ASC, u.last_name ASC, employees.grand_father_name ASC');

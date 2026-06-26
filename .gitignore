@@ -129,3 +129,9 @@ nb-configuration.xml
 
 /results/
 /phpunit*.xml
+
+
+#-------------------------
+# Custom Modules
+#-------------------------
+app/Modules/Crm/
