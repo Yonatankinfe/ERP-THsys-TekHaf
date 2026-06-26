@@ -8,8 +8,8 @@
             </div>
             <?php if (auth()->user()->can('itemsadjustment.create')): ?>
                 <div class="col-auto">
-                    <a href="<?= route_to('items-adjustment-create') ?>" class="d-inline-flex align-items-center btn btn-primary text-decoration-none px-3 rounded-pill">
-                        <i class="mdi mdi-plus"></i> <?= lang('Items.adjustmentCreate') ?>
+                    <a href="<?= route_to('items-adjustment-create') ?>" class="d-inline-flex align-items-center btn btn-primary px-4 py-2 text-decoration-none rounded-pill">
+                        <i class="fas fa-plus me-2"></i> <?= lang('Items.newItemAdjustment') ?>
                     </a>
                 </div>
             <?php endif ?>
@@ -19,7 +19,7 @@
 
 <x-admin-box>
 <div class="table-responsive mt-4">
-<table id="itemAdjustmentsTable" class="table table-hover table-sm dt-responsive nowrap" style="width:100%"></table>
+<table id="itemAdjustmentsTable" class="table table-hover align-middle" style="width:100%"></table>
 </div>
 </x-admin-box>
 
@@ -36,7 +36,7 @@
     $(document).ready(function() {
         itemAdjustmentsTable = $('#itemAdjustmentsTable').DataTable({
             responsive: false,
-            processing: false,
+            processing: true,
             serverSide: false,
             ajax: {
                 url: '<?= $adminLink . 'get-data' ?>',
@@ -49,10 +49,11 @@
                 { title: '<?= lang('Items.quantity') ?>' },
                 { title: '<?= lang('Items.previousStock') ?>' },
                 { title: '<?= lang('Items.newStock') ?>' },
-                { title: '<?= lang('Items.type') ?>' },
+                { title: '<?= lang('Items.adjustmentType') ?>' },
                 { title: '<?= lang('Items.createdAt') ?>' },
                 { title: '<?= lang('Items.actions') ?>' },
-            ],    
+            ],   
+            pageLength: 25,
 
             order: [[2, 'desc']], // Default sort by Transaction Date descending
             layout: {

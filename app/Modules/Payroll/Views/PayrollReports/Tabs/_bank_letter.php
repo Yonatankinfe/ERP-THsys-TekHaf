@@ -44,12 +44,7 @@
                     <div><?= esc($company->address) ?></div>
                 <?php endif; ?>
                
-                <?php if (! empty($company->telephone_number ?? '')): ?>
-                    <div>Tel: <?= esc($company->telephone_number) ?></div>
-                <?php endif; ?>
-                <?php if (! empty($company->email ?? '')): ?>
-                    <div>Email: <?= esc($company->email) ?></div>
-                <?php endif; ?>
+            
             </div>
 
             <div class="text-end">

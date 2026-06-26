@@ -6,6 +6,7 @@ return [
     'maintenanceRequestTitle'         => 'Maintenance requests',
     'maintenanceRequest'              => 'maintenance request',
     'maintenanceRequests'             => 'maintenance requests',
+    'maintenanceTitleSingle'             => 'Maintenance',
     'newMaintenanceRequest'           => 'New request',
     'newMaintenanceRequestSidebarTitle'           => 'New request',
     'editMaintenanceRequest'          => 'Edit request',

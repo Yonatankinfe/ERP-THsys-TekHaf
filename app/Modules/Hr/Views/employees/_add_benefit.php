@@ -1,5 +1,6 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
 
 <div id="modal-backdrop" class="modal-backdrop fade show"></div>
 <div class="modal fade show" id="modal" style="display:block;">
@@ -32,12 +33,12 @@
                   
                     <div class="mb-3">
                         <label for="benefit_effective_date" class="form-label"><?= lang('Hr.effectiveDate') ?></label>
-                        <input type="date" class="form-control" id="benefit_effective_date" name="effective_date" required>
+                        <input type="text" class="form-control flatpickr-input" id="benefit_effective_date" name="effective_date" placeholder="<?= lang('Hr.effectiveDate') ?>" required readonly="readonly">
                     </div>
                     
                     <div class="mb-3">
                         <label for="benefit_end_date" class="form-label"><?= lang('Hr.endDate') ?></label>
-                        <input type="date" class="form-control" id="benefit_end_date" name="end_date">
+                        <input type="text" class="form-control flatpickr-input" id="benefit_end_date" name="end_date" placeholder="<?= lang('Hr.endDate') ?>" readonly="readonly">
                     </div>
                     
                     <div class="modal-footer">
@@ -54,6 +55,17 @@
 </div>
 
 <script>
+    if (typeof flatpickr !== 'undefined') {
+        
+        flatpickr("#benefit_effective_date", {
+            dateFormat: "Y-m-d"
+        });
+
+        flatpickr("#benefit_end_date", {
+            dateFormat: "Y-m-d"
+        });
+    }
+
     document.getElementById('benefit-form').addEventListener('submit', function(e) {
         e.preventDefault();
         

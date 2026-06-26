@@ -8,8 +8,8 @@ use App\Modules\Items\Models\ItemCategoryModel;
 
 class ItemModel extends Model
 {
-    protected $table = 'items';
-    protected $primaryKey = 'id';
+    protected $table = "items";
+    protected $primaryKey = "id";
 
     protected $returnType = \App\Modules\Items\Entities\Item::class;
 
@@ -28,61 +28,61 @@ class ItemModel extends Model
     public $taxRates = [];
 
     protected $allowedFields = [
-        'account_id',
-        'user_id',
-        'category_id',
-        'category_type',
-        'brand_id',
-        'vendor_id',
-        'alternate_vendor_id',
-        'country_id',
-        'code',
-        'title',
-        'description',
-        'opening_balance',
-        'current_quantity',
-        'quantity',
-        'weighted_average_cost',
-        'price',
-        'selling_price',
-        'price',
-        'image',
-        'item_condition',
-        'is_in_active',
-        'default_tax_rate_id',
-        'expiry_at',
-        'minimum_stock',
-        'reorder_quantity',
-        'part_number',
-        'type',
-        'location',
-        'stocking_unit_measurement',
-        'substitution',
-        'notes',
-        'slug',
-        'manufacturer_id',
-        'manufacturer_name',
-        'model_year',
-        'model_number',
-        'updated_by',
-        'deleted_at',
-        'usage_count',
-        'last_used_date',
+        "account_id",
+        "user_id",
+        "category_id",
+        "category_type",
+        "brand_id",
+        "vendor_id",
+        "alternate_vendor_id",
+        "country_id",
+        "code",
+        "title",
+        "description",
+        "opening_balance",
+        "current_quantity",
+        "quantity",
+        "weighted_average_cost",
+        "price",
+        "selling_price",
+        "price",
+        "image",
+        "item_condition",
+        "is_in_active",
+        "default_tax_rate_id",
+        "expiry_at",
+        "minimum_stock",
+        "reorder_quantity",
+        "part_number",
+        "type",
+        "location",
+        "stocking_unit_measurement",
+        "substitution",
+        "notes",
+        "slug",
+        "manufacturer_id",
+        "manufacturer_name",
+        "model_year",
+        "model_number",
+        "updated_by",
+        "deleted_at",
+        "usage_count",
+        "last_used_date"
     ];
 
     public $validationRules = [];
 
     protected $useTimestamps = true;
-    protected $createdField = 'created_at';
-    protected $updatedField = 'updated_at';
-    protected $deleted_at = 'deleted_at';
+    protected $createdField = "created_at";
+    protected $updatedField = "updated_at";
+    protected $deleted_at = "deleted_at";
 
     public function __construct()
     {
         parent::__construct();
 
         $categoryModel = model(ItemCategoryModel::class);
-        $categories = $categoryModel->orderBy('name', 'ASC')->findAll();
+        $categories = $categoryModel->orderBy("name", "ASC")->findAll();
 
         $this->itemCategories = [];
         foreach ($categories as $category) {
@@ -90,144 +90,140 @@ class ItemModel extends Model
         }
 
         $this->itemCategoryTypes = [
-            'consumables' => lang('Items.labelConsumables'),
-            'export' => lang('Items.labelExport'),
-            'furniture' => lang('Items.labelFurniture'),
-            'implements' => lang('Items.labelImplements'),
-            'it_equipment' => lang('Items.labelITEquipment'),
-            'maintenance' => lang('Items.labelMaintenance'),
-            'office_supplies' => lang('Items.labelOfficeSupplies'),
-            'other' => lang('Items.labelOther'),
-            'raw_materials' => lang('Items.labelRawMaterials'),
-            'spareparts' => lang('Items.labelSpareParts'),
-            'thresher' => lang('Items.labelThresher'),
-            'tractors' => lang('Items.labelTractors'),
-            'transport' => lang('Items.labelTransport'),
-            'tyre' => lang('Items.labelTyre'),
+            "consumables" => lang("Items.labelConsumables"),
+            "export" => lang("Items.labelExport"),
+            "furniture" => lang("Items.labelFurniture"),
+            "implements" => lang("Items.labelImplements"),
+            "it_equipment" => lang("Items.labelITEquipment"),
+            "maintenance" => lang("Items.labelMaintenance"),
+            "office_supplies" => lang("Items.labelOfficeSupplies"),
+            "other" => lang("Items.labelOther"),
+            "raw_materials" => lang("Items.labelRawMaterials"),
+            "spareparts" => lang("Items.labelSpareParts"),
+            "thresher" => lang("Items.labelThresher"),
+            "tractors" => lang("Items.labelTractors"),
+            "transport" => lang("Items.labelTransport"),
+            "tyre" => lang("Items.labelTyre")
         ];
 
         $this->stockItemCategoryTypes = [
-            'spareparts' => lang('Items.labelSpareParts'),
-            'tractors' => lang('Items.labelTractors'),
-            'implements' => lang('Items.labelImplements'),
-            'thresher' => lang('Items.labelThresher'),
+            "spareparts" => lang("Items.labelSpareParts"),
+            "tractors" => lang("Items.labelTractors"),
+            "implements" => lang("Items.labelImplements"),
+            "thresher" => lang("Items.labelThresher")
         ];
 
         $this->itemTypes = [
-            'stock_item' => lang('Items.labelStockItem'),
-            'non_stock_item' => lang('Items.labelNonStockItem'),
-            'description_only' => lang('Items.labelDescriptionOnly'),
+            "stock_item" => lang("Items.labelStockItem"),
+            "non_stock_item" => lang("Items.labelNonStockItem"),
+            "description_only" => lang("Items.labelDescriptionOnly")
         ];
 
         $this->itemStockingUnitMeasurements = [
-            'Pcs' => lang('Items.labelPcs'),
-            'Box' => lang('Items.labelBox'),
-            'Set' => lang('Items.labelSet'),
-            'Mtr' => lang('Items.labelMtr'),
-            'Kg' => lang('Items.labelKg'),
-            'Reem' => lang('Items.labelReem'),
-            'Ltr' => lang('Items.labelLtr'),
-            'Pkt' => lang('Items.labelPkt'),
-            'Each' => lang('Items.labelEach'),
-            'Bag' => lang('Items.labelBag'),
-            'Bottle' => lang('Items.labelBottle'),
-            'Hour' => lang('Items.labelHour'),
+            "Pcs" => lang("Items.labelPcs"),
+            "Box" => lang("Items.labelBox"),
+            "Set" => lang("Items.labelSet"),
+            "Mtr" => lang("Items.labelMtr"),
+            "Kg" => lang("Items.labelKg"),
+            "Reem" => lang("Items.labelReem"),
+            "Ltr" => lang("Items.labelLtr"),
+            "Pkt" => lang("Items.labelPkt"),
+            "Each" => lang("Items.labelEach"),
+            "Bag" => lang("Items.labelBag"),
+            "Bottle" => lang("Items.labelBottle"),
+            "Hour" => lang("Items.labelHour")
         ];
 
         $this->categoriesTypesKeys = implode(
-            ',',
-            array_keys($this->itemCategoryTypes),
+            ",",
+            array_keys($this->itemCategoryTypes)
         );
 
         // Stock item categories
         $this->stockItemCategoriesTypesKeys = implode(
-            ',',
-            array_keys($this->stockItemCategoryTypes),
+            ",",
+            array_keys($this->stockItemCategoryTypes)
         );
 
         $this->stockingUnitMeasurementsKeys = implode(
-            ',',
-            array_keys($this->itemStockingUnitMeasurements),
+            ",",
+            array_keys($this->itemStockingUnitMeasurements)
         );
-        $this->typesKeys = implode(',', array_keys($this->itemTypes));
+        $this->typesKeys = implode(",", array_keys($this->itemTypes));
 
         $this->taxRates = [
-            '1' => 'VAT - 0%',
-            '2' => 'VAT - 15%',
+            "1" => "VAT - 0%",
+            "2" => "VAT - 15%"
         ];
 
-        $this->taxRatesKeys = implode(',', array_keys($this->taxRates));
+        $this->taxRatesKeys = implode(",", array_keys($this->taxRates));
 
         $this->validationRules = [
-            'id' => [
-                'rules' => 'permit_empty|numeric',
+            "id" => [
+                "rules" => "permit_empty|numeric"
             ],
 
-            'code' => [
-                'label' => lang('Items.itemCode'),
-                'rules' =>
-                    'required|min_length[4]|is_unique[items.code,id,{id}]',
-                'errors' => [
-                    'is_unique' =>
+            "code" => [
+                "label" => lang("Items.itemCode"),
+                "rules" =>
+                    "required|min_length[4]|is_unique[items.code,id,{id}]",
+                "errors" => [
+                    "is_unique" =>
                         'The Code "{value}" already exists. Please use another code.',
-                    'required' => 'The Code is required and cannot be empty.',
-                ],
+                    "required" => "The Code is required and cannot be empty."
+                ]
             ],
-            'title' => [
-                'label' => lang('Items.labelItemName'),
-                'rules' => 'required|min_length[4]|max_length[250]',
+            "title" => [
+                "label" => lang("Items.labelItemName"),
+                "rules" => "required|min_length[4]|max_length[250]"
             ],
-            'description' => [
-                'label' => lang('Items.itemDescription'),
-                'rules' => 'permit_empty|min_length[4]|max_length[250]',
+            "description" => [
+                "label" => lang("Items.itemDescription"),
+                "rules" => "permit_empty|min_length[4]|max_length[250]"
             ],
-            'price' => [
-                'label' => lang('Items.itemSellingPrice'),
-                'rules' =>
-                    'required|numeric|greater_than_equal_to[0]|less_than[10000000]',
-            ],
-
-            'opening_balance' => [
-                'label' => lang('Items.openingBalance'),
-                'rules' =>
-                    'permit_empty|numeric|greater_than_equal_to[0]|less_than[10000000]',
+            "price" => [
+                "label" => lang("Items.itemSellingPrice"),
+                "rules" =>
+                    "required|numeric|greater_than_equal_to[0]|less_than[10000000]"
             ],
 
-            'minimum_stock' => [
-                'label' => lang('Items.itemMinimumStock'),
-                'rules' =>
-                    'permit_empty|numeric|greater_than_equal_to[0]|less_than[10000000]',
+            "opening_balance" => [
+                "label" => lang("Items.openingBalance"),
+                "rules" =>
+                    "permit_empty|numeric|greater_than_equal_to[0]|less_than[10000000]"
             ],
 
-            'reorder_quantity' => [
-                'label' => lang('Items.itemReOrderQuantity'),
-                'rules' =>
-                    'permit_empty|numeric|greater_than_equal_to[0]|less_than[10000000]',
+            "minimum_stock" => [
+                "label" => lang("Items.itemMinimumStock"),
+                "rules" =>
+                    "permit_empty|numeric|greater_than_equal_to[0]|less_than[10000000]"
             ],
 
-            'category_type' => [
-                'label' => lang('Items.category'),
-                'rules' =>
-                    'required|in_list[' . $this->categoriesTypesKeys . ']',
+            "reorder_quantity" => [
+                "label" => lang("Items.itemReOrderQuantity"),
+                "rules" =>
+                    "permit_empty|numeric|greater_than_equal_to[0]|less_than[10000000]"
             ],
 
-            'type' => [
-                'label' => lang('Items.itemType'),
-                'rules' => 'required|in_list[' . $this->typesKeys . ']',
+            "category_type" => [
+                "label" => lang("Items.category"),
+                "rules" =>
+                    "required|in_list[" . $this->categoriesTypesKeys . "]"
             ],
 
-            'stocking_unit_measurement' => [
-                'label' => lang('Items.itemStockingUnitMeasurement'),
-                'rules' =>
-                    'required|in_list[' .
-                    $this->stockingUnitMeasurementsKeys .
-                    ']',
+            "type" => [
+                "label" => lang("Items.itemType"),
+                "rules" => "required|in_list[" . $this->typesKeys . "]"
             ],
 
-            'default_tax_rate_id' => [
-                'label' => lang('Items.itemTaxRate'),
-                'rules' => 'required|in_list[' . $this->taxRatesKeys . ']',
+            "stocking_unit_measurement" => [
+                "label" => lang("Items.itemStockingUnitMeasurement"),
+                "rules" => "required"
             ],
+            "default_tax_rate_id" => [
+                "label" => lang("Items.itemTaxRate"),
+                "rules" => "required|in_list[" . $this->taxRatesKeys . "]"
+            ]
         ];
     }
 
@@ -243,7 +239,7 @@ class ItemModel extends Model
         SELECT *
         FROM
         items
-        )",
+        )"
         );
 
         return $query->getResultArray();
@@ -255,10 +251,10 @@ class ItemModel extends Model
         $builder = $this->db->table($this->table);
 
         if ($id > 0) {
-            $builder->where('id !=', $id);
+            $builder->where("id !=", $id);
         }
 
-        $builder->where('code', trim($value), 'like');
+        $builder->where("code", trim($value), "like");
 
         return $builder->countAllResults();
     }
@@ -268,9 +264,9 @@ class ItemModel extends Model
     {
         $builder = $this->db->table($this->table);
         if ($id > 0) {
-            $builder->where('id !=', $id);
+            $builder->where("id !=", $id);
         }
-        $builder->where($column, trim($value), 'like');
+        $builder->where($column, trim($value), "like");
         $result = $builder->countAllResults();
         return intval($result);
     }
@@ -279,14 +275,14 @@ class ItemModel extends Model
     public function getTypeLabel($type)
     {
         switch ($type) {
-            case 'cash_sales_invoice':
-                return 'Cash sales';
+            case "cash_sales_invoice":
+                return "Cash sales";
 
-            case 'credit_sales_invoice':
-                return 'Credit sales';
+            case "credit_sales_invoice":
+                return "Credit sales";
 
             default:
-                return 'Undefined';
+                return "Undefined";
         }
     }
 
@@ -295,7 +291,7 @@ class ItemModel extends Model
         $db = \Config\Database::connect();
 
         // Step 1: Get opening balance for the item
-        $item = $this->select('opening_balance')->find($itemId);
+        $item = $this->select("opening_balance")->find($itemId);
         if (!$item) {
             throw new \Exception("Item with ID $itemId does not exist.");
         }
@@ -305,9 +301,9 @@ class ItemModel extends Model
         // Step 2: Calculate the sum of all transactions for the item
         $transactionSum =
             $db
-                ->table('inventory_transactions')
-                ->selectSum('quantity')
-                ->where('item_id', $itemId)
+                ->table("inventory_transactions")
+                ->selectSum("quantity")
+                ->where("item_id", $itemId)
                 ->get()
                 ->getRow()->quantity ?? 0;
 
@@ -315,8 +311,8 @@ class ItemModel extends Model
         $newCurrentQuantity = $openingBalance + $transactionSum;
 
         // Step 4: Update the `current_quantity` in the items table
-        $this->set('current_quantity', $newCurrentQuantity)
-            ->where('id', $itemId)
+        $this->set("current_quantity", $newCurrentQuantity)
+            ->where("id", $itemId)
             ->update();
 
         return $newCurrentQuantity; // Return the new stock level
@@ -328,13 +324,13 @@ class ItemModel extends Model
         $db->transStart();
 
         // Update the opening balance
-        $this->set('opening_balance', $openingBalance)
-            ->where('id', $itemId)
+        $this->set("opening_balance", $openingBalance)
+            ->where("id", $itemId)
             ->update();
 
         if ($this->db->affectedRows() === 0) {
             throw new \Exception(
-                "Failed to update opening balance for Item ID: $itemId.",
+                "Failed to update opening balance for Item ID: $itemId."
             );
         }
 
@@ -345,22 +341,22 @@ class ItemModel extends Model
 
         if ($db->transStatus() === false) {
             throw new \Exception(
-                "Failed to update opening balance and recalculate current quantity for Item ID: $itemId.",
+                "Failed to update opening balance and recalculate current quantity for Item ID: $itemId."
             );
         }
     }
 
     public function recalculateAllCurrentQuantities()
     {
-        $items = $this->select('id')->findAll();
+        $items = $this->select("id")->findAll();
 
         foreach ($items as $item) {
             try {
-                $this->recalculateCurrentQuantity($item['id']);
+                $this->recalculateCurrentQuantity($item["id"]);
             } catch (\Exception $e) {
                 log_message(
-                    'error',
-                    "Failed to recalculate current quantity for Item ID: {$item['id']}. Error: {$e->getMessage()}",
+                    "error",
+                    "Failed to recalculate current quantity for Item ID: {$item["id"]}. Error: {$e->getMessage()}"
                 );
             }
         }
@@ -373,7 +369,7 @@ class ItemModel extends Model
         $referenceId,
         $transactionDate,
         $reference,
-        $remarks,
+        $remarks
     ) {
         // Start a database transaction
         $db = \Config\Database::connect();
@@ -389,11 +385,11 @@ class ItemModel extends Model
         $this->logTransaction(
             $itemId,
             -$quantity,
-            'sale',
+            "sale",
             $referenceId,
             $transactionDate,
             $reference,
-            $remarks,
+            $remarks
         );
 
         // Step 3: Recalculate and update `current_quantity`
@@ -404,7 +400,7 @@ class ItemModel extends Model
 
         if ($db->transStatus() === false) {
             throw new \Exception(
-                "Failed to reduce stock for Item ID: $itemId. Transaction error.",
+                "Failed to reduce stock for Item ID: $itemId. Transaction error."
             );
         }
 
@@ -418,36 +414,36 @@ class ItemModel extends Model
         $referenceId,
         $transactionDate,
         $reference,
-        $remarks,
+        $remarks
     ) {
         $db = \Config\Database::connect();
         $db->transStart();
 
         // Update current_quantity
         $this->set(
-            'current_quantity',
-            'current_quantity + ' . (int) $quantity,
-            false,
+            "current_quantity",
+            "current_quantity + " . (int) $quantity,
+            false
         )
-            ->where('id', $itemId)
+            ->where("id", $itemId)
             ->update();
 
         // Log the transaction
         $this->logTransaction(
             $itemId,
             $quantity,
-            'return',
+            "return",
             $referenceId,
             $transactionDate,
             $reference,
-            $remarks,
+            $remarks
         );
 
         $db->transComplete();
 
         if ($db->transStatus() === false) {
             throw new \Exception(
-                "Failed to increase stock for Item ID: $itemId",
+                "Failed to increase stock for Item ID: $itemId"
             );
         }
     }
@@ -460,7 +456,7 @@ class ItemModel extends Model
      */
     public function getCurrentQuantity($itemId)
     {
-        $item = $this->select('current_quantity')->find($itemId);
+        $item = $this->select("current_quantity")->find($itemId);
         return $item ? $item->current_quantity : 0;
     }
 
@@ -472,21 +468,21 @@ class ItemModel extends Model
         $referenceId,
         $transactionDate,
         $reference,
-        $remarks,
+        $remarks
     ) {
         $transactionData = [
-            'item_id' => $itemId,
-            'quantity' => $quantity,
-            'transaction_type' => $transactionType,
-            'reference_id' => $referenceId,
-            'transaction_date' => $transactionDate,
-            'reference' => $reference,
-            'remarks' => $remarks,
-            'created_at' => date('Y-m-d H:i:s'),
+            "item_id" => $itemId,
+            "quantity" => $quantity,
+            "transaction_type" => $transactionType,
+            "reference_id" => $referenceId,
+            "transaction_date" => $transactionDate,
+            "reference" => $reference,
+            "remarks" => $remarks,
+            "created_at" => date("Y-m-d H:i:s")
         ];
 
         $db = \Config\Database::connect();
-        $db->table('inventory_transactions')->insert($transactionData);
+        $db->table("inventory_transactions")->insert($transactionData);
     }
 
     /**
@@ -503,7 +499,7 @@ class ItemModel extends Model
         }
 
         // Perform the query to retrieve the item by its ID
-        return $this->where('id', $id)->first();
+        return $this->where("id", $id)->first();
     }
 
     /**
@@ -525,11 +521,11 @@ class ItemModel extends Model
     public function countItemsToday(): int
     {
         // Define date range: today
-        $today = date('Y-m-d');
+        $today = date("Y-m-d");
 
-        $builder = $this->where('DATE(created_at) =', $today);
+        $builder = $this->where("DATE(created_at) =", $today);
 
-        $result = $builder->selectCount('id')->get()->getRow();
+        $result = $builder->selectCount("id")->get()->getRow();
 
         // Return the count or 0 if no results found
         return $result->id ?? 0;
@@ -543,15 +539,15 @@ class ItemModel extends Model
     public function countItemsPast7Days(): int
     {
         // Define date range: past 7 days and today
-        $sevenDaysAgo = date('Y-m-d', strtotime('-7 days'));
-        $today = date('Y-m-d');
+        $sevenDaysAgo = date("Y-m-d", strtotime("-7 days"));
+        $today = date("Y-m-d");
 
-        $builder = $this->where('DATE(created_at) >=', $sevenDaysAgo)->where(
-            'DATE(created_at) <=',
-            $today,
+        $builder = $this->where("DATE(created_at) >=", $sevenDaysAgo)->where(
+            "DATE(created_at) <=",
+            $today
         );
 
-        $result = $builder->selectCount('id')->get()->getRow();
+        $result = $builder->selectCount("id")->get()->getRow();
 
         // Return the count or 0 if no results found
         return $result->id ?? 0;
@@ -565,15 +561,15 @@ class ItemModel extends Model
     public function countItemsPast30Days(): int
     {
         // Define date range: past 30 days and today
-        $thirtyDaysAgo = date('Y-m-d', strtotime('-30 days'));
-        $today = date('Y-m-d');
+        $thirtyDaysAgo = date("Y-m-d", strtotime("-30 days"));
+        $today = date("Y-m-d");
 
-        $builder = $this->where('DATE(created_at) >=', $thirtyDaysAgo)->where(
-            'DATE(created_at) <=',
-            $today,
+        $builder = $this->where("DATE(created_at) >=", $thirtyDaysAgo)->where(
+            "DATE(created_at) <=",
+            $today
         );
 
-        $result = $builder->selectCount('id')->get()->getRow();
+        $result = $builder->selectCount("id")->get()->getRow();
 
         // Return the count or 0 if no results found
         return $result->id ?? 0;
@@ -593,7 +589,7 @@ class ItemModel extends Model
         }
 
         // Perform the query to retrieve the item by its slug
-        return $this->where('slug', $slug)->first();
+        return $this->where("slug", $slug)->first();
     }
 
     /**
@@ -610,7 +606,7 @@ class ItemModel extends Model
         }
 
         // Perform the query to retrieve the items by its category type
-        return $this->where('category_type', $categoryType)->findAll();
+        return $this->where("category_type", $categoryType)->findAll();
     }
 
     /**
@@ -627,7 +623,7 @@ class ItemModel extends Model
         }
 
         // Perform the query to retrieve the items by its category id
-        return $this->where('category_id', $categoryId)->findAll();
+        return $this->where("category_id", $categoryId)->findAll();
     }
 
     /**
@@ -644,7 +640,7 @@ class ItemModel extends Model
         }
 
         // Perform the query to retrieve the items by its brand id
-        return $this->where('brand_id', $brandId)->findAll();
+        return $this->where("brand_id", $brandId)->findAll();
     }
 
     /**
@@ -661,7 +657,7 @@ class ItemModel extends Model
         }
 
         // Perform the query to retrieve the items by its vendor id
-        return $this->where('vendor_id', $vendorId)->findAll();
+        return $this->where("vendor_id", $vendorId)->findAll();
     }
 
     /**
@@ -679,8 +675,8 @@ class ItemModel extends Model
 
         // Perform the query to retrieve the items by its alternate vendor id
         return $this->where(
-            'alternate_vendor_id',
-            $alternateVendorId,
+            "alternate_vendor_id",
+            $alternateVendorId
         )->findAll();
     }
 
@@ -698,7 +694,7 @@ class ItemModel extends Model
         }
 
         // Perform the query to retrieve the items by its country id
-        return $this->where('country_id', $countryId)->findAll();
+        return $this->where("country_id", $countryId)->findAll();
     }
 
     /**
@@ -715,7 +711,7 @@ class ItemModel extends Model
         }
 
         // Perform the query to retrieve the items by its manufacturer id
-        return $this->where('manufacturer_id', $manufacturerId)->findAll();
+        return $this->where("manufacturer_id", $manufacturerId)->findAll();
     }
 
     /**
@@ -732,7 +728,7 @@ class ItemModel extends Model
         }
 
         // Perform the query to retrieve the items by its account id
-        return $this->where('account_id', $accountId)->findAll();
+        return $this->where("account_id", $accountId)->findAll();
     }
 
     /**
@@ -743,7 +739,7 @@ class ItemModel extends Model
      */
     public function getCodeById($id)
     {
-        $item = $this->where('id', $id)->first();
+        $item = $this->where("id", $id)->first();
         return $item ? $item->code : null;
     }
 
@@ -755,7 +751,7 @@ class ItemModel extends Model
      */
     public function getTitleById($id)
     {
-        $item = $this->where('id', $id)->first();
+        $item = $this->where("id", $id)->first();
         return $item ? $item->title : null;
     }
 
@@ -780,13 +776,13 @@ class ItemModel extends Model
     {
         // Define valid sales document types to filter by
         $documentTypes = [
-            'sales_invoice',
-            'cash_sales_invoice',
-            'credit_sales_invoice',
+            "sales_invoice",
+            "cash_sales_invoice",
+            "credit_sales_invoice"
         ];
 
         return $this->db
-            ->table('financial_document_items')
+            ->table("financial_document_items")
             // Select fields with explicit aliases for clarity
             ->select(
                 '
@@ -798,21 +794,21 @@ class ItemModel extends Model
                 financial_document_items.unit_price,
                 (financial_document_items.quantity * financial_document_items.unit_price) AS sales
                 
-            ',
+            '
             )
             // Join with financial_documents to get document metadata
             ->join(
-                'financial_documents',
-                'financial_documents.id = financial_document_items.financial_document_id',
+                "financial_documents",
+                "financial_documents.id = financial_document_items.financial_document_id"
             )
             // Join with clients to get customer information
-            ->join('clients', 'clients.id = financial_documents.client_id')
+            ->join("clients", "clients.id = financial_documents.client_id")
             // Filter by the target item ID
-            ->where('financial_document_items.item_id', $itemId)
+            ->where("financial_document_items.item_id", $itemId)
             // Include only sales-related document types
-            ->whereIn('financial_documents.type', $documentTypes)
+            ->whereIn("financial_documents.type", $documentTypes)
             // Sort by issue date (newest first)
-            ->orderBy('financial_documents.issue_date', 'DESC')
+            ->orderBy("financial_documents.issue_date", "DESC")
             // Execute query and return as associative array
             ->get()
             ->getResultArray();
@@ -828,10 +824,10 @@ class ItemModel extends Model
     {
         // Subquery to find the last sale date for each item
         $subQuery = $this->db
-            ->table('inventory_transactions')
-            ->select('item_id, MAX(transaction_date) as last_sale_date')
-            ->where('transaction_type', 'sale') // Filter for 'sale' transaction type
-            ->groupBy('item_id')
+            ->table("inventory_transactions")
+            ->select("item_id, MAX(transaction_date) as last_sale_date")
+            ->where("transaction_type", "sale") // Filter for 'sale' transaction type
+            ->groupBy("item_id")
             ->getCompiledSelect();
 
         // Main query to get items and join with the last sale dates
@@ -845,20 +841,20 @@ class ItemModel extends Model
                 (items.current_quantity * items.weighted_average_cost) as total_value,
                 latest_sales.last_sale_date,
                 DATEDIFF(CURRENT_DATE(), latest_sales.last_sale_date) as days_since_last_sale
-            ',
+            '
         )
             ->join(
                 "({$subQuery}) as latest_sales",
-                'items.id = latest_sales.item_id',
-                'left',
+                "items.id = latest_sales.item_id",
+                "left"
             )
-            ->where('items.type = ', 'stock_item')
+            ->where("items.type = ", "stock_item")
             ->groupStart() // Start a group for the OR condition
             // Condition 1: Item has never had a 'sale' transaction
-            ->where('latest_sales.last_sale_date IS NULL')
+            ->where("latest_sales.last_sale_date IS NULL")
             // Condition 2: Item's last 'sale' transaction was more than $days ago
             ->orWhere(
-                "latest_sales.last_sale_date < DATE_SUB(CURRENT_DATE(), INTERVAL {$days} DAY)",
+                "latest_sales.last_sale_date < DATE_SUB(CURRENT_DATE(), INTERVAL {$days} DAY)"
             )
             ->groupEnd()
             ->findAll();
@@ -874,7 +870,7 @@ class ItemModel extends Model
     public function findSimilarItems($description, $threshold = 60)
     {
         $items = $this->select(
-            'id, code as item_code, title as item_name, stocking_unit_measurement as uom, category_id, category_type',
+            "id, code as item_code, title as item_name, stocking_unit_measurement as uom, category_id, category_type"
         )->findAll(); // Returns array of Entity objects
 
         $similar = [];
@@ -893,13 +889,13 @@ class ItemModel extends Model
             if ($percent > $threshold || $isSubstring) {
                 // Convert Entity to array and add similarity
                 $itemArray = [
-                    'id' => $item->id,
-                    'item_code' => $item->item_code,
-                    'item_name' => $item->item_name,
-                    'uom' => $item->uom,
-                    'category_id' => $item->category_id,
-                    'category_name' => mb_ucfirst($item->category_type) ?? '',
-                    'similarity' => round($percent, 1),
+                    "id" => $item->id,
+                    "item_code" => $item->item_code,
+                    "item_name" => $item->item_name,
+                    "uom" => $item->uom,
+                    "category_id" => $item->category_id,
+                    "category_name" => mb_ucfirst($item->category_type) ?? "",
+                    "similarity" => round($percent, 1)
                 ];
 
                 $similar[] = $itemArray;
@@ -907,60 +903,9 @@ class ItemModel extends Model
         }
 
         // Sort by similarity (highest first)
-        usort($similar, fn($a, $b) => $b['similarity'] <=> $a['similarity']);
+        usort($similar, fn($a, $b) => $b["similarity"] <=> $a["similarity"]);
 
         return array_slice($similar, 0, 10);
-    }
-
-    /**
-     *
-     *
-     * @param
-     * @return
-     */
-
-    public function searchItems($query, $deptId = null, $limit = 15)
-    {
-        $builder = $this->select(
-            '
-                items.id,
-                items.code,
-                items.title,
-                items.category_type,
-                items.stocking_unit_measurement as uom,
-                item_categories.name as category_name
-            ',
-        )->join(
-            'item_categories',
-            'item_categories.id = items.category_id',
-            'left',
-        );
-
-        $builder
-            ->groupStart()
-            ->like('items.title', $query)
-            ->orLike('items.code', $query)
-            ->orLike('items.category_type', $query)
-            ->groupEnd();
-
-        return $builder
-            ->orderBy('items.title', 'ASC')
-            ->limit($limit)
-            ->findAll();
-    }
-
-    /**
-     *
-     *
-     * @param
-     * @return
-     */
-    public function updateUsageStats($itemId)
-    {
-        $this->set('usage_count', 'usage_count + 1', false)
-            ->set('last_used_date', date('Y-m-d H:i:s'))
-            ->where('id', $itemId)
-            ->update();
     }
 
     /**
@@ -972,12 +917,12 @@ class ItemModel extends Model
     public function searchForAutocomplete($searchTerm, $limit = 10)
     {
         return $this->groupStart()
-            ->like('code', $searchTerm)
-            ->orLike('title', $searchTerm)
-            ->orLike('description', $searchTerm)
-            ->orLike('stocking_unit_measurement', $searchTerm)
+            ->like("code", $searchTerm)
+            ->orLike("title", $searchTerm)
+            ->orLike("description", $searchTerm)
+            ->orLike("stocking_unit_measurement", $searchTerm)
             ->groupEnd()
-            ->orderBy('code', 'ASC')
+            ->orderBy("code", "ASC")
             ->findAll($limit);
     }
 
@@ -995,7 +940,21 @@ class ItemModel extends Model
         }
 
         // We use where() because the user has already selected a specific item
-        return $this->where('code', $code)->orderBy('title', 'ASC')->findAll();
+        return $this->where("code", $code)->orderBy("title", "ASC")->findAll();
+    }
+
+    /**
+     *
+     *
+     * @param
+     * @return
+     */
+    public function updateUsageStats($itemId)
+    {
+        $this->set("usage_count", "usage_count + 1", false)
+            ->set("last_used_date", date("Y-m-d H:i:s"))
+            ->where("id", $itemId)
+            ->update();
     }
 
     /**
@@ -1006,12 +965,12 @@ class ItemModel extends Model
      */
     public function generateItemCode()
     {
-        $prefix = 'ITM';
-        $year = date('y');
+        $prefix = "ITM";
+        $year = date("y");
 
-        $lastCode = $this->select('code')
-            ->like('code', $prefix . $year, 'after')
-            ->orderBy('id', 'DESC')
+        $lastCode = $this->select("code")
+            ->like("code", $prefix . $year, "after")
+            ->orderBy("id", "DESC")
             ->first();
 
         if ($lastCode) {
@@ -1021,7 +980,7 @@ class ItemModel extends Model
             $newNum = 1;
         }
 
-        return $prefix . $year . str_pad($newNum, 4, '0', STR_PAD_LEFT);
+        return $prefix . $year . str_pad($newNum, 4, "0", STR_PAD_LEFT);
     }
 
     /**
@@ -1036,48 +995,48 @@ class ItemModel extends Model
     public function addStockToLocation(
         int $itemId,
         int $locationId,
-        float $quantity,
+        float $quantity
     ): bool {
         // Name of the balances table (where location stock is tracked)
-        $locationBalanceTable = 'item_location_balances';
+        $locationBalanceTable = "item_location_balances";
         $db = $this->db;
 
         // CRITICAL: Ensure we are inside the transaction started in the controller
         if (!$db->transStatus()) {
             log_message(
-                'error',
-                'addStockToLocation called outside a database transaction!',
+                "error",
+                "addStockToLocation called outside a database transaction!"
             );
             throw new \RuntimeException(
-                'Stock addition must occur within a database transaction.',
+                "Stock addition must occur within a database transaction."
             );
         }
 
         // Check if the material/location combination already exists
         $balanceRecord = $db
             ->table($locationBalanceTable)
-            ->where('item_id', $itemId)
-            ->where('warehouse_location_id', $locationId)
+            ->where("item_id", $itemId)
+            ->where("warehouse_location_id", $locationId)
             ->get()
             ->getRow();
 
         if ($balanceRecord) {
             // If it exists, update the balance by adding the quantity
             $db->table($locationBalanceTable)
-                ->where('item_id', $itemId)
-                ->where('warehouse_location_id', $locationId)
-                ->set('current_stock', 'current_stock + ' . $quantity, false) // Use SQL expression
+                ->where("item_id", $itemId)
+                ->where("warehouse_location_id", $locationId)
+                ->set("current_stock", "current_stock + " . $quantity, false) // Use SQL expression
                 ->update();
 
             return $db->affectedRows() === 1;
         } else {
             // If it doesn't exist, insert a new record
             $newRecord = [
-                'item_id' => $itemId,
-                'warehouse_location_id' => $locationId,
-                'current_stock' => $quantity,
-                'created_at' => date('Y-m-d H:i:s'),
-                'updated_at' => date('Y-m-d H:i:s'),
+                "item_id" => $itemId,
+                "warehouse_location_id" => $locationId,
+                "current_stock" => $quantity,
+                "created_at" => date("Y-m-d H:i:s"),
+                "updated_at" => date("Y-m-d H:i:s")
             ];
 
             $db->table($locationBalanceTable)->insert($newRecord);
@@ -1099,21 +1058,21 @@ class ItemModel extends Model
     public function deductStockFromLocation(
         int $itemId,
         int $locationId,
-        float $quantity,
+        float $quantity
     ): bool {
         // Name of the balances table (where location stock is tracked)
-        $locationBalanceTable = 'item_location_balances';
+        $locationBalanceTable = "item_location_balances";
         $db = $this->db;
 
         // CRITICAL: Ensure we are inside the transaction started in the controller
         if (!$db->transStatus()) {
             log_message(
-                'error',
-                'deductStockFromLocation called outside a database transaction!',
+                "error",
+                "deductStockFromLocation called outside a database transaction!"
             );
             // Throwing an exception is safer than returning false if we are not in a transaction
             throw new \RuntimeException(
-                'Stock deduction must occur within a database transaction.',
+                "Stock deduction must occur within a database transaction."
             );
         }
 
@@ -1129,11 +1088,11 @@ class ItemModel extends Model
         // CRITICAL FIX: Check if query returned false (failed) before calling getRow()
         if ($result === false) {
             log_message(
-                'error',
-                "Database query failed in deductStockFromLocation. Material: {$itemId}, Location: {$locationId}",
+                "error",
+                "Database query failed in deductStockFromLocation. Material: {$itemId}, Location: {$locationId}"
             );
             throw new \RuntimeException(
-                'Database error while checking stock current stock.',
+                "Database error while checking stock current stock."
             );
         }
 
@@ -1142,8 +1101,8 @@ class ItemModel extends Model
         if (empty($row)) {
             // Material/Location combination does not exist, or stock is zero
             log_message(
-                'error',
-                "No stock balance record found for Material: {$itemId}, Location: {$locationId}",
+                "error",
+                "No stock balance record found for Material: {$itemId}, Location: {$locationId}"
             );
             return false;
         }
@@ -1153,7 +1112,7 @@ class ItemModel extends Model
         if ($currentBalance < $quantity) {
             // Insufficient stock. The controller will catch the rollback exception if we throw one.
             throw new \Exception(
-                "Insufficient stock in location {$locationId}. Available: {$currentBalance}, Required: {$quantity}.",
+                "Insufficient stock in location {$locationId}. Available: {$currentBalance}, Required: {$quantity}."
             );
         }
 
@@ -1161,9 +1120,9 @@ class ItemModel extends Model
         $newBalance = $currentBalance - $quantity;
 
         $db->table($locationBalanceTable)
-            ->where('item_id', $itemId)
-            ->where('warehouse_location_id', $locationId)
-            ->update(['current_stock' => $newBalance]);
+            ->where("item_id", $itemId)
+            ->where("warehouse_location_id", $locationId)
+            ->update(["current_stock" => $newBalance]);
 
         // Return true only if the update successfully affected exactly one row.
         return $db->affectedRows() === 1;
@@ -1173,9 +1132,9 @@ class ItemModel extends Model
     public function locationBalanceExists(int $itemId, int $locationId): bool
     {
         $count = $this->db
-            ->table('item_location_balances')
-            ->where('item_id', $itemId)
-            ->where('warehouse_location_id', $locationId)
+            ->table("item_location_balances")
+            ->where("item_id", $itemId)
+            ->where("warehouse_location_id", $locationId)
             ->countAllResults();
 
         return $count > 0;
@@ -1192,29 +1151,28 @@ class ItemModel extends Model
     public function updateTotalStock($itemId, $quantity)
     {
         log_message(
-            'info',
-            "ItemModel::updateTotalStock called - Item ID: {$itemId}, Quantity: {$quantity}",
+            "info",
+            "ItemModel::updateTotalStock called - Item ID: {$itemId}, Quantity: {$quantity}"
         );
 
         // Log the current state
-        log_message('debug', 'ItemModel table: ' . $this->table);
-        log_message('debug', 'ItemModel primary key: ' . $this->primaryKey);
+        log_message("debug", "ItemModel table: " . $this->table);
+        log_message("debug", "ItemModel primary key: " . $this->primaryKey);
 
         // Check if item exists
         $item = $this->find($itemId);
         if (!$item) {
             log_message(
-                'error',
-                "Item {$itemId} not found in updateTotalStock",
+                "error",
+                "Item {$itemId} not found in updateTotalStock"
             );
             return false;
         }
 
-        log_message('debug', 'Item found: ' . json_encode($item));
+        log_message("debug", "Item found: " . json_encode($item));
 
-        $stockField = 'current_quantity';
+        $stockField = "current_quantity";
 
-               
         // Perform the update
         try {
             $currentStock = isset($itemArray[$stockField])
@@ -1223,8 +1181,8 @@ class ItemModel extends Model
             $newStock = $currentStock + (float) $quantity;
 
             log_message(
-                'info',
-                "Current stock ({$stockField}): {$currentStock}, New stock: {$newStock}",
+                "info",
+                "Current stock ({$stockField}): {$currentStock}, New stock: {$newStock}"
             );
 
             // Update using the model
@@ -1232,27 +1190,27 @@ class ItemModel extends Model
             $result = $this->update($itemId, $data);
 
             log_message(
-                'info',
-                'Update result: ' . ($result ? 'true' : 'false'),
+                "info",
+                "Update result: " . ($result ? "true" : "false")
             );
 
             if (!$result) {
                 // Log validation errors if any
                 if ($this->validation && $this->validation->getErrors()) {
                     log_message(
-                        'error',
-                        'Validation errors: ' .
-                            json_encode($this->validation->getErrors()),
+                        "error",
+                        "Validation errors: " .
+                            json_encode($this->validation->getErrors())
                     );
                 }
 
                 // Log database errors
                 $db = \Config\Database::connect();
                 $dbError = $db->error();
-                if ($dbError && $dbError['code'] != 0) {
+                if ($dbError && $dbError["code"] != 0) {
                     log_message(
-                        'error',
-                        'Database error: ' . json_encode($dbError),
+                        "error",
+                        "Database error: " . json_encode($dbError)
                     );
                 }
             }
@@ -1260,11 +1218,488 @@ class ItemModel extends Model
             return $result;
         } catch (\Exception $e) {
             log_message(
-                'error',
-                'Exception in updateTotalStock: ' . $e->getMessage(),
+                "error",
+                "Exception in updateTotalStock: " . $e->getMessage()
             );
-            log_message('error', 'Exception trace: ' . $e->getTraceAsString());
+            log_message("error", "Exception trace: " . $e->getTraceAsString());
             return false;
         }
+    }
+
+    /**
+     * Search items with fuzzy matching and similarity scoring
+     * Combines database search with PHP similar_text for better results
+     *
+     * @param string $query Search query
+     * @param int|null $deptId Department ID filter
+     * @param int $limit Maximum results to return
+     * @return array
+     */
+    public function searchItems($query, $deptId = null, $limit = 15)
+    {
+        $builder = $this->db->table("items");
+        $escapedQuery = $this->db->escapeString($query);
+
+        // Split query into words
+        $words = preg_split("/\s+/", trim($query));
+        $validWords = array_filter($words, function ($word) {
+            return strlen($word) >= 2;
+        });
+
+        // Select columns
+        $builder->select(
+            '
+            items.id,
+            items.code,
+            items.title,
+            items.description,
+            items.category_type,
+            items.stocking_unit_measurement,
+            item_categories.name as category_name
+        '
+        );
+
+        // Add relevance score with both exact and partial matching
+        $builder->select(
+            "(
+            -- Exact matches (highest priority)
+            (CASE WHEN items.title = '{$escapedQuery}' THEN 100 ELSE 0 END) +
+            (CASE WHEN items.code = '{$escapedQuery}' THEN 90 ELSE 0 END) +
+            
+            -- Starts with (high priority)
+            (CASE WHEN items.title LIKE '{$escapedQuery}%' THEN 80 ELSE 0 END) +
+            (CASE WHEN items.code LIKE '{$escapedQuery}%' THEN 70 ELSE 0 END) +
+            
+            -- Contains query (medium priority)
+            (CASE WHEN items.title LIKE '%{$escapedQuery}%' THEN 50 ELSE 0 END) +
+            (CASE WHEN items.code LIKE '%{$escapedQuery}%' THEN 40 ELSE 0 END) +
+            (CASE WHEN items.category_type LIKE '%{$escapedQuery}%' THEN 30 ELSE 0 END) +
+            (CASE WHEN item_categories.name LIKE '%{$escapedQuery}%' THEN 30 ELSE 0 END) +
+            
+            -- Soundex (phonetic matching)
+            (CASE WHEN SOUNDEX(items.title) = SOUNDEX('{$escapedQuery}') THEN 60 ELSE 0 END) +
+            
+            -- Individual word matches (for multi-word queries)
+            " .
+                $this->buildWordScoreSQL($validWords) .
+                "
+        ) as relevance_score"
+        );
+
+        $builder->join(
+            "item_categories",
+            "item_categories.id = items.category_id",
+            "left"
+        );
+
+        // Build search conditions with OR between words
+        if (!empty($validWords)) {
+            $builder->groupStart();
+            foreach ($validWords as $word) {
+                $builder
+                    ->orGroupStart()
+                    ->like("items.title", $word)
+                    ->orLike("items.code", $word)
+                    ->orLike("items.description", $word)
+                    ->orLike("items.category_type", $word)
+                    ->orLike("item_categories.name", $word)
+                    ->groupEnd();
+            }
+            $builder->groupEnd();
+        } else {
+            // Fallback for single character search
+            $builder
+                ->groupStart()
+                ->like("items.title", $query)
+                ->orLike("items.code", $query)
+                ->orLike("items.description", $query)
+                ->groupEnd();
+        }
+
+        if ($deptId) {
+            $builder->where("items.department_id", $deptId);
+        }
+
+        // Get initial results from database
+        $results = $builder
+            ->orderBy("relevance_score", "DESC")
+            ->orderBy("items.title", "ASC")
+            ->limit($limit * 2) // Get more results for re-scoring
+            ->get()
+            ->getResult();
+
+        // If no results or low relevance, apply PHP similar_text for fuzzy matching
+        if (empty($results) || $this->isLowRelevance($results)) {
+            $results = $this->applyFuzzyMatching($results, $query, $limit);
+        }
+
+        // Apply additional similarity scoring using PHP similar_text
+        $results = $this->applySimilarityScoring($results, $query);
+
+        // Limit final results
+        return array_slice($results, 0, $limit);
+    }
+
+    /**
+     * Build SQL for individual word scoring
+     */
+    private function buildWordScoreSQL($words)
+    {
+        if (empty($words)) {
+            return "0";
+        }
+
+        $scoreParts = [];
+        foreach ($words as $word) {
+            $escapedWord = $this->db->escapeString($word);
+            $scoreParts[] = "
+            (CASE WHEN items.title LIKE '%{$escapedWord}%' THEN 15 ELSE 0 END) +
+            (CASE WHEN items.code LIKE '%{$escapedWord}%' THEN 12 ELSE 0 END) +
+            (CASE WHEN items.description LIKE '%{$escapedWord}%' THEN 10 ELSE 0 END)
+        ";
+        }
+
+        return implode(" + ", $scoreParts);
+    }
+
+    /**
+     * Check if results have low relevance
+     */
+    private function isLowRelevance($results)
+    {
+        if (empty($results)) {
+            return true;
+        }
+
+        // Check if average relevance is below threshold
+        $totalScore = 0;
+        $count = count($results);
+
+        foreach ($results as $result) {
+            if (isset($result->relevance_score)) {
+                $totalScore += $result->relevance_score;
+            }
+        }
+
+        $averageScore = $totalScore / $count;
+
+        // If average score is low, try fuzzy matching
+        return $averageScore < 20;
+    }
+
+    /**
+     * Apply PHP similar_text for fuzzy matching
+     */
+    private function applyFuzzyMatching($existingResults, $query, $limit)
+    {
+        // Get all items if no results, otherwise get more for comparison
+        if (empty($existingResults)) {
+            $allItems = $this->select(
+                "
+                id, 
+                code, 
+                title, 
+                description, 
+                category_type, 
+                stocking_unit_measurement,
+                (SELECT name FROM item_categories WHERE id = items.category_id) as category_name
+            "
+            )->findAll();
+        } else {
+            // Already have some results, get additional similar items
+            $existingIds = array_column($existingResults, "id");
+            $allItems = $this->select(
+                "
+                id, 
+                code, 
+                title, 
+                description, 
+                category_type, 
+                stocking_unit_measurement,
+                (SELECT name FROM item_categories WHERE id = items.category_id) as category_name
+            "
+            )
+                ->whereNotIn("id", $existingIds)
+                ->limit($limit * 3)
+                ->findAll();
+        }
+
+        $similarItems = [];
+        $queryLower = strtolower(trim($query));
+
+        foreach ($allItems as $item) {
+            $titleLower = strtolower($item->title);
+            $codeLower = strtolower($item->code);
+            $descLower = strtolower($item->description ?? "");
+
+            // Calculate similarity scores
+            similar_text($queryLower, $titleLower, $titleSimilarity);
+            similar_text($queryLower, $codeLower, $codeSimilarity);
+            similar_text($queryLower, $descLower, $descSimilarity);
+
+            // Check if query is substring
+            $isSubstring =
+                strpos($titleLower, $queryLower) !== false ||
+                strpos($codeLower, $queryLower) !== false ||
+                strpos($descLower, $queryLower) !== false ||
+                strpos($queryLower, $titleLower) !== false;
+
+            // Check if any word matches
+            $words = explode(" ", $queryLower);
+            $wordMatch = false;
+            foreach ($words as $word) {
+                if (strlen($word) >= 2) {
+                    if (
+                        strpos($titleLower, $word) !== false ||
+                        strpos($codeLower, $word) !== false ||
+                        strpos($descLower, $word) !== false
+                    ) {
+                        $wordMatch = true;
+                        break;
+                    }
+                }
+            }
+
+            $maxSimilarity = max(
+                $titleSimilarity,
+                $codeSimilarity,
+                $descSimilarity
+            );
+
+            // Include if similarity is above threshold
+            if ($maxSimilarity > 30 || $isSubstring || $wordMatch) {
+                $itemArray = [
+                    "id" => $item->id,
+                    "code" => $item->code,
+                    "title" => $item->title,
+                    "description" => $item->description,
+                    "category_type" => $item->category_type,
+                    "stocking_unit_measurement" =>
+                        $item->stocking_unit_measurement,
+                    "category_name" => $item->category_name ?? "",
+                    "relevance_score" => $maxSimilarity * 1.5, // Convert to relevance score
+                    "similarity" => round($maxSimilarity, 1)
+                ];
+
+                $similarItems[] = (object) $itemArray;
+            }
+        }
+
+        // Merge with existing results
+        $mergedResults = array_merge($existingResults, $similarItems);
+
+        // Remove duplicates
+        $uniqueResults = [];
+        $seenIds = [];
+        foreach ($mergedResults as $result) {
+            if (!in_array($result->id, $seenIds)) {
+                $seenIds[] = $result->id;
+                $uniqueResults[] = $result;
+            }
+        }
+
+        return $uniqueResults;
+    }
+
+    /**
+     * Apply additional similarity scoring using PHP similar_text
+     */
+    private function applySimilarityScoring($results, $query)
+    {
+        if (empty($results)) {
+            return $results;
+        }
+
+        $queryLower = strtolower(trim($query));
+
+        foreach ($results as $result) {
+            $titleLower = strtolower($result->title ?? "");
+            $codeLower = strtolower($result->code ?? "");
+            $descLower = strtolower($result->description ?? "");
+
+            // Calculate similarity
+            similar_text($queryLower, $titleLower, $titleSim);
+            similar_text($queryLower, $codeLower, $codeSim);
+            similar_text($queryLower, $descLower, $descSim);
+
+            // Calculate word matches
+            $wordMatchScore = 0;
+            $queryWords = explode(" ", $queryLower);
+            foreach ($queryWords as $word) {
+                if (strlen($word) >= 2) {
+                    if (stripos($titleLower, $word) !== false) {
+                        $wordMatchScore += 10;
+                    }
+                    if (stripos($codeLower, $word) !== false) {
+                        $wordMatchScore += 8;
+                    }
+                    if (stripos($descLower, $word) !== false) {
+                        $wordMatchScore += 5;
+                    }
+                }
+            }
+
+            // Calculate substring bonus
+            $substringBonus = 0;
+            if (strpos($titleLower, $queryLower) !== false) {
+                $substringBonus += 20;
+            }
+            if (strpos($codeLower, $queryLower) !== false) {
+                $substringBonus += 15;
+            }
+            if (strpos($descLower, $queryLower) !== false) {
+                $substringBonus += 10;
+            }
+
+            // Add to existing relevance score
+            $existingScore = isset($result->relevance_score)
+                ? (float) $result->relevance_score
+                : 0;
+            $newScore =
+                $existingScore +
+                max($titleSim, $codeSim, $descSim) +
+                $wordMatchScore +
+                $substringBonus;
+
+            // Store both scores for debugging
+            $result->relevance_score = $newScore;
+            $result->similarity_score = max($titleSim, $codeSim, $descSim);
+            $result->word_match_score = $wordMatchScore;
+            $result->substring_bonus = $substringBonus;
+
+            // Store individual similarities for debugging
+            $result->title_similarity = round($titleSim, 1);
+            $result->code_similarity = round($codeSim, 1);
+            $result->desc_similarity = round($descSim, 1);
+        }
+
+        // Sort by relevance score
+        usort($results, function ($a, $b) {
+            return $b->relevance_score <=> $a->relevance_score;
+        });
+
+        return $results;
+    }
+
+    /**
+     * Simplified version: Hybrid search using both database and PHP fuzzy matching
+     * This is easier to use and maintain
+     */
+    public function searchItemsSimple($query, $deptId = null, $limit = 15)
+    {
+        // First, try database search
+        $dbResults = $this->searchItemsDatabase($query, $deptId, $limit * 2);
+
+        // If results found and relevance is good, return them
+        if (!empty($dbResults) && $this->hasGoodRelevance($dbResults)) {
+            return array_slice($dbResults, 0, $limit);
+        }
+
+        // Otherwise, apply fuzzy matching
+        $fuzzyResults = $this->findSimilarItems($query, 30);
+
+        // If we have fuzzy results, merge with database results
+        if (!empty($fuzzyResults)) {
+            return $this->mergeAndSortResults(
+                $dbResults,
+                $fuzzyResults,
+                $limit
+            );
+        }
+
+        return array_slice($dbResults, 0, $limit);
+    }
+
+    /**
+     * Database search only (original method)
+     */
+    private function searchItemsDatabase($query, $deptId = null, $limit = 15)
+    {
+        $builder = $this->db->table("items");
+        $escapedQuery = $this->db->escapeString($query);
+
+        $builder->select(
+            '
+            items.id,
+            items.code,
+            items.title,
+            items.description,
+            items.category_type,
+            items.stocking_unit_measurement,
+            item_categories.name as category_name
+        '
+        );
+
+        $builder->join(
+            "item_categories",
+            "item_categories.id = items.category_id",
+            "left"
+        );
+
+        // Split query into words
+        $words = preg_split("/\s+/", trim($query));
+        $validWords = array_filter($words, function ($word) {
+            return strlen($word) >= 2;
+        });
+
+        if (!empty($validWords)) {
+            $builder->groupStart();
+            foreach ($validWords as $word) {
+                $builder
+                    ->orGroupStart()
+                    ->like("items.title", $word)
+                    ->orLike("items.code", $word)
+                    ->orLike("items.description", $word)
+                    ->orLike("items.category_type", $word)
+                    ->orLike("item_categories.name", $word)
+                    ->groupEnd();
+            }
+            $builder->groupEnd();
+        }
+
+        if ($deptId) {
+            $builder->where("items.department_id", $deptId);
+        }
+
+        return $builder
+            ->orderBy("items.title", "ASC")
+            ->limit($limit)
+            ->get()
+            ->getResult();
+    }
+
+    /**
+     * Check if results have good relevance
+     */
+    private function hasGoodRelevance($results)
+    {
+        return !empty($results) && count($results) >= 3;
+    }
+
+    /**
+     * Merge and sort database and fuzzy results
+     */
+    private function mergeAndSortResults($dbResults, $fuzzyResults, $limit)
+    {
+        $merged = [];
+        $seenIds = [];
+
+        // Add database results first
+        foreach ($dbResults as $item) {
+            if (!in_array($item->id, $seenIds)) {
+                $seenIds[] = $item->id;
+                $merged[] = $item;
+            }
+        }
+
+        // Add fuzzy results
+        foreach ($fuzzyResults as $item) {
+            if (!in_array($item["id"], $seenIds)) {
+                $seenIds[] = $item["id"];
+                $merged[] = (object) $item;
+            }
+        }
+
+        return array_slice($merged, 0, $limit);
     }
 }

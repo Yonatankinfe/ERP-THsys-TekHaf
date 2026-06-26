@@ -691,3 +691,4 @@ input[type="checkbox"]:indeterminate {
 .ts-dropdown {
     z-index: 1060 !important; /* Bootstrap modal is 1055 */
 }
+

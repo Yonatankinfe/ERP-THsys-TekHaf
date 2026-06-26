@@ -742,7 +742,6 @@ class GoodsReceivingController extends AdminController
         }
 
         $db = \Config\Database::connect();
-
         $db->transStart();
 
         try {
@@ -998,7 +997,34 @@ class GoodsReceivingController extends AdminController
      * @param int $grvId The ID of the GRN to approve.
      * @return \CodeIgniter\HTTP\Response
      */
-    public function approveGRV(int $grvId)
+
+    public function approveGRV($grnId)
+    {
+        $grn = $this->grnModel->find($grnId);
+        $items = $this->grnItemModel->getItemsForGRN($grnId);
+        
+        $inventoryService = new \App\Modules\InventoryTransactions\Services\InventoryTransactionService();
+        $result = $inventoryService->processGoodsReceipt(
+            $grnId, 
+            $items, 
+            'GRV-' . $grn->reference_number
+        );
+        
+        if ($result['success']) {
+            $this->grnModel->update($grnId, ['status' => 'approved']);
+            return redirect()->back()->with('success', $result['message']);
+        }
+        
+        return redirect()->back()->with('error', $result['message']);
+    }    
+
+    /**
+     * Processes and approves a Goods Received Voucher (GRV), updating stock balances and ledger.
+     *
+     * @param int $grvId The ID of the GRN to approve.
+     * @return \CodeIgniter\HTTP\Response
+     */
+    public function approveGRVOLD(int $grvId)
     {
         // Enable detailed error reporting for debugging
         error_reporting(E_ALL);

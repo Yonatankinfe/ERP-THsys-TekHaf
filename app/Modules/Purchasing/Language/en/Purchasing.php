@@ -68,10 +68,12 @@ return [
     'labelPOTotal'       => 'PO total',
     'labelCreatedBy'       => 'Created by',
     'labelPostedBy'       => 'Posted by',
+    'labelPostedAt'       => 'Posted at',
     'labelPurchaseOrderTotal'       => 'Purchase order total',
     'labelOrderedTo'       => 'Ordered to',
     'labelDateIssued'       => 'Date issued',
     'labelIssuedBy'       => 'Issued by',
+    'labelIssuedAt'       => 'Issued at',
     'labelTerms'       => 'Terms',
     'verticalBar'       => '|',
     'labelSelectStoreRequisition'       => 'Select a Store Requisition',
@@ -128,18 +130,16 @@ return [
     'editGRV' => 'Edit Goods Receiving',
     'grvInformation' => 'GRV Information',
     'receivedItems' => 'Received Items',
-    'labelGRVNumber' => 'GRV Number',
     'labelDeliveryDate' => 'Delivery Date',
     'labelDeliveryNoteNumber' => 'Delivery Note Number',
     'labelCarrierName' => 'Carrier Name',
     'labelVehicleNumber' => 'Vehicle Number',
-    'labelReceivedBy' => 'Received By',
     'labelPONumber' => 'Purchase Order Number',
     'labelOrdered' => 'Ordered',
     'labelPrevReceived' => 'Prev. Received',
     'labelRemaining' => 'Remaining',
     'labelReceivingNow' => 'Receiving Now',
-    'labelAction' => 'Action',
+    
 
     // Placeholders
     'enterDeliveryNote' => 'Enter delivery note number',
@@ -176,19 +176,23 @@ return [
     // Store Issue Vouchers (SIV) Lang
     'storeIssueVouchersTitle' => 'Store Issues',
     'storeIssueVouchersTitleSingle' => 'Store Issue',
-    'newStoreIssueVoucherPage' => 'New SIV',
+    'storeIssueVoucherTitle' => 'Store Issue Voucher',    
+    'newStoreIssueVoucherPage' => 'New Issue Voucher',
     'editStoreIssueVoucherPage' => 'Edit SIV',
     'newStoreIssueVoucherPageLong' => 'New Store Issue',
     'storeIssueVoucher' => 'store issue voucher',
     'labelSIVNumber' => 'SIV number',
     'labelSIVNumberShort' => 'SIV #',
+    'labelVoucherNumber' => 'Voucher #',
+    'labelSalesInvoiceNumber' => 'Sales Invoice number (FS#)',
     'labelIssueDate' => 'Issue date',
     'labelIssuedTo' => 'Issued to',
     'labelCreatedAt' => 'Created at',
     'labelRequestedAt' => 'Requested at',
     'labelSIV' => 'SIV',    
     'saveSIV' => 'Save SIV',
-// Issue Type
+    
+    // Issue Type
     'labelIssueType' => 'Issue type',
     'labelIssueTypeInternal' => 'Internal (Production/Work Order)',
     'labelIssueTypeExternal' => 'External (Customer Sales)',
@@ -215,16 +219,20 @@ return [
     'labelCustomerName' => 'Customer name',
     'labelSelectCustomer' => 'Select customer',
     
+    // Shipping & Delivery Information
+    'labelShippingAndDelivery' => 'Shipping & Delivery Information',    
+
     // Shipping
-    'labelShippingAddress' => 'Shipping Address',
-    'labelShippingMethod' => 'Shipping Method',
-    'labelTrackingNumber' => 'Tracking Number',
+    'labelShippingAddress' => 'Shipping address',
+    'labelShippingMethod' => 'Shipping method',
+    'labelTrackingNumber' => 'Tracking number',
     'labelSalesInvoice' => 'Sales Invoice #',
-    'labelDeliveryNote' => 'Delivery Note #',
+    'labelDeliveryNote' => 'Delivery note #',
     
     // Pricing & Totals
     'labelUnitCost' => 'Unit Cost',
     'labelTotalCost' => 'Total',
+    'labelTotal' => 'Total',
     'labelSubtotal' => 'Subtotal',
     'labelVAT' => 'VAT (15%)',
     'labelGrandTotal' => 'Total (incl. VAT)',
@@ -270,12 +278,8 @@ return [
     'labelCity'       => 'City',
     'labelPlace'       => 'Place',
     'labelAddress'       => 'Address',
-    'labelApply'          => 'Apply',
-    'labelClearForm'       => 'Clear form',
-    'labelClear'       => 'Clear',
     'labelReference'       => 'Reference',
     'labelRefNumberShort'       => 'Ref no.',
-    'labelUnitCost'       => 'Unit cost',
     'labelItemCode'       => 'Item code',
     'labelItemName'       => 'Item name',
     'labelItemClass'       => 'Item class',
@@ -310,6 +314,8 @@ return [
     'close' => 'Close',
     'copy' => 'Copy',
     'print' => 'Print',
+    'printSIV' => 'Print SIV',
+    'printGatePass' => 'Print Gate Pass',
     'provide_email' => 'Please provide a valid email address',
     'learnMore' => 'Learn more',
     'requestForApproval' => 'Request for approval',
@@ -371,6 +377,7 @@ return [
     'labelMaterialQuantity'       => 'Quantity',
     'labelQuantity'       => 'Quantity',
     'labelUnitPrice'       => 'Unit price',
+    'labelUnitCost'       => 'Unit Cost',
     'labelAmount'       => 'Amount',
     'labelLineTotal'       => 'Line total',
     'labelSpecifications' => 'Specifications',
@@ -399,6 +406,7 @@ return [
     'labelSelectDepartment'       => 'Select department',
     'labelSelectLocation'       => 'Select location',
     'labelWarehouseLocation'       => 'Warehouse location',
+    'labelWarehouse'       => 'Warehouse',
     'labelUser'           => 'User',   
       
     // General
@@ -419,6 +427,7 @@ return [
     'workOrderId'       => 'Work order ID',
     'items'         => 'Items',
     'memo'         => 'Memo',
+    'referenceNumber'         => 'Reference number',
     
     'requestApproval'              => 'Request Approval',
     'labelVerifyAndForward'              => 'Verify & Forward',
@@ -516,6 +525,7 @@ return [
     'subTotal' => 'Sub total',
     'vatPercent' => 'VAT - 15%',
     'vatAmount' => 'VAT amount',
+    'totalQuantity' => 'Total quantity',
     'grandTotal' => 'Grand total',
     'taxRate' => 'Tax rate',
     'approvedTitlePo' => 'This Purchase Order has been approved',
@@ -530,6 +540,163 @@ return [
     'approveAddStock' => 'Approve (Add Stock)',
     'searchCode'       => 'Search by code, description...',
     'placeholderSearchCompany' => 'Search by name, TIN, or mobile number...',
+    'labelStoreIssueDetails' => 'Store Issue details',
+    'labelCloseModal' => 'Close',
+    'labelClose' => 'Close',
+    'labelShowDetails' => 'Show details',
+    'labelShow' => 'Show',
+    'labelNotAvailable' => 'N/A',
+    'labelApprovalIssue' => 'Approval Issue',
+    'labelCurrentStatus' => 'Current Status',
+    
+    'labelItemsToIssue' => 'Items to Issue',
+    'labelUnitCost' => 'Unit Cost',
+    'labelTotalCost' => 'Total Cost',
+    'labelCurrentStock' => 'Current Stock',
+    'labelAvailable' => 'Available',
+    'labelInsufficientStock' => 'Insufficient',
+    'labelSomeItemsInsufficientStock' => 'Some items have insufficient stock. Please review before approving.',
+    'labelApprovalDate' => 'Approval Date',
+    'labelApprovalNotes' => 'Enter approval notes here...',
+    'labelSubmitApproval' => 'Submit Approval',
+    'labelApproveVoucher' => 'Approve Voucher',
+    'labelExecuteIssue' => 'Execute Issue',
+    'labelConfirmApproval' => 'Confirm Approval',
+    'labelConfirmAndSubmit' => 'Confirm & Submit',
+    'labelConfirmAndIssueItems' => 'Confirm & Issue Items',
+    'labelCancel' => 'Cancel',
+    'labelRemarks' => 'Remarks',
+    'labelOptional' => 'Optional',
+    'labelGrandTotal' => 'Grand Total',
+
+    // Store Issue Voucher List Page Headers
+    'labelSIV' => 'SIV',
+    'labelPast7Days' => 'Past 7 Days',
+    'labelPast30Days' => 'Past 30 Days',
+    'labelToday' => 'Today',
+    'labelStartDate' => 'Start date',
+    'labelEndDate' => 'End date',
+    'labelReferenceNumber' => 'Reference number',
+    'labelStatus' => 'Status',
+    'labelAll' => 'All',
+    'labelApply' => 'Apply',
+    'labelClear' => 'Clear',
+    'labelClearForm'    => 'Clear form',
+    'labelSIVNumber' => 'Voucher #',
+    'labelIssueDate' => 'Issue date',
+    'labelAction' => 'Action',
+    'labelLocked' => '(Locked)',
+    
+    // Statistics Card Labels
+    'statTotalVouchers' => 'Total Vouchers',
+    'statVouchers' => 'vouchers',
+    'statInternal' => 'Int',
+    'statExternal' => 'Ext',
+    'statGrowth' => 'Growth',
+    'statMonthOverMonth' => 'Month over Month',
+    'statAveragePerDay' => 'Avg per day',
+    
+    // Filter Section
+    'filterTitle' => 'Filters',
+    'filterShow' => 'Show filters',
+    'filterHide' => 'Hide filters',
+    'filterSearchPlaceholder' => 'Search by item code, description, reference, etc.',
+    'filterReferenceNumber' => 'Reference number',
+    'filterTransactionType' => 'Transaction type',
+    'filterAllTypes' => 'All types',
+    'filterInternal' => 'Internal',
+    'filterExternal' => 'External',
+    'filterApprovalStatus' => 'Approval status',
+    'filterDraft' => 'Draft',
+    'filterPending' => 'Pending',
+    'filterApproved' => 'Approved',
+    'filterCancelled' => 'Cancelled',
+    'filterIssueReason' => 'Issue reason',
+    'filterAllReasons' => 'All reasons',
+    'filterProduction' => 'Production',
+    'filterRepair' => 'Repair',
+    'filterSales' => 'Sales',
+    'filterSample' => 'Sample',
+    'filterDamaged' => 'Damaged',
+    'filterReturnToVendor' => 'Return to Vendor',
+    'filterInternalTransfer' => 'Internal Transfer',
+    'filterDepartment' => 'Department',
+    'filterAllDepartments' => 'All Departments',
+    'filterCustomer' => 'Customer',
+    'filterAllCustomers' => 'All Customers',
+    'filterDeliveryNote' => 'Delivery Note Number',
+    'filterDeliveryNotePlaceholder' => 'Delivery Note #',
+    'filterTrackingNumber' => 'Tracking number',
+    'filterTrackingPlaceholder' => 'Tracking #',
+    'filterQuickSearch' => 'Quick search...',
+    'filterResetAll' => 'Reset all',
+    'filterClear' => 'Clear',
+    'filterApply' => 'Apply',   
+    
+    // Table Headers
+    'tableIssuedType' => 'Issued type',
+    'tableIssuedTo' => 'Issued to',
+    'tableAmount' => 'Amount',
+    
+    // Growth Card
+    'growthCardTitle' => 'Growth',
+    'growthCardSubtitle' => 'Month over Month',
+    'growthPositive' => 'Positive growth',
+    'growthNegative' => 'Negative growth',
+    
+    // Filter Labels (already exist but ensuring consistency)
+    'labelItemSearch' => 'Search Items',
+    'labelTransactionType' => 'Transaction Type',
+    'labelApprovalStatus' => 'Approval Status',
+    'labelIssueReason' => 'Issue Reason',
+    'labelDepartmentFilter' => 'Department',
+    'labelCustomerFilter' => 'Customer',
+    'labelDeliveryNoteFilter' => 'Delivery Note Number',
+    'labelTrackingNumberFilter' => 'Tracking number',
+    
+    // Button Text
+    'btnApplyFilters' => 'Apply Filters',
+    'btnClearFilters' => 'Clear Filters',
+    'btnResetAll' => 'Reset All',
+    
+    // Error Messages
+    'errorNoRecords' => 'No records found',
+    'errorLoadingData' => 'Error loading data',
+    'errorFilterData' => 'Error applying filters',
+    
+    // Tooltips
+    'tooltipNewVoucher' => 'Create a new store issue voucher',
+    'tooltipFilter' => 'Filter vouchers',
+    'tooltipRefresh' => 'Refresh the list',
+    
+    // Voucher Type Labels
+    'voucherTypeInternal' => 'Internal',
+    'voucherTypeExternal' => 'External',
+    
+    // Quick Actions
+    'quickView' => 'Quick View',
+    'quickViewTitle' => 'Voucher Details',
+    
+    // Empty State
+    'emptyStateTitle' => 'No Store Issue Vouchers',
+    'emptyStateDescription' => 'There are no store issue vouchers to display. Create your first voucher by clicking the "New Issue Voucher" button.',
+    'emptyStateAction' => 'Create First Voucher',
+    
+    // Modal Dialog
+    'modalConfirmDelete' => 'Are you sure you want to delete this voucher? This action cannot be undone.',
+    'modalConfirmDeleteTitle' => 'Confirm Deletion',
+    
+    // Pagination
+    'paginationShowing' => 'Showing',
+    'paginationOf' => 'of',
+    'paginationResults' => 'results',
+    'paginationPrevious' => 'Previous',
+    'paginationNext' => 'Next',
+    
+    // Export Options
+    'exportExcel' => 'Export to Excel',
+    'exportPDF' => 'Export to PDF',
+    'exportCSV' => 'Export to CSV',
     
     //''       => '',
 ];

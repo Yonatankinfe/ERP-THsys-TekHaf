@@ -255,8 +255,7 @@
                                     </td>
                                     <td class="px-4 py-3 text-end">
                                         <div class="dropdown">
-                                            <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown">
-                                                <i data-lucide="more-horizontal" style="width: 16px; height: 16px;"></i>
+                                            <button class="btn btn-sm btn-default rounded-pill dropdown-toggle btn-3-dots" type="button" data-bs-toggle="dropdown" aria-expanded="true">                    
                                             </button>
                                             <ul class="dropdown-menu dropdown-menu-end">
                                                 <?php if ($canPayrollView): ?>
@@ -358,7 +357,7 @@
     <div id="modalContainer" class="h-100 d-flex align-items-center justify-content-center"></div>
 </div>
 
-<?= view('App\\Modules\\Payroll\\Views\\PayrollPeriods\\_payroll_generation_loader') ?>
+<?= view('App\Modules\Payroll\Views\PayrollPeriods\_payroll_generation_loader') ?>
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {

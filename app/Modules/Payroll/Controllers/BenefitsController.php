@@ -20,10 +20,10 @@ class BenefitsController extends AdminController
     private function findBenefitByHashOrId(string $hashOrId)
     {
         if ($hashOrId !== '' && ctype_digit($hashOrId)) {
-            return $this->benefitsModel->find((int) $hashOrId);
+            return $this->benefitsModel->where('deleted_at', null)->find((int) $hashOrId);
         }
 
-        return $this->benefitsModel->findByHashId($hashOrId);
+        return $this->benefitsModel->where('deleted_at', null)->where('hash_id', $hashOrId)->first();
     }
 
     public function initController(
@@ -44,7 +44,7 @@ class BenefitsController extends AdminController
             return redirect()->to(ADMIN_AREA)->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $benefits = $this->benefitsModel->findAll();
+        $benefits = $this->benefitsModel->where('deleted_at', null)->findAll();
 
         $view = $this->viewPrefix . 'index';
         $data = [
@@ -68,14 +68,21 @@ class BenefitsController extends AdminController
             'hash_id'     => null,
             'name'        => null,
             'description' => null,
+            'include_in'  => null,
             'status'      => 'Active',
         ];
+
+        // Get all benefit types for selection
+        $allBenefitTypes = $this->benefitTypesModel->orderBy('name', 'ASC')->findAll();
 
         $view = $this->viewPrefix . '_form_modal';
 
         $data = [
-            'benefit'   => $benefit,
-            'adminLink' => $this->adminLink,
+            'benefit'         => $benefit,
+            'allBenefitTypes' => $allBenefitTypes,
+            'selectedItems'   => [],
+            'sortOrders'      => [],
+            'adminLink'       => $this->adminLink,
         ];
 
         return $this->render($view, $data);
@@ -93,12 +100,20 @@ class BenefitsController extends AdminController
             return redirect()->back()->with('error', lang('Bonfire.resourceNotFound', ['Benefit']));
         }
 
+        // Get all benefit types for selection
+        $allBenefitTypes = $this->benefitTypesModel->orderBy('name', 'ASC')->findAll();
+        // Get currently associated benefit types
+        $selectedItems = array_column($this->benefitsModel->getItems((int) $benefit->id), 'benefit_type_id');
+
         helper('form');
 
         $view = $this->viewPrefix . '_form_modal';
         $data = [
-            'benefit'   => $benefit,
-            'adminLink' => $this->adminLink,
+            'benefit'         => $benefit,
+            'allBenefitTypes' => $allBenefitTypes,
+            'selectedItems'   => $selectedItems,
+            'sortOrders'      => $this->benefitsModel->getSortOrders((int) $benefit->id),
+            'adminLink'       => $this->adminLink,
         ];
 
         return $this->render($view, $data);
@@ -126,6 +141,10 @@ class BenefitsController extends AdminController
             'hash_id'     => $this->request->getPost('hash_id'),
             'name'        => $this->request->getPost('name'),
             'description' => $this->request->getPost('description'),
+            'include_in'  => $this->request->getPost('include_in') ? implode(',', $this->request->getPost('include_in')) : null,
+            'sort_order'  => $this->request->getPost('sort_order') !== null && $this->request->getPost('sort_order') !== ''
+                                ? (int) $this->request->getPost('sort_order')
+                                : null,
             'status'      => $this->request->getPost('status'),
         ];
 
@@ -139,6 +158,20 @@ class BenefitsController extends AdminController
         if (! $this->benefitsModel->save($payload)) {
             return redirect()->back()->withInput()->with('error', lang('Bonfire.unknownError'));
         }
+
+        // Save many-to-many relationships
+        $bId = $benefitId ?: $this->benefitsModel->getInsertID();
+        $itemIds = $this->request->getPost('item_ids') ?: [];
+        $this->benefitsModel->saveItems((int) $bId, $itemIds);
+
+        // Save per-report sort orders
+        $includeInValues = $this->request->getPost('include_in') ?: [];
+        $sortOrders      = $this->request->getPost('report_sort_order') ?: [];
+        $ordersToSave    = [];
+        foreach ($includeInValues as $tag) {
+            $ordersToSave[$tag] = isset($sortOrders[$tag]) && $sortOrders[$tag] !== '' ? (int) $sortOrders[$tag] : null;
+        }
+        $this->benefitsModel->saveSortOrders((int) $bId, $ordersToSave);
 
         return redirect()->to($this->adminLink)->with('message', lang('Bonfire.resourceSaved', ['Benefit']));
     }
@@ -159,16 +192,14 @@ class BenefitsController extends AdminController
 
         $benefitTypes = [];
         if (! empty($benefit->id ?? null)) {
-            $benefitTypes = $this->benefitTypesModel
-                ->where('benefit_id', (int) $benefit->id)
-                ->orderBy('name', 'ASC')
-                ->findAll();
+            $benefitTypes = $this->benefitTypesModel->getByBenefitId((int) $benefit->id);
         }
 
         $data = [
-            'benefit'   => $benefit,
+            'benefit'      => $benefit,
             'benefitTypes' => $benefitTypes,
-            'adminLink' => $this->adminLink,
+            'sortOrders'   => $this->benefitsModel->getSortOrders((int) $benefit->id),
+            'adminLink'    => $this->adminLink,
         ];
 
         return $this->render($view, $data);
@@ -195,7 +226,7 @@ class BenefitsController extends AdminController
         return $this->render($view, $data);
     }
 
-    public function delete(string $hashOrId)
+    public function delete(string $hashOrId = null)
     {
         if (! auth()->user()->can('benefits.delete')) {
             return redirect()->back()->with('error', lang('Bonfire.notAuthorized'));
@@ -207,7 +238,12 @@ class BenefitsController extends AdminController
             return redirect()->back()->with('error', lang('Bonfire.resourceNotFound', ['Benefit']));
         }
 
-        if (! $this->benefitsModel->delete($benefit->id)) {
+        $id = (int) $benefit->id;
+
+        $this->benefitsModel->db->table('benefit_group_items')->where('benefit_id', $id)->delete();
+        $this->benefitsModel->db->table('benefit_sort_orders')->where('benefit_id', $id)->delete();
+
+        if (! $this->benefitsModel->db->table('benefits')->where('id', $id)->delete()) {
             return redirect()->back()->with('error', lang('Bonfire.unknownError'));
         }
 

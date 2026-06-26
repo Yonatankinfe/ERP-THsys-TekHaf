@@ -8,14 +8,7 @@
             </div>
             <div class="modal-body">
                 <div class="container-fluid py-3 termination-clearance-form work-experience-letter">
-                    <div class="d-print-none mb-3 d-flex justify-content-end align-items-center gap-2">
-                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal" onclick="closeModal()">
-                            Cancel
-                        </button>
-                        <button type="button" class="btn btn-primary" onclick="window.print()">
-                            Print
-                        </button>
-                    </div>
+                    <!-- REMOVED duplicate buttons - only keeping footer buttons -->
 
                     <table class="doc-header-table w-100 mb-3">
                         <tr>
@@ -167,7 +160,6 @@
 </div>
 
 <style>
-
 .termination-clearance-form {
     max-width: 900px;
     margin: 0 auto;
@@ -331,28 +323,92 @@
 }
 
 @media print {
+    /* Hide everything except our form */
     body * {
         visibility: hidden;
     }
-
+    
     .termination-clearance-form,
     .termination-clearance-form * {
         visibility: visible;
     }
-
+    
     .d-print-none {
         display: none !important;
     }
-
+    
+    /* Reset modal and form for full page print */
+    #modal {
+        position: fixed !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 100% !important;
+        height: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: white !important;
+        display: block !important;
+        overflow: visible !important;
+        z-index: 9999 !important;
+    }
+    
+    .modal-dialog,
+    .modal-content,
+    .modal-body {
+        max-width: 100% !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: white !important;
+        border: none !important;
+        box-shadow: none !important;
+    }
+    
+    .modal-content {
+        border-radius: 0 !important;
+    }
+    
     .termination-clearance-form {
-        position: absolute;
-        left: 0;
-        top: 0;
-        width: 100%;
-        max-width: 100%;
-        margin: 0;
-        padding: 0.5in 0.75in;
+        position: absolute !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        height: auto !important;
+        min-height: 100vh !important;
+        margin: 0 !important;
+        padding: 0.5in 0.75in !important;
         background-color: #fff !important;
+        box-sizing: border-box !important;
+    }
+    
+    .container-fluid {
+        width: 100% !important;
+        max-width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+    }
+    
+    /* Ensure tables and content fill width */
+    .doc-header-table,
+    .tc-info-table,
+    .tc-clearance-table,
+    .tc-sign-table {
+        width: 100% !important;
+        max-width: 100% !important;
+    }
+    
+    /* Ensure logo is visible */
+    .doc-header-logo-img {
+        display: inline-block !important;
+        visibility: visible !important;
+        max-height: 64px !important;
+        width: auto !important;
+    }
+    
+    /* Hide modal backdrop */
+    #modal-backdrop {
+        display: none !important;
     }
 }
 </style>

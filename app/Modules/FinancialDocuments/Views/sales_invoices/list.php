@@ -69,7 +69,7 @@ $clientModel = new ClientModel();
 <x-admin-box>
 <div class="row">
 <div class="table-responsive">
-<table data-order='[[ 4, "desc" ]]' id="salesInvoicesDatatable" class="table table-sm table-hover" width="100%" style="width:100%;"></table>
+<table data-order='[[ 4, "desc" ]]' id="salesInvoicesDatatable" class="table table-hover align-middle" width="100%" style="width:100%;"></table>
 </div>
 </div>
 
@@ -154,6 +154,7 @@ columns: [
 
 { title: '<?= lang('FinancialDocuments.labelAction') ?>' }
 ],
+pageLength: 25,
 layout: {
 topEnd: ['pageLength', 'buttons'],
 topStart: {

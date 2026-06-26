@@ -423,26 +423,43 @@ class WorkEntriesModel extends Model
                 try {
                     $terminatedDateObj = new \DateTime($terminatedDate);
                     if ($hireDateObj instanceof \DateTime && $terminatedDateObj < $hireDateObj) {
+                        $terminatedDate = '';
                         $terminatedDateObj = null;
                     }
                 } catch (\Throwable $e) {
+                    $terminatedDate = '';
                     $terminatedDateObj = null;
                 }
             }
 
-            $employeeStart = clone $start;
-            if ($hireDateObj instanceof \DateTime && $hireDateObj > $employeeStart) {
-                $employeeStart = clone $hireDateObj;
-            }
+            if ($terminatedDateObj instanceof \DateTime) {
+                // Terminated employees can still have work entries generated within the selected range,
+                // as long as their termination date is not before the selected start date.
+                $rangeStartCheck = clone $start;
+                $rangeStartCheck->setTime(0, 0, 0);
 
-            $employeeEndInclusive = clone $endInclusive;
-            if ($terminatedDateObj instanceof \DateTime && $terminatedDateObj < $employeeEndInclusive) {
-                $employeeEndInclusive = clone $terminatedDateObj;
-            }
+                $terminatedAtCheck = clone $terminatedDateObj;
+                $terminatedAtCheck->setTime(0, 0, 0);
 
-            if ($employeeStart > $employeeEndInclusive) {
+                if ($terminatedAtCheck < $rangeStartCheck) {
+                    // Deleting any existing entries for this batch just in case
+                    $this->db->table($this->table)
+                        ->where('employee_id', $employee->id)
+                        ->where('work_entry_batch_id', $workEntryBatchId)
+                        ->delete();
+                    continue;
+                }
+            } elseif (strtolower(trim((string) ($employee->employment_status ?? ''))) === 'terminated') {
+                // If status is terminated but no date, assume they shouldn't have entries in this batch
+                $this->db->table($this->table)
+                    ->where('employee_id', $employee->id)
+                    ->where('work_entry_batch_id', $workEntryBatchId)
+                    ->delete();
                 continue;
             }
+
+            $employeeStart = clone $start;
+            $employeeEndInclusive = clone $endInclusive;
 
             $employeeEndExclusive = clone $employeeEndInclusive;
             $employeeEndExclusive->modify('+1 day');
@@ -453,12 +470,35 @@ class WorkEntriesModel extends Model
                 $dateString = $date->format('Y-m-d');
                 $dayOfWeek = $date->format('D');
 
+                $employmentStatus = 'Active';
+                if ($hireDateObj instanceof \DateTime && $date < $hireDateObj) {
+                    $employmentStatus = 'Unhired';
+                } elseif ($terminatedDateObj instanceof \DateTime && $date > $terminatedDateObj) {
+                    $employmentStatus = 'Terminated';
+                }
+
                 $existing = $this->where([
                     'employee_id' => $employee->id,
                     'date' => $dateString,
                 ])->first();
 
                 if ($existing) {
+                    // Update batch ID if it was part of another batch or missing one
+                    // and update employment status if it changed
+                    $existingStatus = trim((string) ($existing->employment_status ?? 'Active'));
+                    if ($existingStatus === '') $existingStatus = 'Active';
+
+                    $updateData = [];
+                    if ((int) ($existing->work_entry_batch_id ?? 0) !== $workEntryBatchId) {
+                        $updateData['work_entry_batch_id'] = $workEntryBatchId;
+                    }
+                    if ($existingStatus !== $employmentStatus) {
+                        $updateData['employment_status'] = $employmentStatus;
+                    }
+
+                    if (! empty($updateData)) {
+                        $this->update($existing->id, $updateData);
+                    }
                     continue;
                 }
 
@@ -477,6 +517,15 @@ class WorkEntriesModel extends Model
                     $defaultClockIn = $dayWorkTimes['start_time'];
                     $defaultClockOut = $dayWorkTimes['end_time'];
                     $actualWorkHours = $expectedHours;
+                }
+
+                if ($employmentStatus !== 'Active') {
+                    $defaultClockIn = null;
+                    $defaultClockOut = null;
+                    $expectedHours = 0;
+                    $actualWorkHours = 0;
+                    $isWorkingDay = false;
+                    $isWeekend = false;
                 }
 
                 $workEntry = [
@@ -507,7 +556,7 @@ class WorkEntriesModel extends Model
                     'calculated_hours' => $actualWorkHours,
                     'calculated_overtime_hours' => 0,
                     'status' => 'Logged',
-                    'employment_status' => 'Active',
+                    'employment_status' => $employmentStatus,
                     'approved_by' => null,
                     'approved_at' => null,
                 ];
@@ -879,5 +928,45 @@ class WorkEntriesModel extends Model
         } while ($exists > 0);
 
         return $hashId;
+    }
+
+    /**
+     * Count approved work entries in a date range, optionally filtered by batch or branch.
+     *
+     * @param string $startDate
+     * @param string $endDate
+     * @param int|null $batchId
+     * @param int|null $branchId
+     * @return int
+     */
+    public function countApprovedEntries(string $startDate, string $endDate, ?int $batchId = null, ?int $branchId = null): int
+    {
+        $builder = $this->db->table($this->table)
+            ->select('work_entries.id');
+
+        $builder->where('work_entries.date >=', $startDate)
+            ->where('work_entries.date <=', $endDate)
+            ->where('work_entries.status', 'Approved');
+
+        if ($batchId !== null && $batchId > 0) {
+            $builder->where('work_entries.work_entry_batch_id', $batchId);
+        }
+
+        if ($branchId !== null && $branchId > 0) {
+            $builder->join('employees', 'employees.id = work_entries.employee_id', 'inner')
+                ->where('employees.branch_id', $branchId);
+        }
+
+        return (int) $builder->countAllResults();
+    }
+
+    /**
+     * Count unapproved (not Approved and not Onhold) work entries for a batch
+     */
+    public function countUnapprovedEntries(int $batchId): int
+    {
+        return (int) $this->where('work_entry_batch_id', $batchId)
+                        ->whereNotIn('status', ['Approved', 'Onhold'])
+                        ->countAllResults();
     }
 }

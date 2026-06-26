@@ -23,7 +23,7 @@ class Module extends BaseModule
             'permission'      => 'stocktransfer.view',
         ]);
 
-        $sidebar->menu('sidebar')->collection('content')->addItem($stockTransfer);
+        //$sidebar->menu('sidebar')->collection('content')->addItem($stockTransfer);
 
 
         // Warehouse Locations

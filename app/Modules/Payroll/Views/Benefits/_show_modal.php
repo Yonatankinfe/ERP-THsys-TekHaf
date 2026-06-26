@@ -33,6 +33,40 @@
                                 <?= esc($benefit->description ?? '') ?: 'N/A' ?>
                             </dd>
 
+                            <dt class="col-sm-4 fw-bold"><?= lang('Benefits.includeIn') ?></dt>
+                            <dd class="col-sm-8">
+                                <?php
+                                   $includeInOptions = [
+                                       'payroll-sheet'  => lang('Benefits.payrollSheet'),
+                                       'income-tax'     => lang('Benefits.incomeTax'),
+                                       'bank-summary'   => lang('Benefits.bankSummary'),
+                                       'pension'        => lang('Benefits.pensionReport'),
+                                       'provident-fund' => lang('Benefits.providentFund'),
+                                   ];
+                                   $selectedOptions = array_filter(explode(',', $benefit->include_in ?? ''));
+                                   $sortOrders      = $sortOrders ?? [];
+                                ?>
+                                <?php if (empty($selectedOptions)) : ?>
+                                    <span class="text-muted">N/A</span>
+                                <?php else : ?>
+                                    <div class="border rounded-3 overflow-hidden mt-1">
+                                        <?php $i = 0; foreach ($selectedOptions as $tag):
+                                            if (! isset($includeInOptions[$tag])) continue; ?>
+                                        <div class="d-flex align-items-center justify-content-between px-3 py-2<?= $i > 0 ? ' border-top' : '' ?>">
+                                            <span class="small fw-medium"><?= esc($includeInOptions[$tag]) ?></span>
+                                            <?php if (isset($sortOrders[$tag]) && $sortOrders[$tag] !== null) : ?>
+                                                <span class="badge bg-primary bg-opacity-10 text-primary fw-semibold" style="font-size:0.75rem;">
+                                                    Col. <?= esc($sortOrders[$tag]) ?>
+                                                </span>
+                                            <?php else : ?>
+                                                <span class="text-muted small">—</span>
+                                            <?php endif; ?>
+                                        </div>
+                                        <?php $i++; endforeach; ?>
+                                    </div>
+                                <?php endif; ?>
+                            </dd>
+
                             <dt class="col-sm-4 fw-bold"><?= lang('Benefits.createdAt') ?></dt>
                             <dd class="col-sm-8">
                                 <?= ! empty($benefit->created_at ?? '') ? esc($benefit->created_at) : 'N/A' ?>

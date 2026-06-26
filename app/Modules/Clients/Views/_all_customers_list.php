@@ -5,8 +5,8 @@ $userModel = new UserModel();
 
 <div class="row mb-3 position-relative">
 <div class="col-12 d-flex justify-content-end ">
-<button id="filter-toggle-button" class="btn btn-light border d-flex align-items-center px-4 rounded-pill" type="button" aria-label="Additional Filters">
-<i class="fas fa-sliders-h me-2"></i> Filters
+<button id="filter-toggle-button" class="btn filter-toggle-btn btn-outline-dark d-flex align-items-center rounded-pill" type="button" aria-label="Additional Filters">
+<i class="fas fa-sliders-h me-2"></i> Show filters
 </button>
 </div>
 
@@ -105,7 +105,7 @@ $userModel = new UserModel();
 <div class="row">
 <div class="col-12">
 <div class="table-responsive">
-<table id="allCustomersDatatable" class="table table-sm table-hover" width="100%" style="width:100%"></table>
+<table id="allCustomersDatatable" class="table table-hover align-middle" width="100%" style="width:100%"></table>
 </div>
 </div>
 </div>
@@ -253,6 +253,7 @@ if (agentSelect && typeof TomSelect !== 'undefined' && !agentSelect.tomselect) {
 }
 
 var allCustomersTable = new DataTable('#allCustomersDatatable', {
+    
     columns: [
         { title: '<?= lang('Clients.labelClientNameOrPerson') ?>' },
         { title: '<?= lang('Clients.labelClientTIN') ?>' },
@@ -264,6 +265,7 @@ var allCustomersTable = new DataTable('#allCustomersDatatable', {
         { visible: false, searchable: false },
         { visible: false, searchable: false }
     ],
+    pageLength: 25,    
     layout: {
         topStart: {
             search: {

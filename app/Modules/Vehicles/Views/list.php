@@ -48,7 +48,7 @@
 <div>
 <div class="row">
 <div class="table-responsive">
-<table id="vehiclesDatatable" data-order='[[ 2, "asc" ]]' class="table table-sm table-hover" width="100%" style="width:100%;"></table>
+<table id="vehiclesDatatable" data-order='[[ 2, "asc" ]]' class="table table-hover align-middle" width="100%" style="width:100%;"></table>
 </div>
 </div>
 </div>
@@ -113,6 +113,7 @@ new DataTable('#vehiclesDatatable', {
         { title: '<?= lang('Vehicles.status') ?>' },
         { title: 'Action' }
     ],
+    pageLength: 25,
     layout: {
             topEnd: 'pageLength',
         topStart: {

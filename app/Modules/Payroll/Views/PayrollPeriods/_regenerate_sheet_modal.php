@@ -94,13 +94,21 @@
                                                 <td class="text-muted"><?= lang('Payroll.overtimePay') ?></td>
                                                 <td class="text-end fw-semibold"><?= number_format($sheet->overtime_pay, 2) ?></td>
                                             </tr>
+                                            <?php if (!empty($benefits)): ?>
+                                                <?php foreach ($benefits as $benefit): ?>
+                                                    <tr>
+                                                        <td class="text-muted"><?= esc($benefit->benefit_name) ?></td>
+                                                        <td class="text-end fw-semibold"><?= number_format((float) ($benefit->amount ?? 0), 2) ?></td>
+                                                    </tr>
+                                                <?php endforeach; ?>
+                                            <?php endif; ?>
                                             <?php 
-                                            $benefitsAmount = $sheet->gross_pay - $sheet->basic_salary - $sheet->overtime_pay;
+                                            $benefitsAmount = $sheet->gross_pay - ($sheet->basic_salary - $sheet->absence_deduction) - $sheet->overtime_pay - $sheet->pension_employer_amount;
                                             if ($benefitsAmount > 0): 
                                             ?>
-                                            <tr>
-                                                <td class="text-muted"><?= lang('Payroll.benefitsAllowances') ?></td>
-                                                <td class="text-end fw-semibold"><?= number_format($benefitsAmount, 2) ?></td>
+                                            <tr class="border-top">
+                                                <td class="text-muted fw-bold"><?= lang('Payroll.benefitsAllowances') ?></td>
+                                                <td class="text-end fw-bold"><?= number_format($benefitsAmount, 2) ?></td>
                                             </tr>
                                             <?php endif; ?>
                                             <tr class="border-top">
