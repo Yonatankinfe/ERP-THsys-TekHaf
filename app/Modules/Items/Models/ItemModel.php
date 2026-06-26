@@ -1253,6 +1253,9 @@ class ItemModel extends Model
             items.code,
             items.title,
             items.description,
+            items.price,
+            items.selling_price,
+            items.default_tax_rate_id,
             items.category_type,
             items.stocking_unit_measurement,
             item_categories.name as category_name
@@ -1387,119 +1390,128 @@ class ItemModel extends Model
         return $averageScore < 20;
     }
 
-    /**
-     * Apply PHP similar_text for fuzzy matching
-     */
-    private function applyFuzzyMatching($existingResults, $query, $limit)
-    {
-        // Get all items if no results, otherwise get more for comparison
-        if (empty($existingResults)) {
-            $allItems = $this->select(
-                "
-                id, 
-                code, 
-                title, 
-                description, 
-                category_type, 
-                stocking_unit_measurement,
-                (SELECT name FROM item_categories WHERE id = items.category_id) as category_name
+  /**
+ * Apply PHP similar_text for fuzzy matching
+ */
+private function applyFuzzyMatching($existingResults, $query, $limit)
+{
+    // Get all items if no results, otherwise get more for comparison
+    if (empty($existingResults)) {
+        $allItems = $this->select(
             "
-            )->findAll();
-        } else {
-            // Already have some results, get additional similar items
-            $existingIds = array_column($existingResults, "id");
-            $allItems = $this->select(
-                "
-                id, 
-                code, 
-                title, 
-                description, 
-                category_type, 
-                stocking_unit_measurement,
-                (SELECT name FROM item_categories WHERE id = items.category_id) as category_name
+            id, 
+            code, 
+            title, 
+            description, 
+            price,
+            selling_price,
+            default_tax_rate_id,
+            category_type, 
+            stocking_unit_measurement,
+            (SELECT name FROM item_categories WHERE id = items.category_id) as category_name
+        "
+        )->findAll();
+    } else {
+        // Already have some results, get additional similar items
+        $existingIds = array_column($existingResults, "id");
+        $allItems = $this->select(
             "
-            )
-                ->whereNotIn("id", $existingIds)
-                ->limit($limit * 3)
-                ->findAll();
-        }
+            id, 
+            code, 
+            title, 
+            description, 
+            price,
+            selling_price,
+            default_tax_rate_id,
+            category_type, 
+            stocking_unit_measurement,
+            (SELECT name FROM item_categories WHERE id = items.category_id) as category_name
+        "
+        )
+            ->whereNotIn("id", $existingIds)
+            ->limit($limit * 3)
+            ->findAll();
+    }
 
-        $similarItems = [];
-        $queryLower = strtolower(trim($query));
+    $similarItems = [];
+    $queryLower = strtolower(trim($query));
 
-        foreach ($allItems as $item) {
-            $titleLower = strtolower($item->title);
-            $codeLower = strtolower($item->code);
-            $descLower = strtolower($item->description ?? "");
+    foreach ($allItems as $item) {
+        $titleLower = strtolower($item->title);
+        $codeLower = strtolower($item->code);
+        $descLower = strtolower($item->description ?? "");
 
-            // Calculate similarity scores
-            similar_text($queryLower, $titleLower, $titleSimilarity);
-            similar_text($queryLower, $codeLower, $codeSimilarity);
-            similar_text($queryLower, $descLower, $descSimilarity);
+        // Calculate similarity scores
+        similar_text($queryLower, $titleLower, $titleSimilarity);
+        similar_text($queryLower, $codeLower, $codeSimilarity);
+        similar_text($queryLower, $descLower, $descSimilarity);
 
-            // Check if query is substring
-            $isSubstring =
-                strpos($titleLower, $queryLower) !== false ||
-                strpos($codeLower, $queryLower) !== false ||
-                strpos($descLower, $queryLower) !== false ||
-                strpos($queryLower, $titleLower) !== false;
+        // Check if query is substring
+        $isSubstring =
+            strpos($titleLower, $queryLower) !== false ||
+            strpos($codeLower, $queryLower) !== false ||
+            strpos($descLower, $queryLower) !== false ||
+            strpos($queryLower, $titleLower) !== false;
 
-            // Check if any word matches
-            $words = explode(" ", $queryLower);
-            $wordMatch = false;
-            foreach ($words as $word) {
-                if (strlen($word) >= 2) {
-                    if (
-                        strpos($titleLower, $word) !== false ||
-                        strpos($codeLower, $word) !== false ||
-                        strpos($descLower, $word) !== false
-                    ) {
-                        $wordMatch = true;
-                        break;
-                    }
+        // Check if any word matches
+        $words = explode(" ", $queryLower);
+        $wordMatch = false;
+        foreach ($words as $word) {
+            if (strlen($word) >= 2) {
+                if (
+                    strpos($titleLower, $word) !== false ||
+                    strpos($codeLower, $word) !== false ||
+                    strpos($descLower, $word) !== false
+                ) {
+                    $wordMatch = true;
+                    break;
                 }
             }
-
-            $maxSimilarity = max(
-                $titleSimilarity,
-                $codeSimilarity,
-                $descSimilarity
-            );
-
-            // Include if similarity is above threshold
-            if ($maxSimilarity > 30 || $isSubstring || $wordMatch) {
-                $itemArray = [
-                    "id" => $item->id,
-                    "code" => $item->code,
-                    "title" => $item->title,
-                    "description" => $item->description,
-                    "category_type" => $item->category_type,
-                    "stocking_unit_measurement" =>
-                        $item->stocking_unit_measurement,
-                    "category_name" => $item->category_name ?? "",
-                    "relevance_score" => $maxSimilarity * 1.5, // Convert to relevance score
-                    "similarity" => round($maxSimilarity, 1)
-                ];
-
-                $similarItems[] = (object) $itemArray;
-            }
         }
 
-        // Merge with existing results
-        $mergedResults = array_merge($existingResults, $similarItems);
+        $maxSimilarity = max(
+            $titleSimilarity,
+            $codeSimilarity,
+            $descSimilarity
+        );
 
-        // Remove duplicates
-        $uniqueResults = [];
-        $seenIds = [];
-        foreach ($mergedResults as $result) {
-            if (!in_array($result->id, $seenIds)) {
-                $seenIds[] = $result->id;
-                $uniqueResults[] = $result;
-            }
+        // Include if similarity is above threshold
+        if ($maxSimilarity > 30 || $isSubstring || $wordMatch) {
+            $itemArray = [
+                "id" => $item->id,
+                "code" => $item->code,
+                "title" => $item->title,
+                "description" => $item->description,
+                "price" => $item->price ?? 0, 
+                "selling_price" => $item->selling_price ?? 0,
+                "default_tax_rate_id" => $item->default_tax_rate_id ?? null,
+                "category_type" => $item->category_type,
+                "stocking_unit_measurement" =>
+                    $item->stocking_unit_measurement,
+                "category_name" => $item->category_name ?? "",
+                "relevance_score" => $maxSimilarity * 1.5, // Convert to relevance score
+                "similarity" => round($maxSimilarity, 1)
+            ];
+
+            $similarItems[] = (object) $itemArray;
         }
-
-        return $uniqueResults;
     }
+
+    // Merge with existing results
+    $mergedResults = array_merge($existingResults, $similarItems);
+
+    // Remove duplicates
+    $uniqueResults = [];
+    $seenIds = [];
+    foreach ($mergedResults as $result) {
+        if (!in_array($result->id, $seenIds)) {
+            $seenIds[] = $result->id;
+            $uniqueResults[] = $result;
+        }
+    }
+
+    return $uniqueResults;
+}
 
     /**
      * Apply additional similarity scoring using PHP similar_text
