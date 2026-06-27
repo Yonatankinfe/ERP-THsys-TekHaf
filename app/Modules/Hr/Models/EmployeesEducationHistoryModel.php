@@ -44,7 +44,53 @@ class EmployeesEducationHistoryModel extends Model
     protected $updatedField   = 'updated_at';
     protected $deleted_at     = 'deleted_at';
 
+    public function getByEmployeeID($employeeId)
+    {
+        return $this->where('employee_id', $employeeId)
+                    ->where('deleted_at', null)
+                    ->findAll();
+    }
 
+    /**
+     * Get education history records for a specific employee by their ID, excluding deleted records, and order them by start date in descending order.
+     * 
+     * @param int $employeeId The ID of the employee whose education history records are to be retrieved.
+     * @return array An array of education history records for the specified employee, ordered by start date in descending order.
+     */
+    public function getEducationHistoryByEmployeeId($employeeId)
+    {
+        return $this->where('employee_id', $employeeId)
+                    ->where('deleted_at', null)
+                    ->orderBy('start_date', 'DESC')
+                    ->findAll();
+    }
+ 
+
+    /**
+     * Get a single education history record by its hash ID.
+     * 
+     * @param string $hashId The hash ID of the education history record to retrieve.
+     *  @return object|null The education history record if found, or null if not found.
+     */
+    public function getByHashId($hashId)
+    {
+        return $this->where("hash_id", $hashId)->first();
+    }
+
+    /**
+     * Get all education history records for a specific employee by their ID, excluding deleted records, and order them by start date in descending order.
+     * 
+     * @param int $employeeId The ID of the employee whose education history records are to be retrieved.
+     * @return array An array of education history records for the specified employee, ordered by start date in descending order.
+     */
+    public function removeById($employeeId){
+        return $this->where("employee_id", $employeeId)
+                    ->where("deleted_at", null)
+                    ->orderBy("start_date", "DESC")
+                    ->findAll();
+    }
+
+    
 
     public function __construct()
     {
