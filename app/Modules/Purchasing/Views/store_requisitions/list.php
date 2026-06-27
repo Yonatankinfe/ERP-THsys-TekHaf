@@ -1,12 +1,11 @@
 <?php $this->extend('master') ?>
-
 <?php $this->section('main') ?>
+
     <x-page-head>
         <div class="row">
             <div class="col">
                 <h2 class="text-2xl font-semibold"><?= lang('Purchasing.storeRequisitionsTitle') ?></h2>
-            </div>
-            
+            </div>            
             <div class="col-auto">        
                 <a href="<?= url_to('storerequisitions-pending-list') ?>" class="d-inline-flex align-items-center btn btn-outline-warning px-4 py-2 text-decoration-none rounded-pill me-2"><i class="fas fa-spinner  me-2" title="Pending Approval"></i> <?= lang(
                 'Purchasing.pendingApprovals',
@@ -18,46 +17,94 @@
                     </a>
                 <?php endif ?>
 
-                </div>
-            
+                </div>            
         </div>
     </x-page-head>
 
 <div class="row mb-4">
-<div class="col-12 col-md-6 col-xl d-none d-lg-block mb-3">
-<div class="card border rounded-3 shadow-sm">
-<div class="card-body">
-<h6 class="card-title"><?= lang('Purchasing.labelRequisitions') ?>  <br><span class="card-subtitle font-weight-light text-sm"><?= lang('Purchasing.labelToday') ?></span>  
-<br>
-<span class="h2"><?= $requisitionsToday ?></span>
-</h6>
-</div>
-</div>
-</div>
-<div class="col-12 col-md-6 col-xl d9-none d9-lg-block mb-3">
-<div class="card border rounded-3 shadow-sm">
-<div class="card-body">
-<h6 class="card-title"><?= lang('Purchasing.labelRequisitions') ?>  
-<br><span class="card-subtitle font-weight-light text-sm"><?= lang('Purchasing.labelPast7Days') ?></span>  
-<br>
-<span class="h2"><?= $requisitions7Days ?></span>
-</h6>
-</div>
-</div>
-</div>
 
-<div class="col-12 col-md-6 col-xl d9-none d9-lg-block mb-3">
-<div class="card border rounded-3 shadow-sm">
-<div class="card-body">
-<h6 class="card-title mb-1"><?= lang('Purchasing.labelRequisitions') ?> 
-<br>
-<span class="font-weight-light text-sm"><?= lang('Purchasing.labelPast30Days') ?></span>
-<br>
-<span class="h2"><?= $requisitions30Days ?></span>
-</h6>
-</div>
-</div>
-</div>
+        <div class="col-12 col-md-6 col-xl-3 mb-3">
+            <div class="card border rounded-3 shadow-sm">
+                <div class="card-body">
+                    <h6 class="card-title"><?= lang('Purchasing.labelRequisitions') ?> <br>
+                        <span class="card-subtitle font-weight-light text-sm"><?= lang('Purchasing.labelToday') ?></span>
+                    </h6>
+                    <div class="d-flex justify-content-between align-items-end">
+                        <div>
+                            <span class="h2"><?= $requisitionsToday ?></span>
+                            <small class="text-muted"><?= lang('Purchasing.statVouchers') ?></small>
+                            <br>
+                            
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </div>
+
+
+        <div class="col-12 col-md-6 col-xl-3 mb-3">
+            <div class="card border rounded-3 shadow-sm">
+                <div class="card-body">
+                    <h6 class="card-title"><?= lang('Purchasing.labelRequisitions') ?> <br>
+                        <span class="card-subtitle font-weight-light text-sm"><?= lang('Purchasing.labelPast7Days') ?></span>
+                    </h6>
+                    <div class="d-flex justify-content-between align-items-end">
+                        <div>
+                            <span class="h2"><?= $requisitions7Days ?></span>
+                            <small class="text-muted"><?= lang('Purchasing.statVouchers') ?></small>
+                            <br>
+                            
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </div>
+
+
+        <div class="col-12 col-md-6 col-xl-3 mb-3">
+            <div class="card border rounded-3 shadow-sm">
+                <div class="card-body">
+                    <h6 class="card-title"><?= lang('Purchasing.labelRequisitions') ?> <br>
+                        <span class="card-subtitle font-weight-light text-sm"><?= lang('Purchasing.labelPast30Days') ?></span>
+                    </h6>
+                    <div class="d-flex justify-content-between align-items-end">
+                        <div>
+                            <span class="h2"><?= $requisitions30Days ?></span>
+                            <small class="text-muted"><?= lang('Purchasing.statVouchers') ?></small>
+                            <br>
+                            
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </div>
+
+
+        <!-- Growth Indicator Card -->
+        <div class="col-12 col-md-6 col-xl-3 mb-3">
+            <div class="card border rounded-3 shadow-sm border-success">
+                <div class="card-body">
+                    <h6 class="card-title"><?= lang('Purchasing.statGrowth') ?> <br>
+                        <span class="card-subtitle font-weight-light text-sm"><?= lang('Purchasing.statMonthOverMonth') ?></span>
+                    </h6>
+                    <div class="d-flex align-items-center">
+                        <span class="h2 me-2">
+                            <i class="fas fa-arrow-up text-success"></i>
+                            0%
+                        </span>
+                        <div>
+                            <small class="text-muted"><?= lang('Purchasing.statAveragePerDay') ?>: 0/<?= lang('Purchasing.labelDay') ?></small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+
+
 </div>
 
 <x-admin-box>
@@ -181,6 +228,8 @@
  </div>
 </x-admin-box>
 
+<div id="quickview-container"></div>
+
 <?php $this->endSection() ?>
 
 
@@ -296,28 +345,99 @@
 
 
 <?php
-
 $today = date('Y-m-d', strtotime("today"));
 $startDate = date('Y-m-d', strtotime("-5 years"));
 $endDate = date('Y-m-d', strtotime("today"));
 $endDateForDueDate = date('Y-m-d', strtotime("+60 days"));
-
 ?>
+
+<script>
+// Handle Quick View button clicks
+$(document).on('click', '.quick-view-btn', function(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    
+    const transferId = $(this).data('voucher-id');
+    const transferRef = $(this).data('voucher-ref');
+    
+    // Open quick view modal
+    if (typeof htmx !== 'undefined') {
+        htmx.ajax('GET', `<?= $adminLink ?>quick-view/${transferId}`, {
+            target: '#quickview-container',
+            swap: 'innerHTML'
+        });
+    }
+});
+
+// Handle Print button clicks
+$(document).on('click', '.print-voucher-btn', function(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    
+    const hashId = $(this).data('hash-id');
+    if (hashId) {
+        window.open(`<?= $adminLink ?>print/${hashId}`, '_blank');
+    }
+});
+
+
+// Global modal close functions
+window.closeModal = function() {
+    const modal = document.getElementById('modal');
+    const backdrop = document.getElementById('modal-backdrop');
+    if (modal) modal.remove();
+    if (backdrop) backdrop.remove();
+    
+    document.body.classList.remove('modal-open');
+    document.body.style.overflow = '';
+    document.body.style.paddingRight = '';
+    
+    // Refresh table after modal closes
+    if (typeof storeIssueVouchersTable !== 'undefined') {
+        storeIssueVouchersTable.ajax.reload(null, false);
+    }
+};
+
+window.closeQuickView = function() {
+    const modal = document.getElementById('quickview-modal');
+    const backdrop = document.getElementById('quickview-backdrop');
+    if (modal) modal.remove();
+    if (backdrop) backdrop.remove();
+    
+    document.body.classList.remove('modal-open');
+    document.body.style.overflow = '';
+    document.body.style.paddingRight = '';
+};
+
+// Close modals on ESC key
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+        if (document.getElementById('quickview-modal')) {
+            closeQuickView();
+        } else if (document.getElementById('modal')) {
+            closeModal();
+        }
+    }
+});
+
+// Prevent dropdown from closing when clicking inside modals
+$(document).on('click', '.dropdown-menu', function(e) {
+    e.stopPropagation();
+});
+</script>
 
 
 <script>
-
-
-    flatpickr("#startDate", {
-    enableTime: false,    // Disable time selection (date only)
-    dateFormat: "Y-m-d",  // Format as YYYY-MM-DD
-    minDate: "",
-    maxDate: "<?= $endDate ?>",
-    disableMobile: "true",
-    "locale": {
-    "firstDayOfWeek": 1 
-    },
-  });
+flatpickr("#startDate", {
+enableTime: false,    // Disable time selection (date only)
+dateFormat: "Y-m-d",  // Format as YYYY-MM-DD
+minDate: "",
+maxDate: "<?= $endDate ?>",
+disableMobile: "true",
+"locale": {
+"firstDayOfWeek": 1 
+},
+});
 
 flatpickr("#endDate", {
     enableTime: false,    // Disable time selection (date only)
@@ -330,4 +450,5 @@ flatpickr("#endDate", {
     },
   });
 </script>
+
 <?= $this->endSection() ?>

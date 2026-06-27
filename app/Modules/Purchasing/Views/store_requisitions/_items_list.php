@@ -16,7 +16,7 @@
      
     <?php
       $itemCode = esc(mb_strtoupper($pr_item->code));
-      $itemDescription = esc(mb_strtoupper($pr_item->description));
+      $itemDescription = nl2br(esc(mb_strtoupper($pr_item->description)));
       $plateNumber = esc($pr_item->plate_number);
       $unitOfMeasure = esc(mb_strtoupper($pr_item->unit_of_measure));
       $quantity = esc(number_format($pr_item->quantity, 0));
