@@ -195,7 +195,6 @@ class EmployeesController extends AdminController
         $branchesWithCounts = $this->branchesModel->getBranchesWithEmployeeCounts();
 
 
-
         $holidays = $this->holidaysModel->findAll();
         $holidayDates = array_map(fn($h) => $h->date, $holidays);
 
@@ -938,6 +937,7 @@ class EmployeesController extends AdminController
             'holidayDates' => $holidayDates,
             "adminLink" => $this->adminLink,
             "backLink" => $this->backLink,
+            'viewPrefix' => $this->viewPrefix,
         ];
         $view = $this->viewPrefix . "employees/form";
 
@@ -1101,11 +1101,10 @@ class EmployeesController extends AdminController
         );
     }
 
-    //adding employee eduction
-   public function addEmployeeEducation($hashId)
+  public function addEmployeeEducation($hashId)
     {
         $isHtmx = $this->request->getHeaderLine('HX-Request') === 'true';
-
+        
         $employee = $this->employeesModel
             ->where("employees.hash_id", $hashId)
             ->first();
@@ -1119,16 +1118,16 @@ class EmployeesController extends AdminController
         }
 
         $employeeID = $employee->id;
-
+        
         // Get form data as arrays
-        $degrees       = $this->request->getPost("degree_name")       ?? [];
-        $fieldsOfStudy = $this->request->getPost("field_of_study")    ?? [];
-        $institutions  = $this->request->getPost("institution")       ?? [];
-        $startDates    = $this->request->getPost("start_date")        ?? [];
-        $endDates      = $this->request->getPost("end_date")          ?? [];
-        $cgpas         = $this->request->getPost("cgpa")              ?? [];
+        $degrees       = $this->request->getPost("degree_name")    ?? [];
+        $fieldsOfStudy = $this->request->getPost("field_of_study") ?? [];
+        $institutions  = $this->request->getPost("institution")    ?? [];
+        $startDates    = $this->request->getPost("start_date")     ?? [];
+        $endDates      = $this->request->getPost("end_date")       ?? [];
+        $cgpas         = $this->request->getPost("cgpa")           ?? [];
 
-        // Basic array length & presence validation
+        // Basic array length validation
         $count = count($degrees);
         if (
             $count === 0 ||
@@ -1145,31 +1144,151 @@ class EmployeesController extends AdminController
             return redirect()->back()->with('error', lang("Bonfire.invalidFormData", [lang("Hr.education")]));
         }
 
-        $success = true;
-        $errors  = [];
+        // Validate each row and collect errors (similar to save() method pattern)
+        $validation = \Config\Services::validation();
+        $rowsToInsert = [];
+        $errors = [];
+        $hasErrors = false;
 
         for ($i = 0; $i < $count; $i++) {
-            // Skip completely empty rows (optional – prevents saving blank entries)
-            if (empty($degrees[$i]) && empty($fieldsOfStudy[$i]) && empty($institutions[$i])) {
+            $degree      = trim((string)($degrees[$i]       ?? ''));
+            $field       = trim((string)($fieldsOfStudy[$i] ?? ''));
+            $institution = trim((string)($institutions[$i]  ?? ''));
+            $startDate   = trim((string)($startDates[$i]    ?? ''));
+            $endDate     = trim((string)($endDates[$i]      ?? ''));
+            $cgpa        = trim((string)($cgpas[$i]         ?? ''));
+
+            // Skip completely empty rows
+            if ($degree === '' && $field === '' && $institution === '' && $startDate === '' && $endDate === '' && $cgpa === '') {
                 continue;
             }
 
-            $data = [
-                "hash_id"      => $this->generateUniqueHashId(),
-                "employee_id"  => $employeeID,
-                "degree_name"  => $degrees[$i]       ?? null,
-                "field_of_study" => $fieldsOfStudy[$i] ?? null,
-                "institution"  => $institutions[$i]  ?? null,
-                "start_date"   => !empty($startDates[$i])   ? $startDates[$i]   : null,
-                "end_date"     => !empty($endDates[$i])     ? $endDates[$i]     : null,
-                "cgpa"         => !empty($cgpas[$i])        ? $cgpas[$i]        : null,
-                "created_at"   => date("Y-m-d H:i:s"),
-                "updated_at"   => date("Y-m-d H:i:s"),
+            // Validation rules for each entry following the pattern from save()
+            $validation->reset();
+            $validation->setRules([
+                'degree_name' => [
+                    'label' => 'Qualification',
+                    'rules' => 'required|min_length[2]|max_length[255]',
+                ],
+                'institution' => [
+                    'label' => 'Institution',
+                    'rules' => 'required|min_length[2]|max_length[255]',
+                ],
+                'start_date' => [
+                    'label' => 'Start Date',
+                    'rules' => 'required|valid_date',
+                ],
+                'end_date' => [
+                    'label' => 'End Date',
+                    'rules' => 'required|valid_date',
+                ],
+                'field_of_study' => [
+                    'label' => 'Field of Study',
+                    'rules' => 'permit_empty|max_length[255]',
+                ],
+                'cgpa' => [
+                    'label' => 'CGPA',
+                    'rules' => 'permit_empty|decimal|max_length[10]',
+                ],
+            ]);
+
+            // Prepare data for validation
+            $rowData = [
+                'degree_name' => $degree,
+                'institution' => $institution,
+                'start_date' => $startDate,
+                'end_date' => $endDate,
+                'field_of_study' => $field,
+                'cgpa' => $cgpa,
             ];
 
+            if (!$validation->run($rowData)) {
+                $hasErrors = true;
+                // Collect all validation errors for this entry
+                $fieldErrors = $validation->getErrors();
+                $errorMessages = [];
+                
+                // Map validation errors to user-friendly messages
+                foreach ($fieldErrors as $field => $error) {
+                    // Customize error messages for better UX
+                    if ($field === 'degree_name') {
+                        $errorMessages[] = 'Degree is required.';
+                    } elseif ($field === 'institution') {
+                        $errorMessages[] = 'Institution is required.';
+                    } elseif ($field === 'start_date') {
+                        $errorMessages[] = 'Start date is required and must be a valid date.';
+                    } elseif ($field === 'end_date') {
+                        $errorMessages[] = 'End date is required and must be a valid date.';
+                    } elseif ($field === 'cgpa') {
+                        $errorMessages[] = 'CGPA must be a valid decimal number.';
+                    } elseif ($field === 'field_of_study') {
+                        $errorMessages[] = 'Field of study exceeds maximum length.';
+                    } else {
+                        $errorMessages[] = $error;
+                    }
+                }
+                
+                $errors[] = implode( $errorMessages);
+                continue;
+            }
+
+            // Additional business logic validation (like end_date > start_date)
+            if (!empty($startDate) && !empty($endDate)) {
+                $startDateTime = \DateTime::createFromFormat('Y-m-d', $startDate);
+                $endDateTime = \DateTime::createFromFormat('Y-m-d', $endDate);
+                
+                if ($startDateTime && $endDateTime && $endDateTime < $startDateTime) {
+                    $hasErrors = true;
+                    $errors[] = "Entry " . ($i + 1) . ": End date must be after start date.";
+                    continue;
+                }
+            }
+
+            // If all validations pass, prepare for insertion
+            $rowsToInsert[] = [
+                "hash_id"        => $this->generateUniqueHashId(),
+                "employee_id"    => $employeeID,
+                "degree_name"    => $degree,
+                "field_of_study" => $field !== '' ? $field : null,
+                "institution"    => $institution,
+                "start_date"     => $startDate,
+                "end_date"       => $endDate,
+                "cgpa"           => $cgpa !== '' ? $cgpa : null,
+                "created_at"     => date("Y-m-d H:i:s"),
+                "updated_at"     => date("Y-m-d H:i:s"),
+            ];
+        }
+
+        // If there are validation errors, display them and stop (similar to save() pattern)
+        if ($hasErrors || !empty($errors)) {
+            $errorMsg = implode(" | ", $errors);
+            if ($isHtmx) {
+                // Display all errors (same pattern as save() method)
+                foreach ($errors as $error) {
+                    echo alert('danger', $error);
+                }
+                exit();
+            }
+            return redirect()->back()->with('error', $errorMsg);
+        }
+
+        // Check if we have any valid rows to insert
+        if (empty($rowsToInsert)) {
+            $errorMsg = lang("Bonfire.invalidFormData", [lang("Hr.education")]);
+            if ($isHtmx) {
+                echo alert('danger', $errorMsg);
+                exit();
+            }
+            return redirect()->back()->with('error', $errorMsg);
+        }
+
+        // Attempt to save all valid entries
+        $success = true;
+        $saveErrors = [];
+        foreach ($rowsToInsert as $idx => $data) {
             if (!$this->educationHistoryModel->insert($data)) {
                 $success = false;
-                $errors[] = lang("Bonfire.resourceNotSaved", [lang("Hr.education")]) . " (Entry " . ($i + 1) . ")";
+                $saveErrors[] = lang("Bonfire.resourceNotSaved", [lang("Hr.education")]) . " (Entry " . ($idx + 1) . ")";
             }
         }
 
@@ -1177,24 +1296,19 @@ class EmployeesController extends AdminController
 
         if ($success) {
             if ($isHtmx) {
-                echo alert('primary', 'Education history added successfully.');
-                // Matches your save() method pattern
-                echo '<script>
-                    setTimeout(() => {
-                        window.location.href = "' . $editUrl . '";
-                    }, 1100);
-                </script>';
-                exit();
+                $alert = alert('primary', 'Education history added successfully.');
+                $closeModal = '<div _="on load remove .show from #modal then remove .show from #modal-backdrop"></div>';
+                $oobList = $this->renderEducationListFragment($hashId);
+                
+                return $this->response->setBody($alert . $closeModal . $oobList);
             }
-
-            // Non-HTMX fallback
+            
             return redirect()
                 ->to($editUrl)
                 ->with('message', 'Education history added successfully.');
         }
 
-        // Failure
-        $errorMsg = implode("; ", $errors) ?: lang("Bonfire.resourceNotSaved", [lang("Hr.education")]);
+        $errorMsg = implode("; ", $saveErrors) ?: lang("Bonfire.resourceNotSaved", [lang("Hr.education")]);
 
         if ($isHtmx) {
             echo alert('danger', $errorMsg);
@@ -1204,6 +1318,46 @@ class EmployeesController extends AdminController
         return redirect()
             ->to($editUrl)
             ->with('error', $errorMsg);
+    }
+
+    public function educationListEmployee($hash_id)
+    {
+        $employee = $this->employeesModel
+            ->where("employees.hash_id", $hash_id)
+            ->first();
+
+        if (!$employee) {
+            return $this->response->setStatusCode(404);
+        }
+
+        $educationHistory = $this->educationHistoryModel
+            ->where("employee_id", $employee->id)
+            ->where("deleted_at", null)
+            ->orderBy("start_date", "DESC")
+            ->findAll();
+
+        $view = $this->viewPrefix . "employees/_education_history_employee_list";
+
+        $data = [
+            'hash_id'          => $hash_id,
+            "employee"         => $employee,
+            "educationHistory" => $educationHistory,
+            "adminLink"        => $this->adminLink,
+        ];
+
+        $rendered = $this->render($view, $data);
+
+        // Force no caching regardless of what render() returns
+        if ($rendered instanceof \CodeIgniter\HTTP\ResponseInterface) {
+            return $rendered
+                ->setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
+                ->setHeader('Pragma', 'no-cache');
+        }
+
+        return $this->response
+            ->setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
+            ->setHeader('Pragma', 'no-cache')
+            ->setBody((string) $rendered);
     }
 
     /**
@@ -4171,68 +4325,224 @@ class EmployeesController extends AdminController
             ],
         );
     }
-    public function editEducationForApplicant($hash_id)
-    {
 
+    /**
+     * Edit education history for an applicant.
+     * 
+     * @param string $hashId The hash ID of the education history record.
+     * @return \CodeIgniter\HTTP\RedirectResponse|\CodeIgniter\HTTP
+     */
+    public function editEducationForApplicant($hashId)
+    {
         $isHtmx = $this->request->getHeaderLine('HX-Request') === 'true';
 
+        // Find the education record
         $educationHistory = $this->educationHistoryModel
-            ->where("hash_id", $hash_id)
+            ->where("hash_id", $hashId)
             ->first();
-        $employee = $educationHistory->employee_id;
-        $employee = $this->employeesModel->find($employee);
-        if ($educationHistory === null) {
+
+        if (!$educationHistory) {
+            if ($isHtmx) {
+                echo alert('danger', lang("Bonfire.resourceNotFound", [lang("Hr.education")]));
+                exit();
+            }
+            return redirect()
+                ->to($this->backLink)
+                ->with("error", lang("Bonfire.resourceNotFound", [lang("Hr.employee")]));
+        }
+
+        // Get the employee from education record
+        $employee = $this->employeesModel->find($educationHistory->employee_id);
+        
+        if (!$employee) {
             if ($isHtmx) {
                 echo alert('danger', lang("Bonfire.resourceNotFound", [lang("Hr.employee")]));
                 exit();
             }
             return redirect()
                 ->to($this->backLink)
-                ->with(
-                    "error",
-                    lang("Bonfire.resourceNotFound", [
-                        lang("Hr.employee"),
-                    ]),
-                );
+                ->with("error", lang("Bonfire.resourceNotFound", [lang("Hr.employee")]));
         }
+
+        // Get form data
+        $degree      = trim($this->request->getPost('degree_name') ?? '');
+        $field       = trim($this->request->getPost('field_of_study') ?? '');
+        $institution = trim($this->request->getPost('institution') ?? '');
+        $startDate   = trim($this->request->getPost('start_date') ?? '');
+        $endDate     = trim($this->request->getPost('end_date') ?? '');
+        $cgpa        = trim($this->request->getPost('cgpa') ?? '');
+
+        // Validation setup following save() pattern
+        $validation = \Config\Services::validation();
+        $validation->reset();
+        $validation->setRules([
+            'degree_name' => [
+                'label' => 'Degree/Qualification',
+                'rules' => 'required|min_length[2]|max_length[255]',
+            ],
+            'institution' => [
+                'label' => 'Institution',
+                'rules' => 'required|min_length[2]|max_length[255]',
+            ],
+            'start_date' => [
+                'label' => 'Start Date',
+                'rules' => 'required|valid_date',
+            ],
+            'end_date' => [
+                'label' => 'End Date',
+                'rules' => 'required|valid_date',
+            ],
+            'field_of_study' => [
+                'label' => 'Field of Study',
+                'rules' => 'permit_empty|max_length[255]',
+            ],
+            'cgpa' => [
+                'label' => 'CGPA',
+                'rules' => 'permit_empty|decimal|max_length[10]',
+            ],
+        ]);
+
+        // Prepare data for validation
+        $postData = [
+            'degree_name' => $degree,
+            'institution' => $institution,
+            'start_date' => $startDate,
+            'end_date' => $endDate,
+            'field_of_study' => $field,
+            'cgpa' => $cgpa,
+        ];
+
+        // Check if all required fields are present (before validation)
+        if (empty($degree) || empty($institution) || empty($startDate) || empty($endDate)) {
+            if ($isHtmx) {
+                $errorMessages = [];
+                if (empty($degree)) $errorMessages[] = 'Degree/Qualification is required.';
+                if (empty($institution)) $errorMessages[] = 'Institution is required.';
+                if (empty($startDate)) $errorMessages[] = 'Start date is required.';
+                if (empty($endDate)) $errorMessages[] = 'End date is required.';
+                
+                foreach ($errorMessages as $message) {
+                    echo alert('danger', $message);
+                }
+                exit();
+            }
+            return redirect()
+                ->to($this->adminLink . "edit/" . $employee->hash_id)
+                ->with('error', 'Please fill in all required fields.');
+        }
+
+        // Run validation
+        if (!$validation->run($postData)) {
+            if ($isHtmx) {
+                $errors = $validation->getErrors();
+                foreach ($errors as $field => $error) {
+                    // Custom friendly messages
+                    if ($field === 'degree_name') {
+                        echo alert('danger', 'Degree/Qualification is required.');
+                    } elseif ($field === 'institution') {
+                        echo alert('danger', 'Institution is required.');
+                    } elseif ($field === 'start_date') {
+                        echo alert('danger', 'Start date is required and must be a valid date.');
+                    } elseif ($field === 'end_date') {
+                        echo alert('danger', 'End date is required and must be a valid date.');
+                    } elseif ($field === 'cgpa') {
+                        echo alert('danger', 'CGPA must be a valid decimal number.');
+                    } else {
+                        echo alert('danger', $error);
+                    }
+                }
+                exit();
+            }
+            return redirect()
+                ->to($this->adminLink . "edit/" . $employee->hash_id)
+                ->with('errors', $validation->getErrors());
+        }
+
+        // Additional business logic: end_date must be after start_date
+        if (!empty($startDate) && !empty($endDate)) {
+            $startDateTime = \DateTime::createFromFormat('Y-m-d', $startDate);
+            $endDateTime = \DateTime::createFromFormat('Y-m-d', $endDate);
+            
+            if ($startDateTime && $endDateTime && $endDateTime < $startDateTime) {
+                if ($isHtmx) {
+                    echo alert('danger', 'End date must be after start date.');
+                    exit();
+                }
+                return redirect()
+                    ->to($this->adminLink . "edit/" . $employee->hash_id)
+                    ->with('error', 'End date must be after start date.');
+            }
+        }
+
         // Prepare data for update
         $data = [
-            "id" => $educationHistory->id, // Include the primary key
-            "degree_name" => $this->request->getPost("degree_name"),
-            "field_of_study" => $this->request->getPost("field_of_study"),
-            "institution" => $this->request->getPost("institution"),
-            "start_date" => $this->request->getPost("start_date"),
-            "cgpa" => $this->request->getPost("cgpa"),
-            "end_date" => $this->request->getPost("end_date"),
+            "id" => $educationHistory->id,
+            "degree_name" => $degree,
+            "field_of_study" => !empty($field) ? $field : null,
+            "institution" => $institution,
+            "start_date" => $startDate,
+            "end_date" => $endDate,
+            "cgpa" => !empty($cgpa) ? $cgpa : null,
         ];
 
         $editUrl = $this->adminLink . "edit/" . $employee->hash_id;
 
+        // Attempt to save the education record
         if ($this->educationHistoryModel->save($data)) {
             if ($isHtmx) {
-                echo alert('primary', 'Education history added successfully.');
-                // Matches your save() method pattern
-                echo '<script>
-                    setTimeout(() => {
-                        window.location.href = "' . $editUrl . '";
-                    }, 1100);
-                </script>';
-                exit();
+                $alert = alert('primary', 'Education history updated successfully.');
+                $closeModal = '<div _="on load remove .show from #modal then remove .show from #modal-backdrop"></div>';
+                $oobList = $this->renderEducationListFragment($employee->hash_id);
+
+                return $this->response->setBody($alert . $closeModal . $oobList);
             }
             return redirect()
-                ->to($this->adminLink . "edit/" . $employee->hash_id)
-                ->with("primary", "Education history updated successfully");
+                ->to($editUrl)
+                ->with("message", "Education history updated successfully");
         } else {
             $errors = $this->educationHistoryModel->errors();
 
-             if ($isHtmx) {
-                echo alert('danger', "Education history updated unsuccessfully");
+            if ($isHtmx) {
+                // Show detailed errors if available
+                if (!empty($errors)) {
+                    foreach ($errors as $error) {
+                        echo alert('danger', $error);
+                    }
+                } else {
+                    echo alert('danger', "Education history updated unsuccessfully");
+                }
                 exit();
             }
             return redirect()
                 ->to($this->adminLink . "edit/" . $employee->hash_id)
-                ->with("error", "Education history updated unsuccessfully");
+                ->with("error", !empty($errors) ? implode(", ", $errors) : "Education history updated unsuccessfully");
         }
+    }
+
+
+    // Renders the education list fragment as a string, marked for out-of-band swap.
+    private function renderEducationListFragment(string $hashId): string
+    {
+        $employee = $this->employeesModel
+            ->where("employees.hash_id", $hashId)
+            ->first();
+
+        if (!$employee) {
+            return '';
+        }
+
+        $educationHistory = $this->educationHistoryModel
+            ->where("employee_id", $employee->id)
+            ->where("deleted_at", null) // Ensure only non-deleted records are fetched
+            ->orderBy("start_date", "DESC")
+            ->findAll();
+
+        return view($this->viewPrefix . "employees/_education_history_employee_list", [
+            "hash_id"          => $hashId,
+            "employee"         => $employee,
+            "educationHistory" => $educationHistory,
+            "adminLink"        => $this->adminLink,
+        ]);
     }
 
     // edit work expernace for employee
@@ -4411,68 +4721,63 @@ class EmployeesController extends AdminController
     }
 
    public function removeEmployeeEducationHistory($hash_id)
-    {
-        $isHtmx = $this->request->getHeaderLine('HX-Request') === 'true';
+{
+    $isHtmx = $this->request->getHeaderLine('HX-Request') === 'true';
 
-        $educationHistory = $this->educationHistoryModel
-            ->where("hash_id", $hash_id)
-            ->first();
+    $educationHistory = $this->educationHistoryModel
+        ->where("hash_id", $hash_id)
+        ->first();
 
-        if ($educationHistory === null) {
-            if ($isHtmx) {
-                echo alert('danger', lang("Bonfire.resourceNotFound", [lang("Hr.educationHistory") ?? "record"]));
-                exit();
-            }
-            // non-HTMX fallback (optional)
-            return redirect()->to($this->adminLink)->with('error', 'Resource not found');
-        }
-
-        $employee = $this->employeesModel->find($educationHistory->employee_id);
-
-        if (!$employee) {
-            if ($isHtmx) {
-                echo alert('danger', "Employee not found.");
-                exit();
-            }
-            return redirect()->to($this->adminLink)->with('error', 'Employee not found');
-        }
-
-        // Soft delete
-        $updated = $this->educationHistoryModel
-            ->where("id", $educationHistory->id)
-            ->set(["deleted_at" => $this->now])
-            ->update();
-
-        if ($updated) {
-            $editUrl = $this->adminLink . "edit/" . $employee->hash_id;
-
-            if ($isHtmx) {
-                echo alert('primary', 'Education history deleted successfully.');
-                // Same JS redirect pattern you already use in save()
-                echo '<script>
-                    setTimeout(() => {
-                        window.location.href = "' . $editUrl . '";
-                    }, 1100);
-                </script>';
-                exit();
-            }
-
-            // non-HTMX fallback
-            return redirect()
-                ->to($editUrl)
-                ->with('message', 'Education history deleted successfully.');
-        }
-
-        // Failed case
+    if ($educationHistory === null) {
         if ($isHtmx) {
-            echo alert('danger', 'Failed to delete education history.');
+            echo alert('danger', lang("Bonfire.resourceNotFound", [lang("Hr.educationHistory") ?? "record"]));
             exit();
+        }
+        return redirect()->to($this->adminLink)->with('error', 'Resource not found');
+    }
+
+    $employee = $this->employeesModel->find($educationHistory->employee_id);
+
+    if (!$employee) {
+        if ($isHtmx) {
+            echo alert('danger', "Employee not found.");
+            exit();
+        }
+        return redirect()->to($this->adminLink)->with('error', 'Employee not found');
+    }
+
+    $editUrl = $this->adminLink . "edit/" . $employee->hash_id;
+
+    // Soft delete — use an explicit timestamp, not $this->now
+    $updated = $this->educationHistoryModel
+        ->where("id", $educationHistory->id)
+        ->set(["deleted_at" => date("Y-m-d H:i:s")])
+        ->update();
+
+    if ($updated) {
+        if ($isHtmx) {
+            $alert      = alert('primary', 'Education history deleted successfully.');
+            $closeModal = '<div _="on load remove .show from #modal then remove .show from #modal-backdrop"></div>';
+            $oobList    = $this->renderEducationListFragment($employee->hash_id);
+
+            return $this->response->setBody($alert . $closeModal . $oobList);
         }
 
         return redirect()
-            ->to($this->adminLink . "edit/" . $employee->hash_id)
-            ->with('error', 'Failed to delete education history.');
+            ->to($editUrl)
+            ->with('message', 'Education history deleted successfully.');
     }
+
+    // Failed case
+    if ($isHtmx) {
+        echo alert('danger', 'Failed to delete education history.');
+        exit();
+    }
+
+    return redirect()
+        ->to($editUrl)
+        ->with('error', 'Failed to delete education history.');
+}
 
     /**
      * Deletes a specific employee from the database.

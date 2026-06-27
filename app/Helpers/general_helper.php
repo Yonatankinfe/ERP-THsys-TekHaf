@@ -598,7 +598,18 @@ if (!function_exists('formatDuration')) {
                     //'in_progress_again' => 'In Progress (again)',
                     //'ready_for_inspection_again' => 'Ready',
                     'completed' => 'Complete',
-                ],                
+                ],    
+                
+                'after_sales_service' => [
+                    'draft' => 'Draft',
+                    'requested' => 'Request',
+                    'in_progress' => ' In Progress',
+                    //'ready_for_inspection' => 'Ready',
+                    //'rework_required' => 'Rework',
+                    //'in_progress_again' => 'In Progress (again)',
+                    //'ready_for_inspection_again' => 'Ready',
+                    'completed' => 'Complete',
+                ],
             ];
 
             $steps = $workflows[$type] ?? $workflows['purchase_requisitions'];
