@@ -306,7 +306,7 @@ class PayrollPeriodsController extends AdminController
     }
 
     /**
-     * Load confirmation modal for changing period status (HTMX)
+     * Load confirmation modal for changing period status 
      */
     public function changeStatusModal(string $hashId)
     {
