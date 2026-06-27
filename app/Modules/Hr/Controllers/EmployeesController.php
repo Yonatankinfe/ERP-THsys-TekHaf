@@ -1075,9 +1075,7 @@ class EmployeesController extends AdminController
     //adding education for employee from for adding
     public function addEducationEmployee($hashId)
     {
-        $employee = $this->employeesModel
-            ->where("employees.hash_id", $hashId)
-            ->first();
+        $employee = $this->employeesModel->getEmployeeByPersonHashID($hashId);
 
         if ($employee === null) {
             return redirect()
@@ -1105,9 +1103,7 @@ class EmployeesController extends AdminController
     {
         $isHtmx = $this->request->getHeaderLine('HX-Request') === 'true';
         
-        $employee = $this->employeesModel
-            ->where("employees.hash_id", $hashId)
-            ->first();
+        $employee = $this->employeesModel->getEmployeeByPersonHashID($hashId);
 
         if (!$employee) {
             if ($isHtmx) {
@@ -1319,22 +1315,21 @@ class EmployeesController extends AdminController
             ->to($editUrl)
             ->with('error', $errorMsg);
     }
-
+    /**
+     * Renders the education history list fragment for a given employee hash ID.
+     * 
+     * @param string $hashId The unique hash ID of the employee.
+     * @return string The rendered HTML fragment of the education history list.
+     */
     public function educationListEmployee($hash_id)
     {
-        $employee = $this->employeesModel
-            ->where("employees.hash_id", $hash_id)
-            ->first();
+        $employee = $this->employeesModel->getEmployeeByPersonHashID($hash_id);
 
         if (!$employee) {
             return $this->response->setStatusCode(404);
         }
 
-        $educationHistory = $this->educationHistoryModel
-            ->where("employee_id", $employee->id)
-            ->where("deleted_at", null)
-            ->orderBy("start_date", "DESC")
-            ->findAll();
+        $educationHistory = $this->educationHistoryModel->removeById($employee->id);
 
         $view = $this->viewPrefix . "employees/_education_history_employee_list";
 
@@ -4307,9 +4302,8 @@ class EmployeesController extends AdminController
     //edit  employee education  document from
     public function editEmployeeEducation($hash_id)
     {
-        $educationHistory = $this->educationHistoryModel
-            ->where("hash_id", $hash_id)
-            ->first();
+        $educationHistory = $this->educationHistoryModel->getByHashId($hash_id);
+        
         if (!$educationHistory) {
             return redirect()
                 ->to($this->backLink)
@@ -4337,9 +4331,7 @@ class EmployeesController extends AdminController
         $isHtmx = $this->request->getHeaderLine('HX-Request') === 'true';
 
         // Find the education record
-        $educationHistory = $this->educationHistoryModel
-            ->where("hash_id", $hashId)
-            ->first();
+        $educationHistory = $this->educationHistoryModel->getByHashId($hashId);
 
         if (!$educationHistory) {
             if ($isHtmx) {
@@ -4520,22 +4512,21 @@ class EmployeesController extends AdminController
     }
 
 
-    // Renders the education list fragment as a string, marked for out-of-band swap.
+   /**
+    * Render the education history list fragment for an employee.
+    *
+    * @param string $hashId The hash ID of the employee.
+    * @return string The rendered HTML fragment.
+    */
     private function renderEducationListFragment(string $hashId): string
     {
-        $employee = $this->employeesModel
-            ->where("employees.hash_id", $hashId)
-            ->first();
+        $employee = $this->employeesModel->getEmployeeByPersonHashID($hashId);
 
         if (!$employee) {
             return '';
         }
 
-        $educationHistory = $this->educationHistoryModel
-            ->where("employee_id", $employee->id)
-            ->where("deleted_at", null) // Ensure only non-deleted records are fetched
-            ->orderBy("start_date", "DESC")
-            ->findAll();
+        $educationHistory = $this->educationHistoryModel->getEducationHistoryByEmployeeId($employee->id);
 
         return view($this->viewPrefix . "employees/_education_history_employee_list", [
             "hash_id"          => $hashId,
