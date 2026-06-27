@@ -315,4 +315,54 @@ class PayrollPeriodsModel extends Model
         // Update without validation to avoid requiring all fields
         return $this->update($id, ['status' => $status], false);
     }
+
+    /**
+     * Get period ID by work entry batch ID
+     */
+    public function getIdByBatchId(int $batchId): int
+    {
+        $row = $this->select('id')
+                   ->where('work_entry_batch_id', $batchId)
+                   ->first();
+        
+        return $row ? (int)$row->id : 0;
+    }
+
+    /**
+     * Get all work entry batch IDs that are already used in periods
+     */
+    public function getUsedBatchIds(): array
+    {
+        $rows = $this->select('work_entry_batch_id')
+                    ->where('work_entry_batch_id IS NOT NULL', null, false)
+                    ->findAll();
+        
+        $ids = [];
+        foreach ($rows as $row) {
+            $id = (int)($row->work_entry_batch_id ?? 0);
+            if ($id > 0) {
+                $ids[] = $id;
+            }
+        }
+        
+        return array_values(array_unique($ids));
+    }
+
+    /**
+     * Get gross pay and net pay trend for a date range
+     */
+    public function getPayTrend(string $startDate, string $endDate): array
+    {
+        return $this->db->table($this->table . ' pp')
+            ->select('pp.period_name as label,
+                      SUM(ps.gross_pay) as grossPay,
+                      SUM(ps.net_pay) as netPay')
+            ->join('payroll_sheets ps', 'ps.payroll_period_id = pp.id', 'left')
+            ->where('pp.start_date >=', $startDate)
+            ->where('pp.end_date <=', $endDate)
+            ->groupBy('pp.id, pp.period_name, pp.start_date')
+            ->orderBy('pp.start_date', 'ASC')
+            ->get()
+            ->getResult();
+    }
 }

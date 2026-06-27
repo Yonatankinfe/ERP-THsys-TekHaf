@@ -190,6 +190,7 @@ return [
     'new' => 'New',
     'create' => 'Create',
     'newAdjustment' => 'New adjustment',
+    'newItemAdjustment' => 'New item adjustment',
     
     // Adjustment Types
     'typeAdd' => 'Add stock',

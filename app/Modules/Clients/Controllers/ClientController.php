@@ -1048,6 +1048,8 @@ public function save()
                 'customersupport',
                 'financemanager',
                 'finance',
+                'senior_finance_officer',
+                'junior_finance_officer',
                 'auditor',
             )
         ) {
@@ -1071,6 +1073,8 @@ public function save()
                 'customersupport',
                 'financemanager',
                 'finance',
+                'senior_finance_officer',
+                'junior_finance_officer',
                 'auditor',
             )
         ) {

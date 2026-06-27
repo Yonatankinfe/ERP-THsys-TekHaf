@@ -361,8 +361,10 @@ class SalesInvoicesController extends AdminController
             !$user->inGroup(
                 'admin',
                 'superadmin',
-                'finance',
                 'financemanager',
+                'finance',
+                'senior_finance_officer',
+                'junior_finance_officer',
             ) &&
             !$itsMe
         ) {
@@ -668,22 +670,6 @@ class SalesInvoicesController extends AdminController
                     $itemQuantity =  $requestData['itemquantity'][$index];
                     $item = $itemModel->find($itemId);
 
-                // Check if the item exists and is a stock item
-                    if ($item && $item->type == 'stock_item') {
-                        try {
-                            $itemModel->reduceStock(
-                                $itemId,
-                                $itemQuantity,
-                                $financialDocumentId,
-                                $issueDate,
-                                $referenceNumber,
-                                "Sale via Invoice # $referenceNumber",
-                            );
-                        } catch (\Exception $e) {
-                            echo alert('danger', $e->getMessage());
-                            exit();
-                        }
-                    }
                 }
             }
 
@@ -1055,45 +1041,13 @@ class SalesInvoicesController extends AdminController
             $userId = auth()->id();
 
             $users = new UserModel();
-
             $user = $users->find($userId);
-
             $groups = setting('AuthGroups.groups');
             asort($groups);
 
             $searchTerm = $this->request->getGet('term');
-            // $searchTerm = $this->request->getPost('company_name');
-            $clientModel = new ClientModel();
-
-            if (
-                $user->inGroup(
-                    'admin',
-                    'superadmin',
-                    'marketing',
-                    'finance',
-                    'financemanager',
-                )
-            ) {
-                // Search clients matching the term
-                $clients = $clientModel
-                    ->like('title', $searchTerm)
-                    ->orLike('tin', $searchTerm)
-                    ->orLike('phone', $searchTerm)
-                    ->orLike('primary_email', $searchTerm)
-                    ->orderBy('title', 'ASC')
-                    ->findAll(10); // Limit to 10 results
-            } else {
-                // Search clients matching the term
-                $clients = $clientModel
-                    ->where('user_id', $userId)
-                    ->groupStart()
-                    ->like('title', $searchTerm)
-                    ->orLike('tin', $searchTerm)
-                    ->orLike('phone', $searchTerm)
-                    ->groupEnd()
-                    ->orderBy('title', 'ASC')
-                    ->findAll(10); // Limit to 10 results
-            }
+            $clientModel = new ClientModel();                
+            $clients = $clientModel->searchClients($searchTerm);
 
             // Prepare response data
             $data = [];
@@ -1125,15 +1079,23 @@ class SalesInvoicesController extends AdminController
             $taxRateModel = new TaxRatesModel();
 
             // Search clients matching the term
-            $items = $itemModel
+          /*  $items = $itemModel
                 ->like('code', $searchTerm)
                 ->orLike('title', $searchTerm)
                 ->orLike('category_type', $searchTerm)
                 ->orderBy('title', 'ASC')
-                ->findAll(10); // Limit to 10 results
+                ->findAll(10);
+                */
+
+            $items = $itemModel->searchItems($searchTerm);
 
             // Prepare response data
             $data = [];
+
+            // Check if any items were found
+
+
+            if (is_array($items) && !empty($items)) {
             foreach ($items as $i) {
                 $taxRate = null;
                 // Retrieve the tax rate from the tax_rates table
@@ -1159,7 +1121,18 @@ class SalesInvoicesController extends AdminController
                     'default_tax_rate_id' => $defaultRateId,
                     
                 ];
+            }                
+
             }
+
+            if (empty($data)) {
+                $data[] = [
+                    "value" => "No items found matching your search criteria.",
+                    "data" => []
+                ];
+                return $this->response->setJSON($data);
+            }
+
 
             return $this->response->setJSON($data);
         }
@@ -1177,10 +1150,12 @@ class SalesInvoicesController extends AdminController
             $taxRateModel = new TaxRatesModel();
 
             // Search clients matching the term
-            $items = $itemModel
+           /* $items = $itemModel
                 ->like('code', $searchTerm)
                 ->orderBy('title', 'ASC')
-                ->findAll(10); // Limit to 10 results
+                ->findAll(10); // Limit to 10 results*/
+            
+            $items = $itemModel->getItemByCode($searchTerm);                
 
             // Prepare response data
             $data = [];

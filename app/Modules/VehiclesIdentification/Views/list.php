@@ -76,7 +76,7 @@ $this->extend('master') ?>
 
 <x-admin-box>  
 <div class="table-responsive">
-<table data-order='[[ 1, "asc" ]]' id="vehiclesDatatable" class="table table-sm table-hover nowrap" width="100%" style="width:100%;"></table>
+<table data-order='[[ 1, "asc" ]]' id="vehiclesDatatable" class="table table-hover align-middle" width="100%" style="width:100%;"></table>
 </div>
 </x-admin-box>
 
@@ -180,6 +180,7 @@ new DataTable('#vehiclesDatatable', {
         { title: '<?= lang('VehiclesIdentification.status') ?>' },
         { title: '<?= lang('VehiclesIdentification.labelAction') ?>' }
     ],
+    pageLength: 25,
     layout: {
             topEnd: 'pageLength',
         topStart: {

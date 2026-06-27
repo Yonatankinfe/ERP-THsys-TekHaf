@@ -92,6 +92,7 @@ new DataTable('#partsData2', {
         { title: '<?= lang('Parts.updated') ?>' },
         { title: '<?= lang('Parts.labelAction') ?>' }
     ],
+    pageLength: 25,
     layout: {
             topEnd: 'pageLength',
         topStart: {

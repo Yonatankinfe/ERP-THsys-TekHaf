@@ -1,47 +1,78 @@
 <?php $this->extend('master') ?>
 <?php $this->section('main') ?>
-<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
 <x-page-head>
 <div class="row">
 <div class="col">
-<a href="<?= site_url(ADMIN_AREA . '/purchasing/store-issues') ?>"
-class="back">&larr;
+<a href="<?= $backLink ?>" class="back">&larr;
 <?= lang('Purchasing.storeIssueVouchersTitle') ?></a>
-
 </div>
 
 <div class="col-auto">
+
+<?php 
+$isDraft   = (auth()->user()->can('storeissuevouchers.submit') && $voucher->status === 'draft');
+$isPending = (auth()->user()->can('storeissuevouchers.approve') && $voucher->status === 'pending');
+
+if ($isDraft || $isPending): 
+    // Determine button colors and icons dynamically
+    $btnClass  = $isDraft ? 'btn-primary' : 'btn-success'; 
+    $iconClass = $isDraft ? 'fa-paper-plane' : 'fa-check';
+?>
+    <a href="#" class="d-inline-flex align-items-center btn <?= $btnClass ?> text-decoration-none px-4 rounded-pill me-1"
+       hx-get="<?= $adminLink ?>approval-modal/<?= $voucher->id ?>"
+       hx-target="#modals-container"
+       hx-trigger="click"
+       hx-swap="innerHTML">
+         <i class="fas <?= $iconClass ?> me-2"></i>
+         <?= $isDraft ? lang('Purchasing.labelSubmitApproval') : lang('Purchasing.labelApproveVoucher') ?>
+    </a> 
+<?php endif ?>
+
 <!-- Edit -->
-<?php if (auth()->user()->can('storeissuevouchers.view') && $siv->status !== 'issued'): ?>
-<a class="d-inline-flex align-items-center btn btn-primary text-decoration-none px-3 rounded-pill me-1" href="<?= url_to('store-issue-voucher-edit', $siv->hash_id) ?>"><?= lang('Purchasing.edit') ?></a>
+<?php if (auth()->user()->can('storeissuevouchers.edit') && $voucher->status === 'draft'): ?>
+<a class="d-inline-flex align-items-center btn btn-primary text-decoration-none px-4 rounded-pill me-1" href="<?= url_to('store-issue-voucher-edit', $voucher->hash_id) ?>"><i class="fas fa-pencil-alt me-2"></i><?= lang('Purchasing.edit') ?></a>
 <?php endif ?>
 
 <!-- Print -->
-<?php if (auth()->user()->can('storeissuevouchers.view') && $siv->status === 'issued'): ?>
-<a class="d-inline-flex align-items-center btn btn-dark text-decoration-none px-3 rounded-pill me-1" target="_blank" href="<?= url_to('store-issue-voucher-print', $siv->hash_id) ?>"><span class="fas fa-print"></span> </a>
-<?php endif ?>
+<?php if (auth()->user()->can('storeissuevouchers.view') && $voucher->status === 'approved'): ?>
 
-<div class="btn-group">
-  <button type="button" class="btn btn-default btn-sm dropdown-toggle btn-3-dots-new" data-bs-toggle="dropdown" aria-expanded="false" title="More actions"></button>
+<!-- Single button with dropdown (like "Create Contact") -->
+<div class="dropdown">
+  <button class="btn btn-outline-dark rounded-pill dropdown-toggle px-4" 
+          type="button" 
+          data-bs-toggle="dropdown" 
+          aria-expanded="false">
+    <i class="fas fa-print me-1"></i> Print
+  </button>
   <ul class="dropdown-menu">
-   
     <li>
-      <a href="#" class="dropdown-item" onclick="confirmCopy(event, '<?= url_to('store-issue-voucher-duplicate', $siv->id) ?>')">
-      <span class="fas fa-copy me-3"></span> <?= lang('Purchasing.copy') ?>
+      <a class="dropdown-item" target="_new" href="<?= url_to('store-issue-voucher-print', $voucher->hash_id) ?>">
+        <i class="fas fa-print me-2"></i> <?= lang('Purchasing.printSIV') ?>
       </a>
     </li>
-
-    <?php if (auth()->user()->can('storeissuevouchers.view')): ?>
     <li><hr class="dropdown-divider"></li>
-    <li><a class="dropdown-item" target="_blank" href="<?= url_to('store-issue-voucher-print', $siv->hash_id) ?>"><span class="fas fa-print me-3"></span> <?= lang('Purchasing.print') ?></a></li>
-    <?php endif ?>
-
+    <li>
+      <a class="dropdown-item" target="_new" href="<?= url_to('store-issue-voucher-print-gate-pass', $voucher->hash_id) ?>">
+        <i class="fas fa-print me-2"></i> <?= lang('Purchasing.printGatePass') ?>
+      </a>
+    </li>
   </ul>
 </div>
+
+<?php endif ?>
+
 </div>
 </div>
 </x-page-head>
+
+<div class="row justify-content-end">
+<div class="col-auto">
+<?php if (isset($voucher->id)): ?>
+<?= renderStepper($voucher->status, 'store_issues') ?>
+<?php endif ?>
+</div>
+</div>
 
 <x-admin-box>
 <!-- Header Section -->
@@ -51,28 +82,26 @@ class="back">&larr;
         
       </div>
       <div class="text-end">
-        <h5>ZELAKI MANUFACTURING PLC</h5>
+        <h5><?= $company->company_name ?? '' ?></h5>
         <p>
-          Mekelle Adi Haki<br>
-          Email<?= lang('Purchasing.colon') ?> info@tekhafaluminium.com
+          <?= $company->address ?? '' ?><br>
+          Email<?= lang('Purchasing.colon') ?> <?= $company->email ?? '' ?>
         </p>
       </div>
     </div>
 
-
-    <?= view('App\Modules\Purchasing\Views\store_issue_vouchers\_header_info', ['department' => $department, 'issuer' => $issuer, 'siv' => $siv, 'adminLink' => $adminLink]) ?>
+<?= view('App\Modules\Purchasing\Views\store_issue_vouchers\_header_info', ['voucher' => $voucher, 'adminLink' => $adminLink]) ?>
 
 </x-admin-box>
+
 
 <x-admin-box>
 <h5 class="mb-3"><?= lang('Purchasing.items') ?></h5>    
 
     <!-- Store Issue Voucher items Table -->
     <div class="table-responsive">
-        <?= view('App\Modules\Purchasing\Views\store_issue_vouchers\_items_list', ['items' => $items, 'grandTotalQuantity' => $grandTotalQuantity]) ?>
+        <?= view('App\Modules\Purchasing\Views\store_issue_vouchers\_items_list', ['items' => $items, 'voucher' => $voucher]) ?>
     </div>
-
-    <?= view('App\Modules\Purchasing\Views\store_issue_vouchers\_footer_info', ['siv' => $siv]) ?>
 
 </x-admin-box>
 
@@ -253,8 +282,25 @@ class="back">&larr;
             }
         }
     });
+
+
+// Handle Dispatch button clicks
+$(document).on('click', '.dispatch-transfer-btn', function(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    
+    const transferId = $(this).data('voucher-id');
+    const transferRef = $(this).data('voucher-ref');
+    
+    if (typeof htmx !== 'undefined') {
+            htmx.ajax('GET', `<?= $adminLink ?>approval-modal/${transferId}`, {
+                target: '#modals-container',
+                swap: 'innerHTML'
+            });
+        }
+    
+});
+
 </script>
-
-
 
 <?php $this->endSection() ?>

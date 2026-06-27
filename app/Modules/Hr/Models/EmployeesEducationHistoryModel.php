@@ -111,6 +111,11 @@ class EmployeesEducationHistoryModel extends Model
         ];
     }
 
+       public function getByEmployeeID($employeeId)
+        {
+            return $this->where('employee_id', $employeeId)->findAll();
+        }    
+
     
 
     /**

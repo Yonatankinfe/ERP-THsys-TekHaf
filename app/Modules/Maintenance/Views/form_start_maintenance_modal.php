@@ -52,7 +52,7 @@ $reportedByFullName = $reportedByFirstName . ' ' . $reportedByLastName;
             </div>
 
             <div class="mb-1">
-            <?= lang('Maintenance.status') ?>: <?= getMaintenanceRequestStatusBadge(esc($request->status)) ?>
+            <?= lang('Maintenance.status') ?>: <?= getApprovalBadge(esc($request->status)) ?>
             </div>
 
             </div>

@@ -7,68 +7,68 @@ use CodeIgniter\I18n\Time;
 
 class GoodsReceivingModel extends Model
 {
-    protected $table = 'goods_receiving';
-    protected $primaryKey = 'id';
+    protected $table = "goods_receiving";
+    protected $primaryKey = "id";
     protected $useAutoIncrement = true;
     protected $returnType = \App\Modules\Purchasing\Entities\GoodsReceiving::class;
     protected $useSoftDeletes = false;
     protected $protectFields = true;
     protected $allowedFields = [
-        'hash_id',
-        'reference_number',
-        'purchase_order_id',
-        'item_type',
-        'supplier_id',
-        'receipt_date',
-        'sub_total_amount',
-        'tax_amount',
-        'discount_amount',
-        'total_amount',
-        'grand_total_amount',
-        'status',
-        'received_by',
-        'supplier_delivery_note_number',
-        'terms',
-        'memos',
-        'delivery_note_number',
-        'carrier_name',
-        'vehicle_number',
-        'received_at',
-        'inspected_by',
-        'inspected_at',
-        'posted_by',
-        'posted_at',
-        'notes',
-        'inspection_notes',
-        'rejection_reason',
-        'updated_by',
-        'created_by',
+        "hash_id",
+        "reference_number",
+        "purchase_order_id",
+        "item_type",
+        "supplier_id",
+        "receipt_date",
+        "sub_total_amount",
+        "tax_amount",
+        "discount_amount",
+        "total_amount",
+        "grand_total_amount",
+        "status",
+        "received_by",
+        "supplier_delivery_note_number",
+        "terms",
+        "memos",
+        "delivery_note_number",
+        "carrier_name",
+        "vehicle_number",
+        "received_at",
+        "inspected_by",
+        "inspected_at",
+        "posted_by",
+        "posted_at",
+        "notes",
+        "inspection_notes",
+        "rejection_reason",
+        "updated_by",
+        "created_by"
     ];
 
     // Dates
     protected $useTimestamps = true;
-    protected $dateFormat = 'datetime';
-    protected $createdField = 'created_at';
-    protected $updatedField = 'updated_at';
-    protected $deletedField = 'deleted_at';
+    protected $dateFormat = "datetime";
+    protected $createdField = "created_at";
+    protected $updatedField = "updated_at";
+    protected $deletedField = "deleted_at";
 
     // Callback to generate the GRV number
     //protected $beforeInsert = ['generateGRVNumber'];
 
-    protected $beforeInsert = ['calculateTotals'];
-    protected $beforeUpdate = ['calculateTotals'];
+    protected $beforeInsert = ["calculateTotals"];
+    protected $beforeUpdate = ["calculateTotals"];
 
     /**
      * Calculate financial totals for the goods receiving document
      */
     protected function calculateTotals(array $data)
     {
-        if (isset($data['data']['id']) || isset($data['id'])) {
-            $receivingId = $data['data']['id'] ?? $data['id'];
+        if (isset($data["data"]["id"]) || isset($data["id"])) {
+            $receivingId = $data["data"]["id"] ?? $data["id"];
 
             // Get all items for this goods receiving
             $itemModel = new GoodsReceivingItemModel();
-            $items = $itemModel->where('grv_id', $receivingId)->findAll();
+            $items = $itemModel->where("grv_id", $receivingId)->findAll();
 
             $subTotal = 0;
             $taxTotal = 0;
@@ -80,33 +80,33 @@ class GoodsReceivingModel extends Model
                 $taxTotal += $item->line_tax_amount;
             }
 
-            $data['data']['sub_total_amount'] = $subTotal;
-            $data['data']['tax_amount'] = $taxTotal;
+            $data["data"]["sub_total_amount"] = $subTotal;
+            $data["data"]["tax_amount"] = $taxTotal;
 
             // Calculate total before discount
             $totalBeforeDiscount = $subTotal + $taxTotal;
 
             // Apply discount (can be percentage or fixed amount)
-            $discountAmount = $data['data']['discount_amount'] ?? 0;
+            $discountAmount = $data["data"]["discount_amount"] ?? 0;
 
             // If discount is stored as percentage, calculate the amount
             if (
-                isset($data['data']['discount_percentage']) &&
-                $data['data']['discount_percentage'] > 0
+                isset($data["data"]["discount_percentage"]) &&
+                $data["data"]["discount_percentage"] > 0
             ) {
-                $discountPercentage = $data['data']['discount_percentage'];
+                $discountPercentage = $data["data"]["discount_percentage"];
                 $discountAmount =
                     ($totalBeforeDiscount * $discountPercentage) / 100;
             }
 
-            $data['data']['discount_amount'] = $discountAmount;
-            $data['data']['total_amount'] =
+            $data["data"]["discount_amount"] = $discountAmount;
+            $data["data"]["total_amount"] =
                 $totalBeforeDiscount - $discountAmount;
 
             // Grand total (could include shipping, handling, etc.)
-            $additionalCharges = $data['data']['additional_charges'] ?? 0;
-            $data['data']['grand_total_amount'] =
-                $data['data']['total_amount'] + $additionalCharges;
+            $additionalCharges = $data["data"]["additional_charges"] ?? 0;
+            $data["data"]["grand_total_amount"] =
+                $data["data"]["total_amount"] + $additionalCharges;
         }
 
         return $data;
@@ -118,7 +118,7 @@ class GoodsReceivingModel extends Model
     public function recalculateTotals($receivingId)
     {
         $itemModel = new GoodsReceivingItemModel();
-        $items = $itemModel->where('grv_id', $receivingId)->findAll();
+        $items = $itemModel->where("grv_id", $receivingId)->findAll();
 
         $subTotal = 0;
         $taxTotal = 0;
@@ -141,17 +141,17 @@ class GoodsReceivingModel extends Model
 
         // Update the document
         $this->update($receivingId, [
-            'sub_total_amount' => $subTotal,
-            'tax_amount' => $taxTotal,
-            'total_amount' => $totalAmount,
-            'grand_total_amount' => $grandTotal,
+            "sub_total_amount" => $subTotal,
+            "tax_amount" => $taxTotal,
+            "total_amount" => $totalAmount,
+            "grand_total_amount" => $grandTotal
         ]);
 
         return [
-            'sub_total_amount' => $subTotal,
-            'tax_amount' => $taxTotal,
-            'total_amount' => $totalAmount,
-            'grand_total_amount' => $grandTotal,
+            "sub_total_amount" => $subTotal,
+            "tax_amount" => $taxTotal,
+            "total_amount" => $totalAmount,
+            "grand_total_amount" => $grandTotal
         ];
     }
 
@@ -161,7 +161,7 @@ class GoodsReceivingModel extends Model
     public function applyDiscount(
         $receivingId,
         $discountAmount,
-        $discountType = 'fixed',
+        $discountType = "fixed"
     ) {
         $document = $this->find($receivingId);
 
@@ -169,15 +169,15 @@ class GoodsReceivingModel extends Model
             return false;
         }
 
-        if ($discountType === 'percentage') {
+        if ($discountType === "percentage") {
             // Calculate discount amount from percentage
             $totalBeforeDiscount =
-                $document['sub_total_amount'] + $document['tax_amount'];
+                $document["sub_total_amount"] + $document["tax_amount"];
             $discountAmount = ($totalBeforeDiscount * $discountAmount) / 100;
         }
 
         $this->update($receivingId, [
-            'discount_amount' => $discountAmount,
+            "discount_amount" => $discountAmount
         ]);
 
         // Recalculate totals
@@ -186,22 +186,22 @@ class GoodsReceivingModel extends Model
 
     protected function generateGRVNumber(array $data)
     {
-        $year = date('Y');
-        $prefix = 'GRV-' . $year . '-';
+        $year = date("Y");
+        $prefix = "GRV-" . $year . "-";
 
-        $lastGRV = $this->select('reference_number')
-            ->like('reference_number', $prefix, 'after')
-            ->orderBy('id', 'DESC')
+        $lastGRV = $this->select("reference_number")
+            ->like("reference_number", $prefix, "after")
+            ->orderBy("id", "DESC")
             ->first();
 
         $number = 1;
         if ($lastGRV) {
-            $lastNumber = explode('-', $lastGRV->reference_number);
+            $lastNumber = explode("-", $lastGRV->reference_number);
             $number = intval(end($lastNumber)) + 1;
         }
 
-        $data['data']['reference_number'] = $prefix . sprintf('%04d', $number);
-        $data['data']['received_by'] = auth()->id();
+        $data["data"]["reference_number"] = $prefix . sprintf("%04d", $number);
+        $data["data"]["received_by"] = auth()->id();
 
         return $data;
     }
@@ -218,7 +218,7 @@ class GoodsReceivingModel extends Model
      */
     public function getGRVByHashId(string $hashId)
     {
-        return $this->where('hash_id', $hashId)->first();
+        return $this->where("hash_id", $hashId)->first();
     }
 
     /**
@@ -229,7 +229,7 @@ class GoodsReceivingModel extends Model
      */
     public function getGRVsByFilters(array $filters = [])
     {
-        $builder = $this->db->table('goods_receiving as grv');
+        $builder = $this->db->table("goods_receiving as grv");
 
         // Explicitly list ALL columns from grv — this satisfies ONLY_FULL_GROUP_BY
         $builder->select(
@@ -241,63 +241,63 @@ class GoodsReceivingModel extends Model
             s.name AS supp_name,
             COALESCE(SUM(grvi.quantity_received * grvi.unit_price), 0) AS grv_total
         ',
-            false,
+            false
         );
 
         $builder->join(
-            'goods_receiving_items as grvi',
-            'grvi.grv_id = grv.id',
-            'left',
+            "goods_receiving_items as grvi",
+            "grvi.grv_id = grv.id",
+            "left"
         );
         $builder->join(
-            'purchase_orders as po',
-            'po.id = grv.purchase_order_id',
-            'left',
+            "purchase_orders as po",
+            "po.id = grv.purchase_order_id",
+            "left"
         );
-        $builder->join('users as u', 'u.id = grv.received_by', 'left');
-        $builder->join('suppliers as s', 's.id = grv.supplier_id', 'left');
+        $builder->join("users as u", "u.id = grv.received_by", "left");
+        $builder->join("suppliers as s", "s.id = grv.supplier_id", "left");
 
         // Filters
-        if (!empty($filters['start_date'])) {
-            $builder->where('grv.receipt_date >=', $filters['start_date']);
+        if (!empty($filters["start_date"])) {
+            $builder->where("grv.receipt_date >=", $filters["start_date"]);
         }
-        if (!empty($filters['end_date'])) {
-            $builder->where('grv.receipt_date <=', $filters['end_date']);
+        if (!empty($filters["end_date"])) {
+            $builder->where("grv.receipt_date <=", $filters["end_date"]);
         }
 
-        if (!empty($filters['supplier_name'])) {
-            if (is_array($filters['supplier_name'])) {
-                $builder->whereIn('s.name', $filters['supplier_name']);
+        if (!empty($filters["supplier_name"])) {
+            if (is_array($filters["supplier_name"])) {
+                $builder->whereIn("s.name", $filters["supplier_name"]);
             } else {
-                $builder->where('s.name', $filters['supplier_name']);
+                $builder->where("s.name", $filters["supplier_name"]);
             }
         }
 
-        if (!empty($filters['approval_status'])) {
-            if (is_array($filters['approval_status'])) {
-                $builder->whereIn('grv.status', $filters['approval_status']);
+        if (!empty($filters["approval_status"])) {
+            if (is_array($filters["approval_status"])) {
+                $builder->whereIn("grv.status", $filters["approval_status"]);
             } else {
-                $builder->where('grv.status', $filters['approval_status']);
+                $builder->where("grv.status", $filters["approval_status"]);
             }
         }
 
-        if (!empty($filters['item_search'])) {
-            $search = $filters['item_search'];
+        if (!empty($filters["item_search"])) {
+            $search = $filters["item_search"];
             $builder
                 ->groupStart()
-                ->like('u.first_name', $search)
-                ->orLike('u.last_name', $search)
-                ->orLike('s.name', $search)
-                ->orLike('grv.reference_number', $search)
-                ->orLike('grv.supplier_delivery_note_number', $search)
-                ->orLike('grv.terms', $search)
-                ->orLike('grv.memos', $search)
-                ->orLike('grv.status', $search)
+                ->like("u.first_name", $search)
+                ->orLike("u.last_name", $search)
+                ->orLike("s.name", $search)
+                ->orLike("grv.reference_number", $search)
+                ->orLike("grv.supplier_delivery_note_number", $search)
+                ->orLike("grv.terms", $search)
+                ->orLike("grv.memos", $search)
+                ->orLike("grv.status", $search)
                 ->groupEnd();
         }
 
-        $builder->groupBy('grv.id');
-        $builder->orderBy('grv.receipt_date', 'DESC');
+        $builder->groupBy("grv.id");
+        $builder->orderBy("grv.receipt_date", "DESC");
 
         return $builder->get()->getResult();
     }
@@ -310,9 +310,9 @@ class GoodsReceivingModel extends Model
      */
     public function getGRVsBySupplierIdByFilters(
         array $filters = [],
-        int $supplierId = 0,
+        int $supplierId = 0
     ) {
-        $builder = $this->db->table('goods_receiving as grv');
+        $builder = $this->db->table("goods_receiving as grv");
 
         $builder->select(
             '
@@ -323,62 +323,62 @@ class GoodsReceivingModel extends Model
             u.last_name,
             COALESCE(SUM(grvi.quantity_received * grvi.unit_price), 0) AS grv_total
         ',
-            false,
+            false
         ); // false = don't escape this select (important!)
 
         $builder->join(
-            'goods_receiving_items as grvi',
-            'grvi.grv_id = grv.id',
-            'left',
+            "goods_receiving_items as grvi",
+            "grvi.grv_id = grv.id",
+            "left"
         );
         $builder->join(
-            'purchase_orders as po',
-            'po.id = grv.purchase_order_id',
-            'left',
+            "purchase_orders as po",
+            "po.id = grv.purchase_order_id",
+            "left"
         );
-        $builder->join('suppliers as s', 's.id = grv.supplier_id', 'left');
-        $builder->join('users as u', 'u.id = grv.received_by', 'left');
+        $builder->join("suppliers as s", "s.id = grv.supplier_id", "left");
+        $builder->join("users as u", "u.id = grv.received_by", "left");
 
         // Filters
-        $builder->where('grv.supplier_id', $supplierId);
+        $builder->where("grv.supplier_id", $supplierId);
 
-        if (!empty($filters['start_date'])) {
-            $builder->where('grv.receipt_date >=', $filters['start_date']);
+        if (!empty($filters["start_date"])) {
+            $builder->where("grv.receipt_date >=", $filters["start_date"]);
         }
-        if (!empty($filters['end_date'])) {
-            $builder->where('grv.receipt_date <=', $filters['end_date']);
+        if (!empty($filters["end_date"])) {
+            $builder->where("grv.receipt_date <=", $filters["end_date"]);
         }
-        if (!empty($filters['supplier_name'])) {
-            if (is_array($filters['supplier_name'])) {
-                $builder->whereIn('s.name', $filters['supplier_name']);
+        if (!empty($filters["supplier_name"])) {
+            if (is_array($filters["supplier_name"])) {
+                $builder->whereIn("s.name", $filters["supplier_name"]);
             } else {
-                $builder->where('s.name', $filters['supplier_name']);
+                $builder->where("s.name", $filters["supplier_name"]);
             }
         }
-        if (!empty($filters['approval_status'])) {
-            if (is_array($filters['approval_status'])) {
-                $builder->whereIn('grv.status', $filters['approval_status']);
+        if (!empty($filters["approval_status"])) {
+            if (is_array($filters["approval_status"])) {
+                $builder->whereIn("grv.status", $filters["approval_status"]);
             } else {
-                $builder->where('grv.status', $filters['approval_status']);
+                $builder->where("grv.status", $filters["approval_status"]);
             }
         }
-        if (!empty($filters['item_search'])) {
+        if (!empty($filters["item_search"])) {
             $builder->groupStart();
-            $search = $filters['item_search'];
+            $search = $filters["item_search"];
             $builder
-                ->like('u.first_name', $search)
-                ->orLike('u.last_name', $search)
-                ->orLike('grv.reference_number', $search)
-                ->orLike('grv.supplier_delivery_note_number', $search)
-                ->orLike('grv.terms', $search)
-                ->orLike('grv.memos', $search)
-                ->orLike('s.name', $search);
+                ->like("u.first_name", $search)
+                ->orLike("u.last_name", $search)
+                ->orLike("grv.reference_number", $search)
+                ->orLike("grv.supplier_delivery_note_number", $search)
+                ->orLike("grv.terms", $search)
+                ->orLike("grv.memos", $search)
+                ->orLike("s.name", $search);
             $builder->groupEnd();
         }
 
         // Critical fixes:
-        $builder->groupBy('grv.id'); // Group by the main GRV record, not the items
-        $builder->orderBy('grv.receipt_date', 'DESC');
+        $builder->groupBy("grv.id"); // Group by the main GRV record, not the items
+        $builder->orderBy("grv.receipt_date", "DESC");
 
         return $builder->get()->getResult();
     }
@@ -391,10 +391,10 @@ class GoodsReceivingModel extends Model
      */
     public function getGrandTotalAmount(int $grvId): float
     {
-        $builder = $this->db->table('goods_receiving_items');
+        $builder = $this->db->table("goods_receiving_items");
 
-        $builder->select('SUM(quantity_received * unit_price) AS grand_total');
-        $builder->where('grv_id', $grvId);
+        $builder->select("SUM(quantity_received * unit_price) AS grand_total");
+        $builder->where("grv_id", $grvId);
         $query = $builder->get();
         $result = $query->getRow();
 
@@ -409,7 +409,7 @@ class GoodsReceivingModel extends Model
     {
         $today = Time::today()->toDateString();
 
-        return $this->where('DATE(receipt_date)', $today)->countAllResults();
+        return $this->where("DATE(receipt_date)", $today)->countAllResults();
     }
 
     /**
@@ -420,8 +420,8 @@ class GoodsReceivingModel extends Model
         $sevenDaysAgo = Time::now()->subDays(7)->toDateString();
 
         return $this->where(
-            'DATE(receipt_date) >=',
-            $sevenDaysAgo,
+            "DATE(receipt_date) >=",
+            $sevenDaysAgo
         )->countAllResults();
     }
 
@@ -433,8 +433,8 @@ class GoodsReceivingModel extends Model
         $thirtyDaysAgo = Time::now()->subDays(30)->toDateString();
 
         return $this->where(
-            'DATE(receipt_date) >=',
-            $thirtyDaysAgo,
+            "DATE(receipt_date) >=",
+            $thirtyDaysAgo
         )->countAllResults();
     }
 
@@ -447,15 +447,15 @@ class GoodsReceivingModel extends Model
      */
     public function getTotalGRVAmountByPeriod(
         string $startDate,
-        string $endDate,
+        string $endDate
     ): float {
-        $builder = $this->db->table('goods_receiving_items as grvi');
+        $builder = $this->db->table("goods_receiving_items as grvi");
         $builder->select(
-            'SUM(grvi.quantity_received * grvi.unit_price) as grand_total',
+            "SUM(grvi.quantity_received * grvi.unit_price) as grand_total"
         );
-        $builder->join('goods_receiving as grv', 'grv.id = grvi.grv_id');
-        $builder->where('grv.receipt_date >=', $startDate);
-        $builder->where('grv.receipt_date <=', $endDate);
+        $builder->join("goods_receiving as grv", "grv.id = grvi.grv_id");
+        $builder->where("grv.receipt_date >=", $startDate);
+        $builder->where("grv.receipt_date <=", $endDate);
 
         $query = $builder->get();
         $result = $query->getRow();
@@ -471,12 +471,12 @@ class GoodsReceivingModel extends Model
     public function getSuppliersForFilters()
     {
         return $this->db
-            ->table('goods_receiving grv')
+            ->table("goods_receiving grv")
             ->distinct()
-            ->select('grv.supplier_id, s.name as supp_name')
-            ->join('suppliers s', 's.id = grv.supplier_id', 'left')
-            ->where('grv.supplier_id IS NOT NULL')
-            ->orderBy('s.name', 'ASC')
+            ->select("grv.supplier_id, s.name as supp_name")
+            ->join("suppliers s", "s.id = grv.supplier_id", "left")
+            ->where("grv.supplier_id IS NOT NULL")
+            ->orderBy("s.name", "ASC")
             ->get()
             ->getResult();
     }
@@ -497,14 +497,14 @@ class GoodsReceivingModel extends Model
             return 0; // Ensure a valid supplier ID is provided
         }
 
-        $builder = $this->db->table('goods_receiving_items as grvi');
+        $builder = $this->db->table("goods_receiving_items as grvi");
 
         $builder->select(
-            'SUM(grvi.quantity_received * grvi.unit_price) as grand_total',
+            "SUM(grvi.quantity_received * grvi.unit_price) as grand_total"
         );
-        $builder->join('goods_receiving as grv', 'grv.id = grvi.grv_id');
+        $builder->join("goods_receiving as grv", "grv.id = grvi.grv_id");
 
-        $builder->where('grv.supplier_id', $supplierId);
+        $builder->where("grv.supplier_id", $supplierId);
         $query = $builder->get();
         $result = $query->getRow();
 
@@ -524,9 +524,9 @@ class GoodsReceivingModel extends Model
     public function getGRVItems(int $grvId)
     {
         return $this->db
-            ->table('goods_receiving_items')
-            ->select('item_id, quantity_received, warehouse_location_id')
-            ->where('grv_id', $grvId)
+            ->table("goods_receiving_items")
+            ->select("item_id, quantity_received, warehouse_location_id")
+            ->where("grv_id", $grvId)
             ->get()
             ->getResult();
     }
@@ -546,7 +546,7 @@ class GoodsReceivingModel extends Model
         $db = \Config\Database::connect();
         $db->transStart();
 
-        $purchasingType = 'goods_receiving';
+        $purchasingType = "goods_receiving";
 
         try {
             $poModel = new PurchaseOrderModel();
@@ -558,13 +558,13 @@ class GoodsReceivingModel extends Model
             // Validate PR
             $po = $poModel->find($poId);
             if (!$po) {
-                throw new \Exception('PO not found');
+                throw new \Exception("PO not found");
             }
-            if ($po->approval_status !== 'approved') {
-                throw new \Exception('PO must be approved');
+            if ($po->approval_status !== "approved") {
+                throw new \Exception("PO must be approved");
             }
             if ($po->converted_to_po_id) {
-                throw new \Exception('PO already converted to GRV');
+                throw new \Exception("PO already converted to GRV");
             }
 
             // Generate IDs
@@ -574,26 +574,26 @@ class GoodsReceivingModel extends Model
 
             // Prepare PO Data
             $grvData = [
-                'hash_id' => $hashId,
-                'reference_number' => $referenceNumber,
-                'purchase_order_id' => $poId,
-                'supplier_id' => $data['supplier_id'],
-                'receipt_date' => date('Y-m-d'),
+                "hash_id" => $hashId,
+                "reference_number" => $referenceNumber,
+                "purchase_order_id" => $poId,
+                "supplier_id" => $data["supplier_id"],
+                "receipt_date" => date("Y-m-d"),
                 //'sub_total_amount' => $data['sub_total_amount'],
                 //'tax_amount' => $data['tax_amount'],
                 //'grand_total_amount' => $data['grand_total_amount'],
-                'memos' => $data['notes'] ?? null,
-                'item_type' => 'equipment',
-                'status' => 'draft',
-                'received_by' => $userId,
-                'created_by' => $userId,
-                'received_at' => date('Y-m-d H:i:s'),
+                "memos" => $data["notes"] ?? null,
+                "item_type" => "equipment",
+                "status" => "draft",
+                "received_by" => $userId,
+                "created_by" => $userId,
+                "received_at" => date("Y-m-d H:i:s")
             ];
 
             // Insert GRV
             $grvId = $this->protect(false)->insert($grvData);
             if (!$grvId) {
-                throw new \Exception('Failed to create GRV');
+                throw new \Exception("Failed to create GRV");
             }
 
             // Copy Items
@@ -614,24 +614,24 @@ class GoodsReceivingModel extends Model
                 // For now, accepted_quantity = received_quantity (quality inspection comes later)
                 $acceptedQty = $receivedQty;
                 $rejectedQty = 0;
-                $qualityStatus = 'pending'; // Will be updated during inspection
+                $qualityStatus = "pending"; // Will be updated during inspection
 
                 $grvItemData = [
-                    'grv_id' => $grvId,
-                    'po_item_id' => $poId,
-                    'item_type' => 'equipment',
-                    'item_id' => $poItem->item_id,
-                    'item_code' => $poItem->item_code,
-                    'item_description' => $poItem->item_description,
-                    'quantity_ordered' => $poItem->ordered_qty,
-                    'quantity_received' => $poItem->ordered_qty,
-                    'quantity_accepted' => $acceptedQty,
-                    'quantity_rejected' => $rejectedQty,
-                    'unit_price' => $poItem->unit_price,
-                    'line_total' => $poItem->line_total_amount,
-                    'unit_of_measure' => $poItem->unit_of_measure,
-                    'tax_rate' => $poItem->tax_rate,
-                    'line_tax_amount' => $poItem->line_tax_amount,
+                    "grv_id" => $grvId,
+                    "po_item_id" => $poId,
+                    "item_type" => "equipment",
+                    "item_id" => $poItem->item_id,
+                    "item_code" => $poItem->item_code,
+                    "item_description" => $poItem->item_description,
+                    "quantity_ordered" => $poItem->ordered_qty,
+                    "quantity_received" => $poItem->ordered_qty,
+                    "quantity_accepted" => $acceptedQty,
+                    "quantity_rejected" => $rejectedQty,
+                    "unit_price" => $poItem->unit_price,
+                    "line_total" => $poItem->line_total_amount,
+                    "unit_of_measure" => $poItem->unit_of_measure,
+                    "tax_rate" => $poItem->tax_rate,
+                    "line_tax_amount" => $poItem->line_tax_amount
                 ];
                 $grvItemsModel->insert($grvItemData);
 
@@ -654,10 +654,10 @@ class GoodsReceivingModel extends Model
             $db->transComplete();
 
             if ($db->transStatus() === false) {
-                throw new \Exception('Transaction failed');
+                throw new \Exception("Transaction failed");
             }
 
-            return ['success' => true, 'hash_id' => $hashId];
+            return ["success" => true, "hash_id" => $hashId];
         } catch (\Exception $e) {
             $db->transRollback();
             // Re-throw or return error
@@ -676,7 +676,7 @@ class GoodsReceivingModel extends Model
 
         // Get current receiving status
         $status = $receivingStatusModel
-            ->where('purchase_order_item_id', $poItemId)
+            ->where("purchase_order_item_id", $poItemId)
             ->first();
 
         if ($status) {
@@ -684,19 +684,19 @@ class GoodsReceivingModel extends Model
             $newReceivedQty = $status->received_quantity + $receivedQty;
 
             $receivingStatusModel->update($status->id, [
-                'received_quantity' => $newReceivedQty,
-                'last_received_at' => date('Y-m-d H:i:s'),
+                "received_quantity" => $newReceivedQty,
+                "last_received_at" => date("Y-m-d H:i:s")
             ]);
         } else {
             // Create new status record
             $poItem = $poItemModel->find($poItemId);
 
             $receivingStatusModel->insert([
-                'purchase_order_id' => $poItem->purchase_order_id,
-                'purchase_order_item_id' => $poItemId,
-                'ordered_quantity' => $poItem->quantity,
-                'received_quantity' => $receivedQty,
-                'last_received_at' => date('Y-m-d H:i:s'),
+                "purchase_order_id" => $poItem->purchase_order_id,
+                "purchase_order_item_id" => $poItemId,
+                "ordered_quantity" => $poItem->quantity,
+                "received_quantity" => $receivedQty,
+                "last_received_at" => date("Y-m-d H:i:s")
             ]);
         }
     }
@@ -714,9 +714,9 @@ class GoodsReceivingModel extends Model
         $receivingStatus = $receivingStatusModel
             ->select(
                 'SUM(ordered_quantity) as total_ordered, 
-                      SUM(received_quantity) as total_received',
+                      SUM(received_quantity) as total_received'
             )
-            ->where('purchase_order_id', $purchaseOrderId)
+            ->where("purchase_order_id", $purchaseOrderId)
             ->first();
 
         $po = $poModel->find($purchaseOrderId);
@@ -727,8 +727,8 @@ class GoodsReceivingModel extends Model
 
         // Calculate total ordered from PO items (in case receiving status is not yet initialized)
         $poItems = $poItemModel
-            ->selectSum('quantity', 'total_ordered')
-            ->where('purchase_order_id', $purchaseOrderId)
+            ->selectSum("quantity", "total_ordered")
+            ->where("purchase_order_id", $purchaseOrderId)
             ->first();
 
         $totalOrdered = $poItems->total_ordered ?? 0;
@@ -737,10 +737,10 @@ class GoodsReceivingModel extends Model
         // Determine new status
         if ($totalReceived >= $totalOrdered) {
             // Fully received
-            $newStatus = 'fully_received';
+            $newStatus = "fully_received";
         } elseif ($totalReceived > 0 && $totalReceived < $totalOrdered) {
             // Partially received
-            $newStatus = 'partially_received';
+            $newStatus = "partially_received";
         } else {
             // No change - keep current status
             return;
@@ -749,8 +749,8 @@ class GoodsReceivingModel extends Model
         // Update PO status if changed
         if ($po->approval_status !== $newStatus) {
             $poModel->update($purchaseOrderId, [
-                'approval_status' => $newStatus,
-                'updated_at' => date('Y-m-d H:i:s'),
+                "approval_status" => $newStatus,
+                "updated_at" => date("Y-m-d H:i:s")
             ]);
         }
     }
@@ -776,8 +776,8 @@ class GoodsReceivingModel extends Model
      */
     public function getLatestReferenceNumber()
     {
-        return $this->select('reference_number')
-            ->orderBy('id', 'DESC')
+        return $this->select("reference_number")
+            ->orderBy("id", "DESC")
             ->first();
     }
 
@@ -800,7 +800,7 @@ class GoodsReceivingModel extends Model
     {
         // If there is no last reference, start from 1
         if (!$lastReference || !$lastReference->reference_number) {
-            return sprintf('%07d', 1);
+            return sprintf("%07d", 1);
         }
 
         $lastReferenceNumber = $lastReference->reference_number;
@@ -810,11 +810,11 @@ class GoodsReceivingModel extends Model
             // It's already a 7-digit number, just increment it
             $lastNumber = (int) $lastReferenceNumber;
             $newNumber = $lastNumber + 1;
-            return sprintf('%07d', $newNumber);
+            return sprintf("%07d", $newNumber);
         }
 
         // Try to extract number from hyphen-separated format
-        $lastParts = explode('-', $lastReferenceNumber);
+        $lastParts = explode("-", $lastReferenceNumber);
 
         // If we have multiple parts, try to find the numeric part
         if (count($lastParts) > 1) {
@@ -823,7 +823,7 @@ class GoodsReceivingModel extends Model
                 if (is_numeric($part)) {
                     $lastNumber = (int) $part;
                     $newNumber = $lastNumber + 1;
-                    return sprintf('%07d', $newNumber);
+                    return sprintf("%07d", $newNumber);
                 }
             }
         } else {
@@ -831,12 +831,12 @@ class GoodsReceivingModel extends Model
             if (is_numeric($lastReferenceNumber)) {
                 $lastNumber = (int) $lastReferenceNumber;
                 $newNumber = $lastNumber + 1;
-                return sprintf('%07d', $newNumber);
+                return sprintf("%07d", $newNumber);
             }
         }
 
         // Fallback: if nothing works, start from 1
-        return sprintf('%07d', 1);
+        return sprintf("%07d", 1);
     }
 
     /**
@@ -855,18 +855,18 @@ class GoodsReceivingModel extends Model
      */
 
     public function generateReferenceNumber(
-        string $type = 'goods_receiving',
+        string $type = "goods_receiving"
     ): string {
         $db = \Config\Database::connect();
-        $referenceNumber = '';
+        $referenceNumber = "";
 
         // Start transaction to lock the tracker table row
         $db->transStart();
 
         // Check if an entry exists for the type
         $query = $db
-            ->table('purchasing_number_tracker')
-            ->where(['type' => $type])
+            ->table("purchasing_number_tracker")
+            ->where(["type" => $type])
             ->get();
 
         if ($query->getNumRows() > 0) {
@@ -875,15 +875,15 @@ class GoodsReceivingModel extends Model
             $newNumber = $row->last_number + 1;
 
             // Update the last number
-            $db->table('purchasing_number_tracker')
-                ->where(['type' => $type])
-                ->update(['last_number' => $newNumber]);
+            $db->table("purchasing_number_tracker")
+                ->where(["type" => $type])
+                ->update(["last_number" => $newNumber]);
         } else {
             // Create an entry for the new type and year
             $newNumber = 1;
-            $db->table('purchasing_number_tracker')->insert([
-                'type' => $type,
-                'last_number' => $newNumber,
+            $db->table("purchasing_number_tracker")->insert([
+                "type" => $type,
+                "last_number" => $newNumber
             ]);
         }
 
@@ -892,18 +892,18 @@ class GoodsReceivingModel extends Model
         if ($db->transStatus() === false) {
             // If the transaction failed, throw an exception
             throw new RuntimeException(
-                'Failed to generate reference number for type: ' . $type,
+                "Failed to generate reference number for type: " . $type
             );
         }
 
         // Determine the prefix based on the type
         $prefix = match ($type) {
-            'goods_receiving' => 'GR',
-            default => 'GR', // Defaults to GR for 'goods_receiving'
+            "goods_receiving" => "GR",
+            default => "GR" // Defaults to GR for 'goods_receiving'
         };
 
         // Format the reference number (e.g., "0000001")
-        $referenceNumber = sprintf('%07d', $newNumber);
+        $referenceNumber = sprintf("%07d", $newNumber);
 
         return $referenceNumber;
     }

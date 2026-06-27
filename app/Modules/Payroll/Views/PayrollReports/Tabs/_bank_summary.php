@@ -4,6 +4,16 @@ foreach ($employeeBanks as $empBank) {
     $bankMap[$empBank->employee_id] = $empBank;
 }
 
+$allApprovedOrOnhold = !empty($sheets);
+if ($allApprovedOrOnhold) {
+    foreach ($sheets as $sheet) {
+        if ($sheet->status !== 'Approved' && $sheet->status !== 'Onhold' && $sheet->status !== 'Paid') {
+            $allApprovedOrOnhold = false;
+            break;
+        }
+    }
+}
+
 $bankGroups = [];
 $totalNetPay = 0;
 $totalEmployees = 0;
@@ -46,6 +56,13 @@ foreach ($sheets as $sheet) {
         $totalEmployees++;
     }
 }
+
+foreach ($bankGroups as &$group) {
+    usort($group['employees'], static function (array $a, array $b) {
+        return strtolower($a['name'] ?? '') <=> strtolower($b['name'] ?? '');
+    });
+}
+unset($group);
 ?>
 
 <div class="p-4">
@@ -206,7 +223,7 @@ foreach ($sheets as $sheet) {
                         </div>
 
                         <div class="d-flex align-items-center gap-2">
-                            <?php if (!empty($periodHashId ?? '') && ! empty($group['bank_id'])): ?>
+                            <?php if (!empty($periodHashId ?? '') && ! empty($group['bank_id']) && $allApprovedOrOnhold): ?>
                                 <a class="btn btn-sm btn-outline-secondary" href="<?= esc(site_url(ADMIN_AREA . '/payroll/reports/print-bank-letter/' . $periodHashId . '/' . (int) $group['bank_id'])) ?>" target="_blank" rel="noopener noreferrer">Print Letter</a>
                                 <a class="btn btn-sm btn-outline-primary" href="<?= esc(site_url(ADMIN_AREA . '/payroll/reports/print/' . $periodHashId . '/bank-summary?bank_id=' . (int) $group['bank_id'])) ?>" target="_blank" rel="noopener noreferrer">Print List</a>
                             <?php endif; ?>

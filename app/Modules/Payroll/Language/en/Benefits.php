@@ -48,4 +48,12 @@ return [
     // Related
     'benefitTypes'        => 'Benefit Types',
     'noBenefitTypesUnder' => 'No benefit types assigned to this benefit',
+    // Inclusions
+    'includeIn'      => 'Include In',
+    'payrollSheet'   => 'Payroll Sheet Report',
+    'incomeTax'      => 'Income Tax Report',
+    'bankSummary'    => 'Bank Summary Report',
+    'pensionReport'  => 'Pension Report',
+    'providentFund'  => 'Provident Fund Report',
+    'benefitItems'   => 'Benefit Items (Types)',
 ];

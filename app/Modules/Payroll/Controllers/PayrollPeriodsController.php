@@ -12,6 +12,9 @@ use App\Modules\Payroll\Models\WorkEntriesModel;
 use App\Modules\Payroll\Models\IncomeTaxRulesModel;
 use App\Modules\Hr\Models\EmployeesModel;
 use App\Modules\Branches\Models\BranchesModel;
+use App\Modules\Payroll\Models\BenefitsModel;
+use App\Modules\Payroll\Models\BenefitTypesModel;
+use App\Modules\Payroll\Models\EmployeeDeductionModel;
 use Bonfire\Users\Models\UserModel;
 use App\Modules\Payroll\Services\PayrollGenerationService;
 use Bonfire\Core\AdminController;
@@ -28,6 +31,10 @@ class PayrollPeriodsController extends AdminController
     protected EmployeesModel $employeesModel;
     protected BranchesModel $branchesModel;
     protected UserModel $usersModel;
+    protected BenefitsModel $benefitsModel;
+    protected BenefitTypesModel $benefitTypesModel;
+    protected EmployeeDeductionModel $employeeDeductionModel;
+    protected WorkEntriesModel $workEntriesModel;
     protected $adminLink;
     protected $theme       = 'Admin';
     protected $viewPrefix  = 'App\Modules\Payroll\Views\PayrollPeriods\\';
@@ -47,6 +54,10 @@ class PayrollPeriodsController extends AdminController
         $this->employeesModel      = model(EmployeesModel::class);
         $this->branchesModel       = model(BranchesModel::class);
         $this->usersModel          = model(UserModel::class);
+        $this->benefitsModel       = model($this->modelPrefix . 'BenefitsModel');
+        $this->benefitTypesModel   = model($this->modelPrefix . 'BenefitTypesModel');
+        $this->employeeDeductionModel = model($this->modelPrefix . 'EmployeeDeductionModel');
+        $this->workEntriesModel    = model($this->modelPrefix . 'WorkEntriesModel');
 
         $this->adminLink = site_url(ADMIN_AREA . '/payroll/periods/');
     }
@@ -149,11 +160,7 @@ class PayrollPeriodsController extends AdminController
             $data['period_year'] = (int) date('Y', strtotime($batchStart));
             $data['period_month'] = (int) date('n', strtotime($batchStart));
 
-            $existingPeriodId = (int) ($this->payrollPeriodsModel
-                ->where('work_entry_batch_id', $batchId)
-                ->select('id')
-                ->get()
-                ->getRow('id') ?? 0);
+            $existingPeriodId = $this->payrollPeriodsModel->getIdByBatchId($batchId);
 
             if ($existingPeriodId > 0) {
                 return redirect()->to($this->adminLink)
@@ -193,24 +200,13 @@ class PayrollPeriodsController extends AdminController
             $branchId = $this->request->getPost('branch_id');
             $branchId = $branchId ? (int) $branchId : null;
 
-            $db = \Config\Database::connect();
-            $workEntriesBuilder = $db->table('work_entries')
-                ->select('work_entries.id')
-                ->where('work_entries.date >=', $batchId > 0 ? ($data['start_date'] ?? $startDate) : $startDate)
-                ->where('work_entries.date <=', $batchId > 0 ? ($data['end_date'] ?? $endDate) : $endDate)
-                ->where('work_entries.status', 'Approved');
+            $approvedEntriesCount = $this->workEntriesModel->countApprovedEntries(
+                $batchId > 0 ? ($data['start_date'] ?? $startDate) : $startDate,
+                $batchId > 0 ? ($data['end_date'] ?? $endDate) : $endDate,
+                $batchId > 0 ? $batchId : null,
+                $branchId
+            );
 
-            if ($batchId > 0) {
-                $workEntriesBuilder->where('work_entries.work_entry_batch_id', $batchId);
-            }
-
-            if ($branchId !== null && $branchId > 0) {
-                $workEntriesBuilder
-                    ->join('employees', 'employees.id = work_entries.employee_id', 'inner')
-                    ->where('employees.branch_id', $branchId);
-            }
-
-            $approvedEntriesCount = (int) $workEntriesBuilder->countAllResults();
             if ($approvedEntriesCount === 0) {
                 $messages = [];
                 if ($isFuturePeriod) {
@@ -352,9 +348,7 @@ class PayrollPeriodsController extends AdminController
             throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
         }
 
-        $payrollSheetsCount = $this->payrollSheetsModel
-            ->where('payroll_period_id', $period->id)
-            ->countAllResults();
+        $payrollSheetsCount = $this->payrollSheetsModel->countByPeriod($period->id);
 
         $view = $this->viewPrefix . 'show';
         $data = [
@@ -579,6 +573,21 @@ class PayrollPeriodsController extends AdminController
             return $this->response->setJSON(['success' => false, 'message' => 'Payroll period not found']);
         }
 
+
+
+        if (in_array($period->status, ['Completed', 'Locked'])) {            
+            /*throw new \Exception(
+                "Payroll #{$hashId} cannot be deleted. Current status is '{$period->status}'."
+            );
+            */
+            echo alert('danger', "Cannot Delete Payroll. This payroll cannot be deleted because its status is already marked as '<b>{$period->status}</b>.'");
+            exit();
+
+
+        }
+
+
+
         try {
             $db = \Config\Database::connect();
 
@@ -766,14 +775,8 @@ class PayrollPeriodsController extends AdminController
         $benefitGroups = [];
         $benefitsByGroupSlug = [];
         if (! empty($benefits)) {
-            $db = \Config\Database::connect();
 
-            $groupRows = $db->table('benefits')
-                ->select('id, name')
-                ->where('deleted_at', null)
-                ->orderBy('name', 'ASC')
-                ->get()
-                ->getResult();
+            $groupRows = $this->benefitsModel->getBenefitGroupsForPayroll();
 
             foreach (($groupRows ?? []) as $g) {
                 $gid = (int) ($g->id ?? 0);
@@ -789,27 +792,23 @@ class PayrollPeriodsController extends AdminController
                 ];
             }
 
-            $benefitTypeNameToGroupId = [];
-            $benefitTypeRows = $db->table('benefit_types')
-                ->select('name, benefit_id')
-                ->where('deleted_at', null)
-                ->get()
-                ->getResult();
+            $benefitTypeNameToGroupIds = [];
+            $benefitTypeRows = $this->benefitTypesModel->getNameToGroupMappings();
 
             foreach (($benefitTypeRows ?? []) as $bt) {
                 $name = strtolower(trim((string) ($bt->name ?? '')));
                 if ($name === '') {
                     continue;
                 }
-                $benefitTypeNameToGroupId[$name] = (int) ($bt->benefit_id ?? 0);
+                $benefitTypeNameToGroupIds[$name][] = (int) ($bt->benefit_id ?? 0);
             }
 
             // Check if there are any ungrouped benefits before adding ungrouped tab
             $hasUngrouped = false;
             foreach ($benefits as $benefitRow) {
                 $benefitName = strtolower(trim((string) ($benefitRow->benefit_name ?? '')));
-                $groupId = (int) ($benefitTypeNameToGroupId[$benefitName] ?? 0);
-                if ($groupId === 0) {
+                $groupIds = $benefitTypeNameToGroupIds[$benefitName] ?? [];
+                if (empty($groupIds)) {
                     $hasUngrouped = true;
                     break;
                 }
@@ -829,20 +828,26 @@ class PayrollPeriodsController extends AdminController
 
             foreach ($benefits as $benefitRow) {
                 $benefitName = strtolower(trim((string) ($benefitRow->benefit_name ?? '')));
-                $groupId = (int) ($benefitTypeNameToGroupId[$benefitName] ?? 0);
+                $groupIds = $benefitTypeNameToGroupIds[$benefitName] ?? [];
 
-                $groupSlug = 'ungrouped';
-                foreach ($benefitGroups as $group) {
-                    if ((int) ($group['id'] ?? -1) === $groupId) {
-                        $groupSlug = (string) ($group['slug'] ?? 'ungrouped');
-                        break;
+                if (empty($groupIds)) {
+                    $benefitsByGroupSlug['ungrouped'][] = $benefitRow;
+                    continue;
+                }
+
+                foreach ($groupIds as $groupId) {
+                    $groupSlug = null;
+                    foreach ($benefitGroups as $group) {
+                        if ((int) ($group['id'] ?? -1) === $groupId) {
+                            $groupSlug = (string) ($group['slug'] ?? null);
+                            break;
+                        }
+                    }
+
+                    if ($groupSlug && isset($benefitsByGroupSlug[$groupSlug])) {
+                        $benefitsByGroupSlug[$groupSlug][] = $benefitRow;
                     }
                 }
-
-                if (! isset($benefitsByGroupSlug[$groupSlug])) {
-                    $benefitsByGroupSlug[$groupSlug] = [];
-                }
-                $benefitsByGroupSlug[$groupSlug][] = $benefitRow;
             }
         }
 
@@ -914,13 +919,7 @@ class PayrollPeriodsController extends AdminController
         }
 
         $benefitGroups = [];
-        $db = \Config\Database::connect();
-        $groupRows = $db->table('benefits')
-            ->select('id, name')
-            ->where('deleted_at', null)
-            ->orderBy('name', 'ASC')
-            ->get()
-            ->getResult();
+        $groupRows = $this->benefitsModel->getBenefitGroupsForPayroll();
 
         foreach (($groupRows ?? []) as $g) {
             $gid = (int) ($g->id ?? 0);
@@ -938,8 +937,18 @@ class PayrollPeriodsController extends AdminController
 
         // Check if there are any ungrouped benefits before adding ungrouped tab
         $hasUngrouped = false;
-        foreach ($benefitTypes as $benefitType) {
-            if ((int) ($benefitType->benefit_id ?? 0) === 0) {
+        
+        // Fetch group mapping for benefit types by name
+        $nameToGroupMapping = [];
+        $mappings = $this->benefitTypesModel->getNameToGroupMappings();
+        foreach ($mappings as $m) {
+            $nameToGroupMapping[strtolower(trim($m->name))][] = $m->benefit_id;
+        }
+
+        foreach ($benefitTypes as $benefitTypeName) {
+            $normalizedName = strtolower(trim($benefitTypeName));
+            $groupIds = $nameToGroupMapping[$normalizedName] ?? [];
+            if (empty($groupIds)) {
                 $hasUngrouped = true;
                 break;
             }
@@ -1219,16 +1228,7 @@ class PayrollPeriodsController extends AdminController
         $workingDays = model(CompanyWorkSettingsModel::class)->getWorkingDaysArray();
         $workEntryBatches = $this->workEntryBatchesModel->getRecentBatches(50);
 
-        $usedBatchRows = $this->payrollPeriodsModel
-            ->select('work_entry_batch_id')
-            ->where('work_entry_batch_id IS NOT NULL', null, false)
-            ->findAll();
-        $usedBatchIds = array_values(array_filter(array_map(static function ($row) {
-            if (is_array($row)) {
-                return (int) ($row['work_entry_batch_id'] ?? 0);
-            }
-            return (int) ($row->work_entry_batch_id ?? 0);
-        }, $usedBatchRows), static fn ($id) => $id > 0));
+        $usedBatchIds = $this->payrollPeriodsModel->getUsedBatchIds();
 
         $workEntriesModel = model(WorkEntriesModel::class);
         $workEntryBatches = array_values(array_filter($workEntryBatches, static function ($batch) use ($usedBatchIds, $workEntriesModel) {
@@ -1241,10 +1241,7 @@ class PayrollPeriodsController extends AdminController
                 return false;
             }
 
-            $unapprovedCount = (int) $workEntriesModel
-                ->where('work_entry_batch_id', $batchId)
-                ->whereNotIn('status', ['Approved', 'Onhold'])
-                ->countAllResults();
+            $unapprovedCount = $workEntriesModel->countUnapprovedEntries($batchId);
 
             return $unapprovedCount === 0;
         }));
@@ -1299,16 +1296,7 @@ class PayrollPeriodsController extends AdminController
 
         $workEntryBatches = $this->workEntryBatchesModel->getRecentBatches(50);
 
-        $usedBatchRows = $this->payrollPeriodsModel
-            ->select('work_entry_batch_id')
-            ->where('work_entry_batch_id IS NOT NULL', null, false)
-            ->findAll();
-        $usedBatchIds = array_values(array_filter(array_map(static function ($row) {
-            if (is_array($row)) {
-                return (int) ($row['work_entry_batch_id'] ?? 0);
-            }
-            return (int) ($row->work_entry_batch_id ?? 0);
-        }, $usedBatchRows), static fn ($id) => $id > 0));
+        $usedBatchIds = $this->payrollPeriodsModel->getUsedBatchIds();
 
         $currentBatchId = (int) ($period->work_entry_batch_id ?? 0);
         $workEntriesModel = model(WorkEntriesModel::class);
@@ -1322,10 +1310,7 @@ class PayrollPeriodsController extends AdminController
                 return false;
             }
 
-            $unapprovedCount = (int) $workEntriesModel
-                ->where('work_entry_batch_id', $batchId)
-                ->whereNotIn('status', ['Approved', 'Onhold'])
-                ->countAllResults();
+            $unapprovedCount = $this->workEntriesModel->countUnapprovedEntries($batchId);
 
             return $unapprovedCount === 0 || $batchId === $currentBatchId;
         }));
@@ -1419,20 +1404,7 @@ class PayrollPeriodsController extends AdminController
             $isFuturePeriod = ($nextYear > (int) date('Y'))
                 || ($nextYear === (int) date('Y') && $nextMonth > (int) date('n'));
 
-            $db = \Config\Database::connect();
-            $workEntriesBuilder = $db->table('work_entries')
-                ->select('work_entries.id')
-                ->where('work_entries.date >=', $nextStartDate)
-                ->where('work_entries.date <=', $nextEndDate)
-                ->where('work_entries.status', 'Approved');
-
-            if ($branchId !== null && $branchId > 0) {
-                $workEntriesBuilder
-                    ->join('employees', 'employees.id = work_entries.employee_id', 'inner')
-                    ->where('employees.branch_id', $branchId);
-            }
-
-            $approvedEntriesCount = (int) $workEntriesBuilder->countAllResults();
+            $approvedEntriesCount = $this->workEntriesModel->countApprovedEntriesInRange($nextStartDate, $nextEndDate, $branchId);
             if ($approvedEntriesCount === 0) {
                 $messages = [];
                 if ($isFuturePeriod) {
@@ -1992,10 +1964,8 @@ class PayrollPeriodsController extends AdminController
                 $period = $this->payrollPeriodsModel->find($sheet->payroll_period_id);
                 if ($period) {
                     // Check if all sheets for this period are now finalized (Approved, Onhold, or Paid)
-                    $totalSheets = $this->payrollSheetsModel->where('payroll_period_id', $period->id)->countAllResults();
-                    $finalizedSheets = $this->payrollSheetsModel->where('payroll_period_id', $period->id)
-                        ->whereIn('status', ['Approved', 'Onhold', 'Paid'])
-                        ->countAllResults();
+                    $totalSheets = $this->payrollSheetsModel->countByPeriod($period->id);
+                    $finalizedSheets = $this->payrollSheetsModel->countFinalizedByPeriod($period->id);
 
                     if ($totalSheets > 0 && $totalSheets === $finalizedSheets) {
                         $this->payrollPeriodsModel->update($period->id, ['status' => 'Completed']);
@@ -2074,7 +2044,7 @@ class PayrollPeriodsController extends AdminController
                     continue;
                 }
 
-                if (($sheet->status ?? '') === 'Onhold') {
+                if (($sheet->status ?? '') === 'Onhold' && $newStatus !== 'Verified') {
                     continue;
                 }
 
@@ -2115,10 +2085,8 @@ class PayrollPeriodsController extends AdminController
 
             if ($successCount > 0) {
                 // Check if all sheets for this period are now finalized (Approved, Onhold, or Paid)
-                $totalSheets = $this->payrollSheetsModel->where('payroll_period_id', $period->id)->countAllResults();
-                $finalizedSheets = $this->payrollSheetsModel->where('payroll_period_id', $period->id)
-                    ->whereIn('status', ['Approved', 'Onhold', 'Paid'])
-                    ->countAllResults();
+                $totalSheets = $this->payrollSheetsModel->countByPeriod($period->id);
+                $finalizedSheets = $this->payrollSheetsModel->countFinalizedByPeriod($period->id);
 
                 if ($totalSheets > 0 && $totalSheets === $finalizedSheets) {
                     $this->payrollPeriodsModel->update($period->id, ['status' => 'Completed']);
@@ -2523,14 +2491,8 @@ class PayrollPeriodsController extends AdminController
             }
         }
 
-        $db = \Config\Database::connect();
-        $deductions = $db->table('employee_deductions ed')
-            ->select('ed.*, dt.name as deduction_name')
-            ->join('deduction_types dt', 'dt.id = ed.deduction_type_id')
-            ->where('ed.employee_id', $employee->id)
-            ->where('ed.deleted_at IS NULL')
-            ->get()
-            ->getResult();
+        $deductions = $this->employeeDeductionModel->getEmployeeDeductionsWithDetails((int) $employee->id);
+        $benefits = $this->payrollSheetsModel->getBenefitSnapshotsForSheets([$sheet->id]);
 
         $view = $this->viewPrefix . '_regenerate_sheet_modal';
         $data = [
@@ -2538,6 +2500,7 @@ class PayrollPeriodsController extends AdminController
             'period'     => $period,
             'employee'   => $employee,
             'deductions' => $deductions,
+            'benefits'   => $benefits,
             'adminLink'  => $this->adminLink,
         ];
 

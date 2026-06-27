@@ -36,6 +36,8 @@
         </div>
 
     </x-admin-box>
+
+    
 <?php $this->endSection() ?>
 
 <?php $this->section('scripts') ?>

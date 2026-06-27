@@ -83,8 +83,10 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Payroll\Controllers'], s
             $routes->get('show/(:segment)', 'BenefitsController::show/$1', ['as' => 'payroll-benefits-show']);
             $routes->get('edit/(:segment)', 'BenefitsController::edit/$1', ['as' => 'payroll-benefits-edit']);
             $routes->get('delete-modal/(:segment)', 'BenefitsController::deleteModal/$1', ['as' => 'payroll-benefits-delete-modal']);
-            $routes->match(['GET', 'POST'], 'delete/(:segment?)', 'BenefitsController::delete', ['as' => 'payroll-benefits-delete']);
-$routes->get('delete', static function() { return redirect()->to(site_url(ADMIN_AREA . '/payroll/benefits')); }, ['as' => 'payroll-benefits-delete-noid']);
+            $routes->match(['GET', 'POST'], 'delete/(:segment)', 'BenefitsController::delete/$1', ['as' => 'payroll-benefits-delete']);
+            $routes->get('delete', static function() { 
+                return redirect()->to(site_url(ADMIN_AREA . '/payroll/benefits')); 
+            }, ['as' => 'payroll-benefits-delete-noid']);
         });
 
         // Deduction Types routes within Payroll module

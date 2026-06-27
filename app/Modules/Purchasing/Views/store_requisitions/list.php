@@ -164,7 +164,7 @@
 
 
 <div class="table-responsive mt-4">
-<table id="storeRequisitionsTable" class="table table-sm table-hover nowrap" style="width:100%">
+<table id="storeRequisitionsTable" class="table table-hover align-middle" style="width:100%">
             <thead>
                 <tr>
                     <th><?= lang('Purchasing.labelSRNumber') ?></th>
@@ -190,6 +190,7 @@
     let storeRequisitionsTable;
 
     $(document).ready(function() {
+
         storeRequisitionsTable = $('#storeRequisitionsTable').DataTable({
 
             responsive: false,
@@ -229,6 +230,7 @@
             // { targets: '_all', className: 'text-start' } // make everything left-aligned
         ],
         */
+            pageLength: 25,
 
             layout: {
                 topStart: {
@@ -243,16 +245,36 @@
             buttons: [
                 {
                     extend: 'excelHtml5',
-                    text: '<i class="fa fa-file-excel"></i> Export to Excel',
-                    title: 'Store requisitions list',
-                    className: 'btn btn-success btn-sm me-1',
+                    text: '<i class="fa fa-file-excel"></i> <?= lang('Purchasing.exportExcel') ?>',
+                    title: 'Store_Requisitions_<?= date("YmdHis") ?>',
+                    className: 'btn btn-success btn-sm',
                     exportOptions: {
-                        columns: ':visible'
+                        columns: [0, 1, 2, 3, 4, 5], // Exclude the action column (index 6)
+                        format: {
+                            body: function (data, row, column, node) {
+                                // Strip HTML tags from cell data for cleaner Excel export
+                                return stripHtml(data);
+                            }
+                        }
+                    },
+                    customize: function(xlsx) {
+                        var sheet = xlsx.xl.worksheets['sheet1.xml'];
+                        // Optional: Add custom styling or formatting to the Excel file
+                        $('row c', sheet).attr('s', '25');
                     }
                 }
-
             ]
+
         });
+
+    // Helper function to strip HTML tags
+    function stripHtml(html) {
+        if (!html) return '';
+        var tmp = document.createElement('DIV');
+        tmp.innerHTML = html;
+        return tmp.textContent || tmp.innerText || '';
+    }
+
 
         // Event listener for filter buttons
         $('#applyFilters').on('click', function() {

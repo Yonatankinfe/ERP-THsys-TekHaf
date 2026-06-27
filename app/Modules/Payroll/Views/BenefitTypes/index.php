@@ -128,7 +128,12 @@ $hasData = !empty($benefitTypes);
                                 <div class="fw-medium"><?= esc($benefitType->name) ?></div>
                             </td>
                             <td class="text-center">
-                                <div class="fw-medium"><?= esc(($benefitsById[(int) ($benefitType->benefit_id ?? 0)] ?? '') ?: 'N/A') ?></div>
+                                <div class="fw-medium">
+                                    <?php 
+                                        $typeGroups = $groupsByType[$benefitType->id] ?? [];
+                                        echo !empty($typeGroups) ? esc(implode(', ', $typeGroups)) : 'N/A';
+                                    ?>
+                                </div>
                             </td>
                             <td class="text-center">
                                 <span class="badge bg-info-subtle text-info-emphasis rounded-pill"><?= esc($benefitType->calculation_method) ?></span>
