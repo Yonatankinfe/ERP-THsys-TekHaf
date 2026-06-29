@@ -41,11 +41,19 @@ class AftersalesController extends AdminController
      * @var ClientModel
      */
     protected $clientModel;
+    
+    /**
+     * Vehicles model instance
+     * 
+     * @var VehiclesModel
+     */
+    protected $VehiclesModel;
+    
     /**
      * back link for aftersales
      */
-
     protected $backLink;
+    
     /**
      * Filter object for leave listings
      * 
@@ -57,7 +65,6 @@ class AftersalesController extends AdminController
      * Aftersales model instance
      * 
      * @var AftersalesModel
-
      */
     protected $AftersalesModel;
     
@@ -196,7 +203,7 @@ class AftersalesController extends AdminController
         $this->backLink = site_url(ADMIN_AREA . '/crm/aftersales');
     }
 
-     /**
+    /**
      * Displays a list of aftersales request with filtering and pagination.
      *
      * @return RedirectResponse|string Returns a redirect if unauthorized, or renders the employee list view.
@@ -209,7 +216,6 @@ class AftersalesController extends AdminController
 
         // Keep only what we need for stats & dropdowns (very fast)
         $aftersales = $this->AftersalesModel->findAll();
-
 
         $data = [
             "aftersales"               => $aftersales,
@@ -236,12 +242,19 @@ class AftersalesController extends AdminController
                 ->with("error", lang("Bonfire.notAuthorized"));
         }
 
-        //customers 
-        $customers = $this->clientModel->getCustomers();
-        $vehicles = $this->VehiclesModel->getAllVehicles();   
-        //iteam
-        //sales order
+        // Get all vehicles
+        $vehicles = $this->VehiclesModel->getAllVehicles();
 
+        // Get active staff members for dropdown
+        $userModel = model(\Bonfire\Users\Models\UserModel::class);
+        $staffMembers = $userModel
+            ->select('users.id, users.first_name, users.last_name, employees.id as employee_id, employees.employee_code, employees.job_title')
+            ->join('employees', 'employees.user_id = users.id', 'inner')
+            ->where('users.deleted_at', null)
+            ->where('employees.deleted_at', null)
+            ->whereIn('employees.employment_status', ['active', 'probation'])
+            ->orderBy('users.first_name', 'ASC')
+            ->findAll();
 
         $this->getHugeRTE();
         
@@ -250,14 +263,129 @@ class AftersalesController extends AdminController
         $view = $this->viewPrefix . "aftersales/form";
 
         $data = [
-            "adminLink" => $this->adminLink,
-            "backLink" => $this->backLink,
-            "customers" => $customers,
-            "vehicles" => $vehicles,
+            "adminLink"     => $this->adminLink,
+            "backLink"      => $this->backLink,
+            "vehicles"      => $vehicles,
+            "staffMembers"  => $staffMembers,
         ];
 
+        return $this->render($view, $data);
+    }
 
-        return $this->render($view,$data);
+    /**
+ * Handles AJAX requests for staff autocomplete functionality.
+ * 
+ * @return \CodeIgniter\HTTP\Response JSON response containing matching staff members
+ */
+public function staffAutocomplete()
+{
+    // Log that the method was called
+    log_message('debug', 'staffAutocomplete method called');
+    
+    if ($this->request->isAJAX()) {
+        $searchTerm = $this->request->getGet('term');
+        log_message('debug', 'Search term: ' . $searchTerm);
+        
+        // Check if search term is empty
+        if (empty($searchTerm) || strlen($searchTerm) < 2) {
+            return $this->response->setJSON([]);
+        }
+        
+        // Get UserModel instance
+        $userModel = model(\Bonfire\Users\Models\UserModel::class);
+        
+        // Search users with employee details
+        $users = $userModel
+            ->select('users.id, users.first_name, users.last_name, employees.id as employee_id, employees.employee_code, employees.job_title, employees.employment_status')
+            ->join('employees', 'employees.user_id = users.id', 'inner')
+            ->where('users.deleted_at', null)
+            ->where('employees.deleted_at', null)
+            ->whereIn('employees.employment_status', ['active', 'probation'])
+            ->groupStart()
+                ->like('users.first_name', $searchTerm, 'both', true)
+                ->orLike('users.last_name', $searchTerm, 'both', true)
+                ->orLike('CONCAT(users.first_name, " ", users.last_name)', $searchTerm, 'both', true)
+                ->orLike('employees.employee_code', $searchTerm, 'both', true)
+            ->groupEnd()
+            ->limit(20)
+            ->findAll();
+        
+        log_message('debug', 'Found ' . count($users) . ' staff members');
+        
+        $data = [];
+        foreach ($users as $user) {
+            $fullName = trim($user->first_name . ' ' . $user->last_name);
+            $data[] = [
+                'id'              => $user->id,
+                'user_id'         => $user->id,
+                'employee_id'     => $user->employee_id ?? null,
+                'value'           => $fullName,
+                'label'           => $fullName,
+                'title'           => $fullName,
+                'first_name'      => $user->first_name,
+                'last_name'       => $user->last_name,
+                'employee_code'   => $user->employee_code ?? '',
+                'job_title'       => $user->job_title ?? '',
+                'employment_status' => $user->employment_status ?? '',
+                'display_name'    => $fullName . ($user->employee_code ? ' (' . $user->employee_code . ')' : ''),
+                'initials'        => strtoupper(substr($user->first_name ?? '', 0, 1) . substr($user->last_name ?? '', 0, 1)),
+            ];
+        }
+
+        log_message('debug', 'Response data: ' . json_encode($data));
+        
+        return $this->response->setJSON($data);
+    }
+
+    log_message('error', 'staffAutocomplete called without AJAX');
+    throw new \CodeIgniter\Exceptions\PageNotFoundException();
+}
+
+    /**
+     * Handles AJAX requests for client autocomplete functionality.
+     * 
+     * @return \CodeIgniter\HTTP\Response JSON response containing matching clients or throws a PageNotFoundException for non-AJAX requests.
+     */
+    public function clientAutocomplete()
+    {
+        // Log that the method was called
+        log_message('debug', 'clientAutocomplete method called');
+        
+        if ($this->request->isAJAX()) {
+            $searchTerm = $this->request->getGet('term');
+            log_message('debug', 'Search term: ' . $searchTerm);
+            
+            // Check if search term is empty
+            if (empty($searchTerm) || strlen($searchTerm) < 2) {
+                return $this->response->setJSON([]);
+            }
+            
+            // Get clients from model
+            $clients = $this->clientModel->searchClients($searchTerm);
+            log_message('debug', 'Found ' . count($clients) . ' clients');
+            
+            $data = [];
+            foreach ($clients as $client) {
+                $data[] = [
+                    'id'             => $client->id,
+                    'value'          => mb_strtoupper(strtolower($client->title)),
+                    'title'          => mb_strtoupper(strtolower($client->title)) . ' ' . $client->phone,
+                    'tin'            => $client->tin,
+                    'phone'          => $client->phone,
+                    'place'          => $client->place ?? '—',
+                    'contact_person' => $client->contact_person ?? '—',
+                ];
+            }
+
+            // Log the response data
+            log_message('debug', 'Response data: ' . json_encode($data));
+            
+            return $this->response->setJSON($data);
+        }
+
+        // If not AJAX, return empty response or throw exception
+        log_message('error', 'clientAutocomplete called without AJAX');
+        throw new \CodeIgniter\Exceptions\PageNotFoundException();
     }
 
     /**
@@ -286,8 +414,6 @@ class AftersalesController extends AdminController
             ->with('message', lang('Bonfire.resourceSaved', [lang('Aftersales.leave')]));
     }
 
-
-    
     /**
      * display import modal
      * 
@@ -295,8 +421,6 @@ class AftersalesController extends AdminController
      */
     public function request()
     {
-
-
         helper('form');
 
         $view = $this->viewPrefix . 'aftersales/_new_case';
@@ -305,10 +429,8 @@ class AftersalesController extends AdminController
             'adminLink' => $this->adminLink,
         ];
 
-        return $this->render($view,$data);
-
+        return $this->render($view, $data);
     }
- 
 
     /**
      * Delete a single leave request
@@ -381,8 +503,6 @@ class AftersalesController extends AdminController
         return $validation->getError($fieldName);
     }
 
-   
-
     /**
      * Initialize rich text editor for the view
      */
@@ -409,7 +529,6 @@ class AftersalesController extends AdminController
      */
     private function generateUniqueHashId(): string
     {
-
         // Check for collisions
         $randomBytes = random_bytes(9);
         $hashId = bin2hex($randomBytes);

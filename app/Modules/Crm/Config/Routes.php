@@ -16,6 +16,8 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\crm\Controllers'], stati
         $routes->get('request', 'AftersalesController::request', ['as' => 'newcase-request']);
         $routes->get('show/(:any)', 'AftersalesController::show/$1', ['as' => 'aftersales-show']);
         $routes->get('edit/(:any)', 'AftersalesController::edit/$1', ['as' => 'aftersales-edit']);
+        $routes->get('clientAutocomplete', 'AftersalesController::clientAutocomplete');
+        $routes->get('staffAutocomplete', 'AftersalesController::staffAutocomplete');
         $routes->post('save', 'AftersalesController::save');
         $routes->get('crm/aftersales/(:num)/delete', 'AftersalesController::delete/$1', ['as' => 'aftersales-delete']);
         
