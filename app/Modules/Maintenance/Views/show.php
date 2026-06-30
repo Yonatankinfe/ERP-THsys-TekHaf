@@ -1,26 +1,12 @@
 <?php
 use CodeIgniter\I18n\Time;
-use Bonfire\Users\Models\UserModel;
-use App\Modules\Parts\Models\PartsModel;
-use App\Modules\Maintenance\Models\MaintenanceActivityModel;
 
-$userModel = new UserModel();
-$partModel = new PartsModel();
-$activityModel = new MaintenanceActivityModel();
-
-$userId = auth()->id();
-$user = $userModel->find($userId);
-
-$reportedBy = $request->reported_by;
-$reportedByData = $userModel->find($reportedBy);
-$reportedByFirstName = $reportedByData->first_name ?? 'Unknown';
-$reportedByLastName = $reportedByData->last_name ?? 'Unknown';
-$reportedByFullName = $reportedByFirstName . ' ' . $reportedByLastName;
+// All data is already pre-fetched in the controller
+// No need to instantiate models here anymore
 ?>
 
 <?php $this->extend('master') ?>
 <?php $this->section('main') ?>
-
 
 <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
 <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
@@ -31,21 +17,19 @@ $reportedByFullName = $reportedByFirstName . ' ' . $reportedByLastName;
         <h5 class="alert-heading"><i class="fas fa-exclamation-triangle"></i> Transport Dept. Rejection Reason:</h5>
         <p class="mb-0 font-weight-bold"><?= esc($request->rejection_reason) ?></p>
         <hr>
-        <small>Rejected by: <?= $request->inspected_by_name ?> on <?= $request->inspection_date ?></small>
+        <small>Rejected by: <?= esc($request->inspector_full_name) ?> on <?= esc($request->inspection_date) ?></small>
     </div>
 <?php endif; ?>
-
 
 <x-page-head>
 <div class="row">
 <div class="col">    
 <a href="<?= url_to('maintenancerequest-list') ?>" class="back">&larr; <?= lang('Maintenance.maintenanceTitle') ?></a>
 
-<h2><?= lang('Maintenance.labelMaintenanceRequest') ?>: <?= esc($request->order_number) ?></h2>
+<h2><?= lang('Maintenance.maintenanceTitleSingle') ?>: <?= esc($request->order_number) ?></h2>
 </div>
 
 <div class="col-auto">
-
 
 <?php if (auth()->user()->can('maintenancerequest.start') && $request->status == 'requested'): ?>
 <button type="button" class="btn btn-primary px-4 py-2 text-decoration-none rounded-pill me-1 mb-1" 
@@ -58,7 +42,6 @@ _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #moda
 </button>
 <?php endif; ?>
 
-
 <?php if ($request->status === 'rework_required'): ?>
     <?php if (auth()->user()->inGroup('maintenance_manager', 'maintenance_team_manager')): ?>
         <button hx-post="<?= base_url('admin/maintenance/requests/start-rework/' . $request->hash_id) ?>" 
@@ -70,72 +53,69 @@ _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #moda
 <?php endif; ?>
 
 <?php if ($request->status === 'in_progress'): ?>
-        <?php if (auth()->user()->inGroup('maintenance_manager')): ?>
-            <button hx-post="/admin/maintenance/ready/<?= $request->hash_id ?>" 
-                    class="btn btn-info d-inline-flex align-items-center px-4 py-2 rounded-pill me-1 mb-1 d-none"><i class="fas fa-check-circle me-2"></i>Mark Ready</button>
-
-            <!-- TEMPORARY -->
-            <a href="#" 
-               class="btn btn-success text-decoration-none px-4 py-2 rounded-pill me-1 mb-1"
-               hx-post="<?= url_to('maintenancerequest-complete', $request->hash_id) ?>" 
-               hx-target="#hx_response"
-               hx-trigger="confirmed"
-               onclick="event.preventDefault(); Swal.fire({
-                    title: 'Complete request?', 
-                    text: 'Are you sure you want to complete this request? This cannot be undone.', 
-                    icon: 'warning', 
-                    showCancelButton: true, 
-                    confirmButtonText: 'Yes, Complete it!'
-                }).then((result) => {
-                    if (result.isConfirmed) {
-                        htmx.trigger(this, 'confirmed');
-                    }
-                });">
-                <i class="fas fa-check-double me-2"></i><?= lang('Maintenance.confirmCompleted') ?>
-            </a>
-
-        <?php endif; ?>
-
-    <?php elseif ($request->status === 'ready_for_inspection'): ?>
-        <?php if (auth()->user()->inGroup('transport_operation_manager')): ?>
-            <button hx-post="/admin/maintenance/complete/<?= $request->hash_id ?>" 
-                    class="btn btn-success text-decoration-none px-4 py-2 rounded-pill me-1 mb-1"> <i class="fas fa-check-double me-2"></i><?= lang('Maintenance.confirmCompleted') ?></button>
-
-            <a href="#" 
-               class="btn btn-success text-decoration-none px-4 py-2 rounded-pill me-1 mb-1 d-none"
-               hx-post="<?= url_to('maintenancerequest-complete', $request->hash_id) ?>" 
-               hx-target="#hx_response"
-               hx-trigger="confirmed"
-               onclick="event.preventDefault(); Swal.fire({
-                    title: 'Complete request?', 
-                    text: 'Are you sure you want to complete this request? This cannot be undone.', 
-                    icon: 'warning', 
-                    showCancelButton: true, 
-                    confirmButtonText: 'Yes, Complete it!'
-                }).then((result) => {
-                    if (result.isConfirmed) {
-                        htmx.trigger(this, 'confirmed');
-                    }
-                });">
-                <i class="fas fa-check-double me-2"></i><?= lang('Maintenance.confirmCompleted') ?>
-            </a>                    
-                        
-            <button type="button" 
-                    onclick="confirmRejection('<?= $request->hash_id ?>')" 
-                    class="btn btn-danger d-inline-flex align-items-center px-4 py-2 rounded-pill me-1 mb-1">
-                    <i class="fas fa-times me-2"></i> Reject & Rework
-            </button>
-        <?php endif; ?>
-
+    <?php if (auth()->user()->inGroup('maintenance_manager')): ?>
+        <a href="#" 
+           class="btn btn-success text-decoration-none px-4 py-2 rounded-pill me-1 mb-1"
+           hx-post="<?= url_to('maintenancerequest-complete', $request->hash_id) ?>" 
+           hx-target="#hx_response"
+           hx-trigger="confirmed"
+           onclick="event.preventDefault(); Swal.fire({
+                title: 'Complete request?', 
+                text: 'Are you sure you want to complete this request? This cannot be undone.', 
+                icon: 'warning', 
+                showCancelButton: true, 
+                confirmButtonText: 'Yes, Complete it!'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    htmx.trigger(this, 'confirmed');
+                }
+            });">
+            <i class="fas fa-check-double me-2"></i><?= lang('Maintenance.confirmCompleted') ?>
+        </a>
     <?php endif; ?>
 
+<?php elseif ($request->status === 'ready_for_inspection'): ?>
+    <?php if (auth()->user()->inGroup('transport_operation_manager')): ?>
+        <a href="#" 
+           class="btn btn-success text-decoration-none px-4 py-2 rounded-pill me-1 mb-1"
+           hx-post="<?= url_to('maintenancerequest-complete', $request->hash_id) ?>" 
+           hx-target="#hx_response"
+           hx-trigger="confirmed"
+           onclick="event.preventDefault(); Swal.fire({
+                title: 'Complete request?', 
+                text: 'Are you sure you want to complete this request? This cannot be undone.', 
+                icon: 'warning', 
+                showCancelButton: true, 
+                confirmButtonText: 'Yes, Complete it!'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    htmx.trigger(this, 'confirmed');
+                }
+            });">
+            <i class="fas fa-check-double me-2"></i><?= lang('Maintenance.confirmCompleted') ?>
+        </a>                    
+                    
+        <button type="button" 
+                onclick="confirmRejection('<?= $request->hash_id ?>')" 
+                class="btn btn-danger d-inline-flex align-items-center px-4 py-2 rounded-pill me-1 mb-1">
+                <i class="fas fa-times me-2"></i> Reject & Rework
+        </button>
+    <?php endif; ?>
 
+<?php endif; ?>
+
+<?php if ($request->status === 'completed'): ?>
+    <?php if (auth()->user()->inGroup('transport_operation_manager', 'transport_operation_officer')): ?>
+        <button type="button" 
+                class="btn btn-success text-decoration-none px-4 py-2 text-decoration-none rounded-pill mb-1 me-1" 
+                onclick="confirmReceipt('<?= $request->hash_id ?>')">
+            <i class="fas fa-check-double"></i> Acknowledge Receipt
+        </button>
+    <?php endif; ?>
+<?php endif; ?>
 
 <?php 
-// Refactored the conditional statement for better readability.
-// The `can('maintenanceactivity.create')` check is now factored out.
 if (auth()->user()->can('maintenanceactivity.create') && in_array($request->status, ['in_progress', 'completed'])): ?>
-    <!-- new activity active for completed for temporary until everything is settled -->
     <a class="btn btn-outline-primary d-inline-flex align-items-center text-decoration-none px-4 py-2 rounded-pill mb-1"
         hx-get="<?= url_to('maintenance-activity-new', $request->hash_id); ?>"
         hx-target="#modals-container"
@@ -147,11 +127,9 @@ if (auth()->user()->can('maintenanceactivity.create') && in_array($request->stat
 <?php endif; ?>
 
 <?php if (auth()->user()->can('maintenancerequest.edit') && $request->status == 'requested'): ?>
-
     <?php if (auth()->user()->inGroup('transport_operation_manager', 'transport_operation_officer')): ?>
-    <a href="<?= url_to('maintenancerequest-edit', $request->hash_id) ?>" class="btn btn-primary text-decoration-none px-4 py-2 text-decoration-none rounded-pill mb-1" role="button"><?= lang('Maintenance.edit') ?></a>  
+        <a href="<?= url_to('maintenancerequest-edit', $request->hash_id) ?>" class="btn btn-primary text-decoration-none px-4 py-2 text-decoration-none rounded-pill mb-1" role="button"><?= lang('Maintenance.edit') ?></a>  
     <?php endif ?>
-
 <?php endif; ?>
 
 </div>
@@ -165,7 +143,6 @@ if (auth()->user()->can('maintenanceactivity.create') && in_array($request->stat
 <div class="col-auto">
 <?php if (isset($request->id)): ?>
 <?= renderStepper($request->status, 'maintenance_request') ?>
-
 <?php else: ?>
 <?= renderStepper('requested', 'maintenance_request') ?>  
 <?php endif ?>
@@ -181,7 +158,7 @@ if (auth()->user()->can('maintenanceactivity.create') && in_array($request->stat
 <h5><?= lang('Maintenance.labelMaintenanceRequestDetails') ?></h5>
 
 <div class="mb-1">
-<?= lang('Maintenance.plateNumber') ?>: <?= $vehicle->plate_number ?>
+<?= lang('Maintenance.plateNumber') ?>: <?= esc($vehicle->plate_number) ?>
 </div>
 
 <div class="mb-1">
@@ -201,7 +178,7 @@ if (auth()->user()->can('maintenanceactivity.create') && in_array($request->stat
 </div>
 
 <div class="mb-1">
-<?= lang('Maintenance.requestedBy') ?>: <?= $reportedByFullName ?? '' ?>
+<?= lang('Maintenance.requestedBy') ?>: <?= esc($request->requester_full_name) ?>
 </div>
 
 <hr>
@@ -218,23 +195,30 @@ if (auth()->user()->can('maintenanceactivity.create') && in_array($request->stat
 </div>
 <?php endif; ?>
 
-    <?php if ($request->status === 'completed'): ?>
-            <div class="mb-1">Hours:
-                <?php
-                $workTime = getWorkingHours($request->start_date, $request->end_date);
-                echo $workTime . " working hours";
-                ?>
-            </div>
-        <?php endif; ?>
-    
-<div class="mb-1">
-<?php
-$requestStatus = ucwords(str_replace('_', ' ', esc($request->status)));
-$status = getMaintenanceRequestStatusBadge($requestStatus);
-?>
-<?= lang('Maintenance.status') ?>: <?= $status ?>
+<?php if (in_array($request->status, ['completed','received'])): ?>
+    <div class="mb-1">Hours:
+        <?php
+            $workTime = getWorkingHours($request->start_date, $request->end_date);
+            echo $workTime . " working hours";
+        ?>
+    </div>
+<?php endif; ?>
+
+<div class="mb-2">
+    <?php
+        $requestStatus = ucwords(str_replace('_', ' ', esc($request->status)));
+        $status = getApprovalBadge(esc($request->status));
+    ?>
+    <?= lang('Maintenance.status') ?>: <?= $status ?>
 </div>
 
+
+<?php if ($request->status === 'received' && !empty($request->transport_received_comment)): ?>
+<div class="text-muted fst-italic mt-4">
+    Transport Dept. Received Reason: <?= esc($request->transport_received_comment) ?> <br>
+    Received by: <?= esc($request->receiver_full_name) ?> on <?= esc($request->transport_received_date) ?>      
+</div>
+<?php endif; ?>
 
 <div class="mb-1">
 <?php if ($request->status === 'ready_for_inspection'): ?>
@@ -242,20 +226,18 @@ $status = getMaintenanceRequestStatusBadge($requestStatus);
 <?php endif; ?>   
 </div>
 
-
 <p class="mb-0 mt-3"><strong><?= lang('Maintenance.history') ?></strong></p>
 
-<div class="text-secondary"><?= lang('Maintenance.createdAt') ?>: <?=  date('H:i - d-M-y', strtotime($request->created_at)) ?> (<?= $request->created_at !== null ? $request->created_at->humanize() : '' ?>)</div> 
-<div class="text-secondary"><?= lang('Maintenance.lastEdited') ?>: <?=  date('H:i - d-M-y', strtotime($request->updated_at)) ?> (<?= $request->updated_at !== null ? $request->updated_at->humanize() : '' ?>)</div> 
+<div class="text-secondary"><?= lang('Maintenance.createdAt') ?>: <?= date('H:i - d-M-y', strtotime($request->created_at)) ?> (<?= $request->created_at !== null ? humanize_date($request->created_at) : '' ?>)</div> 
+<div class="text-secondary"><?= lang('Maintenance.lastEdited') ?>: <?= date('H:i - d-M-y', strtotime($request->updated_at)) ?> (<?= $request->updated_at !== null ? humanize_date($request->updated_at) : '' ?>)</div>
 
 </div>
 <div class="col-md-5">
 <h5><?= lang('Maintenance.labelMechanicDetails') ?></h5>
 
 <div class="mb-5">
-<b><?= $mechanic->first_name ?? 'Unassigned' ?> <?= $mechanic->last_name ?? '' ?></b>
+<b><?= esc($mechanic->first_name) ?> <?= esc($mechanic->last_name) ?></b>
 </div>
-
 
 <h5><?= lang('Maintenance.labelTransactions') ?></h5>
 
@@ -274,27 +256,27 @@ $status = getMaintenanceRequestStatusBadge($requestStatus);
 <h5><?= lang('Vehicles.vehicleDetails') ?></h5>
 
 <div class="mb-1">
-<?= lang('Vehicles.plateNumber') ?>: <?= $vehicle->plate_number ?>
+<?= lang('Vehicles.plateNumber') ?>: <?= esc($vehicle->plate_number) ?>
 </div>
 
 <div class="mb-1">
-<?= lang('Vehicles.brand') ?>: <?= standardize_name($vehicle->brand) ?>
+<?= lang('Vehicles.brand') ?>: <?= esc(standardize_name($vehicle->brand)) ?>
 </div>
 
 <div class="mb-1">
-<?= lang('Vehicles.vehicleType') ?>: <?= standardize_name($vehicle->vehicle_type) ?>
+<?= lang('Vehicles.vehicleType') ?>: <?= esc(standardize_name($vehicle->vehicle_type)) ?>
 </div>
 
 <div class="mb-1">
-<?= lang('Vehicles.chassisNumber') ?>: <?= $vehicle->chassis_number ?>
+<?= lang('Vehicles.chassisNumber') ?>: <?= esc($vehicle->chassis_number) ?>
 </div>
 
 <div class="mb-1">
-<?= lang('Vehicles.engineNumber') ?>: <?= $vehicle->engine_number ?>
+<?= lang('Vehicles.engineNumber') ?>: <?= esc($vehicle->engine_number) ?>
 </div>
 
 <div class="mb-1">
-<?= lang('Vehicles.status') ?>: <?= standardize_name(str_replace('_', ' ', esc($vehicle->status))) ?>
+<?= lang('Vehicles.status') ?>: <?= esc(standardize_name(str_replace('_', ' ', $vehicle->status))) ?>
 </div>
 
 </div>
@@ -309,8 +291,7 @@ $status = getMaintenanceRequestStatusBadge($requestStatus);
 <div class="table-responsive">
     <table data-order='[[ 7, "desc" ]]' id="maintenanceActivitiesTable" class="table table-sm table-stripe3d table-hover">
         <thead>
-            <tr>               
-                
+            <tr>
                 <th><?= lang('Maintenance.type') ?></th>
                 <th><?= lang('Maintenance.date') ?></th>
                 <th><?= lang('Maintenance.partUsed') ?></th>
@@ -324,104 +305,77 @@ $status = getMaintenanceRequestStatusBadge($requestStatus);
         </thead>
         <tbody>       
 
-    <?php if (isset($activities) && count($activities)): ?>
-
+<?php if (isset($activities) && count($activities)): ?>
     <?php foreach ($activities as $activity): ?>
-
-    <?php
-        $quantity = $activity['quantity'];
-        $unitCost = $activity['unit_cost'];
-        $totalAmount = $activityModel->calculateTotalAmount($quantity, $unitCost);
-        $totalAmount = number_format($totalAmount, 2);
-        $partUsed = standardize_name(esc($partModel->getPartNameById($activity['item_id'])));
-    ?>        
-
-       <tr> 
-                <td><?= esc(standardize_name($activity['activity_type'])) ?></td>
-                <td><?= esc($activity['activity_date']) ?></td>
-                <td><?= $partUsed ?></td>
-                <td><?= esc($activity['quantity']) ?></td>
-                <td><?= esc(number_format($activity['unit_cost'], 2)) ?></td>
-                <td><?=  $totalAmount ?></td>              
-                
-                  <td><?= esc($activity['description']) ?></td>
-                  <td><?= esc($activity['created_at']) ?></td>
-                <td class="text-end">                   
-
-                    <?php if (auth()->user()->can('maintenanceactivity.edit') && $request->status == 'in_progress'): ?>
-                    <button class="btn btn-sm btn-light d-none" class="btn btn-sm btn-light text-decoration-none"
-                                               hx-get="<?= url_to('maintenance-activity-edit' , $activity['id']) ?>"
-                                               hx-target="#modals-container"
-                                               hx-trigger="click"
-                                               hx-swap="innerHTML"
-                                               _="on htmx:afterOnLoad wait 10ms then add .show to #modal then add .show to #modal-backdrop"><?= lang('Maintenance.edit') ?></button>
-                    <?php endif ?>                    
-
+        <?php
+            $quantity = $activity['quantity'];
+            $unitCost = $activity['unit_cost'];
+            $totalAmount = number_format($quantity * $unitCost, 2);
+            $partUsed = esc(standardize_name($activity['part_name']));
+        ?>        
+        <tr>
+            <td><?= esc(standardize_name($activity['activity_type'])) ?></td>
+            <td><?= esc($activity['activity_date']) ?></td>
+            <td><?= $partUsed ?></td>
+            <td><?= esc($activity['quantity']) ?></td>
+            <td><?= esc(number_format($activity['unit_cost'], 2)) ?></td>
+            <td><?= $totalAmount ?></td>              
+            <td><?= esc($activity['description']) ?></td>
+            <td><?= esc($activity['created_at']) ?></td>
+            <td class="text-end">                   
                 <!-- Action Menu -->
                 <div class="dropdown">
-                    <button class="btn btn-default btn-sm dropdown-toggle btn-3-dots" type="button"  data-bs-toggle="dropdown" aria-expanded="false"></button>
+                    <button class="btn btn-default btn-sm dropdown-toggle btn-3-dots" type="button" data-bs-toggle="dropdown" aria-expanded="false"></button>
                     <ul class="dropdown-menu">
-                        
-                            <?php if (auth()->user()->can('maintenanceactivity.edit') && $request->status == 'in_progress'): ?>
-                             <li>              
-                            <a hx-get="<?= url_to('maintenance-activity-edit' , $activity['id']) ?>"
-                                               hx-target="#modals-container"
-                                               hx-trigger="click"
-                                               hx-swap="innerHTML"
-                                               _="on htmx:afterOnLoad wait 10ms then add .show to #modal then add .show to #modal-backdrop"
-                                               class="dropdown-item" href="#"><?= lang('Maintenance.edit') ?></a></li>
-                            <?php endif ?>
+                        <?php if (auth()->user()->can('maintenanceactivity.edit') && $request->status == 'in_progress'): ?>
+                        <li>              
+                            <a hx-get="<?= url_to('maintenance-activity-edit', $activity['id']) ?>"
+                               hx-target="#modals-container"
+                               hx-trigger="click"
+                               hx-swap="innerHTML"
+                               _="on htmx:afterOnLoad wait 10ms then add .show to #modal then add .show to #modal-backdrop"
+                               class="dropdown-item" href="#"><?= lang('Maintenance.edit') ?></a>
+                        </li>
+                        <?php endif; ?>
                         
                         <?php if (auth()->user()->can('maintenanceactivity.delete') && $request->status == 'in_progress'): ?>
-                        
                             <li><hr class="dropdown-divider"></li>
-                            
                             <li>                          
-                            <a href="#"
-                            class="dropdown-item"
-                            hx-post="<?= url_to('maintenance-activity-delete', $activity['id']) ?>" 
-                            hx-trigger='confirmed'
-                            onClick="Swal.fire({title: 'Are you sure?', text:'Warning: Are you sure you want to delete this data? There is no way to undo this action.'}).then((result)=>{
-                            if(result.isConfirmed){
-                            htmx.trigger(this, 'confirmed');  
-                            } 
-                            })"
-                            hx-target="closest tr"
-                            hx-swap="outerHTML swap:.5s"
-                            hx-trigger="click">
-                            <?= lang('Bonfire.delete') ?>
-                            </a>
-
-
-
+                                <a href="#"
+                                   class="dropdown-item"
+                                   hx-post="<?= url_to('maintenance-activity-delete', $activity['id']) ?>" 
+                                   hx-trigger='confirmed'
+                                   onClick="Swal.fire({title: 'Are you sure?', text:'Warning: Are you sure you want to delete this data? There is no way to undo this action.'}).then((result)=>{
+                                   if(result.isConfirmed){
+                                   htmx.trigger(this, 'confirmed');  
+                                   } 
+                                   })"
+                                   hx-target="closest tr"
+                                   hx-swap="outerHTML swap:.5s"
+                                   hx-trigger="click">
+                                   <?= lang('Bonfire.delete') ?>
+                                </a>
                             </li>
-                        <?php endif ?>
-                        
+                        <?php endif; ?>
                     </ul>
                 </div>
-                    
-                </td>
-                   </tr>
+            </td>
+        </tr>
+    <?php endforeach; ?>
+<?php endif; ?>
 
-        <?php endforeach; ?>
-        <?php endif; ?>
-
-
-            </tbody>
+        </tbody>
     </table>
-    </div>
-
+</div>
 </x-admin-box>
 
 <div id="modals-container"></div>
 
 <?php $this->endSection() ?>
 
-
 <?php $this->section('scripts') ?>
 
 <script>
-
     function confirmRejection(hashId) {
         Swal.fire({
             title: 'Reject Maintenance',
@@ -442,7 +396,6 @@ $status = getMaintenanceRequestStatusBadge($requestStatus);
             }
         }).then((result) => {
             if (result.isConfirmed) {
-                // Use HTMX to send the data to your CI4 controller
                 htmx.ajax('POST', '/admin/maintenance/requests/reject/' + hashId, {
                     values: {
                         rejection_reason: result.value
@@ -453,7 +406,7 @@ $status = getMaintenanceRequestStatusBadge($requestStatus);
     }    
 
     document.body.addEventListener("htmx:beforeRequest", function (event) {
-        const form = event.target.closest("form"); // Ensure we get the form
+        const form = event.target.closest("form");
         if (form) {
             form.querySelectorAll("input, textarea, select, button").forEach(el => el.disabled = true);
         }
@@ -474,21 +427,58 @@ $status = getMaintenanceRequestStatusBadge($requestStatus);
         alert("An error occurred: " + event.detail.xhr.statusText);
     });
 
-</script>
-
-
- <script>
-        $(document).ready(function() {
-            new DataTable('#maintenanceActivitiesTable', {layout: {
-            topEnd: 'pageLength',
-        topStart: {
-            search: {
-                placeholder: '<?= lang('Maintenance.labelSearch') ?>'
+    $(document).ready(function() {
+        new DataTable('#maintenanceActivitiesTable', {
+            layout: {
+                topEnd: 'pageLength',
+                topStart: {
+                    search: {
+                        placeholder: '<?= lang('Maintenance.labelSearch') ?>'
+                    }
+                },
             }
-        },
-
-    }});
         });
-    </script>
+    });
+
+    function confirmReceipt(hashId) {
+        Swal.fire({
+            title: 'Receive Vehicle',
+            html: `
+                <div class="mb-3">
+                    <label class="form-label d-block text-start">Are you satisfied with the repair?</label>
+                    <select id="swal-satisfaction" class="form-select w-100 p-2 border rounded">
+                        <option value="happy">😊 Happy / Satisfied</option>
+                        <option value="dissatisfied">😞 Dissatisfied</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label d-block text-start">Transport remarks (Mandatory)</label>
+                    <textarea id="swal-comment" class="form-control w-100 p-2 border rounded" rows="3" placeholder="Type your review here..."></textarea>
+                </div>
+            `,
+            showCancelButton: true,
+            confirmButtonText: 'Confirm Receipt',
+            confirmButtonColor: '#28a745',
+            preConfirm: () => {
+                const satisfaction = document.getElementById('swal-satisfaction').value;
+                const comment = document.getElementById('swal-comment').value;
+                
+                if (!comment || comment.trim().length < 5) {
+                    Swal.showValidationMessage('Please type a valid comment (at least 5 characters)');
+                }
+                return { satisfaction: satisfaction, comment: comment };
+            }
+        }).then((result) => {
+            if (result.isConfirmed) {
+                htmx.ajax('POST', '<?= $adminLink ?>receive/' + hashId, {
+                    values: {
+                        transport_satisfaction: result.value.satisfaction,
+                        received_comment: result.value.comment
+                    }
+                });
+            }
+        });
+    }
+</script>
 
 <?php $this->endSection() ?>

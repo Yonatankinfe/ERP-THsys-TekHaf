@@ -16,10 +16,9 @@ use App\Modules\Purchasing\Models\StockLedgerModel;
 use App\Modules\Items\Models\ItemModel;
 use App\Modules\Departments\Models\DepartmentsModel;
 use App\Modules\Purchasing\Models\StoreRequisitionModel;
-use App\Modules\Production\Models\ProductionOrderModel;
 use App\Modules\Inventory\Models\WarehouseLocationModel;
-use App\Modules\Inventory\Models\RawMaterialLedgerModel;
 use App\Modules\Clients\Models\ClientModel;
+use App\Modules\Company\Models\CompanyModel;
 
 use Bonfire\Core\AdminController;
 use CodeIgniter\HTTP\RedirectResponse;
@@ -31,25 +30,26 @@ use App\Modules\Purchasing\Entities\StoreIssue;
  */
 class StoreIssueController extends AdminController
 {
-    protected $storeIssueVoucherModel;
-    protected $storeIssueVoucherItemModel;
+    protected $sivModel;
+    protected $sivItemModel;
     protected $itemModel;
     protected $departmentModel;
     protected $productionOrderModel;
     protected $warehouseLocationModel;
     protected $rawMaterialLedgerModel;
-    protected $clientModel;    
+    protected $clientModel;
     protected $userModel;
     protected $srModel;
+    protected $companyModel;
     public $now;
     public $today;
 
     protected $adminLink;
     protected $backLink;
 
-    protected $theme = 'Admin';
-    protected $viewPrefix = 'App\Modules\Purchasing\Views\\';
-    protected $modelPrefix = 'App\Modules\Purchasing\Models\\';
+    protected $theme = "Admin";
+    protected $viewPrefix = "App\Modules\Purchasing\Views\\";
+    protected $modelPrefix = "App\Modules\Purchasing\Models\\";
 
     public function initController(
         RequestInterface $request,
@@ -58,223 +58,572 @@ class StoreIssueController extends AdminController
     ) {
         parent::initController($request, $response, $logger);
 
-        $this->storeIssueVoucherModel = new StoreIssueModel();
-        $this->storeIssueVoucherItemModel = new StoreIssueItemModel();
+        $this->sivModel = new StoreIssueModel();
+        $this->sivItemModel = new StoreIssueItemModel();
         $this->itemModel = new ItemModel();
-        
+
         $this->departmentModel = new DepartmentsModel();
         $this->userModel = new UserModel();
         $this->srModel = new StoreRequisitionModel();
         $this->warehouseLocationModel = new WarehouseLocationModel();
         $this->clientModel = new ClientModel();
-        
-        $this->now = date('Y-m-d H:i:s');
-        $this->today = date('Y-m-d');
+        $this->companyModel = new CompanyModel();
+        $this->now = date("Y-m-d H:i:s");
+        $this->today = date("Y-m-d");
 
         /** user code below */
-        $this->adminLink = site_url(ADMIN_AREA . '/purchasing/store-issues/');
-        $this->backLink = site_url(ADMIN_AREA . '/purchasing/store-issues');
-        
+        $this->adminLink = site_url(ADMIN_AREA . "/purchasing/store-issues/");
+        $this->backLink = site_url(ADMIN_AREA . "/purchasing/store-issues");
     }
 
     /**
-     * Display a list of all SIVs.
+     * Display list of store issue vouchers
      */
-    public function list(): string
+    public function list()
     {
-
-    	if (!auth()->user()->can('storeissuevouchers.list')) {
-            return redirect()->to(ADMIN_AREA)->with('error', lang('Bonfire.notAuthorized'));
+        // Check permission
+        if (!auth()->user()->can("storeissuevouchers.list")) {
+            return redirect()
+                ->back()
+                ->with(
+                    "error",
+                    "You do not have permission to view store issue vouchers."
+                );
         }
-		
-		$startDate =
-		$this->request->getGet('start_date') ??
-		date('Y-m-d', strtotime('-30 days'));
 
-		$endDate = $this->request->getGet('end_date') ?? $this->today;
+        // Get statistics - ALWAYS calculated from items, not from stored grand_total
+        $stats = $this->getStatistics();
 
-		$startDatePast7Days = date('Y-m-d', strtotime('-7 days'));
-		$startDatePast30Days = date('Y-m-d', strtotime('-30 days'));
-		$startDatePast90Days = date('Y-m-d', strtotime('-90 days'));
+        // Optional: Check for inconsistencies (can be displayed as a warning)
+        $validation = $this->validateStoredTotals();
+        if ($validation["has_inconsistencies"]) {
+            // Only show fix link if there are actual inconsistencies to fix
+            $fixLink = "";
+            if ($validation["count"] > 0) {
+                $fixLink =
+                    " <a href='" .
+                    site_url(
+                        ADMIN_AREA . "/purchasing/store-issues/fix-totals"
+                    ) .
+                    "' class='alert-link'>Click here to fix</a>";
+            }
+            session()->setFlashdata(
+                "warning",
+                "Warning: {$validation["count"]} SIV(s) have inconsistent totals." .
+                    $fixLink
+            );
+        }
 
+        // Get departments and customers for filters
+        $departments = $this->sivModel->getDistinctDepartments();
+        $customers = $this->sivModel->getDistinctCustomers();
+        $issueReasons = $this->sivModel->getDistinctIssueReasons();
+        $recentActivities = $this->getRecentActivities();
+        $statusCounts = $this->getStatusCounts();
 
-		/*$todayCount    = $this->goodsReceivingVoucherModel->getGRVsToday();
-        $past7DaysCount    = $this->goodsReceivingVoucherModel->getGRVsLast7Days();
-        $past30DaysCount   = $this->goodsReceivingVoucherModel->getGRVsLast30Days();
-
-        $todaySum = $this->goodsReceivingVoucherModel->getTotalGRVAmountByPeriod($this->today, $endDate);
-        $past7DaysSum = $this->goodsReceivingVoucherModel->getTotalGRVAmountByPeriod($startDatePast7Days, $endDate);
-        $past30DaysSum = $this->goodsReceivingVoucherModel->getTotalGRVAmountByPeriod($startDate, $endDate);
-        $suppliers = $this->goodsReceivingVoucherModel->getSuppliersForFilters();
-        */
-
-        $todayCount    = 0;
-        $past7DaysCount    = 0;
-        $past30DaysCount   = 0;
-
-        $todaySum = 0;
-        $past7DaysSum = 0;
-        $past30DaysSum = 0;       
-
-
+        $view = $this->viewPrefix . "store_issue_vouchers/list";
         $data = [
-            'sivs' => $this->storeIssueVoucherModel->findAll(),
-			'todayCount'    => $todayCount,
-			'past7DaysCount'    => $past7DaysCount,
-			'past30DaysCount'   => $past30DaysCount,
-
-			'todaySum'    => $todaySum,
-			'past7DaysSum'    => $past7DaysSum,
-			'past30DaysSum'   => $past30DaysSum,
-			'today'   => $this->today,
-            'adminLink' => $this->adminLink,
+            "today" => date("Y-m-d"),
+            "stats" => $stats,
+            "departments" => $departments,
+            "customers" => $customers,
+            "issueReasons" => $issueReasons,
+            "recentActivities" => $recentActivities,
+            "statusCounts" => $statusCounts,
+            "hasInconsistencies" => $validation["has_inconsistencies"],
+            "inconsistencyCount" => $validation["count"],
+            "adminLink" => $this->adminLink
         ];
-        
-        return $this->render($this->viewPrefix . 'store_issue_vouchers/list', $data);
 
-
+        return $this->render($view, $data);
     }
 
-
-
-	/**
-     * Fetches Store Issue Vouchers data for DataTables.
-     * Returns JSON data. getStoreIssueVouchersTableData
+    /**
+     * Get comprehensive statistics with transaction type breakdown
+     * Now uses dedicated calculation methods from StoreIssueItemModel
      */
-    public function getStoreIssueVouchersTableData()
+    private function getStatistics(): array
     {
-        $request = service('request');
+        // Use the dedicated method from StoreIssueItemModel
+        // This always calculates from actual items, not from stored grand_total
+        return $this->sivItemModel->getCalculatedStatistics();
+    }
 
-        // Collect filters from DataTables or custom form
-        $filters = [
-            'start_date' => $request->getGet('start_date'),
-            'end_date' => $request->getGet('end_date'),
-            'approval_status' => $request->getGet('approval_status'),
-            'dept_name' => $request->getGet('dept_name'),
-            'item_search' => $request->getGet('item_search'),
-        ];
+    /**
+     * Alternative: Get statistics with validation against stored grand_total
+     * This can help identify data inconsistencies
+     */
+    private function getStatisticsWithValidation(): array
+    {
+        $stats = $this->sivItemModel->getCalculatedStatistics();
 
-        $sivRecords = $this->storeIssueVoucherModel->getSIVsByFilters(
-            $filters,
+        // Add validation info
+        $stats["validation"] = $this->validateStoredTotals();
+
+        return $stats;
+    }
+
+    /**
+     * Validate if stored grand_total matches calculated totals
+     */
+    private function validateStoredTotals(): array
+    {
+        // Get all SIVs with their stored grand_total and total_quantity
+        $allSIVs = $this->sivModel
+            ->select("id, reference_number, grand_total, total_quantity")
+            ->where("deleted_at", null)
+            ->findAll();
+
+        $sivIds = array_column($allSIVs, "id");
+
+        // Get calculated totals
+        $calculatedTotals = $this->sivItemModel->calculateTotalAmountBySIV(
+            $sivIds
+        );
+        $calculatedQuantities = $this->sivItemModel->getTotalQuantityForMultiple(
+            $sivIds
         );
 
-        $dataSet = [];
-        foreach ($sivRecords as $record) {
-            $id = $record->id;
+        $inconsistencies = [];
+        foreach ($allSIVs as $siv) {
+            $calculatedAmount = $calculatedTotals[$siv->id] ?? 0;
+            $calculatedQuantity = $calculatedQuantities[$siv->id] ?? 0;
 
-            $hashId = $record->hash_id;
-            $createdById = esc($record->issued_by);
-            $user = $this->userModel->find($createdById);
-            $totalAmount = 0;
-            
-            // Calculate the grand total
-            //$grandTotal = $this->goodsReceivingVoucherModel->getGrandTotalAmount($id);
-            $grandTotal = 0;
+            $storedAmount =
+                $siv->grand_total !== null ? (float) $siv->grand_total : 0;
+            $storedQuantity =
+                $siv->total_quantity !== null
+                    ? (float) $siv->total_quantity
+                    : 0;
 
+            $amountMismatch = abs($calculatedAmount - $storedAmount) > 0.01;
+            $quantityMismatch =
+                abs($calculatedQuantity - $storedQuantity) > 0.01;
 
-            if ($createdById > 0 && !empty($user)) {
-               
-                $createdByFullName = $user->first_name . ' ' . $user->last_name;
-                $createdByFullName = standardize_name($createdByFullName);
-
-            } else {
-                
-                $createdByFullName = 'Undefined';
+            if ($amountMismatch || $quantityMismatch) {
+                $inconsistencies[] = [
+                    "id" => $siv->id,
+                    "reference" => $siv->reference_number,
+                    "calculated" => $calculatedAmount, // Simplified key
+                    "stored" => $storedAmount, // Simplified key
+                    "calculated_qty" => $calculatedQuantity,
+                    "stored_qty" => $storedQuantity,
+                    "amount_difference" => $calculatedAmount - $storedAmount,
+                    "quantity_difference" =>
+                        $calculatedQuantity - $storedQuantity
+                ];
             }
+        }
 
+        return [
+            "has_inconsistencies" => !empty($inconsistencies),
+            "count" => count($inconsistencies),
+            "details" => $inconsistencies
+        ];
+    }
 
-          	/*  $ordersTotalQuantity = $this->storeIssueVoucherItemModel->getTotalQuantityByOrderId(
-                $id,
-            );
+    /**
+     * Fix inconsistent totals for all SIVs
+     */
+    public function fixInconsistentTotals()
+    {
+        if (!auth()->user()->can("storeissuevouchers.edit")) {
+            return redirect()
+                ->back()
+                ->with("error", "You do not have permission to fix totals.");
+        }
 
-            */
+        $validation = $this->validateStoredTotals();
 
-            $ordersTotalQuantity = 0;
+        if (!$validation["has_inconsistencies"]) {
+            return redirect()
+                ->back()
+                ->with(
+                    "success",
+                    "All totals are consistent. No fixes needed."
+                );
+        }
 
-            $supplierNameLink =
-    "<a href='" . url_to('store-issue-voucher-show', $hashId) . "'>" . esc(mb_strtoupper($record->dept_name)) . '</a>';
+        $fixed = 0;
+        $failed = 0;
 
-     $referenceNumberLink =
-    "<a href='" . url_to('store-issue-voucher-show', $hashId) . "'>" . esc($record->reference_number) . '</a>';
-
-
-
-            // 'draft','submitted','approved','issued','cancelled'
-			$statusClass = 'badge rounded-pill ';
-			switch ($record->status) {
-			    case 'draft':
-			        $statusClass .= 'bg-secondary';
-			        break;
-
-			    case 'submitted':
-			        $statusClass .= 'bg-info';
-			        break;
-
-			    case 'approved':
-			        $statusClass .= 'bg-success';
-			        break;
-
-			    case 'issued':
-			        $statusClass .= 'bg-primary';
-			        break;
-
-			    case 'cancelled':
-			        $statusClass .= 'bg-danger';
-			        break;
-
-			    default:
-			        $statusClass .= 'bg-secondary';
-			}
-            // Show link
-            if (auth()->user()->can('storeissuevouchers.view')) {
-                $showLink =
-                    "<li><a class='dropdown-item' href='" .
-                    url_to('store-issue-voucher-show', $hashId) .
-                    "'>Show</a></li>";
-            } else {
-                $showLink = NULL;
-            }
-
-            // Edit link
-            
+        foreach ($validation["details"] as $inconsistency) {
+            // Skip if both calculated and stored totals are 0 (no data to update)
             if (
-                auth()->user()->can('storeissuevouchers.edit')
+                $inconsistency["calculated"] == 0 &&
+                $inconsistency["stored"] == 0
             ) {
-                $editLink =
-                    "<li><hr class='dropdown-divider'></li><li><a class='dropdown-item' href='" .
-                    url_to('store-issue-voucher-edit', $hashId) .
-                    "'>" .
-                    lang('Bonfire.edit') .
-                    '</a></li>';
-            } else {
-                $editLink = NULL;
+                log_message(
+                    "debug",
+                    "Skipping SIV {$inconsistency["id"]} - no items and stored total is already 0"
+                );
+                continue;
             }
 
-            $buttons =
-                "<div class='dropdown'><button class='btn btn-default btn-sm dropdown-toggle btn-3-dots' type='button' data-bs-toggle='dropdown' aria-expanded='false'></button><ul class='dropdown-menu'>" .
-                $showLink .
-                $editLink .
-                '</ul></div>';
+            if (
+                $this->sivItemModel->updateSIVTotals(
+                    $inconsistency["id"],
+                    $this->sivModel
+                )
+            ) {
+                $fixed++;
+            } else {
+                $failed++;
+                log_message(
+                    "error",
+                    "Failed to fix totals for SIV {$inconsistency["id"]}"
+                );
+            }
+        }
 
-            $approvalStatus =
-                '<span class="' .
-                $statusClass .
-                '"> ' .
-                esc(ucfirst($record->status)) .
-                '</span>';
+        $message = "Fixed {$fixed} out of {$validation["count"]} inconsistent SIVs.";
+        if ($failed > 0) {
+            $message .= " Failed to fix {$failed} SIVs.";
+        }
 
-            $dataSet[] = [
-                
-                $referenceNumberLink,
-                esc($record->issue_date),
-                $createdByFullName,
-                esc(shorten_title($record->dept_name)),
-                getApprovalBadge($record->status),
-                $buttons,
+        return redirect()->back()->with("success", $message);
+    }
+
+    /**
+     * Get recent activities (last 5 SIVs)
+     */
+    private function getRecentActivities()
+    {
+        return $this->sivModel
+            ->select(
+                "store_issues.*, u.first_name, u.last_name, d.title as dept_name, c.title as customer_name"
+            )
+            ->join("users as u", "u.id = store_issues.issued_by", "left")
+            ->join(
+                "departments as d",
+                "d.id = store_issues.department_id",
+                "left"
+            )
+            ->join("clients as c", "c.id = store_issues.customer_id", "left")
+            ->orderBy("store_issues.created_at", "DESC")
+            ->limit(5)
+            ->find();
+    }
+
+    /**
+     * Get status counts for dashboard
+     */
+    private function getStatusCounts()
+    {
+        $statuses = ["draft", "pending", "approved", "cancelled"];
+        $counts = [];
+
+        foreach ($statuses as $status) {
+            $counts[$status] = [
+                "total" => $this->sivModel
+                    ->where("status", $status)
+                    ->countAllResults(),
+                "internal" => $this->sivModel
+                    ->where("status", $status)
+                    ->where("transaction_type", "internal")
+                    ->countAllResults(),
+                "external" => $this->sivModel
+                    ->where("status", $status)
+                    ->where("transaction_type", "external")
+                    ->countAllResults()
             ];
         }
 
-        return $this->response->setJSON(['data' => $dataSet]);
+        return $counts;
+    }
+
+    /**
+     * Fetches Store Issue Vouchers data for DataTables.
+     * Returns JSON data.
+     */
+    public function getStoreIssueVouchersTableData()
+    {
+        $request = service("request");
+
+        // Collect filters from DataTables or custom form
+        $filters = [
+            "start_date" => $request->getGet("start_date"),
+            "end_date" => $request->getGet("end_date"),
+            "approval_status" => $request->getGet("approval_status"),
+            "transaction_type" => $request->getGet("transaction_type"),
+            "dept_name" => $request->getGet("dept_name"),
+            "department_id" => $request->getGet("department_id"),
+            "customer_id" => $request->getGet("customer_id"),
+            "issue_reason" => $request->getGet("issue_reason"),
+            "item_search" => $request->getGet("item_search"),
+            "reference_number" => $request->getGet("reference_number")
+        ];
+
+        $sivRecords = $this->sivModel->getSIVsByFilters($filters);
+
+        $dataSet = [];
+        foreach ($sivRecords as $record) {
+            $hashId = $record->hash_id;
+
+            // Determine who it was issued to (Internal vs External)
+            $issuedTo = "";
+            if ($record->transaction_type == "internal") {
+                $issuedTo = esc($record->dept_name ?: "N/A");
+            } else {
+                $issuedTo = esc($record->customer_name ?: "N/A");
+            }
+
+            $referenceNumber = "SIV-" . esc($record->reference_number);
+
+            $referenceNumberLink =
+                "<a href='" .
+                url_to("store-issue-voucher-show", $hashId) .
+                "'>" .
+                $referenceNumber .
+                "</a>";
+
+            // Transaction type badge
+            $typeBadge = "";
+            if ($record->transaction_type == "internal") {
+                $typeBadge =
+                    '<span class="badge bg-primary rounded-pill">Internal</span>';
+            } else {
+                $typeBadge =
+                    '<span class="badge bg-warning rounded-pill">External</span>';
+            }
+
+            // Issue reason badge
+            $reasonBadge = $this->getIssueReasonBadge($record->issue_reason);
+
+            // Show link
+            $showLink = "";
+            if (auth()->user()->can("storeissuevouchers.view")) {
+                $showLink =
+                    "<li><a class='dropdown-item' href='" .
+                    url_to("store-issue-voucher-show", $hashId) .
+                    "'><i class='fas fa-eye me-2'></i>Show</a></li>";
+            }
+
+            // Edit link
+            $editLink = "";
+            if (
+                auth()->user()->can("storeissuevouchers.edit") &&
+                $record->status == "draft"
+            ) {
+                $editLink =
+                    "<li><hr class='dropdown-divider'></li>
+                    <li><a class='dropdown-item' href='" .
+                    url_to("store-issue-voucher-edit", $hashId) .
+                    "'><i class='fas fa-edit me-2'></i>" .
+                    lang("Bonfire.edit") .
+                    "</a></li>";
+            }
+
+            $printLink = "";
+            if (auth()->user()->can("storeissuevouchers.view")) {
+                $printLink =
+                    "<li><hr class='dropdown-divider'></li>
+                    <li><a class='dropdown-item' target='_new' href='" .
+                    url_to("store-issue-voucher-print", $hashId) .
+                    "'><i class='fas fa-eye me-2'></i>Print</a></li>";
+            }
+
+            $buttons = "<div class='dropdown'>
+                        <button class='btn btn-default btn-sm dropdown-toggle btn-3-dots' type='button' data-bs-toggle='dropdown' aria-expanded='false'></button>
+                        <ul class='dropdown-menu'>
+                            {$showLink}
+                            {$editLink}
+                            {$printLink}
+                        </ul>
+                    </div>";
+
+            $actionButtons = $this->buildCompactActionButtons($record);
+
+            $dataSet[] = [
+                $referenceNumberLink,
+                esc($record->issue_date),
+                $typeBadge,
+                $issuedTo,
+                getApprovalBadge($record->status),
+                number_format($record->grand_total_amount ?? 0, 2),
+                $actionButtons
+            ];
+        }
+
+        return $this->response->setJSON(["data" => $dataSet]);
+    }
+
+    /**
+     * Build compact action buttons (dropdown style)
+     */
+    private function buildCompactActionButtons($record)
+    {
+        $hashId = $record->hash_id;
+        $id = $record->id;
+        $referenceNumber = esc($record->reference_number);
+        $status = $record->status;
+
+        $menuItems = [];
+
+        // Quick View (Always show if can view)
+        if (auth()->user()->can("storeissuevouchers.view")) {
+            $menuItems[] =
+                '
+                <li>
+                    <button class="dropdown-item quick-view-btn" 
+                            data-voucher-id="' .
+                $id .
+                '"
+                            data-voucher-ref="' .
+                $referenceNumber .
+                '">
+                        <i class="fas fa-eye me-2"></i> Quick view
+                    </button>
+                </li>';
+        }
+
+        // Dispatch (Only for pending status)
+        if (
+            auth()->user()->can("storeissuevouchers.edit") &&
+            in_array($status, ["pending", "draft"])
+        ) {
+            $menuItems[] =
+                '
+                <li>
+                    <hr class="dropdown-divider">
+                </li>
+                <li>
+                    <button class="dropdown-item dispatch-transfer-btn" 
+                            data-voucher-id="' .
+                $id .
+                '"
+                            data-voucher-ref="' .
+                $referenceNumber .
+                '">
+                        <i class="fas fa-truck me-2"></i> Approval Issue
+                    </button>
+                </li>';
+        }
+
+        // View Full Page (Always show if can view)
+        if (auth()->user()->can("storeissuevouchers.view")) {
+            $menuItems[] =
+                '
+                <li>
+                    <hr class="dropdown-divider">
+                </li>                
+                <li>
+                    <a class="dropdown-item" href="' .
+                url_to("store-issue-voucher-show", $hashId) .
+                '">
+                        <i class="fas fa-external-link-alt me-2"></i> Show
+                    </a>
+                </li>';
+        }
+
+        // Edit (Only for pending or draft status)
+        if (
+            auth()->user()->can("storeissuevouchers.edit") &&
+            in_array($status, ["pending", "draft"])
+        ) {
+            $menuItems[] =
+                '
+                <li>
+                    <hr class="dropdown-divider">
+                </li>                 
+                <li>
+                    <a class="dropdown-item" href="' .
+                url_to("store-issue-voucher-edit", $hashId) .
+                '">
+                        <i class="fas fa-edit me-2"></i> Edit
+                    </a>
+                </li>';
+        }
+
+        // Print option (Optional - for completed/dispatched transfers)
+        if (
+            auth()->user()->can("storeissuevouchers.view") &&
+            in_array($status, ["approved"])
+        ) {
+            $menuItems[] =
+                '
+                <li>
+                    <hr class="dropdown-divider">
+                </li>             
+                <li>
+                    <button class="dropdown-item print-voucher-btn" 
+                            data-hash-id="' .
+                $hashId .
+                '">
+                        <i class="fas fa-print me-2"></i> Print SIV
+                    </button>
+                </li>
+
+                <li>
+                    <hr class="dropdown-divider">
+                </li>             
+                <li>
+                    <button class="dropdown-item print-gate-pass-voucher-btn" 
+                            data-hash-id="' .
+                $hashId .
+                '">
+                        <i class="fas fa-print me-2"></i> Print Gate Pass
+                    </button>
+                </li>
+
+
+
+                ';
+        }
+
+        // If no menu items, return empty
+        if (empty($menuItems)) {
+            return '<span class="text-muted">-</span>';
+        }
+
+        // Build the dropdown button with dynamic icon based on status
+        //$buttonIcon = '<i class="fas fa-ellipsis-v"></i>';
+        $buttonIcon = null;
+        $buttonClass = "btn btn-sm btn-default rounded-pill";
+
+        // Add special styling for pending transfers that need action
+        if ($status === "pending") {
+            $buttonClass = "btn btn-sm btn-default rounded-pill";
+            $buttonIcon = null;
+        }
+
+        return '
+            <div class="dropdown">
+                <button class="' .
+            $buttonClass .
+            ' dropdown-toggle btn-3-dots" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                    ' .
+            $buttonIcon .
+            '
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    ' .
+            implode("", $menuItems) .
+            '
+                </ul>
+            </div>';
+    }
+
+    /**
+     * Helper method to get issue reason badge
+     */
+    private function getIssueReasonBadge($reason)
+    {
+        $badges = [
+            "production" =>
+                '<span class="badge bg-secondary">Production</span>',
+            "repair" => '<span class="badge bg-warning">Repair</span>',
+            "sales" => '<span class="badge bg-success">Sales</span>',
+            "sample" => '<span class="badge bg-info">Sample</span>',
+            "damaged" => '<span class="badge bg-danger">Damaged</span>',
+            "return_to_vendor" =>
+                '<span class="badge bg-dark">Return to Vendor</span>',
+            "internal_transfer" =>
+                '<span class="badge bg-primary">Internal Transfer</span>'
+        ];
+
+        return $badges[$reason] ??
+            '<span class="badge bg-secondary">' . ucfirst($reason) . "</span>";
     }
 
     /**
@@ -284,134 +633,111 @@ class StoreIssueController extends AdminController
     {
         // For now, we will assume you have a way to select a work order.
         // We will pass an empty object for a new form.
-        if (!auth()->user()->can('storeissuevouchers.create')) {
+        if (!auth()->user()->can("storeissuevouchers.create")) {
             return redirect()
                 ->to($this->adminLink)
-                ->with('error', lang('Bonfire.notAuthorized'));
+                ->with("error", lang("Bonfire.notAuthorized"));
         }
 
         $userId = auth()->id();
-        $siv = new StoreIssue();
+        $voucher = new StoreIssue();
 
         $requestor = $this->userModel->find($userId);
-        $departments = $this->departmentModel
-            ->orderBy('title', 'ASC')
-            ->findAll();
 
-        $lastReferenceNumber = $this->storeIssueVoucherModel->getLatestReferenceNumber();
+        $lastReferenceNumber = $this->sivModel->getLatestReferenceNumber();
 
         // Extract the number part from the reference number
-        $referenceNumber = $this->storeIssueVoucherModel->generateNextReferenceNumber(
-            $lastReferenceNumber,
-        );        
+        $referenceNumber = $this->sivModel->generateNextReferenceNumber(
+            $lastReferenceNumber
+        );
 
-        $approvedSRs = $this->srModel->getApprovedSRs();
+        //$approvedSRs = $this->srModel->getApprovedSRs();
+        $approvedSRs = [];
+
+        $departments = $this->departmentModel->getActiveDepartments();
         $locations = $this->warehouseLocationModel->getLocations();
         $currentUser = $this->userModel->find($userId);
 
-        $view = $this->viewPrefix . 'store_issue_vouchers/form';
+        $view = $this->viewPrefix . "store_issue_vouchers/form";
         $data = [
-            'siv' => $siv,
-            'requestor' => $requestor,
-            'departments' => $departments,
-            'requisitionNumber' => $referenceNumber,
-            'currentUser' => $currentUser,
-            'approvedSRs' => $approvedSRs,
-            'locations' => $locations,
-			'now' => $this->now,
-			'today' => $this->today,
-            'adminLink' => $this->adminLink,
-            'backLink' => $this->backLink,
+            "voucher" => $voucher,
+            "requestor" => $requestor,
+            "departments" => $departments,
+            "requisitionNumber" => $referenceNumber,
+            "currentUser" => $currentUser,
+            "approvedSRs" => $approvedSRs,
+            "locations" => $locations,
+            "now" => $this->now,
+            "today" => $this->today,
+            "adminLink" => $this->adminLink,
+            "backLink" => $this->backLink
         ];
-        
+
         return $this->render($view, $data);
     }
-	
 
-	/**
+    /**
      * Display the Edit form for a single SIV.
      *
      * @return \CodeIgniter\HTTP\RedirectResponse|string
      */
     public function edit(string $hashId)
     {
-        if (!auth()->user()->can('storeissuevouchers.edit')) {
+        if (!auth()->user()->can("storeissuevouchers.edit")) {
             return redirect()
                 ->back()
-                ->with('error', lang('Bonfire.notAuthorized'));
+                ->with("error", lang("Bonfire.notAuthorized"));
         }
 
         $userId = auth()->id();
 
-        $siv = $this->storeIssueVoucherModel->getSIVsByHashId(
-            $hashId,
-        );
+        $voucher = $this->sivModel->getVoucherDetailsByHash($hashId);
 
-        if ($siv === null) {
+        if ($voucher === null) {
             return redirect()
                 ->back()
                 ->with(
-                    'error',
-                    lang('Bonfire.resourceNotFound', [
-                        lang('Purchasing.storeIssueVoucher'),
-                    ]),
+                    "error",
+                    lang("Bonfire.resourceNotFound", [
+                        lang("Purchasing.storeIssueVoucher")
+                    ])
                 );
         }
 
-        $departments = $this->departmentModel
-            ->orderBy('title', 'ASC')
-            ->findAll();
-
-        $items = $this->storeIssueVoucherItemModel->getItemsForSIV(
-            $siv->id,
-        );
+        $items = $this->sivItemModel->getItemsForSIV($voucher->id);
 
         // Assigned HashId
-        if (!empty($siv->reference_number)) {
-            $referenceNumber = $siv->reference_number;
+        if (!empty($voucher->reference_number)) {
+            $referenceNumber = $voucher->reference_number;
         } else {
             // Generate a new reference_number
-            $lastReferenceNumber = $this->storeIssueVoucherModel
-                ->select('reference_number')
-                ->orderBy('id', 'DESC') // Sort by id to get the latest
-                ->first();
+            $lastReferenceNumber = $this->sivModel->getLatestReferenceNumber();
 
             // Extract the number part from the reference number
-            $referenceNumber = $this->generateNextReferenceNumber(
-                $lastReferenceNumber,
+            $referenceNumber = $this->sivModel->generateNextReferenceNumber(
+                $lastReferenceNumber
             );
         }
 
-        // Requested by
-        $requestedById = esc($siv->issued_by);
-
-        if ($requestedById > 0) {
-            $requestor = $this->userModel->find($requestedById);
-        } else {
-            $requestor = $this->userModel->find($userId);
-        }
-
+        $departments = $this->departmentModel->getActiveDepartments();
         $locations = $this->warehouseLocationModel->getLocations();
 
+        $view = $this->viewPrefix . "store_issue_vouchers/form";
 
         $data = [
-            'siv' => $siv,
-            'requisitionNumber' => $referenceNumber,
-            'requestor' => $requestor,
-            'items' => $items,
-            'departments' => $departments,
-            'locations' => $locations,
-			'now' => $this->now,
-			'today' => $this->today,
-            'adminLink' => $this->adminLink,
-            'backLink' => $this->backLink,
+            "voucher" => $voucher,
+            "requisitionNumber" => $referenceNumber,
+            "items" => $items,
+            "departments" => $departments,
+            "locations" => $locations,
+            "now" => $this->now,
+            "today" => $this->today,
+            "adminLink" => $this->adminLink,
+            "backLink" => $this->backLink
         ];
-        
-        return $this->render($this->viewPrefix . 'store_issue_vouchers/form', $data);
 
+        return $this->render($view, $data);
     }
-
-
 
     /**
      * Display the Show form for a single SIV.
@@ -420,101 +746,124 @@ class StoreIssueController extends AdminController
      */
     public function show(string $hashId)
     {
-        if (!auth()->user()->can('storeissuevouchers.view')) {
-            return redirect()->back()->with('error', lang('Bonfire.notAuthorized'));
+        if (!auth()->user()->can("storeissuevouchers.view")) {
+            return redirect()
+                ->back()
+                ->with("error", lang("Bonfire.notAuthorized"));
         }
 
         $userId = auth()->id();
 
-        $siv = $this->storeIssueVoucherModel->getSIVsByHashId(
-            $hashId,
-        );
+        $voucher = $this->sivModel->getVoucherDetailsByHash($hashId);
 
-        $sivId = $siv->id;
-
-        // Calculate the grand total using the new method
-        $grandTotalQuantity = $this->storeIssueVoucherModel->getGrandTotalQuantity($sivId);
-
-
-        if ($siv === null) {
-            return redirect()->back()->with('error', lang('Bonfire.resourceNotFound', [lang('Purchasing.storeIssueVoucher')]));
+        if ($voucher === null) {
+            return redirect()
+                ->back()
+                ->with(
+                    "error",
+                    lang("Bonfire.resourceNotFound", [
+                        lang("Purchasing.storeIssueVoucher")
+                    ])
+                );
         }
 
-        // Issuer
-        $issuedBy = $siv->issued_by;
-        $issuer = $this->userModel->find($issuedBy);
-          
-        $items = $this->storeIssueVoucherItemModel->getItemsForSIV(
-            $siv->id,
-        );
+        $items = $this->sivItemModel->getItemsForSIV($voucher->id);
 
-         // Assigned HashId
-        if (!empty($siv->reference_number)) {
-            $referenceNumber = $siv->reference_number;
+        // Assigned HashId
+        if (!empty($voucher->reference_number)) {
+            $referenceNumber = $voucher->reference_number;
         } else {
-            
             // Generate a new reference_number
-            $lastReferenceNumber = $this->storeIssueVoucherModel
-                ->select('reference_number')
-                ->orderBy('id', 'DESC') // Sort by id to get the latest
-                ->first();
+            $lastReferenceNumber = $this->sivModel->getLatestReferenceNumber();
 
             // Extract the number part from the reference number
-            $referenceNumber = $this->generateNextReferenceNumber(
-                $lastReferenceNumber,
+            $referenceNumber = $this->sivModel->generateNextReferenceNumber(
+                $lastReferenceNumber
             );
         }
 
-        $department = $this->departmentModel->find($siv->department_id);
+        $company = $this->companyModel->first();
+
+        $view = $this->viewPrefix . "store_issue_vouchers/show";
 
         $data = [
-            'siv' => $siv,
-            'items' => $items,
-            'grandTotalQuantity' => $grandTotalQuantity,
-            'referenceNumber' => $referenceNumber,
-            'department' => $department,
-            'issuer' => $issuer,
-            'now' => $this->now,
-            'today' => $this->today,
-            'adminLink' => $this->adminLink,
-            'backLink' => $this->backLink,
+            "voucher" => $voucher,
+            "items" => $items,
+            "company" => $company,
+            "now" => $this->now,
+            "today" => $this->today,
+            "adminLink" => $this->adminLink,
+            "backLink" => $this->backLink
         ];
 
-        return $this->render($this->viewPrefix . 'store_issue_vouchers/show', $data);                
-       
+        return $this->render($view, $data);
     }
 
-	/**
+    /**
+     * Quick view voucher details in modal (HTMX)
+     */
+    public function quickView($id)
+    {
+        if (!auth()->user()->can("storeissuevouchers.view")) {
+            return $this->response->setBody(
+                '<div class="alert alert-danger">Not authorized</div>'
+            );
+        }
+
+        $voucher = $this->sivModel->getVoucherDetailsById($id);
+
+        if (!$voucher) {
+            return $this->response->setBody(
+                '<div class="alert alert-danger">voucher not found</div>'
+            );
+        }
+
+        // Get items
+        $items = $this->sivItemModel->getItemsForSIV($voucher->id);
+
+        $view = $this->viewPrefix . "store_issue_vouchers/quick_view_modal";
+        $data = [
+            "voucher" => $voucher,
+            "items" => $items,
+            "adminLink" => $this->adminLink
+        ];
+
+        return $this->render($view, $data);
+    }
+
+    /**
      * Handles the HTMX request to add a new item row to the form.
      */
-	public function addItemRow(): string
-	{
-	    $index = (int) ($this->request->getPost('next_item_index') ?? 0);
-	    // Use the current index for this row
-	    $currentIndex = $index;
+    public function addItemRow(): string
+    {
+        $index = (int) ($this->request->getPost("next_item_index") ?? 0);
+        // Use the current index for this row
+        $currentIndex = $index;
 
-	    // Calculate the next index
-	    $nextIndex = $index + 1;
+        // Calculate the next index
+        $nextIndex = $index + 1;
 
-	    // Fetch warehouse locations for dropdown
-	    $locations = $this->warehouseLocationModel->getLocations();
+        // Fetch warehouse locations for dropdown
+        $locations = $this->warehouseLocationModel->getLocations();
 
-        $view = $this->viewPrefix . 'store_issue_vouchers/_item_row';
+        $view = $this->viewPrefix . "store_issue_vouchers/_item_row";
         $data = [
-                'index' => $currentIndex,
-                'nextIndex' => $nextIndex,
-                'locations' => $locations,
-                ];
+            "index" => $currentIndex,
+            "nextIndex" => $nextIndex,
+            "locations" => $locations
+        ];
 
-	    // Render the item row
-	    $row = $this->render($view, $data);
+        // Render the item row
+        $row = $this->render($view, $data);
 
-	    // Send an "out of band" swap for hidden field (updates outside target)
-	    $hidden = '<input type="hidden" id="next_item_index" name="next_item_index" value="' . $nextIndex . '" hx-swap-oob="true">';
+        // Send an "out of band" swap for hidden field (updates outside target)
+        $hidden =
+            '<input type="hidden" id="next_item_index" name="next_item_index" value="' .
+            $nextIndex .
+            '" hx-swap-oob="true">';
 
-	    return $row . $hidden;
-	}
-
+        return $row . $hidden;
+    }
 
     /**
      * Handles the saving of a new SIV and its items.
@@ -524,304 +873,499 @@ class StoreIssueController extends AdminController
         $db = \Config\Database::connect();
         $db->transStart();
 
-        $type = 'store_issue_vouchers';
+        $type = "store_issues";
         $validation = \Config\Services::validation();
 
-        $sivId = $this->request->getPost('id');
-        $hashId = $this->request->getPost('hash_id');
+        $voucherId = $this->request->getPost("id");
+        $hashId = $this->request->getPost("hash_id");
+        $referenceNumber = $this->request->getPost("reference_number");
 
-        $currentUrl = $this->adminLink . ($hashId ?: 'new');
+        $currentUrl = $this->adminLink . ($hashId ?: "new");
 
-        if (!auth()->user()->can('storeissuevouchers.edit')) {
+        if (!auth()->user()->can("storeissuevouchers.edit")) {
             return redirect()
                 ->to($currentUrl)
-                ->with('error', lang('Bonfire.notAuthorized'));
+                ->with("error", lang("Bonfire.notAuthorized"));
         }
 
-        $siv =
-            $sivId !== null
-                ? $this->storeIssueVoucherModel->find($sivId)
-                : new StoreIssueVoucher();
+        $voucher =
+            $voucherId !== null
+                ? $this->sivModel->find($voucherId)
+                : new StoreIssue();
 
         /** @phpstan-ignore-next-line */
-        if ($siv === null) {
-            //$db->transRollback(); // Rollback transaction
+        if ($voucher === null) {
             return redirect()
                 ->to($currentUrl)
                 ->withInput()
                 ->with(
-                    'error',
-                    lang('Bonfire.resourceNotFound', [
-                        lang('Purchasing.storeIssueVoucher'),
-                    ]),
+                    "error",
+                    lang("Bonfire.resourceNotFound", [
+                        lang("Purchasing.storeIssueVoucher")
+                    ])
                 );
         }
 
-        $siv->fill($this->request->getPost());        
-        $sivData = $this->request->getPost();
+        // Set hash_id for new records
+        if (empty($voucher->hash_id) && empty($voucherId)) {
+            $voucher->hash_id = $this->sivModel->generateUniqueHashId();
+        }
+
+        // Validate the incoming data first
+        $validationRules = [
+            "transaction_type" => [
+                "label" => "Issue type",
+                "rules" => "required|in_list[internal,external]"
+            ],
+            "department_id" => [
+                "label" => "Department ID",
+                "rules" => "permit_empty|integer|greater_than[0]"
+            ],
+            "customer_id" => [
+                "label" => "Customer ID",
+                "rules" => "permit_empty|integer|greater_than[0]"
+            ],
+            "work_order_id" => [
+                "label" => "Work order ID",
+                "rules" => "permit_empty|integer"
+            ],
+            "issue_date" => [
+                "label" => "Issue date",
+                "rules" => "required|valid_date"
+            ],
+            "reference_number" => [
+                "label" => "SIV number",
+                "rules" => "required"
+            ],
+            "sales_invoice_number" => [
+                "label" => "Sales Invoice number (FS#)",
+                "rules" => "permit_empty|required"
+            ],
+            "itemid.*" => [
+                "label" => "Item ID",
+                "rules" => "required|integer"
+            ],
+            "itemcode.*" => [
+                "label" => "Item code",
+                "rules" => "required|string"
+            ],
+            "itemdescription.*" => [
+                "label" => "Item description",
+                "rules" => "required|string"
+            ],
+            "itemunitofmeasure.*" => [
+                "label" => "Unit of Measurement",
+                "rules" => "required|string"
+            ],
+            "itemquantity.*" => [
+                "label" => "Quantity",
+                "rules" => "required|numeric|greater_than[0]"
+            ],
+            "warehouselocation.*" => [
+                "label" => "Warehouse",
+                "rules" => "required|integer|greater_than[0]"
+            ]
+        ];
+
+        // Add conditional validation rules
+        $transactionType = $this->request->getPost("transaction_type");
+
+        if ($transactionType === "internal") {
+            $validationRules["department_id"]["rules"] = "required|integer";
+            // Remove customer_id requirement for internal
+            $validationRules["customer_id"]["rules"] = "permit_empty|integer";
+            $validationRules["sales_invoice_number"]["rules"] =
+                "permit_empty|string";
+        } elseif ($transactionType === "external") {
+            $validationRules["customer_id"]["rules"] = "required|integer";
+            $validationRules["sales_invoice_number"]["rules"] =
+                "required|string";
+            // Remove department_id requirement for external
+            $validationRules["department_id"]["rules"] = "permit_empty|integer";
+        }
+
+        if (!$this->validate($validationRules)) {
+            $db->transRollback();
+            $errors = $validation->getErrors();
+
+            foreach ($errors as $field => $message) {
+                echo alert("danger", "$field: $message");
+            }
+            exit();
+        }
 
         try {
-            // Validate the incoming data first
-            
-        $validationRules = [
-            'department_id' => [
-                'label' => 'Department ID',
-                'rules' => 'required|integer',
-            ],
-            'work_order_id' => [
-                'label' => 'Work order ID',
-                'rules' => 'permit_empty|integer',
-            ],
+            $requestData = $this->request->getPost();
 
-            'issue_date' => [
-                'label' => 'Issue date',
-                'rules' => 'required|valid_date',
-            ],
-            'reference_number' => [
-                'label' => 'SIV number',
-                'rules' => 'required',
-            ],
-            'itemid.*' => [
-                'label' => 'Item ID',
-                'rules' => 'required|integer',
-            ],
-            'itemcode.*' => [
-                'label' => 'Item code',
-                'rules' => 'required|string',
-            ],
-            'itemdescription.*' => [
-                'label' => 'Item description',
-                'rules' => 'required|string',
-            ],
-            'itemquantity.*' => [
-                'label' => 'Quantity',
-                'rules' => 'required|numeric|greater_than[0]',
-            ],
+            if (!empty($voucherId)) {
+                // UPDATE existing voucher
+                $postData = $this->request->getPost();
 
-            'warehouselocation.*' => [
-                'label' => 'Warehouse Location',
-                'rules' => 'required|integer|greater_than[0]',
-            ],
-            
-        ];           
+                $updateData = [
+                    "id" => $voucherId,
+                    "hash_id" => $hashId,
+                    "reference_number" => $postData["reference_number"],
+                    "sales_invoice_number" => $postData["sales_invoice_number"],
+                    "transaction_type" => $postData["transaction_type"],
+                    "issue_date" => $postData["issue_date"],
 
-	        if (!$this->validate($validationRules)) {
-	        	$db->transRollback();
-                $errors = $validation->getErrors();
+                    "store_requisition_id" => !empty(
+                        $postData["store_requisition_id"]
+                    )
+                        ? $postData["store_requisition_id"]
+                        : null,
+                    "financial_document_id" => !empty(
+                        $postData["financial_document_id"]
+                    )
+                        ? $postData["financial_document_id"]
+                        : null,
 
-	            foreach ($errors as $field => $message) {
-	                echo alert('danger', "$field: $message");
-	            }
-	            exit();
-	        }            
-
-            $sivId = $this->request->getPost('id');
-        	$hashId = $this->request->getPost('hash_id');
-
-            // Prepare main SIV data
-            /*$sivData = [
-                'issue_date' => $this->request->getPost('issue_date'),
-                'issued_by' => auth()->id(),
-                'department_id' => $this->request->getPost('department_id'),
-                'work_order_id' => $this->request->getPost('work_order_id'),
-            ];*/
-            
-            // Handle creation or update of the main SIV record
-           /* if ($sivId) {
-                $this->storeIssueVoucherModel->update($sivId, $sivData);
-            } else {
-
-				$hashId = $this->generateUniqueHashId();
-				$referenceNumber = $this->generateReferenceNumber($type);
-
-
-                $sivId = $this->storeIssueVoucherModel->insert($sivData, true);
-            }*/
-
-
-			if (!empty($sivData['id'])) {
-                // Update existing siv
-                $sivId = $sivData['id'];
-                $hashId = $sivData['hash_id'];
-                $siv->fill($this->request->getPost());
-
-                if (
-                    $siv->hasChanged('reference_number') ||
-                    $siv->hasChanged('issue_date') ||
-                    $siv->hasChanged('issued_by') ||
-                    $siv->hasChanged('department_id') ||
-                    $siv->hasChanged('item_type') ||
-                    $siv->hasChanged('work_order_id') ||
-                    $siv->hasChanged('status') ||
-                    $siv->hasChanged('notes')
-                ) {
-                    $this->storeIssueVoucherModel->save($siv);
-                }
-            } else {
-                
-                $hashId = $this->generateUniqueHashId();
-                $referenceNumber = $this->generateReferenceNumber($type);
-                $status = 'draft';
-
-            // Extract main SIV data
-            $sivData = [
-            	'hash_id' => $hashId,
-				'reference_number' => $referenceNumber,            	
-                'issue_date' => $this->request->getPost('issue_date'),
-                'issued_by' => auth()->id(),
-                'department_id' => $this->request->getPost('department_id'),
-                'work_order_id' => $this->request->getPost('work_order_id'),
-                'item_type' => $this->request->getPost('item_type'),
-                'status' => $status,
-                'created_at' => $this->now,
-				'updated_at' => $this->now,
-
-            ];                
-                // Create new siv
-                $sivId = $this->storeIssueVoucherModel->insert(
-                    $sivData,
-                    true,
-                ); // Returns insert ID
-            }
-
-
-            if (!$sivId) {
-                $db->transRollback();
-                 return Services::response()
-                    ->setStatusCode(500)
-                    ->setBody(view($this->viewPrefix . 'store_issue_vouchers/_form_errors', [
-                        'errors' => ['Failed to save main SIV record.']
-                    ]));
-            }
-            
-            // Loop through and save all the issued items
-            $itemIds = $this->request->getPost('itemid');
-            $itemCode = $this->request->getPost('itemcode');
-            $itemDescription = $this->request->getPost('itemdescription');
-            $quantitiesIssued = $this->request->getPost('itemquantity');
-            $itemUnitOfMeasure = $this->request->getPost('itemunitofmeasure');
-            $warehouseLocation = $this->request->getPost('warehouselocation');
-            $itemType = $this->request->getPost('item_type');
-
-            // Deleted the child
-		    if ($sivId) {                
-                $this->storeIssueVoucherItemModel->deleteItemsBySIVId($sivId);
-            }                    
-            
-            foreach ($itemIds as $key => $itemId) {
-
-                $itemData = [
-                    'siv_id' => $sivId,
-                    'item_type' => $itemType,
-                    'item_id' => $itemId,
-                    'item_code' => $itemCode[$key],
-                    'item_description' => $itemDescription[$key],
-                    'quantity_issued' => $quantitiesIssued[$key],
-                    'unit_of_measure' => $itemUnitOfMeasure[$key],
-                    'warehouse_location_id' => $warehouseLocation[$key],
-                    'created_at' => $this->now,
-                    'updated_at' => $this->now,
+                    "department_id" => !empty($postData["department_id"])
+                        ? $postData["department_id"]
+                        : null,
+                    "work_order_id" => !empty($postData["work_order_id"])
+                        ? $postData["work_order_id"]
+                        : null,
+                    "customer_id" => !empty($postData["customer_id"])
+                        ? $postData["customer_id"]
+                        : null,
+                    "project_id" => !empty($postData["project_id"])
+                        ? $postData["project_id"]
+                        : null,
+                    "cost_center_id" => !empty($postData["cost_center_id"])
+                        ? $postData["cost_center_id"]
+                        : null,
+                    "delivery_note_number" => !empty(
+                        $postData["delivery_note_number"]
+                    )
+                        ? $postData["delivery_note_number"]
+                        : null,
+                    "shipping_address" => !empty($postData["shipping_address"])
+                        ? $postData["shipping_address"]
+                        : null,
+                    "shipping_method" => !empty($postData["shipping_method"])
+                        ? $postData["shipping_method"]
+                        : null,
+                    "tracking_number" => !empty($postData["tracking_number"])
+                        ? $postData["tracking_number"]
+                        : null,
+                    "notes" => !empty($postData["notes"])
+                        ? $postData["notes"]
+                        : null,
+                    "updated_at" => date("Y-m-d H:i:s")
                 ];
-                
-                $this->storeIssueVoucherItemModel->insert($itemData);
+
+                if (!empty($voucher->issued_by)) {
+                    $updateData["issued_by"] = $voucher->issued_by;
+                } elseif (!empty($postData["issued_by"])) {
+                    $updateData["issued_by"] = $postData["issued_by"];
+                }
+
+                if (!$this->sivModel->save($updateData)) {
+                    $db->transRollback();
+                    return Services::response()->setStatusCode(500)->setBody(
+                        view(
+                            $this->viewPrefix .
+                                "store_issue_vouchers/_form_errors",
+                            [
+                                "errors" => $this->sivModel->errors()
+                            ]
+                        )
+                    );
+                }
+
+                $voucherId = $voucher->id;
+            } else {
+                // CREATE new voucher
+                $hashId = $this->sivModel->generateUniqueHashId();
+
+                $lastReferenceNumber = $this->sivModel->getLatestReferenceNumber();
+                $referenceNumber = $this->sivModel->generateNextReferenceNumber(
+                    $lastReferenceNumber
+                );
+
+                $status = "draft";
+
+                $voucherData = [
+                    "hash_id" => $hashId,
+                    "reference_number" => $referenceNumber,
+                    "sales_invoice_number" => $this->request->getPost(
+                        "sales_invoice_number"
+                    ),
+                    "transaction_type" => $this->request->getPost(
+                        "transaction_type"
+                    ),
+                    "issue_date" => $this->request->getPost("issue_date"),
+                    "issued_by" => auth()->id(),
+                    "customer_id" => $this->request->getPost("customer_id"),
+                    "department_id" => $this->request->getPost("department_id"),
+                    "work_order_id" => $this->request->getPost("work_order_id"),
+                    "delivery_note_number" => $this->request->getPost(
+                        "delivery_note_number"
+                    ),
+                    "shipping_address" => $this->request->getPost(
+                        "shipping_address"
+                    ),
+                    "shipping_method" => $this->request->getPost(
+                        "shipping_method"
+                    ),
+                    "tracking_number" => $this->request->getPost(
+                        "tracking_number"
+                    ),
+                    "financial_document_id" => null,
+                    "issue_reason" => "sales",
+                    "notes" => $this->request->getPost("notes"),
+                    "status" => $status,
+                    "created_at" => date("Y-m-d H:i:s"),
+                    "updated_at" => date("Y-m-d H:i:s")
+                ];
+
+                $voucherId = $this->sivModel->insert($voucherData, true);
             }
-            
-            // All database operations completed, now commit the transaction
+
+            if (!$voucherId) {
+                $db->transRollback();
+                return Services::response()->setStatusCode(500)->setBody(
+                    view(
+                        $this->viewPrefix . "store_issue_vouchers/_form_errors",
+                        [
+                            "errors" => ["Failed to save main SIV record."]
+                        ]
+                    )
+                );
+            }
+
+            // Delete existing items (this will trigger afterDelete event)
+            // But we're in a transaction, so it's fine
+            $this->sivItemModel->deleteItemsBySIVId($voucherId);
+
+            // Loop through and save all the issued items
+            $itemIds = $this->request->getPost("itemid");
+
+            if (!empty($itemIds) && is_array($itemIds)) {
+                $itemCode = $this->request->getPost("itemcode");
+                $itemDescription = $this->request->getPost("itemdescription");
+                $itemQuantity = $this->request->getPost("itemquantity");
+                $itemUnitCost = $this->request->getPost("unitcost");
+                $itemUnitOfMeasure = $this->request->getPost(
+                    "itemunitofmeasure"
+                );
+                $warehouseLocation = $this->request->getPost(
+                    "warehouselocation"
+                );
+
+                foreach ($itemIds as $key => $itemId) {
+                    if (empty($itemId) || empty($itemQuantity[$key])) {
+                        continue;
+                    }
+
+                    $quantity = floatval($itemQuantity[$key]);
+                    $unitCost = floatval($itemUnitCost[$key] ?? 0);
+                    $totalCost = $quantity * $unitCost;
+
+                    $itemData = [
+                        "siv_id" => $voucherId,
+                        "item_id" => $itemId,
+                        "item_code" => $itemCode[$key] ?? "",
+                        "item_description" => $itemDescription[$key] ?? "",
+                        "quantity_issued" => $quantity,
+                        "unit_cost" => $unitCost,
+                        "unit_price" => $unitCost,
+                        "total_cost" => $totalCost,
+                        "unit_of_measure" => $itemUnitOfMeasure[$key] ?? "",
+                        "warehouse_location_id" =>
+                            $warehouseLocation[$key] ?? null,
+                        "created_at" => date("Y-m-d H:i:s"),
+                        "updated_at" => date("Y-m-d H:i:s")
+                    ];
+
+                    if (!$this->sivItemModel->insert($itemData)) {
+                        $db->transRollback();
+                        return Services::response()
+                            ->setStatusCode(500)
+                            ->setBody(
+                                view(
+                                    $this->viewPrefix .
+                                        "store_issue_vouchers/_form_errors",
+                                    [
+                                        "errors" => $this->sivItemModel->errors()
+                                    ]
+                                )
+                            );
+                    }
+                }
+            }
+
+            // DO NOT manually call updateSIVTotals here
+            // The afterInsert events will handle it automatically
+            // Just commit the transaction
             $db->transComplete();
 
             if ($db->transStatus() === false) {
-                throw new \RuntimeException('Transaction failed after committing.');
+                throw new \RuntimeException(
+                    "Transaction failed after committing."
+                );
             }
 
-            // Set a flash message for the next page
             session()->setFlashdata(
-                'primary',
-                lang('Bonfire.resourceSaved', [
-                    lang('Purchasing.storeIssueVoucher'),
-                ]),
-            );            
-            
-            // Tell HTMX to redirect to the list page
-            return $this->response
-                ->setHeader('HX-Redirect', $this->adminLink . 'edit/' . $hashId)
-                ->setStatusCode(200);                
+                "primary",
+                lang("Bonfire.resourceSaved", [
+                    lang("Purchasing.storeIssueVoucher")
+                ])
+            );
 
+            $savedVoucher = $this->sivModel->find($voucherId);
+            $redirectHashId = $savedVoucher ? $savedVoucher->hash_id : $hashId;
+
+            return $this->response
+                ->setHeader(
+                    "HX-Redirect",
+                    $this->adminLink . "edit/" . $redirectHashId
+                )
+                ->setStatusCode(200);
         } catch (\Exception $e) {
             $db->transRollback();
-            
-            echo alert('danger', $e->getMessage());
+            log_message("error", "SIV Save Error: " . $e->getMessage());
+            echo alert("danger", "Error saving SIV: " . $e->getMessage());
             exit();
         }
     }
 
-
-  /**
+    /**
      * Display the Print form for a single SIV.
      *
      * @return \CodeIgniter\HTTP\RedirectResponse|string
      */
     public function print(string $hashId)
     {
-        if (!auth()->user()->can('storeissuevouchers.view')) {
-            return redirect()->back()->with('error', lang('Bonfire.notAuthorized'));
+        if (!auth()->user()->can("storeissuevouchers.print")) {
+            return redirect()
+                ->back()
+                ->with("error", lang("Bonfire.notAuthorized"));
         }
 
         $userId = auth()->id();
 
-        $siv = $this->storeIssueVoucherModel->getSIVsByHashId(
-            $hashId,
-        );
+        $voucher = $this->sivModel->getVoucherDetailsByHash($hashId);
 
-        $sivId = $siv->id;       
-
-        if ($siv === null) {
-            return redirect()->back()->with('error', lang('Bonfire.resourceNotFound', [lang('Purchasing.purchaseOrder')]));
+        if ($voucher === null) {
+            return redirect()
+                ->back()
+                ->with(
+                    "error",
+                    lang("Bonfire.resourceNotFound", [
+                        lang("Purchasing.storeIssueVoucher")
+                    ])
+                );
         }
 
-		 // Calculate the grand total using the new method
-        $grandTotalQuantity = $this->storeIssueVoucherModel->getGrandTotalQuantity($sivId);
+        if ($voucher->status !== "approved") {
+            return redirect()
+                ->back()
+                ->with(
+                    "error",
+                    "Error: Printing denied. The Store Issue Voucher requires approval before it can be printed."
+                );
+        }
 
+        $items = $this->sivItemModel->getItemsForSIV($voucher->id);
 
-        // Issuer
-        $issuedBy = $siv->issued_by;
-        $issuer = $this->userModel->find($issuedBy);
-
-        $items = $this->storeIssueVoucherItemModel->getItemsForSIV(
-            $siv->id,
-        );
-
-         // Assigned HashId
-        if (!empty($siv->reference_number)) {
-            $referenceNumber = $siv->reference_number;
+        // Assigned HashId
+        if (!empty($voucher->reference_number)) {
+            $referenceNumber = $voucher->reference_number;
         } else {
             // Generate a new reference_number
-            $lastReferenceNumber = $this->storeIssueVoucherModel
-                ->select('reference_number')
-                ->orderBy('id', 'DESC') // Sort by id to get the latest
-                ->first();
+            $lastReferenceNumber = $this->sivModel->getLatestReferenceNumber();
 
             // Extract the number part from the reference number
-            $referenceNumber = $this->generateNextReferenceNumber(
-                $lastReferenceNumber,
+            $referenceNumber = $this->sivModel->generateNextReferenceNumber(
+                $lastReferenceNumber
             );
         }
 
-        $department = $this->departmentModel->find($siv->department_id);        
-        
+        $company = $this->companyModel->first();
+        $view = $this->viewPrefix . "store_issue_vouchers/print";
+
         $data = [
-            'siv' => $siv,
-            'items' => $items,
-            'grandTotalQuantity' => $grandTotalQuantity,
-            'referenceNumber' => $referenceNumber,
-            'department' => $department,
-            'issuer' => $issuer,
-            'now' => $this->now,
-            'today' => $this->today,
-            'adminLink' => $this->adminLink,
+            "voucher" => $voucher,
+            "items" => $items,
+            "company" => $company,
+            "now" => $this->now,
+            "today" => $this->today,
+            "adminLink" => $this->adminLink
         ];
 
-        return $this->render($this->viewPrefix . 'store_issue_vouchers/print', $data);  
-    }      
+        return $this->render($view, $data);
+    }
+
+
+    /**
+     * Display the Print form for a single SIV.
+     *
+     * @return \CodeIgniter\HTTP\RedirectResponse|string
+     */
+    public function printGatePass(string $hashId)
+    {
+        if (!auth()->user()->can("storeissuevouchers.print")) {
+            return redirect()
+                ->back()
+                ->with("error", lang("Bonfire.notAuthorized"));
+        }
+
+        $userId = auth()->id();
+
+        $voucher = $this->sivModel->getVoucherDetailsByHash($hashId);
+
+        if ($voucher === null) {
+            return redirect()
+                ->back()
+                ->with(
+                    "error",
+                    lang("Bonfire.resourceNotFound", [
+                        lang("Purchasing.storeIssueVoucher")
+                    ])
+                );
+        }
+
+        if ($voucher->status !== "approved") {
+            return redirect()
+                ->back()
+                ->with(
+                    "error",
+                    "Error: Printing denied. The Store Issue Voucher requires approval before it can be printed."
+                );
+        }
+
+        $items = $this->sivItemModel->getItemsForSIV($voucher->id);
+
+        // Assigned HashId
+        if (!empty($voucher->reference_number)) {
+            $referenceNumber = $voucher->reference_number;
+        } else {
+            // Generate a new reference_number
+            $lastReferenceNumber = $this->sivModel->getLatestReferenceNumber();
+
+            // Extract the number part from the reference number
+            $referenceNumber = $this->sivModel->generateNextReferenceNumber(
+                $lastReferenceNumber
+            );
+        }
+
+        $company = $this->companyModel->first();
+        $view = $this->viewPrefix . "store_issue_vouchers/print_gate_pass";
+
+        $data = [
+            "voucher" => $voucher,
+            "items" => $items,
+            "company" => $company,
+            "now" => $this->now,
+            "today" => $this->today,
+            "adminLink" => $this->adminLink
+        ];
+
+        return $this->render($view, $data);
+    }
+
 
 
     /**
@@ -830,18 +1374,18 @@ class StoreIssueController extends AdminController
     public function updateStatus(int $sivId): \CodeIgniter\HTTP\RedirectResponse
     {
         $postData = $this->request->getPost();
-        $newStatus = $postData['status'] ?? '';
-        $hashId = $postData['hash_id'] ?? '';
-        
+        $newStatus = $postData["status"] ?? "";
+        $hashId = $postData["hash_id"] ?? "";
+
         // Ensure a valid status transition
-        $currentStatus = $this->storeIssueVoucherModel->find($sivId)->status;
+        $currentStatus = $this->sivModel->find($sivId)->status;
         $isValidTransition = false;
-        
+
         // Define valid transitions
         $validTransitions = [
-            'draft'     => ['submitted', 'cancelled'],
-            'submitted' => ['approved', 'cancelled'],
-            'approved'  => ['issued', 'cancelled'],
+            "draft" => ["submitted", "cancelled"],
+            "submitted" => ["approved", "cancelled"],
+            "approved" => ["issued", "cancelled"]
         ];
 
         if (
@@ -852,32 +1396,184 @@ class StoreIssueController extends AdminController
         }
 
         if (!$isValidTransition) {
-            return redirect()->back()->with('error', 'Invalid status transition.');
+            return redirect()
+                ->back()
+                ->with("error", "Invalid status transition.");
         }
 
-        $this->storeIssueVoucherModel->update($sivId, ['status' => $newStatus]);
+        $this->sivModel->update($sivId, ["status" => $newStatus]);
 
         /*return redirect()->to(site_url($this->adminLink . '/' . $sivId))
-            ->with('message', 'Store Issue Voucher status updated successfully.');*/
-
+         ->with('message', 'Store Issue Voucher status updated successfully.');*/
 
         // Set a flash message for the next page
-        session()->setFlashdata(
-            'primary',
-            lang('Purchasing.statusUpdated'),
-        );            
-        
+        session()->setFlashdata("primary", lang("Purchasing.statusUpdated"));
+
         // Tell HTMX to redirect to the list page
         return $this->response
-            ->setHeader('HX-Redirect', $this->adminLink . 'show/' . $hashId)
+            ->setHeader("HX-Redirect", $this->adminLink . "show/" . $hashId)
             ->setStatusCode(200);
-
-    }   
-
-
+    }
 
     /**
-     * Approves a DRAFT SIV, deducts raw material stock from the specified locations, 
+     * Get dispatch modal content
+     */
+    public function approvalModal($voucherId)
+    {
+        $view = $this->viewPrefix . "store_issue_vouchers/approval_modal";
+        $voucher = $this->sivModel->getVoucherDetailsById($voucherId);
+
+        $data = [
+            "voucherId" => $voucherId,
+            "voucher" => $voucher,
+            "adminLink" => $this->adminLink
+        ];
+        return $this->render($view, $data);
+    }
+
+    /**
+     * Get dispatch content (HTMX - loads after modal opens)
+     */
+    public function getApprovalContent($voucherId)
+    {
+        if (!auth()->user()->can("storeissuevouchers.edit")) {
+            return $this->response->setJSON(["error" => "Not authorized"]);
+        }
+
+        // Get transfer details
+        $voucher = $this->sivModel->getVoucherDetailsById($voucherId);
+
+        if (!$voucher) {
+            return $this->response->setBody(
+                '<div class="alert alert-danger">Store Issue Voucher not found.</div>'
+            );
+        }
+
+        // Get items with stock availability
+        $items = $this->sivItemModel->getItemsForSIV($voucherId);
+
+        // Get current stock for each item
+        $inventoryService = new \App\Modules\InventoryTransactions\Services\InventoryTransactionService();
+        foreach ($items as $item) {
+            $item->current_stock = $inventoryService->getCurrentStock(
+                $item->item_id
+            );
+            $item->stock_sufficient =
+                $item->current_stock >= $item->quantity_issued;
+        }
+
+        $view = $this->viewPrefix . "store_issue_vouchers/_approval_content";
+        $data = [
+            "voucher" => $voucher,
+            "items" => $items,
+            "adminLink" => $this->adminLink
+        ];
+
+        return $this->render($view, $data);
+    }
+
+    /**
+     * Process the approval via HTMX
+     */
+    public function processApproval()
+    {
+        $voucherId = $this->request->getPost("voucher_id");
+        $approvalRemarks = $this->request->getPost("approval_remarks");
+
+        if (!$voucherId) {
+            return $this->response->setJSON([
+                "success" => false,
+                "message" => "Invalid request. Voucher ID is required."
+            ]);
+        }
+
+        // Fetch the current voucher record to check its status
+        $voucher = $this->sivModel->find($voucherId);
+        if (!$voucher) {
+            return $this->response->setJSON([
+                "success" => false,
+                "message" => "Store Issue Voucher not found."
+            ]);
+        }
+
+        // --- STEP 1: If current status is DRAFT (Store Keeper Submitting) ---
+        if ($voucher->status === "draft") {
+            if (!auth()->user()->can("storeissuevouchers.submit")) {
+                return $this->response->setJSON([
+                    "success" => false,
+                    "message" =>
+                        "You are not authorized to submit this SIV for approval."
+                ]);
+            }
+
+            // Move status from Draft to Pending
+            $this->sivModel->update($voucherId, [
+                "status" => "pending",
+                "notes" =>
+                    ($voucher->notes ?? "") .
+                    "\n\nSubmission Remarks: " .
+                    $approvalRemarks
+            ]);
+
+            return view(
+                $this->viewPrefix . "store_issue_vouchers/_approval_success",
+                [
+                    "message" =>
+                        "Voucher successfully submitted and is now pending approval."
+                ]
+            );
+
+            // Set flashdata for the next request
+            session()->setFlashdata(
+                "primary",
+                "Voucher successfully submitted and is now pending approval."
+            );
+
+            return $this->response
+                ->setHeader(
+                    "HX-Redirect",
+                    $this->adminLink . "show/" . $voucher->hash_id
+                )
+                ->setStatusCode(200);
+        }
+
+        // --- STEP 2: If current status is PENDING (Manager Approving) ---
+        if ($voucher->status === "pending") {
+            if (!auth()->user()->can("storeissuevouchers.approve")) {
+                return alert(
+                    "danger",
+                    "You are not authorized to approve this SIV."
+                );
+                exit();
+            }
+
+            // Proceed with your original stock transaction deduction logic
+            $inventoryService = new \App\Modules\InventoryTransactions\Services\InventoryTransactionService();
+            $result = $inventoryService->processInventoryDeduction($voucherId);
+
+            if ($result["success"]) {
+                // If the deduction successfully changed status to Approved/Issued, log the remarks
+                $this->sivModel->update($voucherId, [
+                    "notes" =>
+                        ($this->sivModel->find($voucherId)->notes ?? "") .
+                        "\n\nApproval Remarks: " .
+                        $approvalRemarks
+                ]);
+
+                return alert(
+                    "primary",
+                    "Store Issue Voucher approved successfully. Stock has been deducted."
+                );
+                exit();
+            }
+        }
+
+        return alert("danger", "This voucher has already been processed.");
+        exit();
+    }
+
+    /**
+     * Approves a DRAFT SIV, deducts raw material stock from the specified locations,
      * updates the ledger, and starts the Production Order.
      * * @param int $sivId The ID of the SIV to approve.
      * @return \CodeIgniter\HTTP\RedirectResponse
@@ -889,19 +1585,21 @@ class StoreIssueController extends AdminController
 
         try {
             // 1. Fetch SIV details
-            $siv = $this->storeIssueVoucherModel->find($sivId);
+            $siv = $this->sivModel->find($sivId);
 
             if (!$siv) {
                 throw new \Exception("SIV with ID {$sivId} not found.");
             }
 
-            if ($siv->status !== 'draft') {
-                throw new \Exception("SIV #{$sivId} cannot be approved. Current status is '{$siv->status}'.");
+            if ($siv->status !== "draft") {
+                throw new \Exception(
+                    "SIV #{$sivId} cannot be approved. Current status is '{$siv->status}'."
+                );
             }
-            
+
             // 2. Get all required raw materials for this SIV
             // ASSUMPTION: getSIVItems now includes 'warehouse_location_id'
-            $sivItems = $this->storeIssueVoucherModel->getSIVItems($sivId);
+            $sivItems = $this->sivModel->getSIVItems($sivId);
 
             if (empty($sivItems)) {
                 throw new \Exception("SIV #{$sivId} has no items to issue.");
@@ -914,78 +1612,89 @@ class StoreIssueController extends AdminController
                 $locationId = (int) $item->warehouse_location_id;
 
                 if ($locationId <= 0) {
-                    throw new \Exception("Item ID {$rawMaterialId} is missing a valid warehouse location ID.");
+                    throw new \Exception(
+                        "Item ID {$rawMaterialId} is missing a valid warehouse location ID."
+                    );
                 }
 
                 // --- NEW DEDUCTION LOGIC ---
                 // This calls the location-aware function we defined earlier.
                 $success = $this->rawMaterialModel->deductStockFromLocation(
-                    $rawMaterialId, 
-                    $locationId, 
+                    $rawMaterialId,
+                    $locationId,
                     $quantityIssued
                 );
-                
+
                 if (!$success) {
                     // deductStockFromLocation handles stock check and returns false on failure.
-                    throw new \Exception("Failed to deduct {$quantityIssued} units of Raw Material ID {$rawMaterialId} from Location ID {$locationId}. Check inventory balances.");
+                    throw new \Exception(
+                        "Failed to deduct {$quantityIssued} units of Raw Material ID {$rawMaterialId} from Location ID {$locationId}. Check inventory balances."
+                    );
                 }
 
                 // 4. Update overall stock in the master table
                 // This updates the total stock column in 'raw_materials' table.
-                $this->rawMaterialModel->updateTotalStock($rawMaterialId, -$quantityIssued);
+                $this->rawMaterialModel->updateTotalStock(
+                    $rawMaterialId,
+                    -$quantityIssued
+                );
 
                 // 5. Create Ledger Entry for Audit Trail
                 $ledgerEntry = [
-                    'raw_material_id' => $rawMaterialId,
-                    'movement_type'   => 'Issue',
-                    'quantity'        => -$quantityIssued, // Negative quantity for deduction
-                    'source_document' => 'SIV-' . $sivId,
-                    'reference_id'    => $sivId,
-                    'warehouse_location_id' => $locationId,
+                    "raw_material_id" => $rawMaterialId,
+                    "movement_type" => "Issue",
+                    "quantity" => -$quantityIssued, // Negative quantity for deduction
+                    "source_document" => "SIV-" . $sivId,
+                    "reference_id" => $sivId,
+                    "warehouse_location_id" => $locationId
                 ];
 
                 $this->rawMaterialLedgerModel->insert($ledgerEntry);
             }
-            
-            // 6. Update SIV status to 'issued'
-            $sivData = ['status' => 'issued', 'issued_at' => date('Y-m-d H:i:s')];
-            $this->storeIssueVoucherModel->update($sivId, $sivData);
 
+            // 6. Update SIV status to 'issued'
+            $sivData = [
+                "status" => "issued",
+                "issued_at" => date("Y-m-d H:i:s")
+            ];
+            $this->sivModel->update($sivId, $sivData);
 
             // 7. Commit Transaction if all steps succeeded
             $db->transCommit();
 
-            session()->setFlashdata('primary', "SIV #{$sivId} successfully approved and stock deducted. PO #{$poId} is now IN PROGRESS.");
+            session()->setFlashdata(
+                "primary",
+                "SIV #{$sivId} successfully approved and stock deducted. PO #{$poId} is now IN PROGRESS."
+            );
 
             return $this->response
                 ->setHeader(
-                    'HX-Redirect',
-                    $this->adminLink . 'show/' . $siv->hash_id,
+                    "HX-Redirect",
+                    $this->adminLink . "show/" . $siv->hash_id
                 )
                 ->setStatusCode(200);
-
         } catch (\Exception $e) {
             // 9. Rollback transaction if any step failed
             $db->transRollback();
 
-            $errorMessage = "<div style='padding-left: 15px;'>"
-            . "<h5 style='margin: 0 0 10px 0;'><i class='fas fa-exclamation-triangle'></i> SIV approval failed</h5>"
-            . "<p style='margin: 0 0 10px 0;'>The store issue voucher could not be processed due to inventory constraints:</p>"
-            . $e->getMessage()
-            . "<p style='margin: 10px 0 0 0;'>Please adjust quantities or restock materials and try again.</p>"
-            . "</div>";
+            $errorMessage =
+                "<div style='padding-left: 15px;'>" .
+                "<h5 style='margin: 0 0 10px 0;'><i class='fas fa-exclamation-triangle'></i> SIV approval failed</h5>" .
+                "<p style='margin: 0 0 10px 0;'>The store issue voucher could not be processed due to inventory constraints:</p>" .
+                $e->getMessage() .
+                "<p style='margin: 10px 0 0 0;'>Please adjust quantities or restock materials and try again.</p>" .
+                "</div>";
 
-            //echo alert('danger', $errorMessage);         
+            //echo alert('danger', $errorMessage);
 
-            return $this->response->setStatusCode(500)
-                                  ->setJSON(['status' => 'error', 'message' => "SIV approval failed: " . $e->getMessage()]);
+            return $this->response->setStatusCode(500)->setJSON([
+                "status" => "error",
+                "message" => "SIV approval failed: " . $e->getMessage()
+            ]);
 
-            exit();                                  
+            exit();
         }
     }
-
-
-
 
     /**
      * Handles customer name autocomplete for AJAX requests.
@@ -1011,34 +1720,53 @@ class StoreIssueController extends AdminController
     public function searchCustomer()
     {
         if ($this->request->isAJAX()) {
-            $searchTerm = $this->request->getGet('term');
+            $searchTerm = trim($this->request->getGet("term"));
 
-            // Search clients matching the term
-            $clients = $this->clientModel->searchForAutocomplete($searchTerm);
+            if (empty($searchTerm) || strlen($searchTerm) < 1) {
+                return $this->response->setJSON([
+                    "value" => "Please enter a search term.",
+                    "data" => []
+                ]);
+            }
 
-            // Prepare response data
+            // Search clients using the new searchClients method
+            $clients = $this->clientModel->searchClients($searchTerm);
+
             $data = [];
-            foreach ($clients as $client) {
+            if (is_array($clients) && !empty($clients)) {
+                foreach ($clients as $client) {
+                    if (!is_object($client) || !isset($client->id)) {
+                        continue;
+                    }
+
+                    $data[] = [
+                        "id" => $client->id,
+                        "value" => strtoupper($client->title ?? ""),
+                        "title" => strtoupper($client->title ?? "") . " " . ($client->phone ?? ""),
+                        "tin" => $client->tin ?? "",
+                        "phone" => $client->phone ?? "",
+                        "contact_person" => $client->contact_person ?? "",
+                        "primary_email" => $client->primary_email ?? ""
+                    ];
+                }
+            }
+
+            if (empty($data)) {
                 $data[] = [
-                    'id' => $client->id,
-                    'value' => strtoupper(strtolower($client->title)),
-                    'title' =>
-                        strtoupper(strtolower($client->title)) .
-                        ' ' .
-                        $client->phone,
-                    'tin' => $client->tin,
-                    'phone' => $client->phone,
+                    "value" => "No clients found matching your search criteria.",
+                    "data" => []
                 ];
+                return $this->response->setJSON($data);
             }
 
             return $this->response->setJSON($data);
         }
 
         throw new \CodeIgniter\Exceptions\PageNotFoundException();
-    }
+    }    
+    
 
-
- 	/**
+    /**
      * Autocomplete item search for use in dynamic form fields.
      *
      * This method is triggered via an AJAX request. It searches the item database
@@ -1053,32 +1781,39 @@ class StoreIssueController extends AdminController
     {
         // Ensure the request is an AJAX call
         if ($this->request->isAJAX()) {
-            $searchTerm = $this->request->getGet('term'); // Get the search term from the request
+            $searchTerm = $this->request->getGet("term"); // Get the search term from the request
 
-            // Search items matching the input term in code, name, description, or unit_of_measure
-            $items = $this->rawMaterialModel
-                ->like('code', $searchTerm)
-                ->orLike('name', $searchTerm)
-                ->orLike('description', $searchTerm)
-                ->orLike('unit_of_measure', $searchTerm)
-                ->orderBy('code', 'ASC')
-                ->findAll(10); // Limit to 10 results for performance and relevance
+            // Search items matching the input term in code, name, description, or stocking_unit_measurement
+            $items = $this->itemModel->searchItems($searchTerm);
 
             // Prepare the response data for the frontend autocomplete
             $data = [];
+
+            // Check if any items were found
+            if (empty($items)) {
+                // Return a "no results" message
+                return $this->response->setJSON([
+                    "value" => "No items found matching your search criteria.",
+                    "data" => [] // Empty data array
+                ]);
+            }
+
             foreach ($items as $i) {
                 // Construct a friendly item label (could be used for display later)
-                $itemDescription = $i->code . ' | ' . $i->name;
-                $itemValue = strtoupper(strtolower($i->name));
+                $itemDescription = $i->code . " | " . $i->title;
+                $itemValue = strtoupper(strtolower($i->title));
                 $itemValueNew =
-                    $i->code . ' - ' . strtoupper(strtolower($i->name));
+                    $i->code . " - " . strtoupper(strtolower($i->title));
+
+                $itemUom =
+                    mb_strtoupper($i->stocking_unit_measurement) ?? "PCS";
 
                 $data[] = [
-                    'id' => $i->id,
-                    'value' => $itemValueNew, // Text shown in autocomplete box
-                    'title' => $itemValue,
-                    'code' => $i->code,
-                    'unit_of_measure' => $i->unit_of_measure,
+                    "id" => $i->id,
+                    "value" => $itemValueNew, // Text shown in autocomplete box
+                    "title" => $itemValue,
+                    "code" => $i->code,
+                    "unit_of_measure" => $itemUom
                 ];
             }
 
@@ -1104,30 +1839,40 @@ class StoreIssueController extends AdminController
     public function getItemDetails()
     {
         if ($this->request->isAJAX()) {
-            $searchTerm = $this->request->getGet('searchTerm');
+            $searchTerm = $this->request->getGet("searchTerm");
 
             // Search suppliers matching the term
-            $items = $this->rawMaterialModel
-                ->where('code', $searchTerm)
-                ->orderBy('name', 'ASC')
-                ->findAll(10); // Limit to 10 results
+            $items = $this->itemModel->getItemByCode($searchTerm);
 
             // Prepare response data
             $data = [];
+            // Check if any items were found
+            if (empty($items)) {
+                // Return a "no results" message
+                return $this->response->setJSON([
+                    "value" => "No items found matching your search criteria.",
+                    "data" => [] // Empty data array
+                ]);
+            }
+
             foreach ($items as $item) {
-                $value = strtoupper(strtolower($item->name));
-                $unitOfMeasure = mb_strtoupper($item->unit_of_measure);
-                $itemName = $item->name;
+                $value = strtoupper(strtolower($item->title));
+                $itemName = $item->title;
                 $itemDescription = $item->description;
+                $itemUom =
+                    mb_strtoupper($item->stocking_unit_measurement) ?? "PCS";
+
+                $weightedAverageCost = $item->weighted_average_cost;
 
                 $data[] = [
-                    'id' => $item->id,
-                    'value' => $value,
-                    'title' => $itemName,
-                    'itemid' => $item->id,
-                    'itemcode' => $item->code,
-                    'itemdescription' => $itemName,
-                    'itemunitofmeasure' => $unitOfMeasure,
+                    "id" => $item->id,
+                    "value" => $value,
+                    "title" => $itemName,
+                    "itemid" => $item->id,
+                    "itemcode" => $item->code,
+                    "itemdescription" => $itemName,
+                    "itemunitofmeasure" => $itemUom,
+                    "weightedaveragecost" => $weightedAverageCost
                 ];
             }
 
@@ -1135,136 +1880,10 @@ class StoreIssueController extends AdminController
         }
 
         throw new \CodeIgniter\Exceptions\PageNotFoundException();
-    }    
-
-
-
-
-	/**
-     * Generate unique hash id
-     */
-    public function generateUniqueHashId()
-    {
-        // Generate 16 random bytes of binary data
-        $randomBytes = random_bytes(9);
-
-        // Convert the binary data to a hexadecimal string
-        $hashId = bin2hex($randomBytes);
-
-        return $hashId;
     }
 
-    /**
-     * Generates a unique and sequential reference number for financial documents such as requisitions.
-     *
-     * The generated reference number follows the format: PREFIX-YYYY-XXXX
-     * - PREFIX: "PR" for Purchase requisitions (Purchase Orders), "PR".
-     * - YYYY: The current year.
-     * - XXXX: A 4-digit incrementing number that resets every year per document type.
-     *
-     * The method:
-     * - Checks if there is already a number tracker entry for the given type and year.
-     * - If found, it increments the last used number and updates the tracker.
-     * - If not found, it initializes a new entry starting with 0001.
-     * - Uses a database transaction to ensure atomicity and consistency.
-     *
-     * @param string $type The document type, either 'purchase_requisition' or 'purchase_orders'. Defaults to 'purchase_requisition'.
-     * @return string The generated reference number, e.g., "PR-2025-0003" or "PO-2025-0001".
-     * @throws \RuntimeException If the database transaction fails.
-     */
-    public function generateReferenceNumber($type = 'store_issue_vouchers')
+    public function closeModal()
     {
-        $db = \Config\Database::connect();
-        $currentYear = date('Y');
-        $invoiceNumber = '';
-
-        $db->transStart();
-
-        // Check if an entry exists for the type and year
-        $query = $db
-            ->table('purchasing_number_tracker')
-            ->where(['type' => $type, 'year' => $currentYear])
-            ->get();
-
-        if ($query->getNumRows() > 0) {
-            // Increment the last number
-            $row = $query->getRow();
-            $newNumber = $row->last_number + 1;
-
-            // Update the last number
-            $db->table('purchasing_number_tracker')
-                ->where(['type' => $type, 'year' => $currentYear])
-                ->update(['last_number' => $newNumber]);
-        } else {
-            // Create an entry for the new type and year
-            $newNumber = 1;
-            $db->table('purchasing_number_tracker')->insert([
-                'type' => $type,
-                'year' => $currentYear,
-                'last_number' => $newNumber,
-            ]);
-        }
-
-        $db->transComplete();
-
-        if ($db->transStatus() === false) {
-            throw new \RuntimeException('Failed to generate invoice number.');
-        }
-
-        // Format the invoice number (e.g., "SIV-2024-0001" or "SIV-2024-0001")
-        $prefix = $type === 'store_issue_vouchers' ? 'SIV' : 'SIV';
-        $invoiceNumber = sprintf(
-            '%s-%d-%04d',
-            $prefix,
-            $currentYear,
-            $newNumber,
-        );
-
-        return $invoiceNumber;
+        return $this->response->setBody("");
     }
-
-    /**
-     * Generate the next sequential reference number for a Purchase Requisition (PR) for the current year.
-     *
-     * The reference number follows the format: PR-YYYY-XXXX
-     * - PI: A fixed prefix indicating Purchase Requisition.
-     * - YYYY: The current year.
-     * - XXXX: A 4-digit incrementing number starting from 0001 each year.
-     *
-     * If a last reference number exists and is from the current year, this method increments its numeric part.
-     * If no reference exists or the last reference is from a different year, numbering starts from 0001.
-     *
-     * @param object|null $lastReference The last reference object containing `reference_number` (e.g., "PR-2025-0032").
-     * @return string The next formatted reference number (e.g., "PR-2025-0033").
-     */
-
-    private function generateNextReferenceNumber($lastReference)
-    {
-        $currentYear = date('Y');
-        $invoicePrefix = 'SIV'; // Prefix for Purchase Requisitions (e.g., "PR")
-
-        // If there is a last invoice, extract its number
-        if ($lastReference) {
-            $lastReferenceNumber = $lastReference->reference_number;
-            // Extract the numeric part after the year prefix
-            $lastParts = explode('-', $lastReferenceNumber);
-
-            // Check if last number is valid and in the same year
-            if (count($lastParts) === 3 && $lastParts[1] == $currentYear) {
-                $lastNumber = (int) $lastParts[2];
-            } else {
-                $lastNumber = 0; // If it's the first invoice of the year
-            }
-        } else {
-            $lastNumber = 0; // No invoices yet, start from 0
-        }
-
-        // Increment the last number by 1
-        $newNumber = $lastNumber + 1;
-
-        // Generate the new invoice number
-        return sprintf('%s-%d-%04d', $invoicePrefix, $currentYear, $newNumber);
-    }
-
-
 }

@@ -44,9 +44,9 @@
                     
                     <h6>Adjustment Types:</h6>
                     <ul>
-                        <li><strong>Add Stock:</strong> Increases current stock</li>
-                        <li><strong>Subtract Stock:</strong> Decreases current stock</li>
                         <li><strong>Set Stock:</strong> Sets stock to exact value</li>
+                        <li><strong>Add Stock:</strong> Increases current stock</li>
+                        <li><strong>Subtract Stock:</strong> Decreases current stock</li>                        
                     </ul>
 
             </x-admin-box>

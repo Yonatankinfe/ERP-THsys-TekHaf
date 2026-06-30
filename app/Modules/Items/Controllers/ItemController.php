@@ -150,8 +150,9 @@ class ItemController extends AdminController
             'adminLink' => $this->adminLink,
             'itemCategories' => $itemModel->itemCategories,
             'itemCategoryTypes' => $itemModel->itemCategoryTypes,
-            'itemStockingUnitMeasurements' =>
-                $itemModel->itemStockingUnitMeasurements,
+            /*'itemStockingUnitMeasurements' =>
+                $itemModel->itemStockingUnitMeasurements,*/
+            'itemStockingUnitMeasurements' => config('Uom'),
             'itemTypes' => $itemModel->itemTypes,
             'taxRates' => $itemModel->taxRates,
         ];
@@ -193,8 +194,9 @@ class ItemController extends AdminController
             'adminLink' => $this->adminLink,
             'itemCategories' => $itemModel->itemCategories,
             'itemCategoryTypes' => $itemModel->itemCategoryTypes,
-            'itemStockingUnitMeasurements' =>
-                $itemModel->itemStockingUnitMeasurements,
+           /* 'itemStockingUnitMeasurements' =>
+                $itemModel->itemStockingUnitMeasurements,*/
+            'itemStockingUnitMeasurements' => config('Uom'),
             'itemTypes' => $itemModel->itemTypes,
             'taxRates' => $itemModel->taxRates,
         ];
@@ -304,7 +306,7 @@ class ItemController extends AdminController
 
 
         // Recalculate and update `current_quantity`
-        $newCurrentQuantity = $itemModel->recalculateCurrentQuantity($item->id);
+        //$newCurrentQuantity = $itemModel->recalculateCurrentQuantity($item->id);
 
         return $this->response
             ->setHeader('HX-Redirect', $this->adminLink . $item->id)

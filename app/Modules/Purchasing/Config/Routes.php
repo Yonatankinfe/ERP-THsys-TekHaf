@@ -24,6 +24,11 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Purchasing\Controllers']
         $routes->get('get-store-requisitions-data', 'StoreRequisitionController::getRequisitionsTableData');
         $routes->get('get-pending-store-requisitions-data', 'StoreRequisitionController::getPendingRequisitionsTableData');
         $routes->get('get-pending-count', 'StoreRequisitionController::getPendingCount');
+
+        // Quick view modal
+        $routes->get('quick-view/(:num)', 'StoreRequisitionController::quickView/$1', ['as' => 'storerequisitions-quick-view']);
+
+        // Other CRUD
         $routes->get('new', 'StoreRequisitionController::create', ['as' => 'storerequisition-new']);
         $routes->get('edit/(:any)', 'StoreRequisitionController::edit/$1', ['as' => 'storerequisition-edit']);
         $routes->get('show/(:any)', 'StoreRequisitionController::show/$1', ['as' => 'storerequisition-show']);
@@ -161,6 +166,7 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Purchasing\Controllers']
         $routes->get('new', 'GoodsReceivingController::create', ['as' => 'grv-new']);
         $routes->post('get-po-items', 'GoodsReceivingController::getPOItems');
         $routes->post('save', 'GoodsReceivingController::save');
+        $routes->post('add-item-row', 'GoodsReceivingController::addItemRow');        
         $routes->get('searchSupplier', 'GoodsReceivingController::searchSupplier');
         $routes->get('searchItems', 'GoodsReceivingController::searchItems');
         $routes->get('getItemDetails', 'GoodsReceivingController::getItemDetails');
@@ -176,11 +182,16 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Purchasing\Controllers']
     $routes->group('purchasing/store-issues', static function ($routes) {
 
         $routes->match(['GET', 'POST'], '/', 'StoreIssueController::list', ['as' => 'store-issue-vouchers-list']);
-        $routes->get('get-store-issue-vouchers-data', 'StoreIssueController::getStoreIssueVouchersTableData');      
+        $routes->get('get-store-issue-vouchers-data', 'StoreIssueController::getStoreIssueVouchersTableData'); 
+
+        // Quick view modal
+        $routes->get('quick-view/(:num)', 'StoreIssueController::quickView/$1', ['as' => 'store-issue-vouchers-quick-view']);
+                     
         $routes->get('new', 'StoreIssueController::create', ['as' => 'store-issue-voucher-new']);
         $routes->get('edit/(:any)', 'StoreIssueController::edit/$1', ['as' => 'store-issue-voucher-edit']);
         $routes->get('show/(:any)', 'StoreIssueController::show/$1', ['as' => 'store-issue-voucher-show']);
         $routes->get('print/(:any)', 'StoreIssueController::print/$1', ['as' => 'store-issue-voucher-print']);
+        $routes->get('print-gate-pass/(:any)', 'StoreIssueController::printGatePass/$1', ['as' => 'store-issue-voucher-print-gate-pass']);
         $routes->get('duplicate/(:num)', 'StoreIssueController::duplicate/$1', ['as' => 'store-issue-voucher-duplicate']);        
         $routes->post('save', 'StoreIssueController::save', ['as' => 'store-issue-vouchers-save']);
         $routes->post('add-item-row', 'StoreIssueController::addItemRow');
@@ -188,7 +199,22 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Purchasing\Controllers']
         $routes->get('getItemDetails', 'StoreIssueController::getItemDetails');
         $routes->post('update-status/(:num)', 'StoreIssueController::updateStatus/$1', ['as' => 'siv-update-status']);
         $routes->post('approve/(:num)', 'StoreIssueController::approveSIV/$1', ['as' => 'store-issue-voucher-approve']);
-        $routes->get('searchCustomer', 'StoreIssueController::searchCustomer');        
+        $routes->get('searchCustomer', 'StoreIssueController::searchCustomer');
+            
+        // Approval routes
+        $routes->get('approval-modal/(:num)', 'StoreIssueController::approvalModal/$1', ['as' => 'store-issue-voucher-approval-modal']);
+        $routes->get('approval-content/(:num)', 'StoreIssueController::getApprovalContent/$1', ['as' => 'store-issue-voucher-approval-content']);
+        $routes->post('process-approval', 'StoreIssueController::processApproval', ['as' => 'store-issue-voucher-process-approval']);               
+
+        // Add this route for fixing inconsistent totals
+        $routes->get('fix-totals', 'StoreIssueController::fixInconsistentTotals', ['as' => 'store-issue-vouchers-fix-totals']);
+        
+        // Or if using POST for security
+        $routes->post('fix-totals', 'StoreIssueController::fixInconsistentTotals', ['as' => 'store-issue-vouchers-fix-totals']);
+     
+        // routes
+        $routes->get('close-modal', 'StoreIssueController::closeModal');        
+        
     });
 
     // --- Suppliers Routes ---

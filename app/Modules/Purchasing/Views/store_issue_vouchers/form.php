@@ -2,8 +2,8 @@
 <?php $this->section('main') ?>
 
 <?php
-// Set the isEditable flag based on whether the $siv variable is set and the status is 'draft'
-$isEditable = !isset($siv) || (isset($siv) && $siv->status === 'draft');
+// Set the isEditable flag based on whether the $voucher variable is set and the status is 'draft'
+//$isEditable = !isset($voucher) || (isset($voucher) && $voucher->status === 'draft');
 ?>
 
 <x-page-head>
@@ -14,77 +14,104 @@ class="back">&larr;
 <?= lang('Purchasing.storeIssueVouchersTitle') ?></a>
 
 <h2>
-<?= isset($siv->id) ? lang('Purchasing.editStoreIssueVoucherPage') : lang('Purchasing.newStoreIssueVoucherPage') ?>
+<?= isset($voucher->id) ? lang('Purchasing.editStoreIssueVoucherPage') : lang('Purchasing.newStoreIssueVoucherPage') ?>
 </h2>
 </div>
 
-<?php if (isset($siv->id)) : ?>
+<?php if (isset($voucher->id)) : ?>
 <div class="col-auto">
-    <!-- Status Badge -->
-    <span class="badge bg-<?= 
-        $siv->status === 'draft' ? 'secondary' : 
-        ($siv->status === 'approved' ? 'success' : 
-        ($siv->status === 'issued' ? 'primary' : 'warning')) 
-    ?> fs-6 p-2">
-        <?= ucfirst($siv->status ?? 'draft') ?>
-    </span>
+<?php if (! is_null($voucher->id)) : ?>
+<a href="<?= url_to('store-issue-voucher-show', $voucher->hash_id) ?>" class="d-inline-flex align-items-center btn btn-outline-primary text-decoration-none px-3 me-1 rounded-pill"><?= lang('Purchasing.show') ?></a>
+<?php endif ?>
 </div>
 
 <?php else: ?>
 
 <div class="col-auto">
-<?php if (isset($siv->id)): ?>
-<?= renderStepper($siv->status, 'store_issues') ?>
+<?php if (isset($voucher->id)): ?>
+<?= renderStepper($voucher->status, 'store_issues') ?>
 
-<a href="<?= url_to('store-issue-voucher-show', $siv->hash_id) ?>" class="d-inline-flex align-items-center btn btn-outline-primary text-decoration-none px-3 rounded-pill"><?= lang('Purchasing.show') ?></a>
+<a href="<?= url_to('store-issue-voucher-show', $voucher->hash_id) ?>" class="d-inline-flex align-items-center btn btn-outline-primary text-decoration-none px-3 rounded-pill"><?= lang('Purchasing.show') ?></a>
 
 <?php else: ?>
 <?= renderStepper('draft', 'store_issues') ?>  
 <?php endif ?>
 </div>
 
-
-
 <?php endif; ?>
 </div>
 </x-page-head>
 
 <div id="hx_response"></div>
-<form id="myForm" method="POST" autocomplete="off" hx-post="<?= $adminLink . 'save' ?>" hx-target="#hx_response" hx-swap="innerHTML" class="needs-validation" novalidate>
+<form id="myForm" method="POST" autocomplete="off" hx-post="<?= $adminLink . 'save' ?>" hx-target="#hx_response" hx-swap="innerHTML" class="needs-validation">
 
 <?= csrf_field() ?>
 
-<?php if (isset($siv->id)) : ?>
-    <input type="hidden" name="id" id="id" value="<?= $siv->id ?>">
+<?php if (isset($voucher->id)) : ?>
+    <input type="hidden" name="id" id="id" value="<?= $voucher->id ?>">
 <?php endif; ?>
 
-<?php if (isset($siv->hash_id)) : ?>
-    <input type="hidden" name="hash_id" id="hash_id" value="<?= $siv->hash_id ?>">
+<?php if (isset($voucher->hash_id)) : ?>
+    <input type="hidden" name="hash_id" id="hash_id" value="<?= $voucher->hash_id ?>">
 <?php endif; ?>
 
-<?php if (isset($siv->issued_by)) : ?>
-    <input type="hidden" name="issued_by" id="issued_by" value="<?= $siv->issued_by ?>">
+<?php if (isset($voucher->issued_by)) : ?>
+    <input type="hidden" name="issued_by" id="issued_by" value="<?= $voucher->issued_by ?>">
+<?php endif; ?>
+
+
+<?php 
+    // Determine if this is a NEW record or an EXISTING one
+    $isNew = !isset($voucher) || empty($voucher->id);
+    
+    // The form is editable if it's NEW OR if the status is DRAFT
+    $isEditable = $isNew || (in_array($voucher->status, ['draft','pending']));
+?>
+
+
+<?php if (!$isEditable): ?>
+    <div class="alert alert-warning border-left-warning shadow-sm" role="alert">
+        <div class="d-flex align-items-start">
+            <!-- Large icon for immediate visual impact -->
+            <i class="fas fa-lock mr-3 mt-1 fa-2x text-warning me-3"></i>
+            <div>
+                <h4 class="alert-heading font-weight-bold">Restricted Access: Record Finalized</h4>
+                <p class="mb-2">
+                    This <strong>Store Issue Voucher</strong> has been processed and is currently in 
+                    <strong><?= strtoupper($voucher->status) ?></strong> status.
+                </p>
+                <p>
+                    To maintain the integrity of the audit trail, modifications to finalized records are strictly prohibited. 
+                    The form is now in <strong>Read-Only</strong> mode.
+                </p>
+                <hr>
+                <p class="mb-0 small">
+                    <strong>Note:</strong> If an urgent correction is required, please contact the <strong>ICT Department</strong> or a System Administrator for an authorized override.
+                </p>
+            </div>
+        </div>
+    </div>
 <?php endif; ?>
 
 <x-admin-box>
 
-    <!-- ========== SECTION 1: BASIC INFORMATION ========== -->
+    <!-- ========== SECTION 1: BASIC INFORMATION ========== --> 
     <div class="row">
         <div class="col-md-6">
                 <div class="mb-3 row">
-                <label for="issue_type" class="col-md-4 form-label required"><?= lang('Purchasing.labelIssueType') ?></label>
+                <label for="transaction_type" class="col-md-4 form-label required"><?= lang('Purchasing.labelIssueType') ?></label>
                 <div class="col-md-8">
-                <select class="form-control" id="issue_type" name="issue_type" required>
-                    <option value="internal" <?= isset($siv->issue_type) && $siv->issue_type === 'internal' ? 'selected' : '' ?>>
+                <select class="form-control" id="transaction_type" name="transaction_type" required>
+                    <option value="internal" <?= isset($voucher->transaction_type) && $voucher->transaction_type === 'internal' ? 'selected' : '' ?>>
                         Internal (Production/Work Order)
                     </option>
-                    <option value="external" <?= isset($siv->issue_type) && $siv->issue_type === 'external' ? 'selected' : '' ?>>
+                    <option value="external" <?= isset($voucher->transaction_type) && $voucher->transaction_type === 'external' ? 'selected' : '' ?>>
                         External (Customer Sales)
                     </option>
-                    <option style="display: none;" value="sample" <?= isset($siv->issue_type) && $siv->issue_type === 'sample' ? 'selected' : '' ?>>
+                    <option style="display: none;" value="sample" <?= isset($voucher->transaction_type) && $voucher->transaction_type === 'sample' ? 'selected' : '' ?>>
                         Sample/Demo
                     </option>
-                    <option style="display: none;" value="damaged" <?= isset($siv->issue_type) && $siv->issue_type === 'damaged' ? 'selected' : '' ?>>
+                    <option style="display: none;" value="damaged" <?= isset($voucher->transaction_type) && $voucher->transaction_type === 'damaged' ? 'selected' : '' ?>>
                         Damaged/Return to Vendor
                     </option>
                 </select>                    
@@ -99,7 +126,7 @@ class="back">&larr;
                 <select class="form-control" id="department_id" name="department_id">
                     <option value=""><?= lang('Purchasing.labelSelectDepartment') ?></option>
                     <?php foreach ($departments as $dept): ?>
-                    <option value="<?= $dept->id ?>" <?= isset($siv->department_id) && $siv->department_id == $dept->id ? 'selected' : '' ?>>
+                    <option value="<?= $dept->id ?>" <?= isset($voucher->department_id) && $voucher->department_id == $dept->id ? 'selected' : '' ?>>
                         <?= $dept->title ?>
                     </option>
                     <?php endforeach; ?>
@@ -112,21 +139,21 @@ class="back">&larr;
         <div class="mb-3 row">
             <label for="customer_name" class="col-md-4 form-label required"><?= lang('Purchasing.labelCustomerName') ?></label>
             <div class="col-md-8">           
-            <input type="text" class="form-control" id="customer_name" name="customer_name" value="<?= !is_null($siv->customer_id) ? mb_strtoupper($customer->name) : '' ?>" required autocomplete="off" placeholder="<?= lang('Purchasing.placeholderSearchCompany') ?>">     
-            <input type="hidden" class="form-control" id="customer_id" name="customer_id" value="<?= old('customer_id', $siv->customer_id ?? '') ?>" readonly>     
+            <input type="text" class="form-control" id="customer_name" name="customer_name" value="<?= !is_null($voucher->customer_name) ? mb_strtoupper($voucher->customer_name) : '' ?>" required autocomplete="off" placeholder="<?= lang('Purchasing.placeholderSearchCompany') ?>">     
+            <input type="hidden" class="form-control" id="customer_id" name="customer_id" value="<?= old('customer_id', $voucher->customer_id ?? '') ?>" readonly>     
             </div>
         </div>
         <div class="mb-2 row">
             <label for="customer_tin" class="col-md-4 form-label"><?= lang('Purchasing.labelTin') ?></label>
             <div class="col-md-8">
-            <input type="text" class="form-control" id="customer_tin" name="customer_tin" value="<?= !is_null($siv->customer_id) ? $customer->tin : '' ?>" readonly>
+            <input type="text" class="form-control" id="customer_tin" name="customer_tin" value="<?= !is_null($voucher->customer_tin) ? $voucher->customer_tin : '' ?>" readonly>
             </div>
         </div>
         
         <div class="mb-3 row">
             <label for="customer_phone" class="col-md-4 form-label"><?= lang('Purchasing.labelMobilePhone') ?></label>
             <div class="col-md-8">
-            <input type="text" class="form-control" id="customer_phone" name="customer_phone" value="<?= !is_null($siv->customer_id) ? $customer->phone : '' ?>" readonly>
+            <input type="text" class="form-control" id="customer_phone" name="customer_phone" value="<?= !is_null($voucher->customer_mobile_phone) ? $voucher->customer_mobile_phone : '' ?>" readonly>
             </div>
         </div>
         </div>
@@ -135,12 +162,12 @@ class="back">&larr;
             <div class="mb-3">
                 <label for="issue_reason" class="form-label"><?= lang('Purchasing.labelIssueReason') ?></label>
                 <select class="form-control" id="issue_reason" name="issue_reason">
-                    <option value="production" <?= isset($siv->issue_reason) && $siv->issue_reason === 'production' ? 'selected' : '' ?>>Production</option>
-                    <option value="repair" <?= isset($siv->issue_reason) && $siv->issue_reason === 'repair' ? 'selected' : '' ?>>Repair/Maintenance</option>
-                    <option value="sales" <?= isset($siv->issue_reason) && $siv->issue_reason === 'sales' ? 'selected' : '' ?>>Sales Order</option>
-                    <option value="sample" <?= isset($siv->issue_reason) && $siv->issue_reason === 'sample' ? 'selected' : '' ?>>Sample/Demo</option>
-                    <option value="internal_transfer" <?= isset($siv->issue_reason) && $siv->issue_reason === 'internal_transfer' ? 'selected' : '' ?>>Internal Transfer</option>
-                    <option value="damaged" <?= isset($siv->issue_reason) && $siv->issue_reason === 'damaged' ? 'selected' : '' ?>>Damaged/Scrap</option>
+                    <option value="production" <?= isset($voucher->issue_reason) && $voucher->issue_reason === 'production' ? 'selected' : '' ?>>Production</option>
+                    <option value="repair" <?= isset($voucher->issue_reason) && $voucher->issue_reason === 'repair' ? 'selected' : '' ?>>Repair/Maintenance</option>
+                    <option value="sales" <?= isset($voucher->issue_reason) && $voucher->issue_reason === 'sales' ? 'selected' : '' ?>>Sales Order</option>
+                    <option value="sample" <?= isset($voucher->issue_reason) && $voucher->issue_reason === 'sample' ? 'selected' : '' ?>>Sample/Demo</option>
+                    <option value="internal_transfer" <?= isset($voucher->issue_reason) && $voucher->issue_reason === 'internal_transfer' ? 'selected' : '' ?>>Internal Transfer</option>
+                    <option value="damaged" <?= isset($voucher->issue_reason) && $voucher->issue_reason === 'damaged' ? 'selected' : '' ?>>Damaged/Scrap</option>
                 </select>
             </div>
         </div>
@@ -149,15 +176,22 @@ class="back">&larr;
         <div class="col-md-3">
 
         <div class="form-floating mb-3">
-        <input type="text" class="form-control" id="issue_date" name="issue_date" placeholder="<?= lang('Purchasing.labelIssueDate') ?>" value="<?= old('issue_date', $siv->issue_date ?? date('Y-m-d')) ?>" required>
+        <input type="text" class="form-control" id="issue_date" name="issue_date" placeholder="<?= lang('Purchasing.labelIssueDate') ?>" value="<?= old('issue_date', $voucher->issue_date ?? date('Y-m-d')) ?>" required>
         <label class="required" for="receipt_date"><?= lang('Purchasing.labelIssueDate') ?></label>
         </div>
 
         <div class="form-floating mb-3">
+            <?php if (isset($voucher->id)) : ?>
              <input type="text" class="form-control" id="issued_by_name" name="issued_by_name" 
                     placeholder="<?= lang('Purchasing.labelIssuedBy') ?>" 
-                    value="<?= $requestor->first_name ?> <?= $requestor->last_name ?>" 
+                    value="<?= $voucher->issuer_first_name ?> <?= $voucher->issuer_last_name ?>" 
                     readonly>
+                <?php elseif ($currentUser): ?>
+             <input type="text" class="form-control" id="issued_by_name" name="issued_by_name" 
+                    placeholder="<?= lang('Purchasing.labelIssuedBy') ?>" 
+                    value="<?= $currentUser->first_name ?> <?= $currentUser->last_name ?>" 
+                    readonly>                
+                <?php endif; ?>                    
             <label for="issued_by_name"><?= lang('Purchasing.labelIssuedBy') ?></label>
         </div>
         </div>
@@ -167,23 +201,32 @@ class="back">&larr;
             <div class="form-floating mb-3">
             <input type="text" class="form-control" id="reference_number" name="reference_number" 
                     placeholder="<?= lang('Purchasing.labelSIVNumber') ?>" 
-                    value="<?= old('reference_number', $siv->reference_number ?? $requisitionNumber) ?>" 
+                    value="<?= old('reference_number', $voucher->reference_number ?? $requisitionNumber) ?>" 
                     readonly>
             <label for="reference_number"><?= lang('Purchasing.labelSIVNumber') ?></label>
             </div>
 
+            <div class="form-floating mb-3">
+            <input type="text" class="form-control" id="sales_invoice_number" name="sales_invoice_number" 
+                    placeholder="<?= lang('Purchasing.labelSalesInvoiceNumber') ?>" 
+                    value="<?= old('sales_invoice_number', $voucher->sales_invoice_number ?? '') ?>">
+            <label for="reference_number"><?= lang('Purchasing.labelSalesInvoiceNumber') ?></label>
+            </div>
+
+
+
     <!-- Status (Hidden for new, shown for edit) -->
-    <?php if (!is_null($siv)): ?>
+    <?php if (!is_null($voucher)): ?>
     <div class="form-floating mb-3">
         <select class="form-select" id="status" name="status" disabled>
-            <option value="draft" <?= ($grv->status ?? 'draft') === 'draft' ? 'selected' : '' ?>>
+            <option value="draft" <?= ($voucher->status ?? 'draft') === 'draft' ? 'selected' : '' ?>>
                 <?= lang('Purchasing.statusDraft') ?>
             </option>
-            <option value="pending_inspection" <?= ($grv->status ?? '') === 'pending_inspection' ? 'selected' : '' ?>>
-                <?= lang('Purchasing.statusPendingInspection') ?>
+            <option value="pending" <?= ($voucher->status ?? '') === 'pending' ? 'selected' : '' ?>>
+                <?= lang('Purchasing.statusPending') ?>
             </option>
-            <option value="posted" <?= ($grv->status ?? '') === 'posted' ? 'selected' : '' ?>>
-                <?= lang('Purchasing.statusPosted') ?>
+            <option value="approved" <?= ($voucher->status ?? '') === 'approved' ? 'selected' : '' ?>>
+                <?= lang('Purchasing.statusApproved') ?>
             </option>
         </select>
         <label for="status"><?= lang('Purchasing.labelStatus') ?></label>
@@ -202,7 +245,7 @@ class="back">&larr;
     <div class="row mb-3" id="internal_fields">
 
     <div class="col-md-3">
-    <div class="form-group">
+    <div class="form-group d-none">
         <label for="po_selector" class="form-label"><?= lang('Purchasing.labelSelectStoreRequisition') ?></label>
         <select id="po_selector" name="purchase_order_id" class="form-control" 
             hx-post="<?= $adminLink . 'get-po-items' ?>"
@@ -210,33 +253,30 @@ class="back">&larr;
             hx-swap="innerHTML"
             hx-trigger="change">
             <option value="">-- Select a SR --</option>
-             <?php foreach ($approvedSRs ?? [] as $sr): ?>
-                <option value="<?= $sr->id ?>" <?= isset($siv->store_requisition_id) && $siv->store_requisition_id == esc($sr->id) ? 'selected' : '' ?>><?= esc($sr->reference_number) ?></option>
-            <?php endforeach; ?>            
+         
             
         </select>
 
     </div>
     </div>
 
-
-        <div class="col-md-3">
+        <div class="col-md-3" style="display: none;">
             <div class="mb-0">
                 <label for="work_order_id" class="form-label"><?= lang('Purchasing.workOrderId') ?></label>
                 <input type="number" name="work_order_id" id="work_order_id" class="form-control" 
-                    value="<?= esc($siv->work_order_id ?? '') ?>" 
+                    value="<?= esc($voucher->work_order_id ?? '') ?>" 
                     placeholder="WO-XXXX">
                 <small class="form-text text-muted">Work Order or Production Order ID</small>
             </div>
         </div>
 
-        <div class="col-md-3">
+        <div class="col-md-3" style="display: none;">
             <div class="mb-0">
                 <label for="project_id" class="form-label"><?= lang('Purchasing.labelProject') ?></label>
                 <select class="form-control" id="project_id" name="project_id">
                     <option value=""><?= lang('Purchasing.labelSelectProject') ?></option>
                     <?php foreach ($projects ?? [] as $project): ?>
-                    <option value="<?= $project->id ?>" <?= isset($siv->project_id) && $siv->project_id == $project->id ? 'selected' : '' ?>>
+                    <option value="<?= $project->id ?>" <?= isset($voucher->project_id) && $voucher->project_id == $project->id ? 'selected' : '' ?>>
                         <?= esc($project->name) ?>
                     </option>
                     <?php endforeach; ?>
@@ -244,13 +284,13 @@ class="back">&larr;
             </div>
         </div>
 
-        <div class="col-md-3">
+        <div class="col-md-3" style="display: none;">
             <div class="mb-0">
                 <label for="cost_center_id" class="form-label"><?= lang('Purchasing.labelCostCenter') ?></label>
                 <select class="form-control" id="cost_center_id" name="cost_center_id">
                     <option value=""><?= lang('Purchasing.labelSelectCostCenter') ?></option>
                     <?php foreach ($costCenters ?? [] as $cc): ?>
-                    <option value="<?= $cc->id ?>" <?= isset($siv->cost_center_id) && $siv->cost_center_id == $cc->id ? 'selected' : '' ?>>
+                    <option value="<?= $cc->id ?>" <?= isset($voucher->cost_center_id) && $voucher->cost_center_id == $cc->id ? 'selected' : '' ?>>
                         <?= esc($cc->name) ?>
                     </option>
                     <?php endforeach; ?>
@@ -262,19 +302,19 @@ class="back">&larr;
     <!-- ========== SECTION 4: SHIPPING DETAILS (FOR EXTERNAL) ========== -->
     <div id="shipping_fields" style="display: none;">
 
-        <div class="row mb-3">
+        <div class="row mb-3 d-none">
             <div class="col-md-3">
                 <div class="mb-0">
                     <label for="sales_invoice_id" class="form-label">Sales invoice #</label>
                     <input type="text" class="form-control" id="sales_invoice_id" name="sales_invoice_id" 
-                        value="<?= esc($siv->sales_invoice_id ?? '') ?>">
+                        value="<?= esc($voucher->sales_invoice_id ?? '') ?>">
                 </div>
             </div>
             <div class="col-md-3">
                 <div class="mb-0">
                     <label for="delivery_note_number" class="form-label">Delivery note #</label>
                     <input type="text" class="form-control" id="delivery_note_number" name="delivery_note_number" 
-                        value="<?= esc($siv->delivery_note_number ?? '') ?>">
+                        value="<?= esc($voucher->delivery_note_number ?? '') ?>">
                 </div>
             </div>
         </div>        
@@ -288,7 +328,7 @@ class="back">&larr;
                 <div class="mb-0">
                     <label for="shipping_address" class="form-label">Shipping address</label>
                     <textarea class="form-control" id="shipping_address" name="shipping_address" 
-                        rows="2"><?= esc($siv->shipping_address ?? '') ?></textarea>
+                        rows="2"><?= esc($voucher->shipping_address ?? '') ?></textarea>
                 </div>
             </div>
             <div class="col-md-3">
@@ -296,9 +336,9 @@ class="back">&larr;
                     <label for="shipping_method" class="form-label">Shipping method</label>
                     <select class="form-control" id="shipping_method" name="shipping_method">
                         <option value="">Select Method</option>
-                        <option value="pickup" <?= isset($siv->shipping_method) && $siv->shipping_method === 'pickup' ? 'selected' : '' ?>>Customer Pickup</option>
-                        <option value="delivery" <?= isset($siv->shipping_method) && $siv->shipping_method === 'delivery' ? 'selected' : '' ?>>Company Delivery</option>
-                        <option value="courier" <?= isset($siv->shipping_method) && $siv->shipping_method === 'courier' ? 'selected' : '' ?>>Third-party Courier</option>
+                        <option value="pickup" <?= isset($voucher->shipping_method) && $voucher->shipping_method === 'pickup' ? 'selected' : '' ?>>Customer Pickup</option>
+                        <option value="delivery" <?= isset($voucher->shipping_method) && $voucher->shipping_method === 'delivery' ? 'selected' : '' ?>>Company Delivery</option>
+                        <option value="courier" <?= isset($voucher->shipping_method) && $voucher->shipping_method === 'courier' ? 'selected' : '' ?>>Third-party Courier</option>
                     </select>
                 </div>
             </div>
@@ -306,7 +346,7 @@ class="back">&larr;
                 <div class="mb-0">
                     <label for="tracking_number" class="form-label">Tracking number</label>
                     <input type="text" class="form-control" id="tracking_number" name="tracking_number" 
-                        value="<?= esc($siv->tracking_number ?? '') ?>">
+                        value="<?= esc($voucher->tracking_number ?? '') ?>">
                 </div>
             </div>
         </div>
@@ -318,7 +358,7 @@ class="back">&larr;
         <div class="col-md-12">
             <div class="mb-3">
                 <label for="notes" class="form-label"><?= lang('Purchasing.labelNotes') ?></label>
-                <textarea class="form-control" id="notes" name="notes" rows="2"><?= esc($siv->notes ?? '') ?></textarea>
+                <textarea class="form-control" id="notes" name="notes" rows="2"><?= esc($voucher->notes ?? '') ?></textarea>
             </div>
         </div>
     </div>    
@@ -327,76 +367,62 @@ class="back">&larr;
 
 <!-- ========== SECTION 6: ITEMS TABLE ========== -->
 <x-admin-box>
-    <div class="row pb-2 mb-2 border-bottom">
-        <div class="col-md-2"><label class="form-label fw-bold text-uppercase"><?= lang('Purchasing.labelMaterialCode') ?></label></div>        
-        <div class="col-md-3"><label class="form-label fw-bold text-uppercase"><?= lang('Purchasing.labelMaterialDescription') ?></label></div>       
-        <div class="col-md-1"><label class="form-label fw-bold text-uppercase">UOM</label></div>            
-        <div class="col-md-1"><label class="form-label fw-bold text-uppercase">Qty</label></div>
-        <div class="col-md-1"><label class="form-label fw-bold text-uppercase">Unit Cost (ETB)</label></div>
-        <div class="col-md-2"><label class="form-label fw-bold text-uppercase">Total (ETB)</label></div>
-        <div class="col-md-1"><label class="form-label fw-bold text-uppercase">Location</label></div>
+    <div class="row pb-2 mb-2 border-bottom align-items-center">
+        <div class="col-md-1"><label class="form-label fw-bold text-uppercase"></label></div>
+        <div class="col-md-2"><label class="form-label fw-bold text-uppercase"><?= lang('Purchasing.labelCode') ?></label></div>        
+        <div class="col-md-3"><label class="form-label fw-bold text-uppercase"><?= lang('Purchasing.labelDescription') ?></label></div>       
+        <div class="col-md-1"><label class="form-label fw-bold text-uppercase"><?= lang('Purchasing.labelUnitOfMeasurementShort2') ?></label></div>           
+        <div class="col-md-1"><label class="form-label fw-bold text-uppercase"><?= lang('Purchasing.labelQuantity') ?></label></div>
+        <div class="col-md-1"><label class="form-label fw-bold text-uppercase">Unit Cost</label></div>
+        <div class="col-md-1"><label class="form-label fw-bold text-uppercase"><?= lang('Purchasing.labelLineTotal') ?></label></div>
+        <div class="col-md-1"><label class="form-label fw-bold text-uppercase"><?= lang('Purchasing.labelWarehouse') ?></label></div>
     </div>
 
-    <div id="siv-items-container">
+    <div id="voucher_items">
         <?php if (!empty($items)): ?>
             <?php $nextIndex = count($items) + 1; ?>
             <input type="hidden" name="next_item_index" id="next_item_index" value="<?= $nextIndex ?>">    
 
             <?php foreach ($items as $index => $item): ?>
-                <div class="row tr_input mb-2" id="row<?= $index + 1 ?>">                
-                    <div class="col-md-2">
-                        <input type="hidden" class="itemid" name="itemid[]" value="<?= esc($item->item_id ?? '') ?>">
-                        <input type="text" class="form-control itemcode" name="itemcode[]" 
-                            placeholder="<?= lang('Purchasing.searchCode') ?>" 
+                <span id="row<?= $index + 1 ?>">
+
+                <div class="row tr_input mb-2 align-items-center">
+
+                <div class="col-md-1">
+                    <span class="cursor-move text-muted d-inline-block text-center" style="cursor: grab;">
+                        <span class="fas fa-grip-vertical fa-lg"></span>
+                    </span>
+                </div>                           
+                    <div class="col-md-2 mb-2">
+                    
+                    <input type="hidden" class="itemid" name="itemid[<?= $index + 1 ?>]" id="itemid_<?= $index + 1 ?>" value="<?= esc($item->item_id ?? '') ?>" placeholder="Item ID" readonly>
+
+                        <input type="text" class="form-control itemcode" name="itemcode[<?= $index + 1 ?>]" id="itemcode_<?= $index + 1 ?>" placeholder="<?= lang('Purchasing.searchCode') ?>" 
                             value="<?= esc($item->item_code ?? '') ?>" required>
                     </div>
-                    <div class="col-md-3">                    
-                        <input type="text" class="form-control itemdescription" name="itemdescription[]" 
-                            placeholder="<?= lang('Purchasing.labelMaterialDescription') ?>" 
+                    <div class="col-md-3 mb-2">                    
+                        <input type="text" class="form-control itemdescription" name="itemdescription[<?= $index + 1 ?>]" id="itemdescription_<?= $index + 1 ?>"   placeholder="<?= lang('Purchasing.labelMaterialDescription') ?>" 
                             value="<?= esc($item->item_description ?? '') ?>" required>               
                     </div>
                     <div class="col-md-1">
                                         
                     <?= getUomSelectOptions($item->unit_of_measure, $index + 1, [], true) ?>
 
-                    <select class="form-control itemunitofmeasure" name="itemunitofmeasure[<?= esc($index) ?>]" id="itemunitofmeasure_<?= $index + 1 ?>">
-                        <?php $current_uom = esc($item->unit_of_measure); ?>
-
-                        <option value="PCS" <?= ($current_uom == 'PCS') ? 'selected' : '' ?>>PCS (Pieces)</option>
-                        <option value="UNIT" <?= ($current_uom == 'UNIT') ? 'selected' : '' ?>>UNIT</option>
-                        <option value="SET" <?= ($current_uom == 'SET') ? 'selected' : '' ?>>SET</option>
-                        <option value="PAIR" <?= ($current_uom == 'PAIR') ? 'selected' : '' ?>>PAIR</option>
-                        <option value="KIT" <?= ($current_uom == 'KIT') ? 'selected' : '' ?>>KIT</option>
-                        <option value="LTR" <?= ($current_uom == 'LTR') ? 'selected' : '' ?>>LTR (Liter)</option>
-                        <option value="CAN" <?= ($current_uom == 'CAN') ? 'selected' : '' ?>>CAN</option>
-                        <option value="DRUM" <?= ($current_uom == 'DRUM') ? 'selected' : '' ?>>DRUM</option>
-                        <option value="BOTTLE" <?= ($current_uom == 'BOTTLE') ? 'selected' : '' ?>>BOTTLE</option>
-                        <option value="PKT" <?= ($current_uom == 'PKT') ? 'selected' : '' ?>>PKT (Packet)</option>
-                        <option value="BOX" <?= ($current_uom == 'BOX') ? 'selected' : '' ?>>BOX</option>
-                        <option value="BAG" <?= ($current_uom == 'BAG') ? 'selected' : '' ?>>BAG</option>
-                        <option value="REEM" <?= ($current_uom == 'REEM') ? 'selected' : '' ?>>REEM</option>
-                        <option value="KG" <?= ($current_uom == 'KG') ? 'selected' : '' ?>>KG (Kilogram)</option>
-                        <option value="METER" <?= ($current_uom == 'METER') ? 'selected' : '' ?>>METER</option>
-                        <option value="ROLL" <?= ($current_uom == 'ROLL') ? 'selected' : '' ?>>ROLL</option>
-                        <option value="FT" <?= ($current_uom == 'FT') ? 'selected' : '' ?>>FEET</option>
-                        <option value="HOUR" <?= ($current_uom == 'HOUR') ? 'selected' : '' ?>>HOUR</option>
-                    </select>                           
+                           
                     </div>
-                    <div class="col-md-1">
-                        <input type="number" step="0.01" class="form-control itemquantity" name="itemquantity[]" 
+                    <div class="col-md-1 mb-2">
+                        <input type="number" step="0.01" class="form-control itemquantity" name="itemquantity[<?= $index + 1 ?>]" id="itemquantity_<?= $index + 1 ?>" 
                             placeholder="Qty" value="<?= esc($item->quantity_issued ?? '1') ?>" min="0.01" required>
                     </div>
-                    <div class="col-md-1">
-                        <input type="number" step="0.01" class="form-control unitcost" name="unitcost[]" 
-                            placeholder="Unit Cost" value="<?= esc($item->unit_cost ?? '0') ?>" min="0">
+                    <div class="col-md-1 mb-2" style="min-width: 120px;">
+                        <input type="number" step="0.01" class="form-control unitcost" name="unitcost[<?= $index + 1 ?>]" id="unitcost_<?= $index + 1 ?>" placeholder="Unit Cost" value="<?= esc($item->unit_cost ?? '0') ?>" min="0">
                     </div>
-                    <div class="col-md-2">
-                        <input type="number" step="0.01" class="form-control totalcost" name="totalcost[]" 
-                            placeholder="Total" value="<?= esc($item->total_cost ?? '0') ?>" readonly>
+                    <div class="col-md-1 mb-2" style="min-width: 120px;">
+                        <input type="number" step="0.01" class="form-control totalcost" name="totalcost[<?= $index + 1 ?>]" id="totalcost_<?= $index + 1 ?>" placeholder="Total" value="<?= esc($item->total_cost ?? '0') ?>" readonly>
                     </div>
-                    <div class="col-md-1">                    
-                        <select class="form-control warehouselocation" name="warehouselocation[]" required>
-                            <option value="">Location</option>
+                    <div class="col-md-1 mb-2">                    
+                        <select class="form-control warehouselocation" name="warehouselocation[<?= $index + 1 ?>]" id="warehouselocation_[<?= $index + 1 ?>]" required>
+                            <option value="">Warehouse</option>
                             <?php foreach ($locations as $location): ?>
                                 <option value="<?= $location->id ?>" 
                                     <?= (isset($item->warehouse_location_id) && $item->warehouse_location_id == $location->id) ? 'selected' : '' ?>>
@@ -406,66 +432,89 @@ class="back">&larr;
                         </select>                    
                     </div>
                     <?php if ($isEditable): ?>
-                    <div class="col-md-1">
+                    <div class="col-md-1 mb-2">
                         <button type="button" class="btn btn-sm btn-danger remove-row" onclick="this.closest('.tr_input').remove(); updateTotals();">
                             <span class="fas fa-trash-alt"></span>
                         </button>
                     </div>
                     <?php endif; ?>
                 </div>
+                </span>
             <?php endforeach; ?>
-        <?php else: ?>
-            <?php $rowIndex = 1; ?>
-            <div class="row tr_input mb-2" data-row-id="<?= $rowIndex ?>">
-                <div class="col-md-2">
-                    <input type="hidden" class="itemid" name="itemid[]">
-                    <input type="text" class="form-control itemcode" name="itemcode[]" 
-                        placeholder="<?= lang('Purchasing.searchCode') ?>" required>
-                </div>
-                <div class="col-md-3">                    
-                    <input type="text" class="form-control itemdescription" name="itemdescription[]" 
-                        placeholder="<?= lang('Purchasing.labelMaterialDescription') ?>" required>
-                </div>
-                <div class="col-md-1">                    
-                    <?= getUomSelectOptions(null, $rowIndex) ?>
-                </div>
-                <div class="col-md-1">
-                    <input type="number" step="0.01" class="form-control itemquantity" name="itemquantity[]" 
-                        placeholder="Qty" value="1" min="0.01" required>
-                </div>
-                <div class="col-md-1">
-                    <input type="number" step="0.01" class="form-control unitcost" name="unitcost[]" 
-                        placeholder="Unit Cost" value="0" min="0">
-                </div>
-                <div class="col-md-2">
-                    <input type="number" step="0.01" class="form-control totalcost" name="totalcost[]" 
-                        placeholder="Total" value="0" readonly>
-                </div>
-                <div class="col-md-1">
-                    <select class="form-control warehouselocation" name="warehouselocation[]" required>
-                        <option value="">Select location</option>
-                        <?php foreach ($locations as $location): ?>
-                            <option value="<?= esc($location->id) ?>"><?= esc($location->name) ?></option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-                <?php if ($isEditable): ?>
-                <div class="col-md-1"></div>
-                <?php endif; ?>
-            </div>
-            <input type="hidden" name="next_item_index" id="next_item_index" value="2">
-        <?php endif; ?>
-    </div>
 
+        <?php else: ?>
+    <?php $rowIndex = 1; ?>
+    <span id="row<?= $rowIndex ?>">
+        <div class="row tr_input mb-2 align-items-center" data-row-id="<?= $rowIndex ?>">
+            <!-- Drag handle column -->
+            <div class="col-md-1 col-6">
+                <span class="cursor-move text-muted d-inline-block text-center" style="cursor: grab;">
+                    <span class="fas fa-grip-vertical fa-lg"></span>
+                </span>
+            </div>
+            <div class="col-md-2 col-12">
+                <input type="hidden" class="itemid" name="itemid[]">
+                <input type="text" class="form-control form-control--sm itemcode" name="itemcode[]" 
+                    placeholder="<?= lang('Purchasing.searchCode') ?>" required>
+            </div>
+            <div class="col-md-3 col-12">                   
+                <input type="text" class="form-control form-control--sm itemdescription" name="itemdescription[]" 
+                    placeholder="<?= lang('Purchasing.labelMaterialDescription') ?>" required>
+            </div>
+            <div class="col-md-1 col-12">               
+                <?= getUomSelectOptions(null, $rowIndex) ?>
+            </div>
+            <div class="col-md-1 col-12">
+                <input type="number" step="0.01" class="form-control form-control--sm itemquantity" name="itemquantity[]" 
+                    placeholder="Qty" value="1" min="0.01" required>
+            </div>
+            <div class="col-md-1 col-12">
+                <input type="number" step="0.01" class="form-control unitcost" 
+                    name="unitcost[]" placeholder="Unit Cost (ETB)" value="0" min="0">
+            </div>
+            <div class="col-md-1 col-12">
+                <input type="number" step="0.01" class="form-control totalcost" 
+                    name="totalcost[]" placeholder="Total (ETB)" value="0" readonly>
+            </div>
+            <div class="col-md-1 col-12">
+                <select class="form-control warehouselocation" name="warehouselocation[]" required>
+                    <option value=""><?= lang('Purchasing.labelWarehouse') ?></option>
+                    <?php foreach ($locations as $location): ?>
+                        <option value="<?= esc($location->id) ?>"><?= esc($location->name) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <?php if ($isEditable): ?>
+            <div class="col-md-1">
+                <button type="button" class="btn btn-sm btn-danger remove-row" onclick="removeRow(this)">                
+            </div>
+            <?php else: ?>
+            <div class="col-md-1"></div>
+            <?php endif; ?>
+        </div>
+    </span>
+    <input type="hidden" name="next_item_index" id="next_item_index" value="2">
+<?php endif; ?>
+    </div>
+<?php if ($isEditable): ?>
    <div class="mt-4 text-center">
         <button type="button" class="btn btn-light rounded-pill px-4"
             hx-post="<?= $adminLink . 'add-item-row' ?>"
-            hx-target="#siv-items-container"
+            hx-target="#voucher_items"
             hx-swap="beforeend"
             hx-include="#next_item_index">
             <span class="fas fa-plus me-2"></span><?= lang('Purchasing.labelAddItem') ?>
         </button>
     </div>
+<?php else: ?> 
+
+   <div class="mt-4 text-center">
+        <button type="button" class="btn btn-secondary rounded-pill px-4" disabled>
+            <span class="fas fa-plus me-2"></span><?= lang('Purchasing.labelAddItem') ?> <?= lang('Purchasing.labelLocked') ?>
+        </button>
+    </div>    
+
+<?php endif; ?>
     
     <!-- ========== SECTION 7: SUMMARY TOTALS ========== -->
     <div class="row mt-4 pt-2 border-top">
@@ -480,7 +529,7 @@ class="back">&larr;
                     <th>Subtotal (ETB):</th>
                     <td id="grand_total_display">0.00</td>
                 </tr>
-                <tr>
+                <tr class="d-none">
                     <th>VAT (15%):</th>
                     <td id="vat_display">0.00</td>
                 </tr>
@@ -495,30 +544,140 @@ class="back">&larr;
     <input type="hidden" name="total_quantity" id="total_quantity" value="0">
 
     <x-button-container>
+        
         <?php if ($isEditable): ?>
             <x-button><?= lang('Purchasing.save') ?></x-button>
-            <a href="<?= $backLink ?>" class="btn btn-light btn-lg text-decoration-none rounded-pill px-4"><?= lang('Purchasing.cancel') ?></a>
+            <a href="<?= $backLink ?>" class="btn btn-outline-secondary btn-lg text-decoration-none rounded-pill px-4"><?= lang('Purchasing.cancel') ?></a>
         <?php else: ?>
-            <x-button><?= lang('Purchasing.save') ?></x-button>
-            <a href="<?= $backLink ?>" class="btn btn-light btn-lg text-decoration-none rounded-pill px-4"><?= lang('Purchasing.cancel') ?></a>
+        <button type="button" class="btn btn-secondary btn-lg px-4 rounded-pill me-2" disabled title="Editing is disabled for finalized records">
+            <i class="fas fa-lock"></i> <?= lang('Inventory.save') ?> <?= lang('Purchasing.labelLocked') ?>
+        </button>
+            <a href="<?= $backLink ?>" class="btn btn-outline-secondary btn-lg text-decoration-none rounded-pill px-4"><?= lang('Purchasing.cancel') ?></a>
         <?php endif; ?>
     </x-button-container>
 
 </x-admin-box>
+
 </form>
 
 <?= $this->endSection() ?>
+
 
 <?php $this->section('scripts') ?>
 
 <?= asset_link('admin/jqueryui/jquery-ui.min.css', 'css') ?>
 <?= asset_link('admin/jqueryui/jquery-ui.min.js', 'js') ?>
 
+<!-- IMPORTANT: Add SortableJS library -->
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+
 <script>
+// Define variables globally
+let sortableInstance = null;
+
+// Define functions globally so HTMX can access them
+window.initSortable = function() {
+    const container = document.getElementById('voucher_items');
+    
+    if (!container) {
+        console.error('voucher_items container not found');
+        return;
+    }
+
+    // Destroy existing instance
+    if (sortableInstance) {
+        sortableInstance.destroy();
+        sortableInstance = null;
+    }
+
+    // Get all row spans
+    const allRows = container.querySelectorAll('span[id^="row"]');
+    
+    if (allRows.length === 0) {
+        console.log('No sortable rows found');
+        return;
+    }
+
+    // Initialize Sortable on the container
+    sortableInstance = new Sortable(container, {
+        handle: '.cursor-move',
+        animation: 200,
+        ghostClass: 'sortable-ghost',
+        chosenClass: 'sortable-chosen',
+        dragClass: 'sortable-drag',
+        draggable: 'span[id^="row"]',
+        onEnd: function() {
+            console.log('Item reordered');
+            if (typeof updateTotals === 'function') {
+                updateTotals();
+            }
+        }
+    });
+    
+    console.log('Sortable initialized with', allRows.length, 'rows');
+};
+
+// Remove row function
+window.removeRow = function(button) {
+    const row = $(button).closest('.tr_input');
+    const span = row.closest('span[id^="row"]');
+    if (span.length) {
+        span.remove();
+    } else {
+        row.remove();
+    }
+    if (typeof updateTotals === 'function') {
+        updateTotals();
+    }
+    
+    // Reinitialize Sortable after removal
+    setTimeout(function() {
+        if (typeof initSortable === 'function') {
+            initSortable();
+        }
+    }, 100);
+};
+
+// Calculate row total
+window.updateRowTotal = function($row) {
+    var qty = parseFloat($row.find('.itemquantity').val()) || 0;
+    var unitCost = parseFloat($row.find('.unitcost').val()) || 0;
+    var total = qty * unitCost;
+    $row.find('.totalcost').val(total.toFixed(2));
+    if (typeof updateTotals === 'function') {
+        updateTotals();
+    }
+};
+
+// Update grand totals
+window.updateTotals = function() {
+    var totalQty = 0;
+    var grandTotal = 0;
+    
+    $('.tr_input').each(function() {
+        var qty = parseFloat($(this).find('.itemquantity').val()) || 0;
+        var total = parseFloat($(this).find('.totalcost').val()) || 0;
+        totalQty += qty;
+        grandTotal += total;
+    });
+    
+    var vat = grandTotal * 0;
+    var finalTotal = grandTotal + vat;
+    
+    $('#total_quantity_display').text(totalQty.toFixed(2));
+    $('#grand_total_display').text(grandTotal.toFixed(2));
+    $('#vat_display').text(vat.toFixed(2));
+    $('#final_total_display').text(finalTotal.toFixed(2));
+    
+    $('#total_quantity').val(totalQty.toFixed(2));
+    $('#grand_total').val(finalTotal.toFixed(2));
+};
+
 $(document).ready(function() {
+    
     // ========== TOGGLE INTERNAL/EXTERNAL FIELDS ==========
     function toggleIssueFields() {
-        var issueType = $('#issue_type').val();
+        var issueType = $('#transaction_type').val();
         
         if (issueType === 'external' || issueType === 'sample') {
             $('#customer_section').show();
@@ -527,6 +686,7 @@ $(document).ready(function() {
             $('#internal_fields').hide();
             $('#department_id').prop('required', false);
             $('#customer_id').prop('required', true);
+            $('#customer_name').prop('required', true);
         } else {
             $('#customer_section').hide();
             $('#shipping_fields').hide();
@@ -534,46 +694,43 @@ $(document).ready(function() {
             $('#internal_fields').show();
             $('#department_id').prop('required', true);
             $('#customer_id').prop('required', false);
+            $('#customer_name').prop('required', false);
         }
     }
     
-    $('#issue_type').change(toggleIssueFields);
+    $('#transaction_type').change(toggleIssueFields);
     toggleIssueFields();
 
     // ========== AUTOCOMPLETE FOR CUSTOMER NAME ==========
-      $("#customer_name").autocomplete({
-        source: function (request, response) {
-          $.ajax({
-            url: "<?= $adminLink . 'searchCustomer/' ?>",
-            type: "GET",
-            dataType: "json",
-            data: {
-              term: request.term, // Send the search term
-            },
-            success: function (data) {
-              response(
-                $.map(data, function (item) {
-                  return {
-                    label: item.title, // Display name
-                    value: item.value, // Input value
-                    id: item.id, // Customer ID
-                    tin: item.tin,
-                    phone: item.phone,
-                  };
-                }),
-              );
-            },
-          });
+    $("#customer_name").autocomplete({
+        source: function(request, response) {
+            $.ajax({
+                url: "<?= $adminLink . 'searchCustomer/' ?>",
+                type: "GET",
+                dataType: "json",
+                data: { term: request.term },
+                success: function(data) {
+                    response($.map(data, function(item) {
+                        return {
+                            label: item.title,
+                            value: item.value,
+                            id: item.id,
+                            tin: item.tin,
+                            phone: item.phone,
+                        };
+                    }));
+                },
+            });
         },
-        minLength: 2, // Minimum characters to start search
-        select: function (event, ui) {
-          $("#customer_name").val(ui.item.value); // Set selected value
-          $("#customer_id").val(ui.item.id); // Set hidden customer ID
-          $("#customer_tin").val(ui.item.tin);
-          $("#customer_phone").val(ui.item.phone);
+        minLength: 2,
+        select: function(event, ui) {
+            $("#customer_name").val(ui.item.value);
+            $("#customer_id").val(ui.item.id);
+            $("#customer_tin").val(ui.item.tin);
+            $("#customer_phone").val(ui.item.phone);
         },
-      });
-      
+    });
+    
     // ========== AUTOCOMPLETE FOR ITEM CODE ==========
     $(document).on("focus", ".itemcode", function() {
         var $input = $(this);
@@ -602,7 +759,7 @@ $(document).ready(function() {
                             $row.find('.itemid').val(response[0].itemid);
                             $row.find('.itemdescription').val(response[0].itemdescription);
                             $row.find('.itemunitofmeasure').val(response[0].itemunitofmeasure);
-                            $row.find('.unitcost').val(response[0].unit_cost || 0);
+                            $row.find('.unitcost').val(response[0].weightedaveragecost || 0.00);
                             updateRowTotal($row);
                         }
                     }
@@ -611,45 +768,18 @@ $(document).ready(function() {
             }
         }).autocomplete("search", $input.val());
     });
-
-    // ========== CALCULATE ROW TOTAL ==========
-    function updateRowTotal($row) {
-        var qty = parseFloat($row.find('.itemquantity').val()) || 0;
-        var unitCost = parseFloat($row.find('.unitcost').val()) || 0;
-        var total = qty * unitCost;
-        $row.find('.totalcost').val(total.toFixed(2));
-        updateTotals();
-    }
     
+    // ========== EVENT HANDLERS ==========
     $(document).on('keyup change', '.itemquantity, .unitcost', function() {
         updateRowTotal($(this).closest('.tr_input'));
     });
     
-    // ========== UPDATE GRAND TOTALS ==========
-    function updateTotals() {
-        var totalQty = 0;
-        var grandTotal = 0;
-        
-        $('.tr_input').each(function() {
-            var qty = parseFloat($(this).find('.itemquantity').val()) || 0;
-            var total = parseFloat($(this).find('.totalcost').val()) || 0;
-            totalQty += qty;
-            grandTotal += total;
-        });
-        
-        var vat = grandTotal * 0.15;
-        var finalTotal = grandTotal + vat;
-        
-        $('#total_quantity_display').text(totalQty.toFixed(2));
-        $('#grand_total_display').text(grandTotal.toFixed(2));
-        $('#vat_display').text(vat.toFixed(2));
-        $('#final_total_display').text(finalTotal.toFixed(2));
-        
-        $('#total_quantity').val(totalQty.toFixed(2));
-        $('#grand_total').val(finalTotal.toFixed(2));
-    }
-    
+    // Initialize totals and sortable
     updateTotals();
+    
+    setTimeout(function() {
+        initSortable();
+    }, 100);
 });
 
 // ========== FLATPICKER DATE ==========
@@ -672,7 +802,17 @@ document.addEventListener("htmx:beforeRequest", function(event) {
 document.addEventListener("htmx:afterRequest", function(event) {
     if (event.target.tagName === "FORM") {
         event.target.querySelectorAll("input, textarea, select, button").forEach(el => el.disabled = false);
-        if (typeof updateTotals === 'function') updateTotals();
+        
+        if (typeof updateTotals === 'function') {
+            updateTotals();
+        }
+        
+        // Reinitialize Sortable after HTMX updates (important for new rows)
+        setTimeout(function() {
+            if (typeof initSortable === 'function') {
+                initSortable();
+            }
+        }, 100);
     }
 });
 
@@ -682,6 +822,63 @@ document.addEventListener("htmx:responseError", function(event) {
     }
     alert("Error: " + (event.detail.xhr.statusText || "Something went wrong"));
 });
+
 </script>
+
+<style>
+/* CSS for drag and drop functionality */
+.sortable-ghost {
+    opacity: 0.4;
+    background: #f8f9fa;
+}
+
+.sortable-chosen {
+    background: #e3f2fd;
+}
+
+.sortable-drag {
+    opacity: 0.8;
+}
+
+.cursor-move {
+    cursor: grab;
+    user-select: none;
+    display: inline-block;
+    padding: 8px 0;
+}
+
+.cursor-move:active {
+    cursor: grabbing;
+}
+
+/* Ensure smooth transitions */
+.tr_input {
+    transition: all 0.2s ease;
+}
+
+/* Make span elements display as block for SortableJS */
+#voucher_items > span[id^="row"] {
+    display: block;
+    margin-bottom: 10px;
+}
+
+/* Center the drag handle vertically */
+.tr_input .col-md-1:first-child {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Style the drag handle icon */
+.cursor-move .fas {
+    color: #6c757d;
+    font-size: 1.2rem;
+}
+
+.cursor-move:hover .fas {
+    color: #0d6efd;
+}
+
+</style>
 
 <?php $this->endSection() ?>

@@ -181,7 +181,7 @@ class PayrollSheet extends Entity
 
     public function canBackToVerify(): bool
     {
-        return $this->status === 'Approved';
+        return in_array($this->status, ['Approved', 'Onhold'], true);
     }
 
     /**

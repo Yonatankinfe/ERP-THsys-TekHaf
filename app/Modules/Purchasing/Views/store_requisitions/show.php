@@ -9,7 +9,6 @@
     </div>
 
     <div class="col-auto">
-
         <?php if ($requisition->approval_status === 'draft'): ?>
 
             <button class="btn btn-primary rounded-pill px-4 me-1" 
@@ -157,10 +156,16 @@
 
 <x-admin-box>
     <h4 class="mb-3"><?= lang('Purchasing.items') ?></h4>
-    <!-- Invoice Table -->
     <div class="table-responsive">
         <?= view('App\Modules\Purchasing\Views\store_requisitions\_items_list', ['items' => $items]) ?>
     </div>
+
+<?php if (!empty($requisition->notes)): ?>
+    <h6><?= lang('Purchasing.labelNotes') ?></h6>
+        <div>
+            <?= !empty($requisition->notes) ? nl2br(esc($requisition->notes)) : 'No notes have been added for this requisition.' ?>
+        </div>
+<?php endif; ?>        
 
 </x-admin-box>
 

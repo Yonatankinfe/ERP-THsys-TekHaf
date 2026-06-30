@@ -143,7 +143,7 @@
 
 <div class="table-responsive mt-4">
 
-<table id="goodsReceivingVouchersTable" class="table table-sm table-hover nowrap" style="width:100%">
+<table id="goodsReceivingVouchersTable" class="table table-hover align-middle" style="width:100%">
             <thead>
                 <tr>
                     <th><?= lang('Purchasing.labelSupplierShort') ?></th>
@@ -193,6 +193,7 @@
             },
             
             order: [[3, 'desc']], // Default sort by Transaction Date descending
+            pageLength: 25,
             layout: {
                 topStart: {
                     search: {
@@ -206,8 +207,8 @@
             buttons: [
                 {
                     extend: 'excelHtml5',
-                    text: '<i class="fa fa-file-excel"></i> Export to Excel',
-                    title: 'Goods Receiving Vouchers list',
+                    text: '<i class="fa fa-file-excel"></i> <?= lang('Purchasing.exportExcel') ?>',
+                    title: 'Goods_Receiving_Vouchers_list<?= date("YmdHis") ?>',
                     className: 'btn btn-success btn-sm me-1',
                     exportOptions: {
                         columns: ':visible'

@@ -427,7 +427,8 @@ class LeavesModel extends Model
             ->orderBy('leaves.created_at', 'DESC')
             ->findAll();
     }
-   
+
+
    
     /**
      * Get all leave requests for privileged users (GM / all_access).

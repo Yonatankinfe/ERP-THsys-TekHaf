@@ -141,7 +141,7 @@ class TrainingsController extends AdminController
 
         $pendingRequests = $this->trainingsModel->getTraningByUserId($userId);
         $employees = $this->employeeModel->findAll();
-        $departments = $this->departmentsModel->getDepartmentsWihStatus($status = 'active');
+        $departments = $this->departmentsModel->getDepartmentsWithStatus($status = 'active');
 
 
         $data =  [

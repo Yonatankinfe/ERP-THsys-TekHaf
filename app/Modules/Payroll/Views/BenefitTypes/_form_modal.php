@@ -43,22 +43,21 @@
 
                         <div class="col-md-12">
                             <div class="mb-3">
-                                <label for="benefit_id" class="form-label"><?= lang('BenefitTypes.benefit') ?></label>
-                                <select
-                                    class="form-select"
-                                    id="benefit_id"
-                                    name="benefit_id"
-                                    required
-                                >
-                                    <option value=""><?= lang('BenefitTypes.selectBenefit') ?></option>
+                                <label class="form-label d-block"><?= lang('BenefitTypes.benefits') ?> <span class="text-danger">*</span></label>
+                                <div class="row row-cols-1 row-cols-md-2 g-2">
                                     <?php foreach (($benefits ?? []) as $benefit) : ?>
-                                        <option value="<?= esc($benefit->id) ?>" <?= (string) old('benefit_id', $benefitType->benefit_id ?? '') === (string) ($benefit->id ?? '') ? 'selected' : '' ?>>
-                                            <?= esc($benefit->name ?? '') ?>
-                                        </option>
+                                        <div class="col">
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="checkbox" name="benefit_ids[]" value="<?= esc($benefit->id) ?>" id="benefit_<?= esc($benefit->id) ?>" <?= in_array($benefit->id, $selectedBenefits ?? []) ? 'checked' : '' ?>>
+                                                <label class="form-check-label" for="benefit_<?= esc($benefit->id) ?>">
+                                                    <?= esc($benefit->name ?? '') ?>
+                                                </label>
+                                            </div>
+                                        </div>
                                     <?php endforeach; ?>
-                                </select>
-                                <?php if (has_error('benefit_id')) : ?>
-                                    <div class="text-danger small"><?= error('benefit_id') ?></div>
+                                </div>
+                                <?php if (has_error('benefit_ids')) : ?>
+                                    <div class="text-danger small"><?= error('benefit_ids') ?></div>
                                 <?php endif; ?>
                             </div>
                         </div>

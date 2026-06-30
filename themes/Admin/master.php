@@ -1,22 +1,12 @@
 <!doctype html>
-
 <html lang="<?= service('request')->getLocale() ?>">
-
 <head>
 
 <?= $viewMeta->render('meta') ?>
-
-
-
 <?= $viewMeta->render('title') ?>
 
-
-
 <!-- Bootstrap CSS -->
-
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
-
-    
 
 <!-- <link rel="stylesheet" href="https://cdn.datatables.net/2.1.8/css/dataTables.bootstrap5.min.css"> -->
 
@@ -29,10 +19,6 @@
 <!-- <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/buttons/3.0.2/css/buttons.bootstrap5.min.css"/> -->
 
 <?= asset_link('admin/datatables/buttons.bootstrap5.min.css', 'css') ?>
-
-
-
-
 
 <?= asset_link('admin/css/admin.css', 'css') ?>
 
@@ -58,6 +44,8 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tom-select/2.4.3/css/tom-select.bootstrap5.min.css" integrity="sha512-gKMzEZw+6phm9jAZ9p9x0MdnT2I8U+cv68/UFA0y/RhG4zh2OKSCW4jkjGTzSXvS9oxxKzJD1Om9VD6xKf8y0A==" crossorigin="anonymous" referrerpolicy="no-referrer" />      
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/tom-select/2.4.3/js/tom-select.complete.js" integrity="sha512-cv8SyZZkoW3eB3rWs0JsM/wNxKZe59+tMN8ewVIu24I1EAeBOT6lqkdty/iMxo3OJGvrFRYIrrGwM5BJqAXsYw==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>  
+
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
 <?= asset_link('admin/flatpickr/flatpickr.js', 'js') ?>
 <?= asset_link('admin/js/htmx.min.js', 'js') ?>
@@ -533,32 +521,16 @@ document.addEventListener("DOMContentLoaded", function () {
 </script>
 
 
-
-
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tom-select/2.4.3/css/tom-select.bootstrap5.min.css" integrity="sha512-gKMzEZw+6phm9jAZ9p9x0MdnT2I8U+cv68/UFA0y/RhG4zh2OKSCW4jkjGTzSXvS9oxxKzJD1Om9VD6xKf8y0A==" crossorigin="anonymous" referrerpolicy="no-referrer" />      
-
-
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/tom-select/2.4.3/js/tom-select.complete.js" integrity="sha512-cv8SyZZkoW3eB3rWs0JsM/wNxKZe59+tMN8ewVIu24I1EAeBOT6lqkdty/iMxo3OJGvrFRYIrrGwM5BJqAXsYw==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-
-
-
 </head>
 
 
-
 <body hx-ext="morph">
-
-
 
 <aside id="alerts-wrapper">
 
 {alerts}
 
 </aside>
-
-
-
 
 
 <!-- Toast Container (add near end of body, before closing </body>) -->
@@ -582,11 +554,6 @@ document.addEventListener("DOMContentLoaded", function () {
 </div>
 
 </div>
-
-
-
-
-
 
 
 <?php if (site_offline()) : ?>

@@ -16,7 +16,7 @@
         <label for="item_code" class="col-md-3 form-label required"><?= lang('Items.itemCode2') ?></label>
         <div class="col-md-9">
        
-        <input type="text" class="form-control" id="item_code" name="item_code" value="" required autocomplete="off">     
+        <input type="text" class="form-control" id="item_code" name="item_code" value="" required autocomplete="off" placeholder="Search by code, description...">     
         <input type="hidden" class="form-control" id="item_id" name="item_id" value="" placeholder="Item ID">         
         </div>
     </div>
@@ -56,9 +56,10 @@
                 <label for="adjustment_type" class="form-label"><?= lang('Items.adjustmentType') ?> <span class="text-danger">*</span></label>
                 <select name="adjustment_type" id="adjustment_type" 
                         class="form-select" required>
+                    <option value="set"><?= lang('Items.typeSet') ?></option>
                     <option value="add"><?= lang('Items.typeAdd') ?></option>
                     <option value="subtract"><?= lang('Items.typeSubtract') ?></option>
-                    <option value="set"><?= lang('Items.typeSet') ?></option>
+                    
                 </select>
                 
             </div>
@@ -81,7 +82,7 @@
         
     </div>
 
-    <div class="mb-3">
+    <div class="mb-3 d-none">
         <label for="reference_no" class="form-label"><?= lang('Items.referenceNo') ?></label>
         <input type="text" name="reference_no" id="reference_no" 
                class="form-control" 
@@ -91,7 +92,7 @@
 
     <div class="mb-3">
         <label for="notes" class="form-label"><?= lang('Items.notes') ?></label>
-        <textarea name="notes" id="notes" rows="3" 
+        <textarea name="notes" id="notes" rows="2" 
                   class="form-control" 
                   placeholder="Additional notes"></textarea>       
     </div>
