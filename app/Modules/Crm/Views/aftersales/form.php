@@ -1,6 +1,11 @@
 <?php $this->extend('master') ?>
 <?php $this->section('main') ?>
 
+<?php
+$isEdit = $isEdit ?? false;
+$case   = $case ?? null;
+?>
+
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 
 <style>
@@ -12,7 +17,7 @@
 <div class="row">
     <div class="col">
         <a href="<?= $backLink ?>" class="back">&larr; Back</a>
-        <h3>After Sales Request</h3>
+        <h3><?= $isEdit ? 'After Sales Case · #' . esc(substr($case['hash_id'], 0, 8)) : 'After Sales Request' ?></h3>
     </div>
     <div class="col-auto">
         <?= renderStepper('draft', 'after_sales_service') ?>
@@ -26,45 +31,84 @@
     <!-- Left: Form + Activity -->
     <div>
         <form id="asc-form" autocomplete="off">
-            <input type="hidden" id="input_request_type" value="">
-            <input type="hidden" id="input_priority" value="Medium">
-            <input type="hidden" id="input_status" value="Open">
+            <input type="hidden" id="case_hash" value="<?= esc($case['hash_id'] ?? '') ?>">
+            <input type="hidden" id="input_request_type" value="<?= esc($case['request_type'] ?? '') ?>">
+            <input type="hidden" id="input_priority" value="<?= esc($case['priority'] ?? 'Medium') ?>">
+            <input type="hidden" id="input_status" value="<?= esc($case['status'] ?? 'Open') ?>">
 
             <div class="form-card">
 
                 <!-- ① Customer & Vehicle ───────────────────────── -->
-                <div class="form-section" id="sec-1">
-                    <div class="section-hd">
-                        <div class="section-hd-left">
-                            <div class="section-icon"><i class="fa-solid fa-user"></i></div>
-                            <span class="section-title">Customer &amp; Vehicle</span>
-                        </div>
-                        <span class="section-step-badge" id="step-1-badge">
-                            <i class="fa-regular fa-circle"></i> Step 1 of 4
-                        </span>
+            <div class="form-section" id="sec-1">
+                <div class="section-hd">
+                    <div class="section-hd-left">
+                        <div class="section-icon"><i class="fa-solid fa-user"></i></div>
+                        <span class="section-title">Customer &amp; Vehicle</span>
+                    </div>
+                    <span class="section-step-badge" id="step-1-badge">
+                        <i class="fa-regular fa-circle"></i> Step 1 of 4
+                    </span>
+                </div>
+
+                <!-- Add padding wrapper for consistent spacing -->
+                <div class="section-body">
+
+                    <!-- Invoice reference lookup -->
+                    <div class="field-wrap" style="margin-bottom: 18px;">
+                        <label class="field-label" for="invoice_reference_search" style="margin-bottom: 6px; display: block;">
+                            Sale Invoice Reference
+                        </label>
+                        <input type="text" id="invoice_reference_search" class="field-input"
+                            placeholder="Search invoice reference number…" autocomplete="off"
+                            value="<?= esc($case['invoice_reference'] ?? '') ?>"
+                            style="padding: 8px 12px; border-radius: 6px; border: 1px solid #d1d5db; width: 100%; font-size: 14px; box-sizing: border-box;">
+                        <input type="hidden" id="financial_document_id" name="financial_document_id" value="<?= esc($case['financial_document_id'] ?? '') ?>">
                     </div>
 
-                    <div class="grid-2">
+                    <!-- Invoice meta row (warranty & date) -->
+                    <div class="grid-2" id="invoice-meta-row" style="<?= !empty($case['invoice_reference']) ? 'display:flex;' : 'display:none;' ?> gap: 16px; margin-bottom: 18px;">
                         <div class="field-wrap">
-                            <label class="field-label" for="customer_search">
-                                Customer <span class="req" title="Required"></span>
+                            <label class="field-label" style="margin-bottom: 6px; display: block;">Warranty Period</label>
+                            <input type="text" id="warranty_period_display" class="field-input" readonly
+                                value="<?= esc($case['invoice_warranty_period'] ?? '') ?>"
+                                style="padding: 8px 12px; border-radius: 6px; border: 1px solid #d1d5db; width: 100%; background: #f9fafb; font-size: 14px; box-sizing: border-box;">
+                            <input type="hidden" id="warranty_period" name="warranty_period" value="<?= esc($case['invoice_warranty_period'] ?? '') ?>">
+                        </div>
+                        <div class="field-wrap">
+                            <label class="field-label" style="margin-bottom: 6px; display: block;">Invoice Date</label>
+                            <input type="text" id="invoice_date_display" class="field-input" readonly
+                                value="<?= esc($case['invoice_issue_date'] ?? '') ?>"
+                                style="padding: 8px 12px; border-radius: 6px; border: 1px solid #d1d5db; width: 100%; background: #f9fafb; font-size: 14px; box-sizing: border-box;">
+                            <input type="hidden" id="invoice_date" name="invoice_date" value="<?= esc($case['invoice_issue_date'] ?? '') ?>">
+                        </div>
+                    </div>
+
+                    <!-- Customer & Vehicle grid -->
+                    <div class="grid-2" style="gap: 16px; margin-bottom: 14px;">
+                        <div class="field-wrap">
+                            <label class="field-label" for="customer_search" style="margin-bottom: 6px; display: block;">
+                                Customer <span class="req" title="Required" style="color: #ef4444;">*</span>
                             </label>
                             <input type="text" id="customer_search" class="field-input"
-                                   placeholder="Search customers…" autocomplete="off">
-                            <input type="hidden" id="customer_id" name="customer_id" value="">
+                                placeholder="Search customers…" autocomplete="off"
+                                value="<?= esc($case['customer_name'] ?? '') ?>"
+                                style="padding: 8px 12px; border-radius: 6px; border: 1px solid #d1d5db; width: 100%; font-size: 14px; box-sizing: border-box;">
+                            <input type="hidden" id="customer_id" name="customer_id" value="<?= esc($case['customer_id'] ?? '') ?>">
                         </div>
 
                         <div class="field-wrap">
-                            <label class="field-label" for="vehicle_id">
-                                Vehicle <span class="req" title="Required"></span>
+                            <label class="field-label" for="vehicle_id" style="margin-bottom: 6px; display: block;">
+                                Vehicle <span class="req" title="Required" style="color: #ef4444;">*</span>
                             </label>
                             <select name="vehicle_id"
                                     id="vehicle_id"
-                                    class="field-select">
+                                    class="field-select"
+                                    style="padding: 8px 12px; border-radius: 6px; border: 1px solid #d1d5db; width: 100%; font-size: 14px; background: #fff; box-sizing: border-box;">
                                 <option value="">Select vehicle…</option>
                                 <?php foreach ($vehicles as $v) : ?>
                                     <option
                                         value="<?= esc($v->id) ?>"
+                                        <?= (!empty($case['vehicle_id']) && (string) $case['vehicle_id'] === (string) $v->id) ? 'selected' : '' ?>
                                         data-make="<?= esc($v->brand ?? '') ?>"
                                         data-model="<?= esc($v->model ?? '') ?>"
                                         data-year="<?= esc($v->year ?? '') ?>"
@@ -80,10 +124,14 @@
                         </div>
                     </div>
 
-                    <p class="field-help mt-14">
+                    <!-- Helper text -->
+                    <p class="field-help" style="margin: 0; padding: 8px 0 4px 0; font-size: 13px; color: #6b7280;">
+                        <i class="fa-regular fa-circle-info" style="margin-right: 6px;"></i>
                         Select the vehicle — warranty and service history will appear in the sidebar once selected.
                     </p>
-                </div>
+
+                </div><!-- /section-body -->
+            </div>
 
                 <!-- ② Case classification ──────────────────────── -->
                 <div class="form-section" id="sec-2">
@@ -119,7 +167,7 @@
                                 <button type="button" class="seg-btn" id="prio-Low" onclick="selectPriority('Low')">
                                     <i class="fa-solid fa-arrow-down"></i> Low
                                 </button>
-                                <button type="button" class="seg-btn active-medium" id="prio-Medium" onclick="selectPriority('Medium')">
+                                <button type="button" class="seg-btn" id="prio-Medium" onclick="selectPriority('Medium')">
                                     <i class="fa-solid fa-minus"></i> Medium
                                 </button>
                                 <button type="button" class="seg-btn" id="prio-High" onclick="selectPriority('High')">
@@ -134,7 +182,7 @@
                         <div>
                             <label class="field-label" style="margin-bottom:8px;">Status</label>
                             <div class="seg-wrap" role="group" aria-label="Status">
-                                <button type="button" class="seg-btn active-open" id="status-Open" onclick="selectStatus('Open')">
+                                <button type="button" class="seg-btn" id="status-Open" onclick="selectStatus('Open')">
                                     <i class="fa-solid fa-circle-dot"></i> Open
                                 </button>
                                 <button type="button" class="seg-btn" id="status-In Progress" onclick="selectStatus('In Progress')">
@@ -167,7 +215,7 @@
                               </label>
                               <input type="text" id="request_date" class="field-input"
                                     placeholder="Select date…"
-                                    value="<?= date('Y-m-d') ?>">
+                                    value="<?= esc($case['request_date'] ?? date('Y-m-d')) ?>">
                           </div>
 
                           <div class="field-wrap">
@@ -178,6 +226,7 @@
                                   <option value="">Search for staff…</option>
                                   <?php foreach ($staffMembers as $staff) : ?>
                                       <option value="<?= esc($staff->id) ?>"
+                                              <?= (!empty($case['assigned_person']) && (string) $case['assigned_person'] === (string) $staff->id) ? 'selected' : '' ?>
                                               data-employee-id="<?= esc($staff->employee_id ?? '') ?>"
                                               data-employee-code="<?= esc($staff->employee_code ?? '') ?>"
                                               data-job-title="<?= esc($staff->job_title ?? '') ?>"
@@ -209,7 +258,7 @@
                     </label>
                     <textarea id="description" class="field-textarea"
                               placeholder="Describe the customer issue, tractor problem, service request, or complaint in detail…"
-                              oninput="updateCharCount()"></textarea>
+                              oninput="updateCharCount()"><?= esc($case['description'] ?? '') ?></textarea>
                     <div class="char-counter"><span id="char-count">0</span> characters</div>
                 </div>
 
@@ -225,7 +274,7 @@
                     </div>
                     <div class="footer-btns">
                         <button type="submit" class="rounded-pill btn-primary">
-                             Save case
+                            <?= $isEdit ? 'Update case' : 'Save case' ?>
                         </button>
                     </div>
                 </div>
@@ -251,7 +300,7 @@
             <div class="feed-body" id="asc-feed"></div>
 
             <div class="activity-footer">
-                <div class="staff-avatar" style="width:28px;height:28px;font-size:10px;flex-shrink:0;">YA</div>
+                <div class="staff-avatar" style="width:28px;height:28px;font-size:10px;flex-shrink:0;"><?= esc(strtoupper(substr(auth()->user()->first_name ?? '', 0, 1) . substr(auth()->user()->last_name ?? '', 0, 1))) ?></div>
                 <input type="text" id="asc-note-input" class="note-input" placeholder="Add a note or comment…">
                 <button type="button" class="btn-primary" style="padding:8px 15px; font-size:12.5px;"
                         onclick="ascAddNote()">
@@ -299,25 +348,30 @@
 
 <script>
 /* ════════════════════════════════════════════
+   CASE CONTEXT (server-provided)
+   ════════════════════════════════════════════ */
+var isEditCase = <?= $isEdit ? 'true' : 'false' ?>;
+var caseHashId = <?= json_encode($case['hash_id'] ?? null) ?>;
+
+/* ════════════════════════════════════════════
    FLATPICKR INITIALIZATION
    ════════════════════════════════════════════ */
 document.addEventListener('DOMContentLoaded', function() {
-    // Initialize Flatpickr on the request date field
     const requestDateInput = document.getElementById('request_date');
-    
+
     if (requestDateInput) {
         <?php
         $today = date('Y-m-d');
         $startDate = date('Y-m-d', strtotime("-5 years"));
         $endDate = date('Y-m-d', strtotime("+1 year"));
         ?>
-        
+
         flatpickr(requestDateInput, {
             enableTime: false,
             dateFormat: "Y-m-d",
             minDate: "<?= $startDate ?>",
             maxDate: "<?= $endDate ?>",
-            defaultDate: "<?= $today ?>",
+            defaultDate: requestDateInput.value || "<?= $today ?>",
             disableMobile: true,
             locale: {
                 firstDayOfWeek: 1,
@@ -330,98 +384,59 @@ document.addEventListener('DOMContentLoaded', function() {
                     longhand: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
                 }
             },
-            onChange: function(selectedDates, dateStr, instance) {
-                // Trigger completion recalculation when date changes
+            onChange: function() {
                 recalcCompletion();
-            },
-            onReady: function(selectedDates, dateStr, instance) {
-                console.log('Flatpickr initialized successfully');
             }
         });
-        
-        console.log('Flatpickr attached to request_date field');
-    } else {
-        console.error('Request date input not found!');
     }
 });
 
 /* ════════════════════════════════════════════
-   DEBUG INFO
-   ════════════════════════════════════════════ */
-console.log('=== After Sales Form Debug ===');
-console.log('Admin Link: <?= $adminLink ?>');
-console.log('Client Autocomplete URL: <?= $adminLink ?>clientAutocomplete');
-console.log('jQuery version:', $.fn.jquery);
-
-/* ════════════════════════════════════════════
-   CUSTOMER AUTOCOMPLETE  (using jQuery UI)
+   CUSTOMER + INVOICE AUTOCOMPLETE  (using jQuery UI)
    ════════════════════════════════════════════ */
 $(document).ready(function() {
-    // First, check if jQuery is loaded
     if (typeof jQuery === 'undefined') {
-        console.error('jQuery is not loaded!');
         return;
     }
-    
-    // Check if jQuery UI is loaded, if not load it
+
     if (typeof $.ui === 'undefined' || typeof $.ui.autocomplete === 'undefined') {
-        console.log('Loading jQuery UI...');
         $.getScript('https://cdnjs.cloudflare.com/ajax/libs/jqueryui/1.12.1/jquery-ui.min.js')
             .done(function() {
-                console.log('jQuery UI loaded successfully');
-                // Add CSS after script loads
                 if (!$('link[href*="jquery-ui.min.css"]').length) {
                     $('head').append(
                         '<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/jqueryui/1.12.1/jquery-ui.min.css">'
                     );
                 }
-                // Initialize autocomplete after loading
                 initCustomerAutocomplete();
+                initInvoiceAutocomplete();
             })
             .fail(function() {
-                console.error('Failed to load jQuery UI');
-                // Try alternative approach
                 initCustomerAutocompleteFallback();
             });
     } else {
-        // jQuery UI is already loaded
-        console.log('jQuery UI already loaded');
         initCustomerAutocomplete();
+        initInvoiceAutocomplete();
     }
 
     function initCustomerAutocomplete() {
-        console.log('Initializing customer autocomplete...');
-        
-        // Check if the input exists
         var $input = $("#customer_search");
-        if ($input.length === 0) {
-            console.error('Customer search input not found!');
-            return;
-        }
-        
-        // Initialize autocomplete
+        if ($input.length === 0) return;
+
         $input.autocomplete({
             source: function(request, response) {
-                console.log('Autocomplete source called with term:', request.term);
-                
-                // Don't search if term is too short
                 if (!request.term || request.term.length < 2) {
                     response([]);
                     return;
                 }
-                
-                var ajaxUrl = "<?= $adminLink ?>clientAutocomplete";
-                console.log('AJAX URL:', ajaxUrl);
-                
+
                 $.ajax({
-                    url: ajaxUrl,
+                    url: "<?= $adminLink ?>clientAutocomplete",
                     type: "GET",
                     dataType: "json",
                     data: { term: request.term },
                     success: function(data) {
-                        console.log('AJAX success, received data:', data);
                         if (Array.isArray(data) && data.length > 0) {
-                            var mappedData = $.map(data, function(item) {
+                            response($.map(data, function(item) {
                                 return {
                                     label: item.title,
                                     value: item.value,
@@ -431,24 +446,16 @@ $(document).ready(function() {
                                     place: item.place,
                                     contact_person: item.contact_person
                                 };
-                            });
-                            console.log('Mapped data:', mappedData);
-                            response(mappedData);
+                            }));
                         } else {
-                            console.log('No data received or empty array');
                             response([]);
                         }
                     },
-                    error: function(xhr, status, error) {
-                        console.error('AJAX error:', status, error);
-                        console.error('Response:', xhr.responseText);
-                        response([]);
-                    }
+                    error: function() { response([]); }
                 });
             },
             minLength: 2,
             select: function(event, ui) {
-                console.log('Item selected:', ui.item);
                 $("#customer_search").val(ui.item.value);
                 $("#customer_id").val(ui.item.id);
                 renderCustomerSnapshot(ui.item);
@@ -456,7 +463,6 @@ $(document).ready(function() {
                 return false;
             }
         })
-        // Custom render for autocomplete items
         .autocomplete("instance")._renderItem = function(ul, item) {
             return $("<li>")
                 .append(
@@ -469,37 +475,30 @@ $(document).ready(function() {
                 )
                 .appendTo(ul);
         };
-        
-        console.log('Autocomplete initialized successfully');
     }
-    
-    // Fallback if jQuery UI fails to load
+
     function initCustomerAutocompleteFallback() {
-        console.log('Using fallback autocomplete...');
         var $input = $("#customer_search");
         if ($input.length === 0) return;
-        
+
         $input.on('keyup', function() {
             var term = $(this).val();
             if (term.length < 2) {
                 $('#customer-autocomplete-results').remove();
                 return;
             }
-            
+
             $.ajax({
                 url: "<?= $adminLink ?>clientAutocomplete",
                 type: "GET",
                 dataType: "json",
                 data: { term: term },
                 success: function(data) {
-                    // Remove old results
                     $('#customer-autocomplete-results').remove();
-                    
                     if (!data || data.length === 0) return;
-                    
-                    // Create results container
+
                     var $results = $('<div id="customer-autocomplete-results" style="position:absolute;z-index:1000;background:white;border:1px solid #ddd;max-height:200px;overflow-y:auto;width:' + $input.outerWidth() + 'px;"></div>');
-                    
+
                     $.each(data, function(i, item) {
                         var $item = $('<div style="padding:8px 12px;cursor:pointer;border-bottom:1px solid #f0f0f0;"></div>')
                             .text(item.title)
@@ -512,39 +511,129 @@ $(document).ready(function() {
                                 recalcCompletion();
                                 $('#customer-autocomplete-results').remove();
                             })
-                            .on('mouseenter', function() {
-                                $(this).css('background', '#f0f0f0');
-                            })
-                            .on('mouseleave', function() {
-                                $(this).css('background', 'white');
-                            });
+                            .on('mouseenter', function() { $(this).css('background', '#f0f0f0'); })
+                            .on('mouseleave', function() { $(this).css('background', 'white'); });
                         $results.append($item);
                     });
-                    
-                    // Position and show results
+
                     var offset = $input.offset();
-                    $results.css({
-                        top: offset.top + $input.outerHeight(),
-                        left: offset.left
-                    });
+                    $results.css({ top: offset.top + $input.outerHeight(), left: offset.left });
                     $('body').append($results);
                 }
             });
         });
-        
-        // Close results on blur
+
         $(document).on('click', function() {
-            setTimeout(function() {
-                $('#customer-autocomplete-results').remove();
-            }, 200);
+            setTimeout(function() { $('#customer-autocomplete-results').remove(); }, 200);
         });
     }
+
+    function initInvoiceAutocomplete() {
+        var $input = $("#invoice_reference_search");
+        if ($input.length === 0) return;
+
+        $input.autocomplete({
+            source: function(request, response) {
+                if (!request.term || request.term.length < 2) {
+                    response([]);
+                    return;
+                }
+                $.ajax({
+                    url: "<?= $adminLink ?>invoiceAutocomplete",
+                    type: "GET",
+                    dataType: "json",
+                    data: { term: request.term },
+                    success: function(data) {
+                        if (Array.isArray(data) && data.length > 0) {
+                            response($.map(data, function(item) {
+                                return {
+                                    label: item.title,
+                                    value: item.value,
+                                    id: item.id,
+                                    client_title: item.client_title,
+                                    issue_date: item.issue_date
+                                };
+                            }));
+                        } else {
+                            response([]);
+                        }
+                    },
+                    error: function() { response([]); }
+                });
+            },
+            minLength: 2,
+            select: function(event, ui) {
+                $("#invoice_reference_search").val(ui.item.value);
+                $("#financial_document_id").val(ui.item.id);
+                loadInvoiceDetails(ui.item.id);
+                return false;
+            }
+        })
+        .autocomplete("instance")._renderItem = function(ul, item) {
+            return $("<li>")
+                .append(
+                    "<div class='ts-option-row'>"
+                    + "<span class='ts-option-name'>" + item.value + "</span>"
+                    + "<span class='ts-option-meta'>"
+                    + (item.client_title && item.client_title !== '—' ? item.client_title + " &nbsp;·&nbsp; " : "")
+                    + (item.issue_date || "")
+                    + "</span></div>"
+                )
+                .appendTo(ul);
+        };
+    }
 });
+
+/* ════════════════════════════════════════════
+   INVOICE → AUTO-FILL CUSTOMER / VEHICLE / WARRANTY / DATE
+   ════════════════════════════════════════════ */
+function loadInvoiceDetails(invoiceId) {
+    if (!invoiceId) return;
+
+    $.ajax({
+        url: "<?= $adminLink ?>getInvoiceDetails/" + invoiceId,
+        type: "GET",
+        dataType: "json",
+        success: function(data) {
+            if (data.error) return;
+
+            if (data.customer && data.customer.id) {
+                $("#customer_search").val(data.customer.value);
+                $("#customer_id").val(data.customer.id);
+                renderCustomerSnapshot({
+                    value: data.customer.value,
+                    phone: data.customer.phone,
+                    tin: data.customer.tin,
+                    place: data.customer.place,
+                    contact_person: data.customer.contact_person
+                });
+            }
+
+            if (data.vehicle && data.vehicle.id && window.vehicleTomSelect) {
+                window.vehicleTomSelect.setValue(String(data.vehicle.id));
+                renderVehicleSnapshot();
+            }
+
+            if (data.warranty_period) {
+                $("#warranty_period").val(data.warranty_period);
+                $("#warranty_period_display").val(data.warranty_period_label || data.warranty_period);
+            }
+            if (data.issue_date) {
+                $("#invoice_date").val(data.issue_date);
+                $("#invoice_date_display").val(data.issue_date);
+            }
+            $("#invoice-meta-row").css('display', 'flex');
+
+            recalcCompletion();
+        }
+    });
+}
 
 /* ════════════════════════════════════════════
    REQUEST TYPE
    ════════════════════════════════════════════ */
 function selectType(val) {
+    if (!val) return;
     document.querySelectorAll('[id^="type-"]').forEach(function(b) {
         b.classList.remove('active-type', 'seg-invalid');
     });
@@ -555,32 +644,43 @@ function selectType(val) {
 }
 
 /* ════════════════════════════════════════════
-   PRIORITY
+   PRIORITY  (persists immediately when editing an existing case)
    ════════════════════════════════════════════ */
 var PRIO_CLS = { Low:'active-low', Medium:'active-medium', High:'active-high', Urgent:'active-urgent' };
 
-function selectPriority(val) {
+function selectPriority(val, silent) {
     document.querySelectorAll('[id^="prio-"]').forEach(function(b) {
         Object.values(PRIO_CLS).forEach(function(c) { b.classList.remove(c); });
     });
     var btn = document.getElementById('prio-' + val);
     if (btn) btn.classList.add(PRIO_CLS[val]);
     document.getElementById('input_priority').value = val;
+
+    if (!silent && isEditCase && caseHashId) {
+        $.post("<?= $adminLink ?>changePriority/" + caseHashId, { value: val }, function(res) {
+            if (res.success) loadActivities(currentFilter);
+        }, 'json');
+    }
 }
 
 /* ════════════════════════════════════════════
-   STATUS
+   STATUS  (persists immediately when editing an existing case)
    ════════════════════════════════════════════ */
 var STAT_CLS = { Open:'active-open', 'In Progress':'active-progress', Closed:'active-closed' };
 
-function selectStatus(val) {
+function selectStatus(val, silent) {
     document.querySelectorAll('[id^="status-"]').forEach(function(b) {
         Object.values(STAT_CLS).forEach(function(c) { b.classList.remove(c); });
     });
-    var id = 'status-' + val;
-    var btn = document.getElementById(id);
+    var btn = document.getElementById('status-' + val);
     if (btn) btn.classList.add(STAT_CLS[val]);
     document.getElementById('input_status').value = val;
+
+    if (!silent && isEditCase && caseHashId) {
+        $.post("<?= $adminLink ?>changeStatus/" + caseHashId, { value: val }, function(res) {
+            if (res.success) loadActivities(currentFilter);
+        }, 'json');
+    }
 }
 
 /* ════════════════════════════════════════════
@@ -611,7 +711,6 @@ function recalcCompletion() {
     document.getElementById('completion-fill').style.width =
         Math.round((done / total) * 100) + '%';
 
-    /* Section states */
     setSectionState('sec-1', 'step-1-badge', (c1 || c2), (c1 && c2));
     setSectionState('sec-2', 'step-2-badge', c3, c3);
     setSectionState('sec-3', 'step-3-badge', c4, c4);
@@ -635,10 +734,9 @@ function setSectionState(secId, badgeId, isActive, isDone) {
 /* ════════════════════════════════════════════
    VEHICLE TOMSELECT
    ════════════════════════════════════════════ */
-// Initialize TomSelect for vehicles
 if (typeof TomSelect !== 'undefined') {
     try {
-        new TomSelect('#vehicle_id', {
+        window.vehicleTomSelect = new TomSelect('#vehicle_id', {
             maxOptions: 2000,
             placeholder: 'Search vehicles…',
             plugins: ['clear_button'],
@@ -646,9 +744,7 @@ if (typeof TomSelect !== 'undefined') {
             searchField: ['text', 'data-make', 'data-model', 'data-plate', 'data-chassis'],
             render: {
                 option: function(data, escape) {
-                    var opt = document.querySelector(
-                        '#vehicle_id option[value="' + escape(data.value) + '"]'
-                    );
+                    var opt = document.querySelector('#vehicle_id option[value="' + escape(data.value) + '"]');
                     var make = opt ? opt.getAttribute('data-make') : '';
                     var model = opt ? opt.getAttribute('data-model') : '';
                     var plate = opt ? opt.getAttribute('data-plate') : '';
@@ -656,19 +752,12 @@ if (typeof TomSelect !== 'undefined') {
                     var vstatus = opt ? opt.getAttribute('data-vstatus') : '';
                     var year = opt ? opt.getAttribute('data-year') : '';
 
-                    var chipMap = {
-                        'active': 'ts-chip-active',
-                        'sold': 'ts-chip-sold',
-                        'in_repair': 'ts-chip-in_repair',
-                        'retired': 'ts-chip-retired'
-                    };
+                    var chipMap = { 'active': 'ts-chip-active', 'sold': 'ts-chip-sold', 'in_repair': 'ts-chip-in_repair', 'retired': 'ts-chip-retired' };
                     var chipCls = chipMap[vstatus] || 'ts-chip-sold';
                     var chipLbl = vstatus ? vstatus.replace('_', ' ') : '';
 
-                    var displayText = escape(data.text);
-
                     return '<div class="ts-option-row">'
-                        + '<span class="ts-option-name">' + displayText + '</span>'
+                        + '<span class="ts-option-name">' + escape(data.text) + '</span>'
                         + '<span class="ts-option-meta">'
                         + (year ? escape(year) + ' &nbsp;·&nbsp; ' : '')
                         + (plate ? escape(plate) + ' &nbsp;·&nbsp; ' : '')
@@ -683,12 +772,7 @@ if (typeof TomSelect !== 'undefined') {
                 recalcCompletion();
             }
         });
-        console.log('Vehicle TomSelect initialized successfully');
-    } catch(e) {
-        console.error('Vehicle TomSelect error:', e);
-    }
-} else {
-    console.error('TomSelect library not loaded!');
+    } catch (e) {}
 }
 
 /* ════════════════════════════════════════════
@@ -735,9 +819,7 @@ function renderVehicleSnapshot() {
     var chipMap = { active:'chip-active', sold:'chip-sold', in_repair:'chip-repair', retired:'chip-retired' };
     var chipCls = chipMap[vstatus] || 'chip-sold';
     var chipLbl = vstatus ? vstatus.replace('_', ' ') : '—';
-    var chipHtml = vstatus
-        ? '<span class="chip ' + chipCls + '">' + chipLbl + '</span>'
-        : '—';
+    var chipHtml = vstatus ? '<span class="chip ' + chipCls + '">' + chipLbl + '</span>' : '—';
 
     var heading = [make, model, year].filter(Boolean).join(' ');
 
@@ -751,45 +833,64 @@ function renderVehicleSnapshot() {
 }
 
 /* ════════════════════════════════════════════
-   ACTIVITY FEED
+   ACTIVITY FEED — now backed by the server
    ════════════════════════════════════════════ */
-var ascEvents = [
-    { type:'system',  dot:'d-blue',   icon:'fa-circle-plus',   actor:'System', action:'case created', tag:null, time:'Today, 09:14 AM', detail:null, date:'Today' },
-    { type:'system',  dot:'d-blue',   icon:'fa-user-check',    actor:'System', action:'assigned to', tag:{l:'Yonas Alemu', c:'fb-blue'}, time:'Today, 09:14 AM', detail:null, date:'Today' },
-    { type:'status',  dot:'d-amber',  icon:'fa-sliders',       actor:'Yonas Alemu', action:'changed priority to', tag:{l:'High', c:'fb-red'}, time:'Today, 09:22 AM', detail:null, date:'Today' },
-    { type:'comment', dot:'d-gray',   icon:'fa-comment',       actor:'Yonas Alemu', action:'added a comment', tag:null, time:'Today, 09:35 AM', detail:'Customer called — confirming tractor model and chassis number. Will send technician for initial inspection by end of day.', date:'Today' },
-    { type:'status',  dot:'d-amber',  icon:'fa-spinner',       actor:'Sara Tesfaye', action:'changed status to', tag:{l:'In Progress', c:'fb-amber'}, time:'Today, 10:08 AM', detail:null, date:'Today' },
-    { type:'comment', dot:'d-purple', icon:'fa-file-lines',    actor:'Sara Tesfaye', action:'attached a service note', tag:null, time:'Today, 10:20 AM', detail:'Initial inspection complete. Hydraulic seal appears worn — replacement part ordered from regional warehouse (ETA 2–3 days).', date:'Today' },
-    { type:'comment', dot:'d-gray',   icon:'fa-comment',       actor:'Dawit Bekele', action:'added a comment', tag:null, time:'Yesterday, 3:45 PM', detail:'Checked warranty status — unit is within the 24-month coverage window. Parts replacement is covered under warranty terms.', date:'Yesterday' },
-    { type:'status',  dot:'d-green',  icon:'fa-circle-check',  actor:'Sara Tesfaye', action:'changed status to', tag:{l:'Closed', c:'fb-green'}, time:'Yesterday, 4:10 PM', detail:null, date:'Yesterday' }
-];
-
+var currentActivities = [];
 var currentFilter = 'all';
+
+function loadActivities(type) {
+    if (!isEditCase || !caseHashId) {
+        renderEmptyFeed();
+        return;
+    }
+    $.ajax({
+        url: "<?= $adminLink ?>getActivities/" + caseHashId,
+        type: 'GET',
+        dataType: 'json',
+        data: { type: type || 'all' },
+        success: function(res) {
+            if (res.success) {
+                currentActivities = res.feed;
+                renderFeed();
+            } else {
+                renderEmptyFeed();
+            }
+        },
+        error: function() { renderEmptyFeed(); }
+    });
+}
+
+function renderEmptyFeed() {
+    var feed = document.getElementById('asc-feed');
+    if (!feed) return;
+    feed.innerHTML = '<div class="snap-empty"><i class="fa-regular fa-clock"></i><p>'
+        + (isEditCase ? 'No activity for this filter yet.' : 'Activity will appear here once the case is saved.')
+        + '</p></div>';
+}
 
 function filterFeed(f, btn) {
     currentFilter = f;
     document.querySelectorAll('.feed-pill').forEach(function(b) { b.classList.remove('active'); });
     btn.classList.add('active');
-    renderFeed();
+    loadActivities(f);
 }
 
 function renderFeed() {
     var feed = document.getElementById('asc-feed');
     if (!feed) return;
 
-    var items = currentFilter === 'all'
-        ? ascEvents
-        : ascEvents.filter(function(e) { return e.type === currentFilter; });
-
-    if (!items.length) {
-        feed.innerHTML = '<div class="snap-empty"><i class="fa-regular fa-clock"></i><p>No activity for this filter.</p></div>';
+    if (!currentActivities.length) {
+        renderEmptyFeed();
         return;
     }
+
+    var dotMap = { system: 'd-blue', status: 'd-amber', priority: 'd-amber', assignment: 'd-blue', comment: 'd-gray' };
+    var iconMap = { system: 'fa-circle-plus', status: 'fa-sliders', priority: 'fa-sliders', assignment: 'fa-user-check', comment: 'fa-comment' };
 
     var html = '';
     var lastDate = null;
 
-    items.forEach(function(e, i) {
+    currentActivities.forEach(function(e, i) {
         if (e.date !== lastDate) {
             html += '<div class="feed-divider">'
                 + '<div class="feed-divider-line"></div>'
@@ -798,17 +899,13 @@ function renderFeed() {
             lastDate = e.date;
         }
 
-        var tagHtml = e.tag
-            ? '<span class="feed-badge ' + e.tag.c + '">' + e.tag.l + '</span>'
-            : '';
-        var detailHtml = e.detail
-            ? '<div class="feed-detail">' + e.detail + '</div>'
-            : '';
-        var isLast = i === items.length - 1;
+        var tagHtml = e.tag ? '<span class="feed-badge ' + e.tag.class + '">' + e.tag.label + '</span>' : '';
+        var detailHtml = e.detail ? '<div class="feed-detail">' + e.detail + '</div>' : '';
+        var isLast = i === currentActivities.length - 1;
 
         html += '<div class="feed-item">'
             + (!isLast ? '<div class="feed-line"></div>' : '')
-            + '<div class="feed-dot ' + e.dot + '"><i class="fa-solid ' + e.icon + '"></i></div>'
+            + '<div class="feed-dot ' + (dotMap[e.type] || 'd-gray') + '"><i class="fa-solid ' + (iconMap[e.type] || 'fa-circle') + '"></i></div>'
             + '<div class="feed-content">'
             +   '<div class="feed-row">'
             +     '<span class="feed-actor">' + e.actor + '</span>'
@@ -827,29 +924,107 @@ function ascAddNote() {
     var inp = document.getElementById('asc-note-input');
     var val = inp ? inp.value.trim() : '';
     if (!val) return;
-    ascEvents.unshift({
-        type:'comment', dot:'d-gray', icon:'fa-comment',
-        actor:'You', action:'added a comment',
-        tag:null, time:'Just now',
-        detail:val, date:'Today'
+
+    if (!isEditCase || !caseHashId) {
+        alert('Save the case first, then you can add notes to its activity feed.');
+        return;
+    }
+
+    $.ajax({
+        url: "<?= $adminLink ?>addNote/" + caseHashId,
+        type: 'POST',
+        dataType: 'json',
+        data: { note: val },
+        success: function(res) {
+            if (res.success) {
+                inp.value = '';
+                currentActivities = res.feed;
+                renderFeed();
+            } else {
+                alert(res.message || 'Could not add note.');
+            }
+        },
+        error: function() { alert('Could not add note.'); }
     });
-    inp.value = '';
-    renderFeed();
 }
+
+/* ════════════════════════════════════════════
+   FORM SUBMIT — create or update, via AJAX
+   ════════════════════════════════════════════ */
+document.getElementById('asc-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+
+    var url = isEditCase
+        ? "<?= $adminLink ?>update/" + caseHashId
+        : "<?= $adminLink ?>save";
+
+    var payload = {
+        customer_id: document.getElementById('customer_id').value,
+        vehicle_id: document.getElementById('vehicle_id').value,
+        request_type: document.getElementById('input_request_type').value,
+        priority: document.getElementById('input_priority').value,
+        status: document.getElementById('input_status').value,
+        request_date: document.getElementById('request_date').value,
+        assigned_staff_id: document.getElementById('assigned_staff') ? document.getElementById('assigned_staff').value : '',
+        description: document.getElementById('description').value,
+        financial_document_id: document.getElementById('financial_document_id').value,
+        warranty_period: document.getElementById('warranty_period').value,
+    };
+
+    var $btn = $(this).find('button[type="submit"]');
+    var originalLabel = $btn.html();
+    $btn.prop('disabled', true).html('<i class="fa-solid fa-spinner fa-spin"></i> Saving…');
+
+    $.ajax({
+        url: url,
+        type: 'POST',
+        dataType: 'json',
+        data: payload,
+        success: function(res) {
+            if (res.success) {
+                window.location.href = res.redirect;
+            } else {
+                $btn.prop('disabled', false).html(originalLabel);
+                var msg = res.errors ? Object.values(res.errors).join('\n') : (res.message || 'Something went wrong.');
+                alert(msg);
+            }
+        },
+        error: function() {
+            $btn.prop('disabled', false).html(originalLabel);
+            alert('Failed to save the case. Please try again.');
+        }
+    });
+});
 
 /* ════════════════════════════════════════════
    INIT
    ════════════════════════════════════════════ */
 document.addEventListener('DOMContentLoaded', function() {
-    console.log('DOM fully loaded and parsed');
-    renderFeed();
+    updateCharCount();
     recalcCompletion();
+    loadActivities('all');
+
+    <?php if ($isEdit && $case) : ?>
+    // Prefill UI state from the loaded case without re-triggering server writes.
+    selectType(<?= json_encode($case['request_type'] ?? '') ?>);
+    selectPriority(<?= json_encode($case['priority'] ?? 'Medium') ?>, true);
+    selectStatus(<?= json_encode($case['status'] ?? 'Open') ?>, true);
+
+    renderCustomerSnapshot({
+        value: <?= json_encode($case['customer_name'] ?? '') ?>,
+        phone: <?= json_encode($case['customer_phone'] ?? '') ?>,
+        tin: <?= json_encode($case['tin'] ?? '') ?>,
+        place: <?= json_encode($case['customer_place'] ?? '') ?>,
+        contact_person: <?= json_encode($case['contact_person'] ?? '') ?>
+    });
+
+    setTimeout(function() { renderVehicleSnapshot(); }, 150); // after TomSelect finishes init
+    <?php endif; ?>
 });
 
 /* ════════════════════════════════════════════
    STAFF TOMSELECT
    ════════════════════════════════════════════ */
-// Initialize TomSelect for staff
 if (typeof TomSelect !== 'undefined') {
     try {
         const staffSelect = new TomSelect('#assigned_staff', {
@@ -858,37 +1033,26 @@ if (typeof TomSelect !== 'undefined') {
             plugins: ['clear_button'],
             sortField: [{ field: 'text', direction: 'asc' }],
             searchField: ['text', 'data-first-name', 'data-last-name', 'data-employee-code'],
-            
-            // Custom option rendering with avatar
             render: {
                 option: function(data, escape) {
-                    var opt = document.querySelector(
-                        '#assigned_staff option[value="' + escape(data.value) + '"]'
-                    );
-                    
+                    var opt = document.querySelector('#assigned_staff option[value="' + escape(data.value) + '"]');
                     var firstName = opt ? opt.getAttribute('data-first-name') : '';
                     var lastName = opt ? opt.getAttribute('data-last-name') : '';
                     var employeeCode = opt ? opt.getAttribute('data-employee-code') : '';
                     var jobTitle = opt ? opt.getAttribute('data-job-title') : '';
-                    
+
                     var initials = (firstName ? firstName.charAt(0) : '') + (lastName ? lastName.charAt(0) : '');
                     initials = initials.toUpperCase() || '?';
-                    
-                    var displayName = escape(data.text);
-                    var statusBadge = '';
-                    
-                    // Check if this is the current user
+
                     var isCurrentUser = data.value && data.value == <?= auth()->id() ?>;
-                    if (isCurrentUser) {
-                        statusBadge = '<span class="ts-chip ts-chip-active" style="font-size:9px;padding:1px 6px;">You</span>';
-                    }
-                    
+                    var statusBadge = isCurrentUser ? '<span class="ts-chip ts-chip-active" style="font-size:9px;padding:1px 6px;">You</span>' : '';
+
                     return '<div class="ts-option-row">'
                         + '<span class="ts-option-name" style="display:flex;align-items:center;gap:8px;">'
                         + '<span style="display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg, var(--blue), #4B9CE0);color:#fff;font-size:11px;font-weight:600;flex-shrink:0;">'
                         + initials
                         + '</span>'
-                        + '<span>' + displayName + '</span>'
+                        + '<span>' + escape(data.text) + '</span>'
                         + (statusBadge ? ' ' + statusBadge : '')
                         + '</span>'
                         + '<span class="ts-option-meta">'
@@ -897,58 +1061,29 @@ if (typeof TomSelect !== 'undefined') {
                         + '</span>'
                         + '</div>';
                 },
-                // Selected item display
                 item: function(data, escape) {
-                    var opt = document.querySelector(
-                        '#assigned_staff option[value="' + escape(data.value) + '"]'
-                    );
+                    var opt = document.querySelector('#assigned_staff option[value="' + escape(data.value) + '"]');
                     var firstName = opt ? opt.getAttribute('data-first-name') : '';
                     var lastName = opt ? opt.getAttribute('data-last-name') : '';
-                    
                     var initials = (firstName ? firstName.charAt(0) : '') + (lastName ? lastName.charAt(0) : '');
                     initials = initials.toUpperCase() || '?';
-                    
+
                     return '<div class="staff-row" style="display:flex;align-items:center;gap:6px;padding:2px 0;">'
-                        + '<div class="staff-avatar" style="width:24px;height:24px;font-size:9px;flex-shrink:0;">'
-                        + initials
-                        + '</div>'
+                        + '<div class="staff-avatar" style="width:24px;height:24px;font-size:9px;flex-shrink:0;">' + initials + '</div>'
                         + '<span>' + escape(data.text) + '</span>'
                         + '</div>';
                 }
             },
-            
-            // When staff is selected
             onChange: function(value) {
-                console.log('Staff selected:', value);
-                if (value) {
-                    // Get the selected option
-                    var opt = document.querySelector('#assigned_staff option[value="' + value + '"]');
-                    if (opt) {
-                        var firstName = opt.getAttribute('data-first-name') || '';
-                        var lastName = opt.getAttribute('data-last-name') || '';
-                        var employeeCode = opt.getAttribute('data-employee-code') || '';
-                        var jobTitle = opt.getAttribute('data-job-title') || '';
-                        
-                        console.log('Selected staff:', firstName, lastName, employeeCode, jobTitle);
-                        
-                        // You can update other fields or perform actions here
-                        // For example, update the avatar in the staff row
-                    }
-                }
                 recalcCompletion();
-            },
-            
-            // When dropdown opens
-            onDropdownOpen: function(dropdown) {
-                console.log('Staff dropdown opened');
+                if (isEditCase && caseHashId && value) {
+                    $.post("<?= $adminLink ?>assign/" + caseHashId, { staff_id: value }, function(res) {
+                        if (res.success) loadActivities(currentFilter);
+                    }, 'json');
+                }
             }
         });
-        console.log('Staff TomSelect initialized successfully');
-    } catch(e) {
-        console.error('Staff TomSelect error:', e);
-    }
-} else {
-    console.error('TomSelect library not loaded!');
+    } catch (e) {}
 }
 </script>
 

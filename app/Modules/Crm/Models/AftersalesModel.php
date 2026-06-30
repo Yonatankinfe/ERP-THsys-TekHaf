@@ -8,62 +8,76 @@ use CodeIgniter\Model;
 class AftersalesModel extends Model
 {
     protected $table          = 'aftersales_request';
-    protected $primaryKey     = 'id';
+    protected $primaryKey     = 'request_id';
     protected $returnType     = Aftersale::class;
     protected $useSoftDeletes = true;
 
     protected $allowedFields = [
-        'id',
         'hash_id',
-        
+        'customer_id',
+        'vehicle_id',
+        'request_type',
+        'warranty_id',
+        'description',
+        'priority',
+        'status',
+        'request_date',
+        'assigned_person',
+        'created_by',
+        'financial_document_id',
         'created_at',
         'updated_at',
-        'created_by',
-        'deleted_at'
+        'deleted_at',
     ];
 
-    public $validationRules   = [];
+    protected $validationRules = [
+        'customer_id' => [
+            'rules' => 'required|integer',
+        ],
+        'vehicle_id' => [
+            'rules' => 'required|integer',
+        ],
+        'request_type' => [
+            'rules' => 'required|in_list[Warranty,Service,Complaint]',
+        ],
+        'priority' => [
+            'rules' => 'permit_empty|in_list[Low,Medium,High,Urgent]',
+        ],
+        'status' => [
+            'rules' => 'permit_empty|in_list[Open,In Progress,Closed]',
+        ],
+        'assigned_person' => [
+            'rules' => 'required|integer',
+        ],
+        //'created_by' => [
+          //  'rules' => 'required|integer',
+        //],
+        'warranty_id' => [
+            'rules' => 'permit_empty|integer',
+        ],
+        'financial_document_id' => [
+            'rules' => 'permit_empty|integer',
+        ],
+    ];
+
     protected $allowCallbacks = true;
     protected $beforeDelete   = ['deleteMeta'];
-    protected $useTimestamps  = true;
-    protected $createdField   = 'created_at';
-    protected $updatedField   = 'updated_at';
-    protected $deleted_at     = 'deleted_at';
 
-    public function __construct()
-    {
-        parent::__construct();
+    protected $useTimestamps = true;
+    protected $createdField  = 'created_at';
+    protected $updatedField  = 'updated_at';
+    protected $deletedField  = 'deleted_at';
 
-        $this->leaveCategories = [
-            'News'    => lang('Aftersales.labelNewsSingle'),
-            'Article' => lang('Aftersales.labelArticle'),
-            'Leave'    => lang('Aftersales.labelLeave')
-        ];
-
-        $this->categoriesKeys = implode(',', array_keys($this->leaveCategories));
-
-        $this->validationRules = [
-            'id' => [
-                'rules' => 'permit_empty|numeric',
-            ]
-        ];
-    }
-
-
-
-    /**
-     * Event-triggered method to delete leave meta info if purged
-     */
     public function deleteMeta(array $data): array
     {
         if (!$data['purge']) {
             return $data;
         }
 
-        $leave = $this->withDeleted()->find($data['id'][0]);
+        $aftersale = $this->withDeleted()->find($data['id'][0]);
 
-        if ($leave && !empty($leave->allMeta())) {
-            $leave->deleteResourceMeta();
+        if ($aftersale && method_exists($aftersale, 'allMeta') && !empty($aftersale->allMeta())) {
+            $aftersale->deleteResourceMeta();
         }
 
         return $data;
