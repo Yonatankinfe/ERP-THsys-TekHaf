@@ -134,3 +134,4 @@ nb-configuration.xml
 #-------------------------
 # Custom Modules
 #-------------------------
+app/Modules/Crm/
