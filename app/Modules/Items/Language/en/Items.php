@@ -20,6 +20,8 @@ return [
     'updated'           => 'Updated',
     'itemsClassByCat'   => 'Items classified by category',
     'itemName'          => 'Item name',
+    'labelImport'  => 'Import',
+    'importItems'  => 'Import items',
     
     // filter           
     'headingCategory'   => 'Category',

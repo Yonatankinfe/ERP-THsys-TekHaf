@@ -484,6 +484,7 @@ class AuthGroups extends BonfireAuthGroups
         "items.edit" => "Can edit existing inventory items",
         "items.delete" => "Can delete existing inventory items",
         "items.settings" => "Can manage inventory items settings in admin area",
+        "items.import" => "Can import inventory item",
         // Inventory (Parts) module related permissions:
         "parts.list" => "Can view list of parts",
         "parts.view" => "Can view parts details",
