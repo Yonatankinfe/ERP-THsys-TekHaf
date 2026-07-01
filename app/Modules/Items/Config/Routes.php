@@ -8,7 +8,7 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Items\Controllers'], sta
     $routes->get('items/new', 'ItemController::create', ['as' => 'item-new']);
     $routes->post('items/save', 'ItemController::save');
     $routes->get('items/(:num)', 'ItemController::edit/$1', ['as' => 'item-edit']);
-    $routes->get('items/(:num)/delete', 'ItemController::delete/$1', ['as' => 'item-delete']);
+    $routes->get('items/delete/(:num)', 'ItemController::delete/$1', ['as' => 'item-delete']);
     $routes->post('items/delete-batch', 'ItemController::deleteBatch');
     $routes->post('items/validateField/(:any)', 'ItemController::validateField/$1');
     $routes->post('items/saveAjax', 'ItemController::saveAjax');
@@ -22,6 +22,11 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Items\Controllers'], sta
 
     // Show single item history
     $routes->get('items/history/(:num)', 'ItemController::history/$1', ['as' => 'item-history']);
+
+    // Import
+    $routes->get('items/import', 'ItemController::importForm', ['as' => 'item-import']);
+    $routes->post('items/saveImport', 'ItemController::saveImport');
+    $routes->get('items/getImportProgress', 'ItemController::getImportProgress');
 
     // Item Categories 
     $routes->match(['GET', 'POST'], 'items/categories', 'ItemCategoryController::list', ['as' => 'item-categories-list']);
@@ -59,7 +64,6 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Items\Controllers'], sta
     $routes->get('items/spec-parameters/(:num)/delete', 'SpecificationParameterController::delete/$1', ['as' => 'spec-parameter-delete']);
     $routes->post('items/spec-parameters/validateField/(:any)', 'SpecificationParameterController::validateField/$1');
 
-
     // Items Adjustment Routes
     $routes->group('items/adjustment', static function ($routes) {
         $routes->match(['GET', 'POST'], '/', 'ItemsAdjustmentController::list', ['as' => 'items-adjustment-list']);    
@@ -69,6 +73,5 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Items\Controllers'], sta
         $routes->get('get-stock/(:num)', 'ItemsAdjustmentController::getItemStock/$1', ['as' => 'items-adjustment-getStock']);
         $routes->get('searchItem', 'ItemsAdjustmentController::searchItem');
         $routes->get('get-data', 'ItemsAdjustmentController::getItemAdjustmentData');
-});
-
+    });
 });

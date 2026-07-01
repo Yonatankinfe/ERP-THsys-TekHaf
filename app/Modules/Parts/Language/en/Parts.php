@@ -78,5 +78,4 @@ return [
     'importParts'  => 'Import parts',
     'search'  => 'Search',
     'loading'  => 'Loading...',
-
 ];

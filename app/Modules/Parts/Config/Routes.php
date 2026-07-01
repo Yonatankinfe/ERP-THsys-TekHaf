@@ -18,5 +18,5 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Parts\Controllers'], sta
     // Import
     $routes->get('import', 'PartsController::createImport', ['as' => 'part-import']);
     $routes->match(['GET', 'POST'],'saveImport', 'PartsController::importBatch');    
-    });    
+    });
 });
