@@ -2618,7 +2618,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
 </script>
-
+<?php if (!is_null($employee->id ?? null)): ?>
 <x-admin-box>
     <div class="col-12">
         <!-- Section Header -->
@@ -3049,6 +3049,7 @@ document.addEventListener('DOMContentLoaded', function() {
         <?php endif; ?>
     </div>
 </x-admin-box>
+<?php endif; ?>
 
 <?php if (!is_null($employee->id ?? null)): ?>
 <x-admin-box>
