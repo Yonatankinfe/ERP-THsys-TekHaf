@@ -781,6 +781,7 @@ class EmployeesController extends AdminController
             "adminLink" => $this->adminLink,
             "backLink" => $this->backLink,
             "canEditRestrictedFields" => $canEditRestrictedFields,
+            'viewPrefix' => $this->viewPrefix,
         ];
 
         $jobStructure = $this->getJobStructureFormData(null);
@@ -939,8 +940,8 @@ class EmployeesController extends AdminController
             "backLink" => $this->backLink,
             'viewPrefix' => $this->viewPrefix,
         ];
-        $view = $this->viewPrefix . "employees/form";
 
+        $view = $this->viewPrefix . "employees/form";
         $jobStructure = $this->getJobStructureFormData((int) $employee->id);
 
         return $this->render($view, $data + $jobStructure);
