@@ -2618,7 +2618,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
 </script>
-
+<?php if (!is_null($employee->id ?? null)): ?>
 <x-admin-box>
     <div class="col-12">
         <!-- Section Header -->
@@ -3049,6 +3049,9 @@ document.addEventListener('DOMContentLoaded', function() {
         <?php endif; ?>
     </div>
 </x-admin-box>
+<?php endif; ?>
+
+<?php if (!is_null($employee->id ?? null)): ?>
 <x-admin-box>
     <div id="work-experience-card-container">
         
@@ -3114,15 +3117,17 @@ document.addEventListener('DOMContentLoaded', function() {
         <?php endif; ?>
     </div>
 </x-admin-box>
+<?php endif; ?>
 
-
-<x-admin-box>
-    <?= view($viewPrefix . 'employees/_education_history_employee_list', [
-        'educationHistory' => $educationHistory,
-        'adminLink'        => $adminLink,
-        'hash_id'          => $hash_id,
-    ]) ?>
-</x-admin-box>
+<?php if (!is_null($employee->id ?? null)): ?>
+    <x-admin-box>
+        <?= view($viewPrefix . 'employees/_education_history_employee_list', [
+            'educationHistory' => $educationHistory,
+            'adminLink'        => $adminLink,
+            'hash_id'          => $hash_id,
+        ]) ?>
+    </x-admin-box>
+<?php endif; ?>
 
 <x-admin-box>
   
