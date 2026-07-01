@@ -381,7 +381,7 @@ class="back">&larr;
     <div id="voucher_items">
         <?php if (!empty($items)): ?>
             <?php $nextIndex = count($items) + 1; ?>
-            <input type="hidden" name="next_item_index" id="next_item_index" value="<?= $nextIndex ?>">    
+            <input type="hidden" name="next_item_index" id="next_item_index" value="<?= $nextIndex ?>">
 
             <?php foreach ($items as $index => $item): ?>
                 <span id="row<?= $index + 1 ?>">
