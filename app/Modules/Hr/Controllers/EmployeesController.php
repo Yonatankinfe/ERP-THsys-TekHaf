@@ -2956,12 +2956,7 @@ class EmployeesController extends AdminController
             foreach (($positionHistory ?? []) as $assignment) {
                 $keyParts = [
                     (string) ($assignment->position_title ?? ''),
-                    (string) ($assignment->grade_code ?? ''),
-                    (string) ($assignment->grade_name ?? ''),
-                    (string) ($assignment->level_number ?? ''),
-                    (string) ($assignment->salary ?? ''),
-                    (string) ($assignment->start_date ?? ''),
-                    (string) ($assignment->end_date ?? ''),
+                    (string) ($assignment->department_name ?? ''),
                 ];
                 $key = implode('|', $keyParts);
 
@@ -2978,8 +2973,34 @@ class EmployeesController extends AdminController
                     $ts = (int) strtotime((string) $startDate);
                 }
 
-                if (! isset($dedupedWorkExpHistory[$key]) || $ts >= (int) ($dedupedWorkExpHistory[$key]['ts'] ?? 0)) {
+                if (! isset($dedupedWorkExpHistory[$key])) {
                     $dedupedWorkExpHistory[$key] = ['ts' => $ts, 'row' => $assignment];
+                } else {
+                    // Merge: keep earliest start date and latest end date
+                    $existing = $dedupedWorkExpHistory[$key]['row'];
+                    $existingStartDate = $existing->start_date ?? null;
+                    $existingEndDate = $existing->end_date ?? null;
+                    $newStartDate = $assignment->start_date ?? null;
+                    $newEndDate = $assignment->end_date ?? null;
+
+                    // Update start date if new one is earlier
+                    if (! empty($newStartDate) && (empty($existingStartDate) || strtotime($newStartDate) < strtotime($existingStartDate))) {
+                        $existing->start_date = $newStartDate;
+                    }
+
+                    
+                    if (empty($newEndDate)) {
+                        // New entry has no end date (current), so merged should have no end date
+                        $existing->end_date = null;
+                    } elseif (! empty($newEndDate) && (empty($existingEndDate) || strtotime($newEndDate) > strtotime($existingEndDate))) {
+                        // New entry has a later end date
+                        $existing->end_date = $newEndDate;
+                    }
+
+                    // Keep the most recent timestamp
+                    if ($ts >= (int) ($dedupedWorkExpHistory[$key]['ts'] ?? 0)) {
+                        $dedupedWorkExpHistory[$key]['ts'] = $ts;
+                    }
                 }
             }
 
@@ -3044,8 +3065,18 @@ class EmployeesController extends AdminController
 
         $letterDate = date('M d, Y');
 
-        $employeePronounSubject    = 'they';
-        $employeePronounPossessive = 'their';
+        // Set pronouns based on employee gender
+        $gender = strtolower(trim((string) ($employee->gender ?? '')));
+        if ($gender == 'male') {
+            $employeePronounSubject    = 'he';
+            $employeePronounPossessive = 'his';
+        } elseif ($gender == 'female') {
+            $employeePronounSubject    = 'she';
+            $employeePronounPossessive = 'her';
+        } else {
+            $employeePronounSubject    = 'they';
+            $employeePronounPossessive = 'their';
+        }
 
         $companyName    = $company->company_name ?? 'Company Name';
         $signatoryName  = $company->general_manager_name ?? 'HR Manager';
