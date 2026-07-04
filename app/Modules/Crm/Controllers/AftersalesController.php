@@ -32,6 +32,7 @@ use App\Modules\Company\Models\CompanyWorkSettingsModel;
 use App\Modules\Hr\Models\EmployeesModel;
 use CodeIgniter\I18n\Time;
 use Bonfire\Users\Models\UserModel;
+use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 
 
 class AftersalesController extends AdminController
@@ -292,6 +293,162 @@ class AftersalesController extends AdminController
     }
 
     /**
+     * Rows for export: selected hash_ids win if present, otherwise falls back
+     * to whatever search/status/priority/type filters are currently active.
+     */
+    private function getExportRows(): array
+    {
+        $hashIds = $this->request->getGet('hash_ids') ?? [];
+        $hashIds = is_array($hashIds) ? array_filter($hashIds) : [];
+
+        $builder = $this->AftersalesModel->builder()
+            ->select('aftersales_request.hash_id, aftersales_request.request_type,
+                    aftersales_request.priority, aftersales_request.status, aftersales_request.created_at,
+                    clients.title as customer_name, clients.phone as customer_phone,
+                    vehicles.brand as vehicle_brand, vehicles.model as vehicle_model, vehicles.plate_number,
+                    users.first_name as staff_first_name, users.last_name as staff_last_name')
+            ->join('clients', 'clients.id = aftersales_request.customer_id', 'left')
+            ->join('vehicles', 'vehicles.id = aftersales_request.vehicle_id', 'left')
+            ->join('users', 'users.id = aftersales_request.assigned_person', 'left')
+            ->where('aftersales_request.deleted_at', null);
+
+        if (!empty($hashIds)) {
+            $builder->whereIn('aftersales_request.hash_id', $hashIds);
+        } else {
+            $search         = trim((string) $this->request->getGet('search'));
+            $statusFilter   = $this->request->getGet('status');
+            $priorityFilter = $this->request->getGet('priority');
+            $typeFilter     = $this->request->getGet('type');
+
+            if ($search !== '') {
+                $builder->groupStart()
+                    ->like('clients.title', $search)
+                    ->orLike('vehicles.plate_number', $search)
+                    ->orLike('aftersales_request.hash_id', $search)
+                    ->orLike('aftersales_request.description', $search)
+                    ->groupEnd();
+            }
+            if ($statusFilter)   $builder->where('aftersales_request.status', $statusFilter);
+            if ($priorityFilter) $builder->where('aftersales_request.priority', $priorityFilter);
+            if ($typeFilter)     $builder->where('aftersales_request.request_type', $typeFilter);
+        }
+
+        return $builder->orderBy('aftersales_request.created_at', 'DESC')->get()->getResultArray();
+    }
+
+    private function exportHeaders(): array
+    {
+        return ['Case ID', 'Type', 'Customer', 'Phone', 'Vehicle', 'Plate Number', 'Priority', 'Status', 'Assigned To', 'Created At'];
+    }
+
+    private function exportRowValues(array $row): array
+    {
+        $vehicleText = trim(($row['vehicle_brand'] ?? '') . ' ' . ($row['vehicle_model'] ?? ''));
+        $staffName   = trim(($row['staff_first_name'] ?? '') . ' ' . ($row['staff_last_name'] ?? ''));
+
+        return [
+            substr($row['hash_id'], 0, 8),
+            $row['request_type'],
+            $row['customer_name'] ?? '',
+            $row['customer_phone'] ?? '',
+            $vehicleText,
+            $row['plate_number'] ?? '',
+            $row['priority'],
+            $row['status'],
+            $staffName ?: 'Unassigned',
+            $row['created_at'],
+        ];
+    }
+
+    /**
+     * JSON feed used by the "Copy" export option (formatted client-side as TSV
+     * for the clipboard).
+     */
+    public function exportData()
+    {
+        if (!auth()->user()->can('aftersales.list')) {
+            return $this->response->setStatusCode(403)->setJSON(['success' => false, 'message' => lang('Bonfire.notAuthorized')]);
+        }
+
+        $rows = $this->getExportRows();
+
+        return $this->response->setJSON([
+            'success' => true,
+            'headers' => $this->exportHeaders(),
+            'rows'    => array_map([$this, 'exportRowValues'], $rows),
+        ]);
+    }
+
+    public function exportCsv()
+    {
+        if (!auth()->user()->can('aftersales.list')) {
+            return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+        $rows     = $this->getExportRows();
+        $filename = 'aftersales-' . date('Y-m-d-His') . '.csv';
+
+        $output = fopen('php://temp', 'w+');
+        fwrite($output, "\xEF\xBB\xBF"); // UTF-8 BOM so Excel shows accented names correctly
+        fputcsv($output, $this->exportHeaders());
+        foreach ($rows as $row) {
+            fputcsv($output, $this->exportRowValues($row));
+        }
+        rewind($output);
+        $csv = stream_get_contents($output);
+        fclose($output);
+
+        return $this->response
+            ->setHeader('Content-Type', 'text/csv; charset=UTF-8')
+            ->setHeader('Content-Disposition', 'attachment; filename="' . $filename . '"')
+            ->setBody($csv);
+    }
+
+    public function exportExcel()
+    {
+        if (!auth()->user()->can('aftersales.list')) {
+            return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+        $rows    = $this->getExportRows();
+        $headers = $this->exportHeaders();
+
+        $spreadsheet = new Spreadsheet();
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setTitle('After-sales');
+        $sheet->fromArray($headers, null, 'A1');
+
+        $lastCol = Coordinate::stringFromColumnIndex(count($headers));
+        $sheet->getStyle('A1:' . $lastCol . '1')->getFont()->setBold(true);
+        $sheet->getStyle('A1:' . $lastCol . '1')->getFill()
+            ->setFillType(Fill::FILL_SOLID)
+            ->getStartColor()->setRGB('EFEFEF');
+
+        $rowIndex = 2;
+        foreach ($rows as $row) {
+            $sheet->fromArray($this->exportRowValues($row), null, 'A' . $rowIndex);
+            $rowIndex++;
+        }
+
+        foreach (range('A', $lastCol) as $col) {
+            $sheet->getColumnDimension($col)->setAutoSize(true);
+        }
+
+        $filename = 'aftersales-' . date('Y-m-d-His') . '.xlsx';
+
+        $this->response
+            ->setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+            ->setHeader('Content-Disposition', 'attachment; filename="' . $filename . '"')
+            ->setHeader('Cache-Control', 'max-age=0');
+
+        $writer = new Xlsx($spreadsheet);
+        ob_start();
+        $writer->save('php://output');
+        $excelOutput = ob_get_clean();
+
+        return $this->response->setBody($excelOutput);
+    }
+    /**
      * Displays the form for creating a new case.
      *
      * @return string
@@ -323,18 +480,15 @@ class AftersalesController extends AdminController
     }
 
     /**
-     * Displays an existing case (detail / edit view) with its live activity feed.
+     * Shared case lookup (with customer / vehicle / invoice / staff joins) used
+     * by both view() and edit() so the query stays in one place.
      *
      * @param string|null $hash
-     * @return RedirectResponse|string
+     * @return array|null
      */
-    public function view($hash = null)
+    private function findCaseByHash($hash)
     {
-        if (!auth()->user()->can("aftersales.list")) {
-            return redirect()->to($this->adminLink)->with("error", lang("Bonfire.notAuthorized"));
-        }
-
-        $case = $this->AftersalesModel->builder()
+        return $this->AftersalesModel->builder()
             ->select('aftersales_request.*,
                       clients.title as customer_name, clients.tin, clients.phone as customer_phone,
                       clients.place as customer_place, clients.contact_person,
@@ -353,6 +507,51 @@ class AftersalesController extends AdminController
             ->where('aftersales_request.deleted_at', null)
             ->get()
             ->getRowArray();
+    }
+
+    /**
+     * Displays the read-only case detail page: status/priority quick actions,
+     * customer & vehicle snapshot, and the live activity feed.
+     *
+     * @param string|null $hash
+     * @return RedirectResponse|string
+     */
+    public function view($hash = null)
+    {
+        if (!auth()->user()->can("aftersales.list")) {
+            return redirect()->to($this->adminLink)->with("error", lang("Bonfire.notAuthorized"));
+        }
+
+        $case = $this->findCaseByHash($hash);
+
+        if (!$case) {
+            return redirect()->to($this->adminLink)->with('error', lang('Bonfire.resourceNotFound', [lang('Hr.leave')]));
+        }
+
+        $data = [
+            'adminLink'    => $this->adminLink,
+            'backLink'     => $this->backLink,
+            'staffMembers' => $this->getStaffMembers(),
+            'case'         => $case,
+        ];
+
+        return $this->render($this->viewPrefix . 'aftersales/show', $data);
+    }
+
+    /**
+     * Displays the full edit form for an existing case (same template used by
+     * create(), pre-filled, with the rich text editor attached).
+     *
+     * @param string|null $hash
+     * @return RedirectResponse|string
+     */
+    public function edit($hash = null)
+    {
+        if (!auth()->user()->can('aftersales.create')) {
+            return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+        $case = $this->findCaseByHash($hash);
 
         if (!$case) {
             return redirect()->to($this->adminLink)->with('error', lang('Bonfire.resourceNotFound', [lang('Hr.leave')]));
@@ -377,7 +576,7 @@ class AftersalesController extends AdminController
     }
 
     /**
-     * Shared staff lookup used by create() and view().
+     * Shared staff lookup used by create() and edit().
      */
     private function getStaffMembers(): array
     {
