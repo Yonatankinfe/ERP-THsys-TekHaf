@@ -94,14 +94,21 @@ class="back">&larr;
 <input type="text" class="form-control" id="reference_number" name="reference_number" placeholder="<?= lang('Purchasing.labelRequisitionNumber') ?>" value="<?= old('reference_number', $requisition->reference_number ?? $requisitionNumber) ?>" readonly>
 </div> 
 
-<div class="mb-3">
-<label for="notes" class="form-label"><?= lang('Purchasing.memo') ?></label>
-<input type="text" class="form-control" id="notes" name="notes" placeholder="<?= lang('Purchasing.memo') ?>" value="<?= old('notes', $requisition->notes ?? '') ?>">
-</div> 
-
 </div> 
 </div>
 </x-admin-box>
+
+
+    <!-- ========== SECTION 5: NOTES ========== -->
+    <div class="row">
+        <div class="col-md-12">
+            <div class="mb-3">
+                <label for="notes" class="form-label"><?= lang('Purchasing.labelNotes') ?></label>
+                <textarea class="form-control" id="notes" name="notes" rows="2"><?= esc($requisition->notes ?? '') ?></textarea>
+            </div>
+        </div>
+    </div>
+
 
 <x-admin-box>
 

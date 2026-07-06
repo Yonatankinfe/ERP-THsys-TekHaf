@@ -1396,25 +1396,25 @@ if (!is_null($employee->id ?? null)) {
         </div>
     </div>
 
-<!-- Employee Deductions Section -->
-<div class="col-12">
-    <div class="card border-0 shadow-sm">
-        <div class="card-header bg-white border-bottom-0 py-3">
-            <div class="d-flex justify-content-between align-items-center">
-                <h6 class="mb-0 fw-semibold text-dark">
-                    <i class="bi bi-dash-circle text-danger me-2"></i><?= lang('Hr.deductions') ?>
-                </h6>
-                <button type="button" 
-                    class="btn btn-sm btn-outline-danger rounded-pill"
-                    hx-get="<?= $adminLink . 'addDeduction/' . esc($hash_id ?? $employee->hash_id ?? '') ?>"
-                    hx-target="#modals-container"
-                    hx-trigger="click"
-                    hx-swap="innerHTML"
-                    <?= empty($hash_id ?? $employee->hash_id ?? '') ? 'disabled title="' . esc(lang('Hr.saveEmployee')) . '"' : '' ?>
-                    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                    <i class="bi bi-dash-circle me-1"></i> <?= lang('Hr.addDeduction') ?>
-                </button>
-</div>
+            <!-- Employee Deductions Section -->
+            <div class="col-12">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header bg-white border-bottom-0 py-3">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <h6 class="mb-0 fw-semibold text-dark">
+                                <i class="bi bi-dash-circle text-danger me-2"></i><?= lang('Hr.deductions') ?>
+                            </h6>
+                            <button type="button" 
+                                class="btn btn-sm btn-outline-danger rounded-pill"
+                                hx-get="<?= $adminLink . 'addDeduction/' . esc($hash_id ?? $employee->hash_id ?? '') ?>"
+                                hx-target="#modals-container"
+                                hx-trigger="click"
+                                hx-swap="innerHTML"
+                                <?= empty($hash_id ?? $employee->hash_id ?? '') ? 'disabled title="' . esc(lang('Hr.saveEmployee')) . '"' : '' ?>
+                                _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                                <i class="bi bi-dash-circle me-1"></i> <?= lang('Hr.addDeduction') ?>
+                            </button>
+            </div>
         </div>
         
         <div class="card-body">
@@ -2618,7 +2618,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
 </script>
-
+<?php if (!is_null($employee->id ?? null)): ?>
 <x-admin-box>
     <div class="col-12">
         <!-- Section Header -->
@@ -3049,6 +3049,9 @@ document.addEventListener('DOMContentLoaded', function() {
         <?php endif; ?>
     </div>
 </x-admin-box>
+<?php endif; ?>
+
+<?php if (!is_null($employee->id ?? null)): ?>
 <x-admin-box>
     <div id="work-experience-card-container">
         
@@ -3114,75 +3117,17 @@ document.addEventListener('DOMContentLoaded', function() {
         <?php endif; ?>
     </div>
 </x-admin-box>
+<?php endif; ?>
 
-
-<x-admin-box>
-    <div id="education-card-container">
-        
-        <div class="col d-flex justify-content-between align-items-center pb-3">
-            <h3 class="fs-5 fw-semibold text-dark mt-4 mb-3 pb-2"><?= lang('Hr.education') ?></h3>        
-        </div>
-
-        <?php if (!empty($educationHistory)): ?>
-            <?php foreach ($educationHistory as $education): ?>
-                <div class="row align-items-start g-3 py-3 rounded hover-bg-light">
-                    <!-- Icon Column -->
-                    <div class="col-auto text-primary">
-                        <i data-lucide="graduation-cap"></i>
-                    </div>
-                    <!-- Description Column -->
-                    <div class="col">
-                        <h4 class="fs-6 fw-bold mb-1"><?= esc(ucwords(str_replace('_', ' ', $education->degree_name))) ?></h4>
-                        <p class="text-muted mb-1"><?= esc($education->field_of_study) ?></p>
-                        <p class="text-muted mb-1"><?= esc($education->institution) ?></p>
-                        <small class="text-muted">
-                            <?= $education->start_date ? date('M Y', strtotime($education->start_date)) : lang('Hr.unknown') ?> 
-                            - 
-                            <?= $education->end_date ? date('M Y', strtotime($education->end_date)) : lang('Hr.present') ?>
-                            <?= isset($education->cgpa) ? ' | ' . lang('Hr.cgpaPrefix') . ' ' . esc($education->cgpa) : '' ?>
-                        </small>
-                    </div>
-                </div>
-                <?php if (auth()->user()->inGroup('superadmin') || auth()->user()->inGroup('admin') || auth()->user()->inGroup('ceo') || auth()->user()->inGroup('hr_manager')): ?>
-                <div class="col p-2 px-2">
-                    <button class="btn btn-sm btn-outline-primary rounded-pill"
-                        hx-get="<?= $adminLink . 'edit_employee_education/'. esc($education->hash_id) ?>"
-                        hx-target="#modals-container"
-                        hx-trigger="click"
-                        hx-swap="innerHTML"
-                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                        <i class="fa fa-edit"></i> <?= lang('Hr.edit') ?>
-                    </button>
-
-                    <button class="btn btn-sm btn-outline-danger rounded-pill"
-                        hx-get="<?= $adminLink . 'remove_employee_education/' . esc($education->hash_id) ?>"
-                        hx-target="#modals-container"
-                        hx-trigger="click"
-                        hx-swap="innerHTML"
-                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                        <i class="fa fa-trash"></i> <?= lang('Hr.delete') ?>
-                    </button>
-                </div>
-                <?php endif; ?>
-            <?php endforeach; ?>
-        <?php else: ?>
-            <div class="text-muted"><?= lang('Hr.noEducationHistoryAvailable') ?></div>
-        <?php endif; ?>
-        
-        <?php if (!empty($hash_id)): ?>
-            <button 
-                class="btn btn-outline-primary d-flex align-items-center mt-4 rounded-pill"
-                hx-get="<?= site_url(ADMIN_AREA . '/hr/employees/addEducationEmployee/' . esc($hash_id)) ?>"
-                hx-target="#modals-container"
-                hx-trigger="click"
-                hx-swap="innerHTML"
-                _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                <i data-lucide="plus" class="me-2" style="width:16px;"></i>
-                <?= lang('Hr.addEducation') ?>
-            </button>
-        <?php endif; ?>
-    </div>
-</x-admin-box>
+<?php if (!is_null($employee->id ?? null)): ?>
+    <x-admin-box>
+        <?= view($viewPrefix . 'employees/_education_history_employee_list', [
+            'educationHistory' => $educationHistory,
+            'adminLink'        => $adminLink,
+            'hash_id'          => $hash_id,
+        ]) ?>
+    </x-admin-box>
+<?php endif; ?>
 
 <x-admin-box>
   

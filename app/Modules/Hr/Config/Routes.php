@@ -17,6 +17,7 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Hr\Controllers'], static
         $routes->get('edit/(:any)', 'EmployeesController::edit/$1', ['as' => 'employee-edit']);
         $routes->post('save', 'EmployeesController::save');
         $routes->get('work-experience-letter-modal/(:any)', 'EmployeesController::workExperienceLetterModal/$1', ['as' => 'employee-work-experience-letter-modal']);
+        $routes->get('educationListEmployee/(:any)', 'EmployeesController::educationListEmployee/$1', ['as' => 'employee-education-list']);
         $routes->get('hr/employees/(:num)/delete', 'EmployeesController::delete/$1', ['as' => 'employee-delete']);
         $routes->post('attachment/(:any)', 'EmployeesController::attachment/$1');
         $routes->post('delete-batch', 'EmployeesController::deleteBatch');

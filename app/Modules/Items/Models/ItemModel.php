@@ -1,5 +1,4 @@
 <?php
-
 namespace App\Modules\Items\Models;
 
 use CodeIgniter\Model;
@@ -10,24 +9,21 @@ class ItemModel extends Model
 {
     protected $table = "items";
     protected $primaryKey = "id";
-
     protected $returnType = \App\Modules\Items\Entities\Item::class;
-
     protected $useSoftDeletes = true;
+  
 
     // should match the categories rule in_list
     public $itemCategories = [];
     public $categoriesKeys = [];
-
     public $itemCategoryTypes = [];
     public $categoriesTypesKeys = [];
-
     public $stockItemCategoryTypes = [];
     public $stockItemCategoriesTypesKeys = [];
-
     public $taxRates = [];
 
     protected $allowedFields = [
+        "hash_id",
         "account_id",
         "user_id",
         "category_id",
@@ -43,7 +39,6 @@ class ItemModel extends Model
         "current_quantity",
         "quantity",
         "weighted_average_cost",
-        "price",
         "selling_price",
         "price",
         "image",
@@ -65,17 +60,17 @@ class ItemModel extends Model
         "model_year",
         "model_number",
         "updated_by",
-        "deleted_at",
         "usage_count",
-        "last_used_date"
+        "last_used_date",
+        "created_at",
+        "updated_at"
     ];
 
     public $validationRules = [];
-
     protected $useTimestamps = true;
-    protected $createdField = "created_at";
-    protected $updatedField = "updated_at";
-    protected $deleted_at = "deleted_at";
+    protected $createdField = 'created_at';
+    protected $updatedField = 'updated_at';
+    protected $deletedField = 'deleted_at';
 
     public function __construct()
     {
@@ -173,6 +168,7 @@ class ItemModel extends Model
                     "required" => "The Code is required and cannot be empty."
                 ]
             ],
+
             "title" => [
                 "label" => lang("Items.labelItemName"),
                 "rules" => "required|min_length[4]|max_length[250]"
@@ -1253,6 +1249,10 @@ class ItemModel extends Model
             items.code,
             items.title,
             items.description,
+            items.current_quantity,
+            items.price,
+            items.selling_price,
+            items.default_tax_rate_id,
             items.category_type,
             items.stocking_unit_measurement,
             item_categories.name as category_name
@@ -1396,28 +1396,36 @@ class ItemModel extends Model
         if (empty($existingResults)) {
             $allItems = $this->select(
                 "
-                id, 
-                code, 
-                title, 
-                description, 
-                category_type, 
-                stocking_unit_measurement,
-                (SELECT name FROM item_categories WHERE id = items.category_id) as category_name
-            "
+            id, 
+            code, 
+            title, 
+            description, 
+            price,
+            selling_price,
+            current_quantity,
+            default_tax_rate_id,
+            category_type, 
+            stocking_unit_measurement,
+            (SELECT name FROM item_categories WHERE id = items.category_id) as category_name
+        "
             )->findAll();
         } else {
             // Already have some results, get additional similar items
             $existingIds = array_column($existingResults, "id");
             $allItems = $this->select(
                 "
-                id, 
-                code, 
-                title, 
-                description, 
-                category_type, 
-                stocking_unit_measurement,
-                (SELECT name FROM item_categories WHERE id = items.category_id) as category_name
-            "
+            id, 
+            code, 
+            title, 
+            description, 
+            price,
+            selling_price,
+            current_quantity,
+            default_tax_rate_id,
+            category_type, 
+            stocking_unit_measurement,
+            (SELECT name FROM item_categories WHERE id = items.category_id) as category_name
+        "
             )
                 ->whereNotIn("id", $existingIds)
                 ->limit($limit * 3)
@@ -1473,6 +1481,10 @@ class ItemModel extends Model
                     "code" => $item->code,
                     "title" => $item->title,
                     "description" => $item->description,
+                    "price" => $item->price ?? 0,
+                    "selling_price" => $item->selling_price ?? 0,
+                    "default_tax_rate_id" => $item->default_tax_rate_id ?? null,
+                    "current_quantity" => $item->current_quantity ?? 0,
                     "category_type" => $item->category_type,
                     "stocking_unit_measurement" =>
                         $item->stocking_unit_measurement,
@@ -1702,4 +1714,129 @@ class ItemModel extends Model
 
         return array_slice($merged, 0, $limit);
     }
+
+    /**
+     * Generate unique hash ID
+     */
+    public function generateUniqueHashId(): string
+    {
+        do {
+            $hashId = bin2hex(random_bytes(9)); // 16 characters
+        } while ($this->where('hash_id', $hashId)->first());
+        
+        return $hashId;
+    }
+   /**
+     * Custom batch insert with validation
+     * This doesn't override the parent method
+     */
+    public function insertBatchWithValidation(array $data): bool
+    {
+        if (empty($data)) {
+            return false;
+        }
+
+        // Start transaction
+        $this->db->transStart();
+
+        try {
+            // Validate each record
+            foreach ($data as $row) {
+                // Check if required fields exist
+                if (empty($row['code'])) {
+                    throw new \Exception('Code is required for each row');
+                }
+                
+                // Check for duplicate codes in the batch itself
+                $codesInBatch = array_column($data, 'code');
+                $uniqueCodes = array_unique($codesInBatch);
+                if (count($codesInBatch) !== count($uniqueCodes)) {
+                    throw new \Exception('Duplicate codes found in the same batch');
+                }
+
+                // Ensure hash_id exists
+                if (empty($row['hash_id'])) {
+                    $row['hash_id'] = $this->generateUniqueHashId();
+                    $row['slug'] = $row['hash_id'];
+                }
+            }
+
+            // Use the parent's insertBatch method
+            if (!$this->insertBatch($data)) {
+                throw new \Exception('Failed to insert batch');
+            }
+
+            // Complete transaction
+            $this->db->transComplete();
+            
+            if ($this->db->transStatus() === false) {
+                throw new \Exception('Transaction failed');
+            }
+
+            return true;
+
+        } catch (\Exception $e) {
+            // Rollback transaction on error
+            $this->db->transRollback();
+            log_message('error', 'insertBatchWithValidation failed: ' . $e->getMessage());
+            throw $e;
+        }
+    }
+
+    /**
+     * Insert records one by one (fallback method)
+     */
+    public function insertIndividual(array $data): int
+    {
+        $inserted = 0;
+        $errors = [];
+
+        foreach ($data as $row) {
+            try {
+                // Ensure hash_id exists
+                if (empty($row['hash_id'])) {
+                    $row['hash_id'] = $this->generateUniqueHashId();
+                    $row['slug'] = $row['hash_id'];
+                }
+
+                // Try to insert
+                if ($this->insert($row)) {
+                    $inserted++;
+                } else {
+                    $errors[] = 'Failed to insert: ' . json_encode($this->errors());
+                }
+            } catch (\Exception $e) {
+                log_message('error', 'Individual insert failed: ' . $e->getMessage());
+            }
+        }
+
+        return $inserted;
+    }
+
+    /**
+     * Override parent insertBatch to add custom logic
+     * This matches the parent method signature
+     */
+    public function insertBatch(?array $set = null, ?bool $escape = null, int $batchSize = 100, bool $testing = false)
+    {
+        if ($set === null) {
+            return false;
+        }
+
+        // Clean data - remove any fields not in allowedFields
+        $cleanedData = [];
+        foreach ($set as $row) {
+            $cleanedRow = [];
+            foreach ($this->allowedFields as $field) {
+                if (array_key_exists($field, $row)) {
+                    $cleanedRow[$field] = $row[$field];
+                }
+            }
+            $cleanedData[] = $cleanedRow;
+        }
+
+        // Call parent insertBatch with cleaned data
+        return parent::insertBatch($cleanedData, $escape, $batchSize, $testing);
+    }
+
 }

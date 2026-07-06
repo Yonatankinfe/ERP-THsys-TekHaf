@@ -96,6 +96,7 @@
                 <!-- External Training (CEO/Admin) -->
                 <?php if (auth()->user()->inGroup('superadmin') || 
                         auth()->user()->inGroup('admin') || 
+                        auth()->user()->inGroup('hr_officer') || 
                         auth()->user()->inGroup('ceo')): ?>
                     <a 
                         href="<?= $adminLink . 'externalTraining' ?>"

@@ -24,6 +24,11 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Purchasing\Controllers']
         $routes->get('get-store-requisitions-data', 'StoreRequisitionController::getRequisitionsTableData');
         $routes->get('get-pending-store-requisitions-data', 'StoreRequisitionController::getPendingRequisitionsTableData');
         $routes->get('get-pending-count', 'StoreRequisitionController::getPendingCount');
+
+        // Quick view modal
+        $routes->get('quick-view/(:num)', 'StoreRequisitionController::quickView/$1', ['as' => 'storerequisitions-quick-view']);
+
+        // Other CRUD
         $routes->get('new', 'StoreRequisitionController::create', ['as' => 'storerequisition-new']);
         $routes->get('edit/(:any)', 'StoreRequisitionController::edit/$1', ['as' => 'storerequisition-edit']);
         $routes->get('show/(:any)', 'StoreRequisitionController::show/$1', ['as' => 'storerequisition-show']);
@@ -161,6 +166,7 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Purchasing\Controllers']
         $routes->get('new', 'GoodsReceivingController::create', ['as' => 'grv-new']);
         $routes->post('get-po-items', 'GoodsReceivingController::getPOItems');
         $routes->post('save', 'GoodsReceivingController::save');
+        $routes->post('add-item-row', 'GoodsReceivingController::addItemRow');        
         $routes->get('searchSupplier', 'GoodsReceivingController::searchSupplier');
         $routes->get('searchItems', 'GoodsReceivingController::searchItems');
         $routes->get('getItemDetails', 'GoodsReceivingController::getItemDetails');

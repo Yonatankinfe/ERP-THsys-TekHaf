@@ -369,12 +369,10 @@ class LeavesModel extends Model
      */
     public function getRequestsForApprover($approverId, array $statuses): array
     {
-        return $this->where('approver_id', $approverId)
-                    ->whereIn('status', $statuses)
+        return $this->whereIn('status', $statuses)
                     ->orderBy('created_at', 'desc')
                     ->findAll();
     }
-
     /**
      * Generate a unique hash ID
      *
@@ -385,6 +383,9 @@ class LeavesModel extends Model
         $randomBytes = random_bytes(9);
         return bin2hex($randomBytes);
     }
+
+
+
 
     /**
      * Get leave requests with details.
