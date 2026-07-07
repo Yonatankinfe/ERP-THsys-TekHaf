@@ -81,7 +81,7 @@
 </div>
 
 <!-- Overview card -->
-<div class="as-overview-card mb-3">
+<!-- <div class="as-overview-card mb-3">
     <div class="as-overview-left">
         <div class="as-overview-icon"><i data-lucide="clipboard-list"></i></div>
         <div>
@@ -116,6 +116,8 @@
         </div>
     </div>
 </div>
+
+-->
 
 <!-- Toolbar -->
 <div id="as-toolbar" class="card mb-3">
