@@ -8,7 +8,15 @@ use CodeIgniter\Model;
 class AftersalesModel extends Model
 {
     protected $table          = 'aftersales_request';
-    protected $primaryKey     = 'request_id';
+
+    // NOTE: the actual `aftersales_request` table's primary key column is
+    // `id` (see the phpMyAdmin structure dump), not `request_id`. That
+    // mismatch meant every query that relied on the model's primary key
+    // (find(), update(), delete() by scalar id, and any controller code
+    // reading ->request_id off a fetched row) was silently working with
+    // null instead of the real id — which is why activity logging and the
+    // activity feed appeared empty. Fixed to match the real column.
+    protected $primaryKey     = 'id';
     protected $returnType     = Aftersale::class;
     protected $useSoftDeletes = true;
 

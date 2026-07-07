@@ -37,165 +37,29 @@ use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 
 class AftersalesController extends AdminController
 {
-    /**
-     * Client model instance
-     *
-     * @var ClientModel
-     */
     protected $clientModel;
-
-    /**
-     * Vehicles model instance
-     *
-     * @var VehiclesModel
-     */
     protected $VehiclesModel;
-
-    /**
-     * back link for aftersales
-     */
     protected $backLink;
-
-    /**
-     * Filter object for leave listings
-     *
-     * @var object
-     */
     protected $AftersalesFilter;
-
-    /**
-     * Aftersales model instance
-     *
-     * @var AftersalesModel
-     */
     protected $AftersalesModel;
-
-    /**
-     * Aftersales activity (feed) model instance
-     *
-     * @var AftersalesActivityModel
-     */
     protected $activityModel;
-
-    /**
-     * Leave balance model instance
-     *
-     * @var LeaveBalanceModel
-     */
     protected $leaveBalanceModel;
-
-    /**
-     * Leave type model instance
-     *
-     * @var LeaveTypeModel
-     */
     protected $leaveTypeModel;
-
-    /**
-     * Positions model instance
-     *
-     * @var PositionsModel
-     */
     protected $positionsModel;
-
-    /**
-     * Employees model instance
-     *
-     * @var EmployeesModel
-     */
     protected $employeesModel;
-
-    /**
-     * User model instance
-     *
-     * @var UserModel
-     */
     protected $userModel;
-
-    /**
-     * Departments model instance
-     *
-     * @var DepartmentsModel
-     */
     protected $departmentsModel;
-
-    /**
-     * Documents model instance
-     *
-     * @var DocumentsModel
-     */
     protected $documentsModel;
-
-    /**
-     * Holidays model instance
-     *
-     * @var HolidaysModel
-     */
     protected $holidaysModel;
-
-    /**
-     * Leave plan model instance
-     *
-     * @var LeavePlanModel
-     */
     protected $leavePlanModel;
-
-    /**
-     * Leave plan date model instance
-     *
-     * @var LeavePlanDateModel
-     */
     protected $leavePlanDateModel;
-
-    /**
-     * leave balance yearly modal
-     *
-     * @var string
-     */
     protected $leaveBalanceYearlyModel;
-
-    /**
-     * Company work settings model instance
-     *
-     * @var CompanyWorkSettingsModel
-     */
     protected $workSettingsModel;
-
-    /**
-     * Admin link for leave operations
-     *
-     * @var string
-     */
     protected $adminLink;
-
-    /**
-     * Theme for rendering views
-     *
-     * @var string
-     */
     protected $theme = 'Admin';
-
-    /**
-     * View path prefix
-     *
-     * @var string
-     */
     protected $viewPrefix = 'App\Modules\Crm\Views\\';
-
-    /**
-     * Model path prefix
-     *
-     * @var string
-     */
     protected $modelPrefix = 'App\Modules\Crm\Models\\';
 
-    /**
-     * Initialize the controller
-     *
-     * @param RequestInterface $request
-     * @param ResponseInterface $response
-     * @param LoggerInterface $logger
-     */
     public function initController(
         RequestInterface $request,
         ResponseInterface $response,
@@ -203,7 +67,6 @@ class AftersalesController extends AdminController
     ) {
         parent::initController($request, $response, $logger);
 
-        // Initialize models
         $this->AftersalesFilter = model($this->modelPrefix . 'AftersalesFilter');
         $this->AftersalesModel = model($this->modelPrefix . 'AftersalesModel');
         $this->activityModel = model($this->modelPrefix . 'AftersalesActivityModel');
@@ -213,11 +76,6 @@ class AftersalesController extends AdminController
         $this->backLink = site_url(ADMIN_AREA . '/crm/aftersales');
     }
 
-    /**
-     * Displays a list of aftersales requests with filtering, search and live stats.
-     *
-     * @return RedirectResponse|string
-     */
     public function list()
     {
         if (!auth()->user()->can("aftersales.list")) {
@@ -229,8 +87,6 @@ class AftersalesController extends AdminController
         $priorityFilter = $this->request->getGet('priority');
         $typeFilter     = $this->request->getGet('type');
 
-        // Stats reflect ALL cases regardless of the filters above, so the
-        // header cards stay a stable overview while the table below filters.
         $allCases = $this->AftersalesModel->select('status, priority')->findAll();
         $stats = [
             'total'       => count($allCases),
@@ -266,7 +122,7 @@ class AftersalesController extends AdminController
         $aftersales = $builder->orderBy('aftersales_request.created_at', 'DESC')->get()->getResultArray();
 
         if (!empty($aftersales)) {
-            $latestMap = $this->activityModel->getLatestActivityMap(array_column($aftersales, 'request_id'));
+            $latestMap = $this->activityModel->getLatestActivityMap(array_column($aftersales, 'id'));
             foreach ($aftersales as &$row) {
                 $row['last_activity_at'] = $latestMap[$row['id']] ?? $row['created_at'];
             }
@@ -292,10 +148,6 @@ class AftersalesController extends AdminController
         return $this->render($view, $data);
     }
 
-    /**
-     * Rows for export: selected hash_ids win if present, otherwise falls back
-     * to whatever search/status/priority/type filters are currently active.
-     */
     private function getExportRows(): array
     {
         $hashIds = $this->request->getGet('hash_ids') ?? [];
@@ -360,10 +212,6 @@ class AftersalesController extends AdminController
         ];
     }
 
-    /**
-     * JSON feed used by the "Copy" export option (formatted client-side as TSV
-     * for the clipboard).
-     */
     public function exportData()
     {
         if (!auth()->user()->can('aftersales.list')) {
@@ -389,7 +237,7 @@ class AftersalesController extends AdminController
         $filename = 'aftersales-' . date('Y-m-d-His') . '.csv';
 
         $output = fopen('php://temp', 'w+');
-        fwrite($output, "\xEF\xBB\xBF"); // UTF-8 BOM so Excel shows accented names correctly
+        fwrite($output, "\xEF\xBB\xBF"); // UTF-8 BOM
         fputcsv($output, $this->exportHeaders());
         foreach ($rows as $row) {
             fputcsv($output, $this->exportRowValues($row));
@@ -448,11 +296,7 @@ class AftersalesController extends AdminController
 
         return $this->response->setBody($excelOutput);
     }
-    /**
-     * Displays the form for creating a new case.
-     *
-     * @return string
-     */
+
     public function create()
     {
         if (!auth()->user()->can("aftersales.create")) {
@@ -479,13 +323,6 @@ class AftersalesController extends AdminController
         return $this->render($this->viewPrefix . "aftersales/form", $data);
     }
 
-    /**
-     * Shared case lookup (with customer / vehicle / invoice / staff joins) used
-     * by both view() and edit() so the query stays in one place.
-     *
-     * @param string|null $hash
-     * @return array|null
-     */
     private function findCaseByHash($hash)
     {
         return $this->AftersalesModel->builder()
@@ -509,13 +346,6 @@ class AftersalesController extends AdminController
             ->getRowArray();
     }
 
-    /**
-     * Displays the read-only case detail page: status/priority quick actions,
-     * customer & vehicle snapshot, and the live activity feed.
-     *
-     * @param string|null $hash
-     * @return RedirectResponse|string
-     */
     public function view($hash = null)
     {
         if (!auth()->user()->can("aftersales.list")) {
@@ -538,13 +368,6 @@ class AftersalesController extends AdminController
         return $this->render($this->viewPrefix . 'aftersales/show', $data);
     }
 
-    /**
-     * Displays the full edit form for an existing case (same template used by
-     * create(), pre-filled, with the rich text editor attached).
-     *
-     * @param string|null $hash
-     * @return RedirectResponse|string
-     */
     public function edit($hash = null)
     {
         if (!auth()->user()->can('aftersales.create')) {
@@ -575,9 +398,6 @@ class AftersalesController extends AdminController
         return $this->render($this->viewPrefix . 'aftersales/form', $data);
     }
 
-    /**
-     * Shared staff lookup used by create() and edit().
-     */
     private function getStaffMembers(): array
     {
         $userModel = model(UserModel::class);
@@ -592,9 +412,6 @@ class AftersalesController extends AdminController
             ->findAll();
     }
 
-    /**
-     * Autocomplete source for sale invoice reference numbers.
-     */
     public function invoiceAutocomplete()
     {
         $term = $this->request->getGet('term');
@@ -629,9 +446,6 @@ class AftersalesController extends AdminController
         return $this->response->setJSON($results);
     }
 
-    /**
-     * Returns customer, tractor, warranty_period and date for a given invoice id.
-     */
     public function getInvoiceDetails($id = null)
     {
         if (empty($id)) {
@@ -688,9 +502,6 @@ class AftersalesController extends AdminController
         ]);
     }
 
-    /**
-     * Handles AJAX requests for staff autocomplete functionality.
-     */
     public function staffAutocomplete()
     {
         if ($this->request->isAJAX()) {
@@ -743,9 +554,6 @@ class AftersalesController extends AdminController
         throw new \CodeIgniter\Exceptions\PageNotFoundException();
     }
 
-    /**
-     * Handles AJAX requests for client autocomplete functionality.
-     */
     public function clientAutocomplete()
     {
         if ($this->request->isAJAX()) {
@@ -776,12 +584,6 @@ class AftersalesController extends AdminController
         throw new \CodeIgniter\Exceptions\PageNotFoundException();
     }
 
-    /**
-     * Create a new Aftersales case. Responds with JSON when called via AJAX
-     * (the form now submits asynchronously), or redirects otherwise.
-     *
-     * @return RedirectResponse|\CodeIgniter\HTTP\ResponseInterface
-     */
     public function save()
     {
         if (!auth()->user()->can('aftersales.create')) {
@@ -801,10 +603,6 @@ class AftersalesController extends AdminController
             'customer_id'            => $this->request->getPost('customer_id'),
             'vehicle_id'             => $this->request->getPost('vehicle_id'),
             'request_type'           => $this->request->getPost('request_type'),
-            // NOTE: the create form posts the invoice's warranty period under
-            // `warranty_period`, not `warranty_id` — mapped here so it actually saves.
-            // If `warranty_id` is meant to reference a separate warranty plans table,
-            // adjust this mapping to match your schema.
             'warranty_id'            => $this->request->getPost('warranty_period') ?: null,
             'description'            => $this->request->getPost('description'),
             'priority'               => $this->request->getPost('priority') ?: 'Medium',
@@ -827,7 +625,23 @@ class AftersalesController extends AdminController
         $newId = (int) $this->AftersalesModel->getInsertID();
         [$actorId, $actorName] = $this->currentActor();
 
-        $this->activityModel->log($newId, 'system', 'created the case', $actorId, $actorName);
+        $customer = $data['customer_id'] ? $this->clientModel->find($data['customer_id']) : null;
+        $vehicle  = $data['vehicle_id'] ? $this->VehiclesModel->find($data['vehicle_id']) : null;
+        $customerName = $customer->title ?? 'Unknown customer';
+        $vehicleText  = $vehicle
+            ? trim(($vehicle->brand ?? '') . ' ' . ($vehicle->model ?? '') . ' — ' . ($vehicle->plate_number ?? ''))
+            : 'Unknown vehicle';
+
+        $this->activityModel->log(
+            $newId,
+            'system',
+            'opened a new ' . $data['request_type'] . ' case',
+            $actorId,
+            $actorName,
+            null,
+            null,
+            $customerName . '  ·  ' . $vehicleText . ($data['description'] ? '  ·  ' . $this->truncate($data['description'], 140) : '')
+        );
 
         if (!empty($data['assigned_person'])) {
             $assignee = model(UserModel::class)->find($data['assigned_person']);
@@ -851,14 +665,6 @@ class AftersalesController extends AdminController
             ->with('message', 'After-sales request created successfully.');
     }
 
-    /**
-     * Update the core details of an existing case (customer, vehicle, description,
-     * request type, date, invoice link, and re-assignment).
-     * Status and priority are handled by their own dedicated endpoints below so
-     * that toggling them from the segmented buttons logs immediately.
-     *
-     * @param string|null $hash
-     */
     public function update($hash = null)
     {
         if (!auth()->user()->can('aftersales.create')) {
@@ -871,8 +677,8 @@ class AftersalesController extends AdminController
             return redirect()->back()->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $case = $this->AftersalesModel->where('hash_id', $hash)->first();
-        if (!$case) {
+        $before = $this->findCaseByHash($hash);
+        if (!$before) {
             if ($this->request->isAJAX()) {
                 return $this->response->setStatusCode(404)->setJSON(['success' => false, 'message' => 'Case not found']);
             }
@@ -890,12 +696,13 @@ class AftersalesController extends AdminController
         ];
 
         $newAssignee = $this->request->getPost('assigned_staff_id');
-        $assignmentChanged = $newAssignee && (string) $newAssignee !== (string) $case->assigned_person;
+        $assignmentChanged = $newAssignee && (string) $newAssignee !== (string) $before['assigned_person'];
         if ($newAssignee) {
             $data['assigned_person'] = $newAssignee;
         }
 
-        if (!$this->AftersalesModel->update($case->request_id, $data)) {
+        // FIX: Changed $before['request_id'] to $before['id']
+        if (!$this->AftersalesModel->update($before['id'], $data)) {
             $errors = $this->AftersalesModel->errors();
             if ($this->request->isAJAX()) {
                 return $this->response->setJSON(['success' => false, 'errors' => $errors]);
@@ -904,12 +711,30 @@ class AftersalesController extends AdminController
         }
 
         [$actorId, $actorName] = $this->currentActor();
-        $this->activityModel->log($case->request_id, 'system', 'updated case details', $actorId, $actorName);
+
+        $changed = $this->logFieldChanges($before, $data, $actorId, $actorName);
 
         if ($assignmentChanged) {
             $assignee = model(UserModel::class)->find($newAssignee);
             $assigneeName = $assignee ? trim($assignee->first_name . ' ' . $assignee->last_name) : null;
-            $this->activityModel->log($case->request_id, 'assignment', 'reassigned to', $actorId, $actorName, $assigneeName, 'fb-blue');
+            $oldAssigneeName = trim(($before['staff_first_name'] ?? '') . ' ' . ($before['staff_last_name'] ?? ''));
+            // FIX: Changed $before['request_id'] to $before['id']
+            $this->activityModel->log(
+                $before['id'],
+                'assignment',
+                'reassigned to',
+                $actorId,
+                $actorName,
+                $assigneeName,
+                'fb-blue',
+                $oldAssigneeName !== '' ? ('Previously assigned to ' . $oldAssigneeName) : null
+            );
+            $changed = true;
+        }
+
+        if (!$changed) {
+            // FIX: Changed $before['request_id'] to $before['id']
+            $this->activityModel->log($before['id'], 'system', 'reviewed the case with no changes', $actorId, $actorName);
         }
 
         if ($this->request->isAJAX()) {
@@ -924,17 +749,96 @@ class AftersalesController extends AdminController
             ->with('message', 'After-sales request updated successfully.');
     }
 
-    /**
-     * Persist a status change on an existing case and log it.
-     */
+    private function logFieldChanges(array $before, array $data, ?int $actorId, string $actorName): bool
+    {
+        $changed = false;
+
+        // FIX: All $before['request_id'] changed to $before['id']
+
+        if ((string) $before['customer_id'] !== (string) $data['customer_id']) {
+            $newCustomer = $data['customer_id'] ? $this->clientModel->find($data['customer_id']) : null;
+            $newName = $newCustomer->title ?? 'Unknown';
+            $this->activityModel->log(
+                $before['id'], 'system', 'changed the customer',
+                $actorId, $actorName, $newName, 'fb-blue',
+                ($before['customer_name'] ?: '—') . '  →  ' . $newName
+            );
+            $changed = true;
+        }
+
+        if ((string) $before['vehicle_id'] !== (string) $data['vehicle_id']) {
+            $newVehicle = $data['vehicle_id'] ? $this->VehiclesModel->find($data['vehicle_id']) : null;
+            $newVehicleText = $newVehicle
+                ? trim(($newVehicle->brand ?? '') . ' ' . ($newVehicle->model ?? '') . ' — ' . ($newVehicle->plate_number ?? ''))
+                : 'Unknown';
+            $oldVehicleText = trim(($before['vehicle_brand'] ?? '') . ' ' . ($before['vehicle_model'] ?? '') . ' — ' . ($before['plate_number'] ?? ''));
+            $this->activityModel->log(
+                $before['id'], 'system', 'changed the vehicle',
+                $actorId, $actorName, null, null,
+                ($oldVehicleText ?: '—') . '  →  ' . $newVehicleText
+            );
+            $changed = true;
+        }
+
+        if ((string) $before['request_type'] !== (string) $data['request_type']) {
+            $this->activityModel->log(
+                $before['id'], 'system', 'changed the request type',
+                $actorId, $actorName, $data['request_type'], 'fb-blue',
+                ($before['request_type'] ?: '—') . '  →  ' . $data['request_type']
+            );
+            $changed = true;
+        }
+
+        if ((string) $before['request_date'] !== (string) $data['request_date']) {
+            $this->activityModel->log(
+                $before['id'], 'system', 'changed the request date',
+                $actorId, $actorName, null, null,
+                ($before['request_date'] ?: '—') . '  →  ' . ($data['request_date'] ?: '—')
+            );
+            $changed = true;
+        }
+
+        if ((string) ($before['financial_document_id'] ?? '') !== (string) ($data['financial_document_id'] ?? '')) {
+            $newRef = 'None';
+            if (!empty($data['financial_document_id'])) {
+                $doc = model(\App\Modules\FinancialDocuments\Models\FinancialDocumentModel::class)->find($data['financial_document_id']);
+                $newRef = $doc->reference_number ?? 'Unknown';
+            }
+            $this->activityModel->log(
+                $before['id'], 'system', 'updated the linked invoice',
+                $actorId, $actorName, null, null,
+                ($before['invoice_reference'] ?: 'None') . '  →  ' . $newRef
+            );
+            $changed = true;
+        }
+
+        if (trim((string) $before['description']) !== trim((string) $data['description'])) {
+            $this->activityModel->log(
+                $before['id'], 'system', 'updated the problem description',
+                $actorId, $actorName, null, null,
+                $this->truncate($data['description'], 160)
+            );
+            $changed = true;
+        }
+
+        return $changed;
+    }
+
+    private function truncate(?string $text, int $length): string
+    {
+        $text = trim((string) $text);
+        if ($text === '') {
+            return '—';
+        }
+
+        return mb_strlen($text) > $length ? mb_substr($text, 0, $length) . '…' : $text;
+    }
+
     public function changeStatus($hash = null)
     {
         return $this->updateSimpleField($hash, 'status', 'status', ['Open', 'In Progress', 'Closed'], 'changed status to');
     }
 
-    /**
-     * Persist a priority change on an existing case and log it.
-     */
     public function changePriority($hash = null)
     {
         return $this->updateSimpleField($hash, 'priority', 'priority', ['Low', 'Medium', 'High', 'Urgent'], 'changed priority to');
@@ -956,22 +860,22 @@ class AftersalesController extends AdminController
             return $this->response->setStatusCode(404)->setJSON(['success' => false, 'message' => 'Case not found']);
         }
 
-        // No-op guard so re-clicking the already-active button doesn't spam the feed.
         if ($case->{$field} === $value) {
             return $this->response->setJSON(['success' => true]);
         }
 
-        $this->AftersalesModel->update($case->request_id, [$field => $value]);
+        $oldValue = $case->{$field};
+
+        // FIX: Changed $case->request_id to $case->id
+        $this->AftersalesModel->update($case->id, [$field => $value]);
 
         [$actorId, $actorName] = $this->currentActor();
-        $this->activityModel->log($case->request_id, $activityType, $actionLabel, $actorId, $actorName, $value, $this->tagClassFor($activityType, $value));
+        // FIX: Changed $case->request_id to $case->id
+        $this->activityModel->log($case->id, $activityType, $actionLabel, $actorId, $actorName, $value, $this->tagClassFor($activityType, $value), 'Previously ' . strtolower($activityType) . ': ' . $oldValue);
 
         return $this->response->setJSON(['success' => true]);
     }
 
-    /**
-     * Re-assign an existing case to a different staff member and log it.
-     */
     public function assign($hash = null)
     {
         if (!auth()->user()->can('aftersales.create')) {
@@ -989,20 +893,31 @@ class AftersalesController extends AdminController
             return $this->response->setJSON(['success' => true]);
         }
 
-        $this->AftersalesModel->update($case->request_id, ['assigned_person' => $staffId]);
+        $oldAssignee = $case->assigned_person ? model(UserModel::class)->find($case->assigned_person) : null;
+        $oldAssigneeName = $oldAssignee ? trim($oldAssignee->first_name . ' ' . $oldAssignee->last_name) : null;
+
+        // FIX: Changed $case->request_id to $case->id
+        $this->AftersalesModel->update($case->id, ['assigned_person' => $staffId]);
 
         $staff = model(UserModel::class)->find($staffId);
         $staffName = $staff ? trim($staff->first_name . ' ' . $staff->last_name) : 'Unknown';
 
         [$actorId, $actorName] = $this->currentActor();
-        $this->activityModel->log($case->request_id, 'assignment', 'reassigned to', $actorId, $actorName, $staffName, 'fb-blue');
+        // FIX: Changed $case->request_id to $case->id
+        $this->activityModel->log(
+            $case->id,
+            'assignment',
+            'reassigned to',
+            $actorId,
+            $actorName,
+            $staffName,
+            'fb-blue',
+            $oldAssigneeName ? ('Previously assigned to ' . $oldAssigneeName) : null
+        );
 
         return $this->response->setJSON(['success' => true]);
     }
 
-    /**
-     * Add a free-text note/comment to a case's activity feed.
-     */
     public function addNote($hash = null)
     {
         if (!auth()->user()->can('aftersales.list')) {
@@ -1020,14 +935,13 @@ class AftersalesController extends AdminController
         }
 
         [$actorId, $actorName] = $this->currentActor();
-        $this->activityModel->log($case->request_id, 'comment', 'added a comment', $actorId, $actorName, null, null, esc($note));
+        // FIX: Changed $case->request_id to $case->id
+        $this->activityModel->log($case->id, 'comment', 'added a comment', $actorId, $actorName, null, null, esc($note));
 
-        return $this->response->setJSON(['success' => true, 'feed' => $this->buildFeed($case->request_id)]);
+        // FIX: Changed $case->request_id to $case->id
+        return $this->response->setJSON(['success' => true, 'feed' => $this->buildFeed($case->id)]);
     }
 
-    /**
-     * Returns the activity feed for a case as JSON, optionally filtered by type.
-     */
     public function getActivities($hash = null)
     {
         $case = $this->AftersalesModel->where('hash_id', $hash)->first();
@@ -1037,9 +951,10 @@ class AftersalesController extends AdminController
 
         $type = $this->request->getGet('type') ?: 'all';
 
+        // FIX: Changed $case->request_id to $case->id
         return $this->response->setJSON([
             'success' => true,
-            'feed'    => $this->buildFeed($case->request_id, $type),
+            'feed'    => $this->buildFeed($case->id, $type),
         ]);
     }
 
@@ -1072,9 +987,6 @@ class AftersalesController extends AdminController
         return date('M j, Y', strtotime($datetime));
     }
 
-    /**
-     * @return array{0:int|null,1:string} [actorId, actorName] for the logged in user
-     */
     private function currentActor(): array
     {
         $actor = auth()->user();
@@ -1094,11 +1006,6 @@ class AftersalesController extends AdminController
         return $map[$category][$value] ?? 'fb-gray';
     }
 
-    /**
-     * display import modal
-     *
-     * @return \CodeIgniter\HTTP\Response
-     */
     public function request()
     {
         helper('form');
@@ -1112,12 +1019,6 @@ class AftersalesController extends AdminController
         return $this->render($view, $data);
     }
 
-    /**
-     * Delete a single leave request
-     *
-     * @param int $leaveId Leave ID
-     * @return RedirectResponse
-     */
     public function delete(int $leaveId)
     {
         if (!auth()->user()->can('Aftersales.delete')) {
@@ -1137,11 +1038,6 @@ class AftersalesController extends AdminController
         return redirect()->back()->with('message', lang('Bonfire.resourceDeleted', [lang('Hr.leave')]));
     }
 
-    /**
-     * Delete multiple leave requests in batch
-     *
-     * @return RedirectResponse
-     */
     public function deleteBatch()
     {
         if (!auth()->user()->can('Aftersales.delete')) {
@@ -1163,12 +1059,6 @@ class AftersalesController extends AdminController
         return redirect()->back()->with('message', lang('Bonfire.resourcesDeleted', [lang('Hr.Aftersales')]));
     }
 
-    /**
-     * Validate a specific field
-     *
-     * @param string $fieldName Field name to validate
-     * @return string Validation error message
-     */
     public function validateField(string $fieldName): string
     {
         $validation = Services::validation();
@@ -1178,9 +1068,6 @@ class AftersalesController extends AdminController
         return $validation->getError($fieldName);
     }
 
-    /**
-     * Initialize rich text editor for the view
-     */
     private function getHugeRTE()
     {
         $viewMeta = service('viewMeta');
@@ -1197,11 +1084,6 @@ class AftersalesController extends AdminController
         $viewMeta->addRawScript($script);
     }
 
-    /**
-     * Generate unique hash ID for leave-related records
-     *
-     * @return string Generated hash ID
-     */
     private function generateUniqueHashId(): string
     {
         $randomBytes = random_bytes(9);

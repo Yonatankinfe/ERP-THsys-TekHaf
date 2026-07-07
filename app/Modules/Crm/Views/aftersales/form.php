@@ -17,9 +17,21 @@ $case   = $case ?? null;
 <div class="row">
     <div class="col">
         <a href="<?= $backLink ?>" class="back">&larr; Back</a>
-        <h3><?= $isEdit ? 'After Sales Case · #' . esc(substr($case['hash_id'], 0, 8)) : 'After Sales Request' ?></h3>
+        <h3>
+            <?= $isEdit ? 'After Sales Case · #' . esc(substr($case['hash_id'], 0, 8)) : 'After Sales Request' ?>
+            <?php if ($isEdit && $case) : ?>
+                <span class="hdr-status-chip status-<?= esc(strtolower(str_replace(' ', '-', $case['status'] ?? 'open'))) ?>">
+                    <?= esc($case['status'] ?? 'Open') ?>
+                </span>
+            <?php endif; ?>
+        </h3>
     </div>
-    <div class="col-auto">
+    <div class="col-auto header-actions">
+        <?php if ($isEdit && $case) : ?>
+            <a href="<?= $adminLink ?>view/<?= esc($case['hash_id']) ?>" class="btn-outline">
+                <i class="fa-regular fa-eye"></i> Show case
+            </a>
+        <?php endif; ?>
         <?= renderStepper('draft', 'after_sales_service') ?>
     </div>
 </div>
@@ -274,6 +286,7 @@ $case   = $case ?? null;
                     </div>
                     <div class="footer-btns">
                         <button type="submit" class="rounded-pill btn-primary">
+                            <i class="fa-solid <?= $isEdit ? 'fa-check' : 'fa-floppy-disk' ?>"></i>
                             <?= $isEdit ? 'Update case' : 'Save case' ?>
                         </button>
                     </div>
@@ -293,8 +306,10 @@ $case   = $case ?? null;
             <div class="feed-filter-bar">
                 <button class="feed-pill active" onclick="filterFeed('all',this)">All</button>
                 <button class="feed-pill" onclick="filterFeed('comment',this)">Comments</button>
-                <button class="feed-pill" onclick="filterFeed('status',this)">Status Changes</button>
-                <button class="feed-pill" onclick="filterFeed('system',this)">System</button>
+                <button class="feed-pill" onclick="filterFeed('status',this)">Status</button>
+                <button class="feed-pill" onclick="filterFeed('priority',this)">Priority</button>
+                <button class="feed-pill" onclick="filterFeed('assignment',this)">Assigned</button>
+                <button class="feed-pill" onclick="filterFeed('system',this)">Case Edits</button>
             </div>
 
             <div class="feed-body" id="asc-feed"></div>
@@ -875,6 +890,32 @@ function filterFeed(f, btn) {
     loadActivities(f);
 }
 
+/**
+ * Pick a dot color + icon for a feed entry. Comments/status/priority/
+ * assignment map 1:1, but "system" covers everything logged from update()
+ * (customer, vehicle, request type, date, invoice, description, the
+ * original "opened a new case" line) — those are told apart by keywords in
+ * the action text so the feed doesn't render the exact same icon for every
+ * kind of edit.
+ */
+function iconForActivity(e) {
+    if (e.type === 'comment')    return { cls: 'd-gray',   icon: 'fa-comment' };
+    if (e.type === 'status')     return { cls: 'd-amber',  icon: 'fa-sliders' };
+    if (e.type === 'priority')   return { cls: 'd-amber',  icon: 'fa-gauge-high' };
+    if (e.type === 'assignment') return { cls: 'd-blue',   icon: 'fa-user-check' };
+
+    var a = (e.action || '').toLowerCase();
+    if (a.indexOf('opened') !== -1)        return { cls: 'd-blue',   icon: 'fa-circle-plus' };
+    if (a.indexOf('customer') !== -1)      return { cls: 'd-purple', icon: 'fa-user' };
+    if (a.indexOf('vehicle') !== -1)       return { cls: 'd-green',  icon: 'fa-tractor' };
+    if (a.indexOf('request type') !== -1)  return { cls: 'd-blue',   icon: 'fa-tag' };
+    if (a.indexOf('date') !== -1)          return { cls: 'd-amber',  icon: 'fa-calendar-days' };
+    if (a.indexOf('invoice') !== -1)       return { cls: 'd-purple', icon: 'fa-file-invoice' };
+    if (a.indexOf('description') !== -1)   return { cls: 'd-gray',   icon: 'fa-file-lines' };
+    if (a.indexOf('no changes') !== -1)    return { cls: 'd-gray',   icon: 'fa-circle-check' };
+    return { cls: 'd-gray', icon: 'fa-circle-info' };
+}
+
 function renderFeed() {
     var feed = document.getElementById('asc-feed');
     if (!feed) return;
@@ -883,9 +924,6 @@ function renderFeed() {
         renderEmptyFeed();
         return;
     }
-
-    var dotMap = { system: 'd-blue', status: 'd-amber', priority: 'd-amber', assignment: 'd-blue', comment: 'd-gray' };
-    var iconMap = { system: 'fa-circle-plus', status: 'fa-sliders', priority: 'fa-sliders', assignment: 'fa-user-check', comment: 'fa-comment' };
 
     var html = '';
     var lastDate = null;
@@ -899,13 +937,14 @@ function renderFeed() {
             lastDate = e.date;
         }
 
+        var dot = iconForActivity(e);
         var tagHtml = e.tag ? '<span class="feed-badge ' + e.tag.class + '">' + e.tag.label + '</span>' : '';
         var detailHtml = e.detail ? '<div class="feed-detail">' + e.detail + '</div>' : '';
         var isLast = i === currentActivities.length - 1;
 
         html += '<div class="feed-item">'
             + (!isLast ? '<div class="feed-line"></div>' : '')
-            + '<div class="feed-dot ' + (dotMap[e.type] || 'd-gray') + '"><i class="fa-solid ' + (iconMap[e.type] || 'fa-circle') + '"></i></div>'
+            + '<div class="feed-dot ' + dot.cls + '"><i class="fa-solid ' + dot.icon + '"></i></div>'
             + '<div class="feed-content">'
             +   '<div class="feed-row">'
             +     '<span class="feed-actor">' + e.actor + '</span>'
