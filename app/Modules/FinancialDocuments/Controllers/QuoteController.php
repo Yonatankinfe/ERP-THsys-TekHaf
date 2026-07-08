@@ -192,7 +192,7 @@ class QuoteController extends AdminController
         $lastReferenceNumber = $financialDocumentModel
             ->select("reference_number")
             ->where("type", "quote")
-            ->orderBy("id", "DESC") // Sort by id to get the latest
+            ->orderBy("id", "DESC")
             ->first();
 
         // Extract the number part from the reference number
@@ -1027,11 +1027,15 @@ class QuoteController extends AdminController
         $groups = setting("AuthGroups.groups");
         asort($groups);
 
+        $currentUser = auth()->user();
+        $hasListPermission = $currentUser->can("quotes.list");
+        $hasAllAccess = $currentUser->can("quotes.all_access");        
+
         $itsMe =
             auth()->user()->can("quotes.view") &&
             intval($financialDocument->user_id) === $currentUserId;
 
-        if (!$user->inGroup("admin", "superadmin", "marketing") && !$itsMe) {
+        if (!$hasListPermission && !$hasAllAccess && !$itsMe) {
             return redirect()
                 ->to(ADMIN_AREA)
                 ->with("error", lang("Bonfire.notAuthorized"));
