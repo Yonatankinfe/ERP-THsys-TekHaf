@@ -180,6 +180,243 @@ class AftersalesController extends AdminController
         return redirect()->to($redirect)->with('message', $result['message']);
     }
 
+    // ============================================================
+    // FOLLOW-UPS  (HTMX modal pattern — mirrors addEmployeeEducation)
+    // ============================================================
+
+    public function addFollowup(string $caseHash)
+    {
+        if (!auth()->user()->can('aftersales.create')) {
+            return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+        $case = $this->aftersalesService->getCaseByHash($caseHash);
+        if (!$case) {
+            return redirect()->to($this->adminLink)->with('error', 'Case not found.');
+        }
+
+
+        helper('form');
+
+        return $this->render($this->viewPrefix . 'aftersales/_add_followup', [
+            'adminLink'    => $this->adminLink,
+            'case'         => $case,
+            'staffMembers' => $this->aftersalesService->getStaffMembers(),
+        ]);
+    }
+
+
+
+    public function storeFollowup(string $caseHash)
+    {
+        $isHtmx = $this->request->getHeaderLine('HX-Request') === 'true';
+
+        if (!auth()->user()->can('aftersales.create')) {
+            return $this->jsonDeny();
+        }
+
+        $case = $this->aftersalesService->getCaseByHash($caseHash);
+        if (!$case) {
+            if ($isHtmx) {
+                return $this->response->setBody(alert('danger', 'Case not found.'));
+            }
+            return redirect()->back()->with('error', 'Case not found.');
+        }
+
+        $model = model('App\Modules\Crm\Models\AftersalesFollowupModel');
+
+        $data = [
+            'hash_id'             => $model->generateUniqueHashId(),
+            'request_id'          => $case['id'],
+            'followup_date'       => $this->request->getPost('followup_date'),
+            'followup_time'       => $this->request->getPost('followup_time') ?: null,
+            'followup_by'         => $this->request->getPost('followup_by'),
+            'method'              => $this->request->getPost('method'),
+            'status'              => $this->request->getPost('status') ?: 'Pending',
+            'notes'               => $this->request->getPost('notes'),
+            'duration'            => $this->request->getPost('duration') ?: null,
+            'satisfaction_rating' => $this->request->getPost('satisfaction_rating') ?: null,
+            'next_action'         => $this->request->getPost('next_action') ?: null,
+            'next_followup_date'  => $this->request->getPost('next_followup_date')
+                ? date('Y-m-d H:i:s', strtotime($this->request->getPost('next_followup_date')))
+                : null,
+            'created_by'          => auth()->user()->employee_id ?? auth()->id(),
+        ];
+
+        if (!$model->insert($data)) {
+            $errors = $model->errors();
+            if ($isHtmx) {
+                return $this->response->setBody(
+                    alert('danger', implode(' | ', $errors ?: ['Could not save follow-up.']))
+                );
+            }
+            return redirect()->back()->withInput()->with('errors', $errors);
+        }
+
+        if ($isHtmx) {
+            $alert      = alert('primary', 'Follow-up added successfully.');
+            $closeModal = '<div _="on load remove .show from #modal then remove .show from #modal-backdrop"></div>';
+            $oobList    = $this->renderFollowupListFragment($caseHash);
+
+            return $this->response->setBody($alert . $closeModal . $oobList);
+        }
+
+        return redirect()->to($this->adminLink . 'show/' . $caseHash)
+            ->with('message', 'Follow-up added successfully.');
+    }
+
+    public function showFollowup(string $followupHash)
+    {
+        if (!auth()->user()->can('aftersales.list')) {
+            return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+        $model    = model('App\Modules\Crm\Models\AftersalesFollowupModel');
+        $followup = $model->getByHash($followupHash);
+
+        if (!$followup) {
+            return $this->response->setBody(alert('danger', 'Follow-up not found.'));
+        }
+
+        return $this->render($this->viewPrefix . 'aftersales/_show_followup', [
+            'adminLink' => $this->adminLink,
+            'followup'  => $followup,
+        ]);
+    }
+
+    public function editFollowup(string $followupHash)
+    {
+        if (!auth()->user()->can('aftersales.create')) {
+            return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+        $model    = model('App\Modules\Crm\Models\AftersalesFollowupModel');
+        $followup = $model->getByHash($followupHash);
+
+        if (!$followup) {
+            return $this->response->setBody(alert('danger', 'Follow-up not found.'));
+        }
+
+        helper('form');
+
+        return $this->render($this->viewPrefix . 'aftersales/_edit_followup', [
+            'adminLink'    => $this->adminLink,
+            'followup'     => $followup,
+            'staffMembers' => $this->aftersalesService->getStaffMembers(),
+        ]);
+    }
+
+    public function updateFollowup(string $followupHash)
+    {
+        $isHtmx = $this->request->getHeaderLine('HX-Request') === 'true';
+
+        if (!auth()->user()->can('aftersales.create')) {
+            return $this->jsonDeny();
+        }
+
+        $model    = model('App\Modules\Crm\Models\AftersalesFollowupModel');
+        $existing = $model->getByHash($followupHash);
+
+        if (!$existing) {
+            if ($isHtmx) {
+                return $this->response->setBody(alert('danger', 'Follow-up not found.'));
+            }
+            return redirect()->back()->with('error', 'Follow-up not found.');
+        }
+
+        $data = [
+            'followup_date'       => $this->request->getPost('followup_date'),
+            'followup_time'       => $this->request->getPost('followup_time') ?: null,
+            'followup_by'         => $this->request->getPost('followup_by'),
+            'method'              => $this->request->getPost('method'),
+            'status'              => $this->request->getPost('status'),
+            'notes'               => $this->request->getPost('notes'),
+            'duration'            => $this->request->getPost('duration') ?: null,
+            'satisfaction_rating' => $this->request->getPost('satisfaction_rating') ?: null,
+            'next_action'         => $this->request->getPost('next_action') ?: null,
+            'next_followup_date'  => $this->request->getPost('next_followup_date')
+                ? date('Y-m-d H:i:s', strtotime($this->request->getPost('next_followup_date')))
+                : null,
+        ];
+
+        if (!$model->update($existing->followup_id, $data)) {
+            $errors = $model->errors();
+            if ($isHtmx) {
+                return $this->response->setBody(
+                    alert('danger', implode(' | ', $errors ?: ['Could not update follow-up.']))
+                );
+            }
+            return redirect()->back()->withInput()->with('errors', $errors);
+        }
+
+        if ($isHtmx) {
+            $alert      = alert('primary', 'Follow-up updated successfully.');
+            $closeModal = '<div _="on load remove .show from #modal then remove .show from #modal-backdrop"></div>';
+
+            // Find the parent case hash for the OOB list refresh
+            $case = $this->aftersalesService->getCaseById((int) $existing->request_id);
+            $oobList = $case
+                ? $this->renderFollowupListFragment($case['hash_id'])
+                : '';
+
+            return $this->response->setBody($alert . $closeModal . $oobList);
+        }
+
+        return redirect()->back()->with('message', 'Follow-up updated successfully.');
+    }
+
+    public function deleteFollowup(string $followupHash)
+    {
+        $isHtmx = $this->request->getHeaderLine('HX-Request') === 'true';
+
+        if (!auth()->user()->can('aftersales.create')) {
+            return $this->jsonDeny();
+        }
+
+        $model    = model('App\Modules\Crm\Models\AftersalesFollowupModel');
+        $existing = $model->getByHash($followupHash);
+
+        if (!$existing) {
+            return $this->jsonDeny();
+        }
+
+        $model->delete($existing->followup_id);
+
+        if ($isHtmx) {
+            $case = $this->aftersalesService->getCaseById((int) $existing->request_id);
+            if ($case) {
+                return $this->response->setBody($this->renderFollowupListFragment($case['hash_id']));
+            }
+        }
+
+        return redirect()->back()->with('message', 'Follow-up deleted.');
+    }
+
+    public function followupList(string $caseHash)
+    {
+        return $this->response->setBody($this->renderFollowupListFragment($caseHash));
+    }
+
+    /**
+     * Renders the follow-up list fragment (used for OOB swaps).
+     */
+    private function renderFollowupListFragment(string $caseHash): string
+    {
+        $case = $this->aftersalesService->getCaseByHash($caseHash);
+        if (!$case) {
+            return '';
+        }
+
+        $model     = model('App\Modules\Crm\Models\AftersalesFollowupModel');
+        $followUps = $model->listForRequest((int) $case['id']);
+
+        return view($this->viewPrefix . 'aftersales/_followup_list', [
+            'adminLink' => $this->adminLink,
+            'caseHash'  => $caseHash,
+            'followUps' => $followUps,
+        ]);
+    }
+
     public function update($hash = null)
     {
         if (!auth()->user()->can('aftersales.create')) {

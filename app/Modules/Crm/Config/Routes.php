@@ -30,6 +30,15 @@ use CodeIgniter\Router\RouteCollection;
         $routes->post('addNote/(:any)', 'AftersalesController::addNote/$1');
         $routes->get('getActivities/(:any)', 'AftersalesController::getActivities/$1');
 
+        //follwup
+        $routes->get('followup/add/(:any)',   'AftersalesController::addFollowup/$1',   ['as' => 'aftersales-followup-add']);
+        $routes->post('followup/store/(:any)','AftersalesController::storeFollowup/$1');
+        $routes->get('followup/show/(:any)',  'AftersalesController::showFollowup/$1',  ['as' => 'aftersales-followup-show']);
+        $routes->get('followup/edit/(:any)',  'AftersalesController::editFollowup/$1',  ['as' => 'aftersales-followup-edit']);
+        $routes->post('followup/update/(:any)','AftersalesController::updateFollowup/$1');
+        $routes->post('followup/delete/(:any)','AftersalesController::deleteFollowup/$1');
+        $routes->get('followup/list/(:any)',  'AftersalesController::followupList/$1',  ['as' => 'aftersales-followup-list']);
+
         // Delete (fixed path)
         $routes->get('delete/(:num)', 'AftersalesController::delete/$1', ['as' => 'aftersales-delete']);
 
