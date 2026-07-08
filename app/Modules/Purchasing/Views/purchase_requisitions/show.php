@@ -122,7 +122,7 @@ hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal the
 <x-admin-box>
 
 <!-- Header Section -->
-    <div class="d-flex justify-content-between align-items-center mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
       <div>
         <h2><?= ucfirst(lang('Purchasing.purchaseRequisition')) ?></h2>
         
@@ -131,6 +131,7 @@ hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal the
         <h5>TEKHAF TRADING PLC</h5>
         <p>
           Kirkos Sub City Woreda 02<br>
+          Voice: +251 93 029 5130 / +251 96 642 1204<br>
           Email<?= lang('Purchasing.colon') ?> info@tekhaftrading.com
         </p>
       </div>
