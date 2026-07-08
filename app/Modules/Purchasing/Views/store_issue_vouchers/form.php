@@ -2,8 +2,8 @@
 <?php $this->section('main') ?>
 
 <?php
-// Set the isEditable flag based on whether the $voucher variable is set and the status is 'draft'
-//$isEditable = !isset($voucher) || (isset($voucher) && $voucher->status === 'draft');
+//Set the isEditable flag based on whether the $voucher variable is set and the status is 'draft'
+$isEditable = !isset($voucher) || (isset($voucher) && $voucher->status === 'draft');
 ?>
 
 <x-page-head>
@@ -379,6 +379,7 @@ class="back">&larr;
     </div>
 
     <div id="voucher_items">
+
         <?php if (!empty($items)): ?>
             <?php $nextIndex = count($items) + 1; ?>
             <input type="hidden" name="next_item_index" id="next_item_index" value="<?= $nextIndex ?>">
@@ -445,6 +446,7 @@ class="back">&larr;
         <?php else: ?>
     <?php $rowIndex = 1; ?>
     <span id="row<?= $rowIndex ?>">
+
         <div class="row tr_input mb-2 align-items-center" data-row-id="<?= $rowIndex ?>">
             <!-- Drag handle column -->
             <div class="col-md-1 col-6">
@@ -484,9 +486,10 @@ class="back">&larr;
                     <?php endforeach; ?>
                 </select>
             </div>
+
             <?php if ($isEditable): ?>
             <div class="col-md-1">
-                <button type="button" class="btn btn-sm btn-danger remove-row" onclick="removeRow(this)">                
+                <button type="button" class="btn btn-sm btn-danger remove-row d-none" onclick="removeRow(this)"><span class="fas fa-trash-alt"></span></button>               
             </div>
             <?php else: ?>
             <div class="col-md-1"></div>

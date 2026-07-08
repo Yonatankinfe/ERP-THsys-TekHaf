@@ -278,7 +278,8 @@
                 <h1><?= $company->company_name ?? '' ?></h1>                
                 <div class="contact-info">
                    <?= $company->address ?? '' ?><br>
-                    Voice: <?= $company->phone_primary ?? '' ?> | Email: <?= $company->email ?? '' ?>
+                    Voice: +251 93 029 5130 / +251 96 642 1204<br>
+                    Email: <?= $company->email ?? '' ?>
                 </div>
             </div>
             
@@ -289,7 +290,7 @@
                     
                 </div>
                 <div class="detail-item">
-                    <span class="detail-label">Date Issued <?= lang('Purchasing.labelReference') ?><?= lang('Purchasing.colon') ?> <?= date('d-M-Y', strtotime($record->order_date)) ?></span>                    
+                    <span class="detail-label">Date Order<?= lang('Purchasing.colon') ?> <?= date('d-M-Y', strtotime($record->order_date)) ?></span>                    
                 </div>
             </div>
         </div>
@@ -300,7 +301,7 @@
                 <h2><?= mb_strtoupper(lang('Purchasing.labelOrderedBy')) ?>:</h2>
                 <div class="address-block">
                     <?= $company->company_name ?? '' ?><br>
-                    Tel: <?= $company->phone_primary ?? '' ?><br>
+                    Tel: +251 93 029 5130 / +251 96 642 1204<br>
                     Email: <?= $company->email ?? '' ?><br>
                     Address: <?= $company->address ?? '' ?>
                     
@@ -433,7 +434,7 @@
         <!-- Footer -->
         <div class="footer text-small">
             <p><?= $company->company_name ?? '' ?> | <?= $company->address ?? '' ?></p>
-            <p><?= $company->phone_primary ?? '' ?> | <?= $company->email ?? '' ?> | <?= $company->website ?? '' ?></p>
+            <p>+251 93 029 5130 / +251 96 642 1204 | <?= $company->email ?? '' ?> | <?= $company->website ?? '' ?></p>
         </div>
     </div>
     

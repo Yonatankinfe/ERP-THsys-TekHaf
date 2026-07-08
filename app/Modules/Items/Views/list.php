@@ -133,7 +133,7 @@ $titleLink =
     getItemTypeName(esc($item->type)) .
     '",
 "' .
-    esc(number_format($item->price)) .
+    esc(number_format($item->price, 2)) .
     '", 
 "' .
     esc($item->current_quantity) .
