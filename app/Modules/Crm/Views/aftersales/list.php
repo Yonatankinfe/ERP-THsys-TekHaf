@@ -29,7 +29,7 @@
                 <div class="as-stat-icon bg-primary-subtle text-primary"><i data-lucide="clipboard-list" style="width:20px;"></i></div>
                 <div>
                     <h5 class="fs-3 mb-0"><?= $stats['total'] ?? 0 ?></h5>
-                    <div class="text-muted small">Total cases</div>
+                    <div class="text-muted small"><?= lang('Crm.totalCases') ?></div>
                 </div>
             </div>
         </div>
@@ -40,7 +40,7 @@
                 <div class="as-stat-icon bg-primary-subtle text-primary"><i data-lucide="circle-dot" style="width:20px;"></i></div>
                 <div>
                     <h5 class="fs-3 mb-0"><?= $stats['open'] ?? 0 ?></h5>
-                    <div class="text-muted small">Open</div>
+                    <div class="text-muted small"><?= lang('Crm.open') ?></div>
                 </div>
             </div>
         </div>
@@ -51,7 +51,7 @@
                 <div class="as-stat-icon bg-warning-subtle text-warning-emphasis"><i data-lucide="loader" style="width:20px;"></i></div>
                 <div>
                     <h5 class="fs-3 mb-0"><?= $stats['in_progress'] ?? 0 ?></h5>
-                    <div class="text-muted small">In progress</div>
+                    <div class="text-muted small"><?= lang('Crm.inProgress') ?></div>
                 </div>
             </div>
         </div>
@@ -62,7 +62,7 @@
                 <div class="as-stat-icon bg-success-subtle text-success"><i data-lucide="circle-check" style="width:20px;"></i></div>
                 <div>
                     <h5 class="fs-3 mb-0"><?= $stats['closed'] ?? 0 ?></h5>
-                    <div class="text-muted small">Closed</div>
+                    <div class="text-muted small"><?= lang('Crm.closed') ?></div>
                 </div>
             </div>
         </div>
@@ -73,51 +73,12 @@
                 <div class="as-stat-icon bg-danger-subtle text-danger"><i data-lucide="zap" style="width:20px;"></i></div>
                 <div>
                     <h5 class="fs-3 mb-0"><?= $stats['urgent'] ?? 0 ?></h5>
-                    <div class="text-muted small">Urgent</div>
+                    <div class="text-muted small"><?= lang('Crm.urgent') ?></div>
                 </div>
             </div>
         </div>
     </div>
 </div>
-
-<!-- Overview card -->
-<!-- <div class="as-overview-card mb-3">
-    <div class="as-overview-left">
-        <div class="as-overview-icon"><i data-lucide="clipboard-list"></i></div>
-        <div>
-            <div class="as-overview-title">After-sales overview</div>
-            <div class="as-overview-sub">Warranty, service and complaint cases at a glance.</div>
-        </div>
-    </div>
-    <div class="as-overview-stats">
-        <div class="as-overview-stat">
-            <div class="as-overview-value"><?= $stats['total'] ?? 0 ?></div>
-            <div class="as-overview-label">Total</div>
-        </div>
-        <span class="as-overview-divider"></span>
-        <div class="as-overview-stat">
-            <div class="as-overview-value" style="color:#2563EB"><?= $stats['open'] ?? 0 ?></div>
-            <div class="as-overview-label">Open</div>
-        </div>
-        <span class="as-overview-divider"></span>
-        <div class="as-overview-stat">
-            <div class="as-overview-value" style="color:#D97706"><?= $stats['in_progress'] ?? 0 ?></div>
-            <div class="as-overview-label">In progress</div>
-        </div>
-        <span class="as-overview-divider"></span>
-        <div class="as-overview-stat">
-            <div class="as-overview-value" style="color:#059669"><?= $stats['closed'] ?? 0 ?></div>
-            <div class="as-overview-label">Closed</div>
-        </div>
-        <span class="as-overview-divider"></span>
-        <div class="as-overview-stat">
-            <div class="as-overview-value" style="color:#DC2626"><?= $stats['urgent'] ?? 0 ?></div>
-            <div class="as-overview-label">Urgent</div>
-        </div>
-    </div>
-</div>
-
--->
 
 <!-- Toolbar -->
 <div id="as-toolbar" class="card mb-3">
@@ -126,7 +87,7 @@
         <div class="as-search-wrap">
             <i class="fa-solid fa-magnifying-glass"></i>
             <input type="text" name="search" id="as-search" class="form-control"
-                   placeholder="Search by customer, plate, reference…"
+                   placeholder="<?= lang('Crm.searchPlaceholder') ?>"
                    value="<?= esc($filters['search'] ?? '') ?>"
                    hx-get="<?= $adminLink ?>"
                    hx-trigger="keyup changed delay:450ms"
@@ -141,48 +102,48 @@
                 hx-get="<?= $adminLink ?>"
                 hx-trigger="change" hx-target="#as-table-wrap"
                 hx-indicator="#as-spinner" hx-include="#as-search,#as-priority,#as-type">
-            <option value="" <?= empty($filters['status']) ? 'selected' : '' ?>>All statuses</option>
-            <option value="Open" <?= ($filters['status'] ?? '') === 'Open' ? 'selected' : '' ?>>Open</option>
-            <option value="In Progress" <?= ($filters['status'] ?? '') === 'In Progress' ? 'selected' : '' ?>>In Progress</option>
-            <option value="Closed" <?= ($filters['status'] ?? '') === 'Closed' ? 'selected' : '' ?>>Closed</option>
+            <option value="" <?= empty($filters['status']) ? 'selected' : '' ?>><?= lang('Crm.allStatuses') ?></option>
+            <option value="Open" <?= ($filters['status'] ?? '') === 'Open' ? 'selected' : '' ?>><?= lang('Crm.open') ?></option>
+            <option value="In Progress" <?= ($filters['status'] ?? '') === 'In Progress' ? 'selected' : '' ?>><?= lang('Crm.inProgress') ?></option>
+            <option value="Closed" <?= ($filters['status'] ?? '') === 'Closed' ? 'selected' : '' ?>><?= lang('Crm.closed') ?></option>
         </select>
 
         <div class="as-segmented" id="as-status-pills">
-            <button type="button" class="as-seg-btn <?= empty($filters['status']) ? 'active' : '' ?>" data-value="">All</button>
-            <button type="button" class="as-seg-btn <?= ($filters['status'] ?? '') === 'Open' ? 'active' : '' ?>" data-value="Open">Open</button>
-            <button type="button" class="as-seg-btn <?= ($filters['status'] ?? '') === 'In Progress' ? 'active' : '' ?>" data-value="In Progress">In Progress</button>
-            <button type="button" class="as-seg-btn <?= ($filters['status'] ?? '') === 'Closed' ? 'active' : '' ?>" data-value="Closed">Closed</button>
+            <button type="button" class="as-seg-btn <?= empty($filters['status']) ? 'active' : '' ?>" data-value=""><?= lang('Crm.all') ?></button>
+            <button type="button" class="as-seg-btn <?= ($filters['status'] ?? '') === 'Open' ? 'active' : '' ?>" data-value="Open"><?= lang('Crm.open') ?></button>
+            <button type="button" class="as-seg-btn <?= ($filters['status'] ?? '') === 'In Progress' ? 'active' : '' ?>" data-value="In Progress"><?= lang('Crm.inProgress') ?></button>
+            <button type="button" class="as-seg-btn <?= ($filters['status'] ?? '') === 'Closed' ? 'active' : '' ?>" data-value="Closed"><?= lang('Crm.closed') ?></button>
         </div>
 
         <select class="form-select form-select-sm as-filter-select" id="as-priority" name="priority"
                 hx-get="<?= $adminLink ?>"
                 hx-trigger="change" hx-target="#as-table-wrap"
                 hx-indicator="#as-spinner" hx-include="#as-search,#as-status,#as-type">
-            <option value="">All priorities</option>
-            <option value="Low" <?= ($filters['priority'] ?? '') === 'Low' ? 'selected' : '' ?>>Low</option>
-            <option value="Medium" <?= ($filters['priority'] ?? '') === 'Medium' ? 'selected' : '' ?>>Medium</option>
-            <option value="High" <?= ($filters['priority'] ?? '') === 'High' ? 'selected' : '' ?>>High</option>
-            <option value="Urgent" <?= ($filters['priority'] ?? '') === 'Urgent' ? 'selected' : '' ?>>Urgent</option>
+            <option value=""><?= lang('Crm.allPriorities') ?></option>
+            <option value="Low" <?= ($filters['priority'] ?? '') === 'Low' ? 'selected' : '' ?>><?= lang('Crm.low') ?></option>
+            <option value="Medium" <?= ($filters['priority'] ?? '') === 'Medium' ? 'selected' : '' ?>><?= lang('Crm.medium') ?></option>
+            <option value="High" <?= ($filters['priority'] ?? '') === 'High' ? 'selected' : '' ?>><?= lang('Crm.high') ?></option>
+            <option value="Urgent" <?= ($filters['priority'] ?? '') === 'Urgent' ? 'selected' : '' ?>><?= lang('Crm.urgent') ?></option>
         </select>
 
         <select class="form-select form-select-sm as-filter-select" id="as-type" name="type"
                 hx-get="<?= $adminLink ?>"
                 hx-trigger="change" hx-target="#as-table-wrap"
                 hx-indicator="#as-spinner" hx-include="#as-search,#as-status,#as-priority">
-            <option value="">All types</option>
-            <option value="Warranty" <?= ($filters['type'] ?? '') === 'Warranty' ? 'selected' : '' ?>>Warranty</option>
-            <option value="Service" <?= ($filters['type'] ?? '') === 'Service' ? 'selected' : '' ?>>Service</option>
-            <option value="Complaint" <?= ($filters['type'] ?? '') === 'Complaint' ? 'selected' : '' ?>>Complaint</option>
+            <option value=""><?= lang('Crm.allTypes') ?></option>
+            <option value="Warranty" <?= ($filters['type'] ?? '') === 'Warranty' ? 'selected' : '' ?>><?= lang('Crm.warranty') ?></option>
+            <option value="Service" <?= ($filters['type'] ?? '') === 'Service' ? 'selected' : '' ?>><?= lang('Crm.service') ?></option>
+            <option value="Complaint" <?= ($filters['type'] ?? '') === 'Complaint' ? 'selected' : '' ?>><?= lang('Crm.complaint') ?></option>
         </select>
 
-        <button type="button" id="as-clear-filters" class="btn btn-link btn-sm text-muted text-decoration-none">Clear filters</button>
+        <button type="button" id="as-clear-filters" class="btn btn-outline-secondary rounded-pill"><?= lang('Crm.clear') ?></button>
 
         <div class="ms-auto d-flex align-items-center gap-2">
             <div class="as-view-toggle">
-                <button type="button" class="as-view-btn active" id="as-view-table-btn" data-mode="table" title="Table view">
+                <button type="button" class="as-view-btn active" id="as-view-table-btn" data-mode="table" title="<?= lang('Crm.tableView') ?>">
                     <i data-lucide="list"></i>
                 </button>
-                <button type="button" class="as-view-btn" id="as-view-board-btn" data-mode="board" title="Board view">
+                <button type="button" class="as-view-btn" id="as-view-board-btn" data-mode="board" title="<?= lang('Crm.boardView') ?>">
                     <i data-lucide="columns-3"></i>
                 </button>
             </div>

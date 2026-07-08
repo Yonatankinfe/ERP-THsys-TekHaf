@@ -53,6 +53,8 @@ return [
     'poBox' => 'P.O. Box',
     'phonePrefix' => '+251',
     'save' => 'Save',
+
+
     'saving' => 'Saving...',
     'approvalOrReject' => 'Approval / Reject',
     'clear' => 'Clear',
@@ -3324,4 +3326,175 @@ return [
     'exitInterviewNotFoundForLatestExit'  => 'No exit interview found for the latest exit request.',
     'exitRequestNotFoundForEmployee'      => 'No exit request found for this employee.',
     'terminatedEmployeeCannotEdit'      => 'Terminated employee can not edit.',
+
+        /* ════════════════════════════════════════════
+       AFTER SALES — FORM PAGE
+       ════════════════════════════════════════════ */
+
+    'back'                    => 'Back',
+    'afterSalesCase'          => 'After Sales Case',
+    'afterSalesRequest'       => 'After Sales Request',
+    'showCase'                => 'Show case',
+
+    /* Section titles */
+    'customerAndVehicle'      => 'Customer & Vehicle',
+    'caseClassification'      => 'Case Classification',
+    'scheduling'              => 'Scheduling',
+    'problemDescription'      => 'Problem Description',
+
+    /* Step badge */
+    'step'                    => 'Step',
+    'of'                      => 'of',
+    'stepOf'                  => 'Step %s of %s',
+    'complete'                => 'Complete',
+
+    /* Section 1 — Customer & Vehicle */
+    'saleInvoiceReference'    => 'Sale Invoice Reference',
+    'searchInvoiceReference'  => 'Search invoice reference number',
+    'warrantyPeriod'          => 'Warranty Period',
+    'invoiceDate'             => 'Invoice Date',
+    'customer'                => 'Customer',
+    'searchCustomers'         => 'Search customers',
+    'vehicle'                 => 'Vehicle',
+    'selectVehicle'           => 'Select vehicle',
+    'searchVehicles'          => 'Search vehicles',
+    'vehicleHelperText'       => 'Select the vehicle warranty and service history will appear in the sidebar once selected.',
+
+    /* Section 2 — Classification */
+    'requestType'             => 'Request type',
+    'warranty'                => 'Warranty',
+    'service'                 => 'Service',
+    'complaint'               => 'Complaint',
+    'priority'                => 'Priority',
+    'low'                     => 'Low',
+    'medium'                  => 'Medium',
+    'high'                    => 'High',
+    'urgent'                  => 'Urgent',
+    'status'                  => 'Status',
+    'open'                    => 'Open',
+    'inProgress'              => 'In Progress',
+    'closed'                  => 'Closed',
+
+    /* Section 3 — Scheduling */
+    'requestDate'             => 'Request date',
+    'selectDate'              => 'Select date',
+    'assignedStaff'           => 'Assigned staff',
+    'searchStaff'             => 'Search for staff',
+
+    /* Section 4 — Description */
+    'describeIssue'           => 'Describe the issue',
+    'describeIssuePlaceholder'=> 'Describe the customer issue, tractor problem, service request, or complaint in detail\u2026',
+    'characters'              => 'characters',
+
+    /* Footer */
+    'requiredFieldsComplete'  => 'required fields complete',
+    'updateCase'              => 'Update case',
+    'saveCase'                => 'Save',
+    'saving'                  => 'Saving',
+    'somethingWentWrong'      => 'Something went wrong.',
+    'failedToSave'            => 'Failed to save the case. Please try again.',
+
+    /* Activity Feed */
+    'activity'                => 'Activity',
+    'all'                     => 'All',
+    'comments'                => 'Comments',
+    'assigned'                => 'Assigned',
+    'caseEdits'               => 'Case Edits',
+    'addNotePlaceholder'      => 'Add a note or comment',
+    'send'                    => 'Send',
+    'noActivityForFilter'     => 'No activity for this filter yet.',
+    'activityAfterSave'       => 'Activity will appear here once the case is saved.',
+    'saveFirstForNotes'       => 'Save the case first, then you can add notes to its activity feed.',
+    'couldNotAddNote'         => 'Could not add note.',
+
+    /* Sidebar snapshots */
+    'customerSnapshotEmpty'   => 'Select a customer to see their contact and account details here.',
+    'vehicleSnapshotEmpty'    => 'Select a tractor to see its chassis, engine, and condition here.',
+
+    /* Sidebar K/V labels */
+    'phone'                   => 'Phone',
+    'tin'                     => 'TIN',
+    'place'                   => 'Place',
+    'contactPerson'           => 'Contact Person',
+    'plate'                   => 'Plate',
+    'chassis'                 => 'Chassis',
+    'engine'                  => 'Engine',
+    'type'                    => 'Type',
+
+    /* Shared */
+    'required'                => 'Required',
+
+    /* ════════════════════════════════════════════
+       ORIGINAL HR KEYS (renamed to Crm)
+       ════════════════════════════════════════════ */
+    'overview'                => 'Overview',
+    'leaveBalanceNotFound'    => 'Leave balance not found',
+    'requestCarryForward'     => 'Request carry forward',
+    'rejectedReason'          => 'Rejected reason',
+    'rejectedCommentsAt'      => 'Rejected comment at',
+    'rejectionDetails'        => 'Rejection details',
+    'approvalDetails'         => 'Approval details',
+    'createdAt'               => 'Created at',
+    'updatedAt'               => 'Updated at',
+    'pending'                 => 'Pending',
+     // Existing entries...
+    'requiredFieldsComplete' => 'Required fields complete',
+    'updateCase' => 'Update case',
+    'saveCase' => 'Save',
+    'saving' => 'Saving…',
+    'somethingWentWrong' => 'Something went wrong.',
+    'failedToSave' => 'Failed to save the case. Please try again.',
+    
+    // New entries for the views
+    'afterSales' => 'After sales',
+    'newCase' => 'New Case',
+    'totalCases' => 'Total cases',
+    'open' => 'Open',
+    'inProgress' => 'In progress',
+    'closed' => 'Closed',
+    'urgent' => 'Urgent',
+    'case' => 'case',
+    'cases' => 'cases',
+    'customer' => 'Customer',
+    'vehicle' => 'Vehicle',
+    'priority' => 'Priority',
+    'status' => 'Status',
+    'assignedTo' => 'Assigned to',
+    'lastActivity' => 'Last activity',
+    'actions' => 'Actions',
+    'export' => 'Export',
+    'copy' => 'Copy',
+    'csv' => 'CSV',
+    'excel' => 'Excel',
+    'all' => 'All',
+    'allStatuses' => 'All statuses',
+    'allPriorities' => 'All priorities',
+    'allTypes' => 'All types',
+    'warranty' => 'Warranty',
+    'service' => 'Service',
+    'complaint' => 'Complaint',
+    'clear' => 'Clear',
+    'clearFilters' => 'Clear filters',
+    'tableView' => 'Table view',
+    'boardView' => 'Board view',
+    'noCasesMatchFilters' => 'No cases match your filters yet. Try widening the search or clearing a filter.',
+    'noCasesHere' => 'No cases here',
+    'unassigned' => 'Unassigned',
+    'openCase' => 'Open case',
+    'justNow' => 'just now',
+    'minutesAgo' => 'm ago',
+    'hoursAgo' => 'h ago',
+    'daysAgo' => 'd ago',
+    'selected' => 'selected',
+    'noCasesToCopy' => 'No cases to copy.',
+    'copied' => 'Copied',
+    'copyFailed' => 'Could not copy the list. Please try again.',
+    'typeDistribution' => 'Type distribution',
+    'priorityBreakdown' => 'Priority breakdown',
+    'low' => 'Low',
+    'medium' => 'Medium',
+    'high' => 'High',
+
 ];
+
+   

@@ -14,7 +14,7 @@ use CodeIgniter\Router\RouteCollection;
         $routes->match(['GET', 'POST'], '/', 'AftersalesController::list', ['as' => 'aftersales-list']);
         $routes->get('new', 'AftersalesController::create', ['as' => 'newcase-new']);
         $routes->get('request', 'AftersalesController::request', ['as' => 'newcase-request']);
-        $routes->get('view/(:any)', 'AftersalesController::view/$1', ['as' => 'aftersales-show']);
+        $routes->get('show/(:any)', 'AftersalesController::show/$1', ['as' => 'aftersales-show']);
         $routes->get('edit/(:any)', 'AftersalesController::edit/$1', ['as' => 'aftersales-edit']);
         $routes->get('clientAutocomplete', 'AftersalesController::clientAutocomplete');
         $routes->get('staffAutocomplete', 'AftersalesController::staffAutocomplete');

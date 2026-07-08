@@ -6,10 +6,10 @@ if (!function_exists('asTimeAgo')) {
             return '—';
         }
         $diff = time() - strtotime($datetime);
-        if ($diff < 60)     return 'just now';
-        if ($diff < 3600)   return floor($diff / 60) . 'm ago';
-        if ($diff < 86400)  return floor($diff / 3600) . 'h ago';
-        if ($diff < 604800) return floor($diff / 86400) . 'd ago';
+        if ($diff < 60)     return lang('Crm.justNow');
+        if ($diff < 3600)   return floor($diff / 60) . lang('Crm.minutesAgo');
+        if ($diff < 86400)  return floor($diff / 3600) . lang('Crm.hoursAgo');
+        if ($diff < 604800) return floor($diff / 86400) . lang('Crm.daysAgo');
 
         return date('M j, Y', strtotime($datetime));
     }
@@ -89,21 +89,21 @@ $donutCumulative    = 0;
 
         <div class="d-flex align-items-center justify-content-between mb-2">
             <div class="text-muted small">
-                <?= $totalCount ?> case<?= $totalCount === 1 ? '' : 's' ?>
+                <?= $totalCount ?> <?= lang('Crm.case') ?><?= $totalCount === 1 ? '' : 's' ?>
                 <span id="as-selected-count" class="ms-2 fw-semibold text-primary d-none"></span>
             </div>
             <div class="dropdown">
                 <button class="btn btn-outline-secondary btn-sm rounded-pill d-inline-flex align-items-center gap-1 dropdown-toggle"
                         type="button" id="as-export-toggle" data-bs-toggle="dropdown" aria-expanded="false">
-                    <i data-lucide="download" style="width:14px;height:14px;"></i> Export
+                    <i data-lucide="download" style="width:14px;height:14px;"></i> <?= lang('Crm.export') ?>
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end">
                     <li><button class="dropdown-item d-flex align-items-center gap-2 as-export-btn" type="button" data-export="copy">
-                        <i data-lucide="clipboard" style="width:14px;height:14px;"></i> Copy</button></li>
+                        <i data-lucide="clipboard" style="width:14px;height:14px;"></i> <?= lang('Crm.copy') ?></button></li>
                     <li><button class="dropdown-item d-flex align-items-center gap-2 as-export-btn" type="button" data-export="csv">
-                        <i data-lucide="file-text" style="width:14px;height:14px;"></i> CSV</button></li>
+                        <i data-lucide="file-text" style="width:14px;height:14px;"></i> <?= lang('Crm.csv') ?></button></li>
                     <li><button class="dropdown-item d-flex align-items-center gap-2 as-export-btn" type="button" data-export="excel">
-                        <i data-lucide="file-spreadsheet" style="width:14px;height:14px;"></i> Excel</button></li>
+                        <i data-lucide="file-spreadsheet" style="width:14px;height:14px;"></i> <?= lang('Crm.excel') ?></button></li>
                 </ul>
             </div>
         </div>
@@ -113,8 +113,8 @@ $donutCumulative    = 0;
             <div class="as-table-card card">
                 <div class="as-empty">
                     <i data-lucide="folder-open"></i>
-                    <p>No cases match your filters yet. Try widening the search or clearing a filter.</p>
-                    <button type="button" class="btn btn-dark btn-sm rounded-pill px-3" onclick="document.getElementById('as-clear-filters').click()">Clear filters</button>
+                    <p><?= lang('Crm.noCasesMatchFilters') ?></p>
+                    <button type="button" class="btn btn-secondary btn-sm rounded-pill px-3" onclick="document.getElementById('as-clear-filters').click()"><?= lang('Crm.clearFilters') ?></button>
                 </div>
             </div>
 
@@ -128,14 +128,14 @@ $donutCumulative    = 0;
                             <thead>
                                 <tr>
                                     <td><input type="checkbox" class="form-check-input as-row-checkbox" value="<?= esc($row['hash_id']) ?>"></td>
-                                    <th>Case</th>
-                                    <th>Customer</th>
-                                    <th>Vehicle</th>
-                                    <th>Priority</th>
-                                    <th>Status</th>
-                                    <th>Assigned to</th>
-                                    <th>Last activity</th>
-                                    <th class="text-end">Actions</th>
+                                    <th><?= lang('Crm.case') ?></th>
+                                    <th><?= lang('Crm.customer') ?></th>
+                                    <th><?= lang('Crm.vehicle') ?></th>
+                                    <th><?= lang('Crm.priority') ?></th>
+                                    <th><?= lang('Crm.status') ?></th>
+                                    <th><?= lang('Crm.assignedTo') ?></th>
+                                    <th><?= lang('Crm.lastActivity') ?></th>
+                                    <th class="text-end"><?= lang('Crm.actions') ?></th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -145,7 +145,8 @@ $donutCumulative    = 0;
                                     $type        = $typeMeta[$row['request_type']] ?? ['icon' => 'file', 'cls' => 'bg-secondary-subtle text-secondary-emphasis'];
                                     $prioColor   = $priorityMeta[$row['priority']] ?? '#8A8F9A';
                                     $status      = $statusMeta[$row['status']] ?? ['pill' => 'as-status-default', 'color' => '#8A8F9A'];
-                                    $viewUrl     = $adminLink . 'view/' . esc($row['hash_id']);
+                                    $viewUrl     = $adminLink . 'show/' . esc($row['hash_id']);
+                                    $editUrl     = $adminLink . 'edit/' . esc($row['hash_id']);
                                 ?>
                                 <tr>
                                     <td><input type="checkbox" class="form-check-input as-row-checkbox" value="<?= esc($row['hash_id']) ?>"></td>
@@ -179,8 +180,18 @@ $donutCumulative    = 0;
                                         </span>
                                     </td>
                                     <td>
-                                        <span class="as-status-pill <?= $status['pill'] ?>"><?= esc($row['status']) ?></span>
-                                    </td>
+                                            <?php
+                                            $statusClass = match($row['status']) {
+                                                'Open'        => 'bg-primary text-white',
+                                                'In Progress' => 'bg-warning text-dark',
+                                                'Closed'      => 'bg-success',
+                                                default       => 'bg-secondary',
+                                            };
+                                            ?>
+                                            <span class="badge p-2 rounded-pill <?= $statusClass ?>">
+                                                <?= esc($row['status']) ?>
+                                            </span>
+                                        </td>                                    
                                     <td>
                                         <?php if ($staffName) :
                                             $initials = asInitials($row['staff_first_name'] ?? '', $row['staff_last_name'] ?? '');
@@ -190,16 +201,29 @@ $donutCumulative    = 0;
                                                 <span><?= esc($staffName) ?></span>
                                             </div>
                                         <?php else : ?>
-                                            <span class="as-unassigned">Unassigned</span>
+                                            <span class="as-unassigned"><?= lang('Crm.unassigned') ?></span>
                                         <?php endif; ?>
                                     </td>
                                     <td class="as-sub" title="<?= esc($row['last_activity_at'] ?? $row['created_at'] ?? '') ?>">
                                         <?= esc(asTimeAgo($row['last_activity_at'] ?? $row['created_at'])) ?>
                                     </td>
                                     <td class="text-end">
-                                        <a class="as-action-btn" href="<?= $viewUrl ?>" title="Open case">
-                                            <i data-lucide="arrow-up-right"></i>
-                                        </a>
+                                        <div class="dropdown">
+                                            <button class="btn btn-default btn-sm dropdown-toggle btn-3-dots" data-bs-toggle="dropdown"></button>
+                                            <ul class="dropdown-menu dropdown-menu-end">
+                                                <li>
+                                                    <a class="dropdown-item" style="cursor:pointer;" href="<?= $viewUrl ?>">
+                                                        <?= lang('Hr.show') ?>
+                                                    </a>
+                                                </li>
+                                                <li><hr class="dropdown-divider"></li>
+                                                <li>
+                                                    <a class="dropdown-item" style="cursor:pointer;" href="<?= $editUrl ?>">
+                                                        <?= lang('Hr.edit') ?>
+                                                    </a>
+                                                </li>
+                                            </ui>
+                                        </div>
                                     </td>
                                 </tr>
                                 <?php endforeach; ?>
@@ -222,7 +246,7 @@ $donutCumulative    = 0;
                             </div>
 
                             <?php if (empty($rows)) : ?>
-                                <div class="as-board-empty">No cases here</div>
+                                <div class="as-board-empty"><?= lang('Crm.noCasesHere') ?></div>
                             <?php endif; ?>
 
                             <?php foreach ($rows as $row) :
@@ -238,7 +262,7 @@ $donutCumulative    = 0;
                                             <span class="as-type-icon <?= $type['cls'] ?>" style="width:26px;height:26px;border-radius:8px;"><i data-lucide="<?= $type['icon'] ?>" style="width:13px;height:13px;"></i></span>
                                             <span class="as-case-id">#<?= esc(substr($row['hash_id'], 0, 8)) ?></span>
                                         </span>
-                                        <span class="as-priority-dot <?= $row['priority'] === 'Urgent' ? 'pulse' : '' ?>" style="background:<?= $prioColor ?>" title="<?= esc($row['priority']) ?> priority"></span>
+                                        <span class="as-priority-dot <?= $row['priority'] === 'Urgent' ? 'pulse' : '' ?>" style="background:<?= $prioColor ?>" title="<?= esc($row['priority']) ?> <?= lang('Crm.priority') ?>"></span>
                                     </div>
                                     <div class="as-cust mb-1"><?= esc($row['customer_name'] ?? '—') ?></div>
                                     <div class="as-sub mb-2"><?= esc($vehicleText ?: '—') ?></div>
@@ -248,7 +272,7 @@ $donutCumulative    = 0;
                                         ?>
                                             <span class="as-avatar" style="width:24px;height:24px;font-size:.6rem;background:<?= asAvatarColor($initials) ?>" title="<?= esc($staffName) ?>"><?= esc($initials) ?></span>
                                         <?php else : ?>
-                                            <span class="as-unassigned" style="font-size:.72rem;">Unassigned</span>
+                                            <span class="as-unassigned" style="font-size:.72rem;"><?= lang('Crm.unassigned') ?></span>
                                         <?php endif; ?>
                                         <span class="as-sub"><?= esc(asTimeAgo($row['last_activity_at'] ?? $row['created_at'])) ?></span>
                                     </div>
@@ -267,7 +291,7 @@ $donutCumulative    = 0;
 
         <div class="as-side-card card mb-3">
             <div class="card-body">
-                <div class="as-side-title">Status</div>
+                <div class="as-side-title"><?= lang('Crm.status') ?></div>
                 <div class="as-donut-wrap">
                     <svg viewBox="0 0 120 120" class="as-donut-svg">
                         <circle cx="60" cy="60" r="<?= $donutRadius ?>" fill="none" stroke="var(--bs-tertiary-bg)" stroke-width="14"></circle>
@@ -289,7 +313,7 @@ $donutCumulative    = 0;
                     </svg>
                     <div class="as-donut-center">
                         <div class="as-donut-total"><?= $totalCount ?></div>
-                        <div class="as-donut-caption">cases</div>
+                        <div class="as-donut-caption"><?= lang('Crm.cases') ?></div>
                     </div>
                 </div>
                 <ul class="as-legend">
@@ -306,7 +330,7 @@ $donutCumulative    = 0;
 
         <div class="as-side-card card mb-3">
             <div class="card-body">
-                <div class="as-side-title">Type distribution</div>
+                <div class="as-side-title"><?= lang('Crm.typeDistribution') ?></div>
                 <?php foreach ($typeCounts as $label => $val) :
                     $pct = round($val / $maxTypeCount * 100);
                 ?>
@@ -321,7 +345,7 @@ $donutCumulative    = 0;
 
         <div class="as-side-card card">
             <div class="card-body">
-                <div class="as-side-title">Priority breakdown</div>
+                <div class="as-side-title"><?= lang('Crm.priorityBreakdown') ?></div>
                 <?php foreach ($priorityCounts as $label => $val) :
                     $pct   = round($val / $maxPrioCount * 100);
                     $color = $priorityMeta[$label];
@@ -344,7 +368,7 @@ function updateSelectedCount() {
     var el = document.getElementById('as-selected-count');
     if (!el) return;
     if (count > 0) {
-        el.textContent = count + ' selected';
+        el.textContent = count + ' <?= lang('Crm.selected') ?>';
         el.classList.remove('d-none');
     } else {
         el.classList.add('d-none');
@@ -399,7 +423,7 @@ function exportCopy(triggerBtn) {
     .then(function (r) { return r.json(); })
     .then(function (data) {
         if (!data.success || !data.rows.length) {
-            alert('No cases to copy.');
+            alert('<?= lang('Crm.noCasesToCopy') ?>');
             return;
         }
         var lines = [data.headers.join('\t')].concat(
@@ -408,7 +432,7 @@ function exportCopy(triggerBtn) {
         navigator.clipboard.writeText(lines.join('\n')).then(function () {
             if (!triggerBtn) return;
             var original = triggerBtn.innerHTML;
-            triggerBtn.innerHTML = '<i data-lucide="check" style="width:14px;height:14px;"></i> Copied!';
+            triggerBtn.innerHTML = '<i data-lucide="check" style="width:14px;height:14px;"></i> <?= lang('Crm.copied') ?>!';
             if (window.lucide) lucide.createIcons();
             setTimeout(function () {
                 triggerBtn.innerHTML = original;
@@ -416,7 +440,7 @@ function exportCopy(triggerBtn) {
             }, 1500);
         });
     })
-    .catch(function () { alert('Could not copy the list. Please try again.'); });
+    .catch(function () { alert('<?= lang('Crm.copyFailed') ?>'); });
 }
 
 document.body.addEventListener('click', function (evt) {
