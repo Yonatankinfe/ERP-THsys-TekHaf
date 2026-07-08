@@ -989,7 +989,6 @@ class AuthGroups extends BonfireAuthGroups
             "exits.*",
             "workentries.*"
         ],
-
        
         "admin" => [
             "admin.access",
@@ -1356,11 +1355,11 @@ class AuthGroups extends BonfireAuthGroups
             "me.security",
             "clients.*",
             "quotes.list",
+            "quotes.all_access",
             "quotes.view",
             "quotes.create",
             "quotes.edit",
             "quotes.print",
-            "quotes.all_access",
             "salesinvoices.list",
             "salesinvoices.view",
             "salesinvoices.all_access",
@@ -1386,7 +1385,6 @@ class AuthGroups extends BonfireAuthGroups
             "statusreports.*",
             "inventoryreport.*"
         ],
-
         "financemanager" => [
             "admin.access",
             "me.security",
@@ -1646,7 +1644,6 @@ class AuthGroups extends BonfireAuthGroups
             "payroll.verify",
             "payroll.bulk_actions"
         ],
-
         "procurement" => [
             "admin.access",
             "me.security",
@@ -1776,8 +1773,7 @@ class AuthGroups extends BonfireAuthGroups
             "exits.list",
             "exits.view",
             "exits.create",
-            "exits.edit"            
-
+            "exits.edit",
         ],
         "store_keeper" => [
             "admin.access",
@@ -2397,7 +2393,7 @@ class AuthGroups extends BonfireAuthGroups
             "vehicles.view",
             "documents.list",
             "documents.all_access",
-            "documents.view"
+            "documents.view",
         ],
     ];
 }
