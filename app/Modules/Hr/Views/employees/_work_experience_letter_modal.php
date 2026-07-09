@@ -99,7 +99,15 @@
                                 <tbody>
                                     <?php foreach ($workExpPositionHistory as $assignment): ?>
                                         <tr>
-                                            <td><?= esc($assignment->position_title ?? 'N/A') ?></td>
+                                            <td>
+                                                <?php
+                                                    $positionDisplay = esc($assignment->position_title ?? 'N/A');
+                                                    if (! empty($assignment->department_name)) {
+                                                        $positionDisplay .= ', ' . esc($assignment->department_name);
+                                                    }
+                                                    echo $positionDisplay;
+                                                ?>
+                                            </td>
                                             <td><?= ! empty($assignment->start_date) ? esc(date('M Y', strtotime($assignment->start_date))) : 'Unknown' ?></td>
                                             <td>
                                                 <?php

@@ -115,6 +115,7 @@ if (in_array($record->approval_status, $allowed_statuses)):
         <h5><?= $company->company_name ?? '' ?></h5>
         <p>
           <?= $company->address ?? '' ?><br>
+          Voice: +251 93 029 5130 / +251 96 642 1204<br>
           Email<?= lang('Purchasing.colon') ?> <?= $company->email ?? '' ?>
         </p>
       </div>
