@@ -71,34 +71,70 @@
                     }
                 }
             ?>
-            <?php if (($canPayrollCreate || $canPayrollGenerate) && !$allApproved): ?>
-            <button type="button" 
-                    class="btn btn-outline-primary rounded-pill" 
-                    hx-get="<?= $adminLink ?>generate-for-branch-modal/<?= $period->hash_id ?>" 
-                    hx-target="#generateBranchModalContainer" 
+            <?php /* if (($canPayrollCreate || $canPayrollGenerate) && !$allApproved): ?>
+            <div class="dropdown">
+                <button type="button"
+                        class="btn btn-outline-primary rounded-pill dropdown-toggle"
+                        data-bs-toggle="dropdown">
+                    <i data-lucide="plus-circle" class="me-1" style="width: 16px; height: 16px;"></i>Generate
+                </button>
+                <ul class="dropdown-menu">
+                    <li>
+                        <button type="button"
+                                class="dropdown-item"
+                                hx-get="<?= $adminLink ?>generate-for-branch-modal/<?= $period->hash_id ?>"
+                                hx-target="#generateBranchModalContainer"
+                                hx-swap="innerHTML">
+                            <i data-lucide="plus-circle" class="me-2" style="width: 14px; height: 14px;"></i><?= lang('Payroll.generateForBranch') ?>
+                        </button>
+                    </li>
+                </ul>
+            </div>
+            <?php endif; */ ?>
+
+            <?php if (!$allApproved && $period->status !== 'Locked' && $period->status !== 'Paid'): ?>
+            <button type="button"
+                    class="btn btn-outline-primary rounded-pill btn-sm"
+                    hx-get="<?= $adminLink ?>generate-missing-payroll-modal/<?= $period->hash_id ?>"
+                    hx-target="#modals-container"
                     hx-swap="innerHTML">
-                <i data-lucide="plus-circle" class="me-1" style="width: 16px; height: 16px;"></i><?= lang('Payroll.generateForBranch') ?>
+                <i data-lucide="refresh-cw" class="me-1" style="width: 14px; height: 14px;"></i>Regenerate
             </button>
             <?php endif; ?>
        
 
-            <?php if ($canPayrollView): ?>
-            <a class="btn btn-outline-secondary rounded-pill" href="<?= site_url('payroll-sheet/' . $period->hash_id) ?>" target="_blank" rel="noopener noreferrer">
-                                                        <i data-lucide="file-text" class="me-2" style="width: 16px; height: 16px;"></i>
-                                                        Payroll Sheet
-                                                    </a>
+            <?php if ($canPayrollView || $canPayrollExport): ?>
+            <div class="dropdown">
+                <button type="button"
+                        class="btn btn-outline-secondary rounded-pill dropdown-toggle btn-sm"
+                        data-bs-toggle="dropdown">
+                    <i data-lucide="file-text" class="me-1" style="width: 14px; height: 14px;"></i>Reports
+                </button>
+                <ul class="dropdown-menu">
+                              <?php if ($canPayrollExport): ?>
+                    <li>
+                        <button type="button"
+                                class="dropdown-item"
+                                hx-get="<?= $adminLink ?>export-modal/<?= $period->hash_id ?>"
+                                hx-target="#modals-container"
+                                hx-swap="innerHTML">
+                            <i data-lucide="download" class="me-2" style="width: 14px; height: 14px;"></i><?= lang('Payroll.exportToExcel') ?>
+                        </button>
+                    </li>
+                    <?php endif; ?>
+                    <?php if ($canPayrollView): ?>
+                    <li>
+                        <a class="dropdown-item" href="<?= site_url('payroll-sheet/' . $period->hash_id) ?>" target="_blank" rel="noopener noreferrer">
+                            <i data-lucide="file-text" class="me-2" style="width: 14px; height: 14px;"></i>Payroll sheet
+                        </a>
+                    </li>
+                    <?php endif; ?>
+          
+                </ul>
+            </div>
             <?php endif; ?>
-            <?php if ($canPayrollExport): ?>
-            <button type="button"
-                    class="btn btn-primary rounded-pill"
-                    hx-get="<?= $adminLink ?>export-modal/<?= $period->hash_id ?>"
-                    hx-target="#modals-container"
-                    hx-swap="innerHTML">
-                <i data-lucide="download" class="me-1" style="width: 16px; height: 16px;"></i><?= lang('Payroll.exportToExcel') ?>
-            </button>
-            <?php endif; ?>
-            <a href="<?= $adminLink ?>" class="btn btn-outline-secondary rounded-pill">
-                <i data-lucide="arrow-left" class="me-1" style="width: 16px; height: 16px;"></i><?= lang('PayrollPeriods.back') ?>
+            <a href="<?= $adminLink ?>" class="btn btn-outline-secondary rounded-pill btn-sm">
+                <i data-lucide="arrow-left" class="me-1" style="width: 14px; height: 14px;"></i><?= lang('PayrollPeriods.back') ?>
             </a>
         </div>
     </div>
@@ -150,6 +186,25 @@
             </div>
         </div>
     </div>
+
+    <?php if (isset($skippedCount) && $skippedCount > 0): ?>
+        <div id="skippedEmployeesAlert" class="alert alert-danger border-danger border-opacity-25 rounded-3 d-flex align-items-center justify-content-between mb-4 shadow-sm" role="alert">
+            <div class="d-flex align-items-center">
+                <div class="bg-danger bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 40px; height: 40px;">
+                    <i data-lucide="alert-triangle" class="text-danger" style="width: 20px; height: 20px;"></i>
+                </div>
+                <div>
+                    <h6 class="alert-heading mb-1 fw-bold text-danger">Action required: Skipped Employees</h6>
+                    <p class="mb-0 text-danger text-opacity-75 small">
+                        <strong><?= number_format($skippedCount) ?></strong> issues found during payroll generation that need to be resolved.
+                    </p>
+                </div>
+            </div>
+            <button type="button" class="btn btn-danger btn-sm rounded-pill px-4 fw-medium shadow-sm" onclick="loadSkippedModal('<?= $period->hash_id ?>')">
+                See details
+            </button>
+        </div>
+    <?php endif; ?>
 
     <!-- Tabbed Reports -->
     <div class="card border-0 shadow-sm">
@@ -224,7 +279,7 @@
                                 </div>
                             </div>
 
-                            <?php if (($period->status === 'Draft' || $period->status === 'Processing') && $canPayrollBulkActions): ?>
+                            <?php if (($period->status === 'Draft' || $period->status === 'Processing' || $period->status === 'Completed') && $canPayrollBulkActions): ?>
                                 <div class="btn-group" role="group">
                                     <button class="btn btn-outline-primary btn-sm" onclick="selectAll()">
                                         <i data-lucide="check-square" class="me-1" style="width: 14px; height: 14px;"></i>
@@ -326,7 +381,7 @@
                                 <table class="table table-hover mb-0">
                                     <thead class="table-light">
                                         <tr>
-                                            <?php if (($period->status === 'Draft' || $period->status === 'Processing') && $canPayrollBulkActions): ?>
+                                            <?php if (($period->status === 'Draft' || $period->status === 'Processing' || $period->status === 'Completed') && $canPayrollBulkActions): ?>
                                                 <th width="50">
                                                     <input type="checkbox" id="selectAllCheckbox" onchange="toggleSelectAll()">
                                                 </th>
@@ -348,7 +403,7 @@
                                     <tbody>
                                         <?php foreach ($sheets as $sheet): ?>
                                             <tr>
-                                                <?php if (($period->status === 'Draft' || $period->status === 'Processing') && $canPayrollBulkActions): ?>
+                                                <?php if (($period->status === 'Draft' || $period->status === 'Processing' || $period->status === 'Completed') && $canPayrollBulkActions): ?>
                                                     <td>
                                                         <input type="checkbox" class="sheet-checkbox" value="<?= $sheet->id ?>" data-status="<?= esc($sheet->status) ?>">
                                                     </td>
@@ -433,7 +488,7 @@
                                                                 </li>
                                                             <?php elseif ($period->status === 'Locked'): ?>
                                                             <?php endif; ?>
-                                                            <?php if (($period->status === 'Draft' || $period->status === 'Processing') && $canPayrollRegenerate): ?>
+                                                            <?php if (($sheet->status !== 'Approved' && $sheet->status !== 'Paid') && $canPayrollRegenerate): ?>
                                                                 <li><hr class="dropdown-divider"></li>
                                                                 <li>
                                                                     <a class="dropdown-item" href="#"
@@ -445,7 +500,6 @@
                                                                         <i data-lucide="refresh-cw" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('Payroll.regenerate') ?>
                                                                     </a>
                                                                 </li>
-                                                            <?php elseif ($period->status === 'Locked'): ?>
                                                             <?php endif; ?>
                                                             <?php if ($sheet->canVerify() && ($period->status !== 'Locked') && $canPayrollVerify): ?>
                                                                 <li><hr class="dropdown-divider"></li>
@@ -859,7 +913,7 @@ function showGenerateBranchLoader() {
 const bulkAllowedCurrentStatuses = {
     'Verified': ['Draft'],
     'Approved': ['Verified'],
-    'BackToVerify': ['Approved', 'Onhold'],
+    'BackToVerify': ['Approved'],
     'Paid': ['Approved'],
     'Draft': ['Verified'],
 };
@@ -907,7 +961,8 @@ function updateBulkActionsVisibility() {
         }
 
         const allowed = bulkAllowedCurrentStatuses[targetStatus] || [];
-        return statuses.every(s => allowed.includes(s));
+ 
+        return statuses.some(s => allowed.includes(s));
     };
 
     const showVerified = canMarkAll('Verified');
@@ -973,16 +1028,8 @@ function openBulkModal(status) {
         return;
     }
 
-    // Enforce status precedence for bulk actions
-    const allowed = bulkAllowedCurrentStatuses[status] || [];
-    const invalid = eligibleCheckboxes.filter(cb => !allowed.includes((cb.dataset.status || '').trim()));
-
-    if (invalid.length > 0) {
-        alert(`Some selected payroll sheets cannot be marked as ${status} because their current status does not allow this transition.`);
-        return;
-    }
-
-    const selectedIds = eligibleCheckboxes.map(cb => cb.value);
+    // Send ALL selected IDs (including on-hold) so server can count them
+    const selectedIds = Array.from(selectedCheckboxes).map(cb => cb.value);
     
      const formData = new URLSearchParams();
     formData.append('<?= csrf_token() ?>', '<?= csrf_hash() ?>');
@@ -1150,6 +1197,41 @@ function handleRegenerateFormSubmit(e) {
         console.error('Error:', error);
         location.reload();
     });
+}
+
+function loadSkippedModal(periodId) {
+    const url = '<?= $adminLink ?>ajax-skipped-employees-modal/' + periodId;
+    fetch(url)
+        .then(response => response.json())
+        .then(data => {
+            if (data.error) {
+                alert(data.error);
+            } else if (data.html) {
+                let modalContainer = document.getElementById('tempActionModalContainer');
+                if (!modalContainer) {
+                    modalContainer = document.createElement('div');
+                    modalContainer.id = 'tempActionModalContainer';
+                    document.body.appendChild(modalContainer);
+                }
+                modalContainer.innerHTML = '<div class="modal fade" id="tempActionModal" tabindex="-1" aria-hidden="true">' + data.html + '</div>';
+                
+                const modalElement = document.getElementById('tempActionModal');
+                const modal = new bootstrap.Modal(modalElement);
+                modal.show();
+                
+                modalElement.addEventListener('hidden.bs.modal', function () {
+                    modalContainer.innerHTML = '';
+                });
+
+                if (typeof lucide !== 'undefined') {
+                    lucide.createIcons();
+                }
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('An error occurred while loading the modal.');
+        });
 }
 </script>
 

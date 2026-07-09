@@ -16,7 +16,11 @@
                     <button id="bulkReturnToDraftCloseBtn" type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" data-bs-dismiss="modal" aria-label="<?= lang('Branches.close') ?>" onclick="closeModal()"></button>
                 </div>
                 <div class="modal-body">
-                    <p><?= str_replace([':count', ':status'], [esc($count), 'Draft'], lang('PayrollPeriods.bulkUpdateConfirm')) ?></p>
+                    <?php if ($onholdCount > 0): ?>
+                        <p><?= str_replace([':count', ':status'], [esc($eligibleCount + $onholdCount) . ' (' . esc($onholdCount) . ' on hold)', 'Draft'], lang('PayrollPeriods.bulkUpdateConfirm')) ?></p>
+                    <?php else: ?>
+                        <p><?= str_replace([':count', ':status'], [esc($eligibleCount), 'Draft'], lang('PayrollPeriods.bulkUpdateConfirm')) ?></p>
+                    <?php endif; ?>
                 </div>
                 <div class="modal-footer border-0">
                     <input type="hidden" name="status" value="Draft">

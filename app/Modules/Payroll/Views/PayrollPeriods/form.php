@@ -171,13 +171,13 @@
 
                     <div class="card-footer">
                         <div class="d-flex justify-content-between">
-                            <a href="<?= $adminLink ?>" class="btn btn-secondary">
-                                <i data-lucide="x" class="me-1" style="width: 16px; height: 16px;"></i><?= lang('PayrollPeriods.cancel') ?>
-                            </a>
                             <button type="submit" class="btn btn-primary">
                                 <i data-lucide="save" class="me-1" style="width: 16px; height: 16px;"></i>
                                 <?= isset($period->id) ? lang('PayrollPeriods.updatePeriod') : lang('PayrollPeriods.createPeriod') ?>
                             </button>
+                            <a href="<?= $adminLink ?>" class="btn btn-secondary">
+                                <i data-lucide="x" class="me-1" style="width: 16px; height: 16px;"></i><?= lang('PayrollPeriods.cancel') ?>
+                            </a>
                         </div>
                     </div>
                 </form>

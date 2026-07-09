@@ -12,26 +12,32 @@
         </div>
         <div class="d-flex gap-2">
             <?php if (auth()->user()->can('workentries.create')): ?>
-                <button type="button" class="btn btn-outline-primary rounded-pill" onclick="loadGenerateModal()">
+                <?php /* <button type="button" class="btn btn-outline-primary rounded-pill" onclick="loadGenerateModal()">
                     <i data-lucide="plus" class="me-2"></i><?= lang('WorkEntries.generateWorkEntries') ?>
-                </button>
-                <button type="button" class="btn btn-outline-primary rounded-pill" onclick="loadRegenerateModal()">
-                    <i data-lucide="refresh-ccw" class="me-2"></i>Regenerate
-                </button>
-                <button type="button" class="btn btn-outline-primary rounded-pill" onclick="loadImportModal()">
+                </button> */ ?>
+                <?php if (($stats['employees_with_entries'] ?? 0) > ($stats['employees_approved'] ?? 0)): ?>
+                    <button type="button" class="btn btn-outline-primary rounded-pill btn-sm" onclick="loadRegenerateModal()">
+                        <i data-lucide="refresh-ccw" class="me-2"></i>Regenerate
+                    </button>
+                <?php endif; ?>
+                <?php /* <button type="button" class="btn btn-outline-primary rounded-pill" onclick="loadImportModal()">
                     <i data-lucide="upload" class="me-1" style="width: 16px; height: 16px;"></i>
                     <?= lang('WorkEntries.importAttendance') ?>
-                </button>
+                </button> */ ?>
             <?php endif; ?>
             <?php if (auth()->user()->can('workentries.approve')): ?>
-                <button type="button" class="btn btn-outline-primary rounded-pill" onclick="loadMassApproveModal()">
-                    <i data-lucide="check-check" class="me-1" style="width: 16px; height: 16px;"></i>
-                    Mass Approve
-                </button>
-                <button type="button" class="btn btn-outline-danger rounded-pill" onclick="loadMassUnapproveModal()">
-    <i data-lucide="rotate-ccw" class="me-1" style="width: 16px; height: 16px;"></i>
-    Mass Unapprove
-</button>
+                <?php if (($stats['employees_with_entries'] ?? 0) > ($stats['employees_approved'] ?? 0)): ?>
+                    <button type="button" class="btn btn-outline-primary rounded-pill btn-sm" onclick="loadMassApproveModal()">
+                        <i data-lucide="check-check" class="me-1" style="width: 16px; height: 16px;"></i>
+                        Mass approve
+                    </button>
+                <?php endif; ?>
+                <?php if (($stats['employees_approved'] ?? 0) > 0 && ($stats['employees_with_entries'] ?? 0) == ($stats['employees_approved'] ?? 0)): ?>
+                    <button type="button" class="btn btn-outline-danger rounded-pill btn-sm" onclick="loadMassUnapproveModal()">
+                        <i data-lucide="rotate-ccw" class="me-1" style="width: 16px; height: 16px;"></i>
+                        Mass unapprove
+                    </button>
+                <?php endif; ?>
             <?php endif; ?>
         </div>
     </div>
@@ -50,7 +56,7 @@
                         </div>
                         <div class="flex-grow-1 ms-2">
                             <div class="text-muted"><?= lang('WorkEntries.employeesWithWorkEntries') ?></div>
-                            <div class="fw-semibold" style="font-size: 1.35rem;"><?= number_format($stats['employees_with_entries'] ?? 0) ?></div>
+                            <div class="fw-semibold" style="font-size: 1.35rem;" id="stat-employees-with-entries"><?= number_format($stats['employees_with_entries'] ?? 0) ?></div>
                         </div>
                     </div>
                 </div>
@@ -68,7 +74,7 @@
                         </div>
                         <div class="flex-grow-1 ms-2">
                             <div class="text-muted"><?= lang('WorkEntries.employeesApproved') ?></div>
-                            <div class="fw-semibold" style="font-size: 1.35rem;"><?= number_format($stats['employees_approved'] ?? 0) ?></div>
+                            <div class="fw-semibold" style="font-size: 1.35rem;" id="stat-employees-approved"><?= number_format($stats['employees_approved'] ?? 0) ?></div>
                         </div>
                     </div>
                 </div>
@@ -86,7 +92,7 @@
                         </div>
                         <div class="flex-grow-1 ms-2">
                             <div class="text-muted"><?= lang('WorkEntries.employeesWithOvertime') ?></div>
-                            <div class="fw-semibold" style="font-size: 1.35rem;"><?= number_format($stats['employees_with_overtime'] ?? 0) ?></div>
+                            <div class="fw-semibold" style="font-size: 1.35rem;" id="stat-employees-with-overtime"><?= number_format($stats['employees_with_overtime'] ?? 0) ?></div>
                         </div>
                     </div>
                 </div>
@@ -104,17 +110,25 @@
                         </div>
                         <div class="flex-grow-1 ms-2">
                             <div class="text-muted"><?= lang('WorkEntries.employeesOnhold') ?></div>
-                            <div class="fw-semibold" style="font-size: 1.35rem;"><?= number_format($stats['employees_onhold'] ?? 0) ?></div>
+                            <div class="fw-semibold" style="font-size: 1.35rem;" id="stat-employees-onhold"><?= number_format($stats['employees_onhold'] ?? 0) ?></div>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
     </div>
+    
+    <!-- Skipped Employees Alert -->
+    <div id="skippedEmployeesAlert" class="alert alert-danger d-flex align-items-center mb-3" style="display: none !important;">
+        <i data-lucide="alert-triangle" class="me-2" style="width: 20px; height: 20px;"></i>
+        <div class="flex-grow-1">
+            <strong>Action Required:</strong> <span id="skippedEmployeesText"></span> issues found during work entry generation that need to be resolved.
+        </div>
+        <button type="button" class="btn btn-sm btn-danger rounded-pill px-3" onclick="loadSkippedModal()">
+            See Details
+        </button>
+    </div>
 
-
-
- 
        <!-- Calendar Navigation -->
        <div class="card border-0 shadow-sm">
        <div class="card-header bg-white border-0 px-4 py-3">
@@ -646,6 +660,34 @@ function loadCalendarData() {
         .then(response => response.text())
         .then(html => {
             document.getElementById('calendar-container').innerHTML = html;
+            
+            const statsDiv = document.getElementById('ajax-calendar-stats');
+            if (statsDiv) {
+                const elEntries = document.getElementById('stat-employees-with-entries');
+                if (elEntries) elEntries.innerText = statsDiv.getAttribute('data-employees-with-entries');
+                
+                const elApproved = document.getElementById('stat-employees-approved');
+                if (elApproved) elApproved.innerText = statsDiv.getAttribute('data-employees-approved');
+                
+                const elOvertime = document.getElementById('stat-employees-with-overtime');
+                if (elOvertime) elOvertime.innerText = statsDiv.getAttribute('data-employees-with-overtime');
+                
+                const elOnhold = document.getElementById('stat-employees-onhold');
+                if (elOnhold) elOnhold.innerText = statsDiv.getAttribute('data-employees-onhold');
+                
+                const skippedCount = parseInt(statsDiv.getAttribute('data-skipped-count') || '0', 10);
+                const skippedAlert = document.getElementById('skippedEmployeesAlert');
+                const skippedText = document.getElementById('skippedEmployeesText');
+                if (skippedAlert && skippedText) {
+                    if (skippedCount > 0) {
+                        skippedText.innerText = skippedCount;
+                        skippedAlert.style.setProperty('display', 'flex', 'important');
+                    } else {
+                        skippedAlert.style.setProperty('display', 'none', 'important');
+                    }
+                }
+            }
+
             if (typeof lucide !== 'undefined') {
                 lucide.createIcons();
             }
@@ -956,6 +998,54 @@ function hideWorkEntryGenerationLoader() {
 }
 
 window.addEventListener('pageshow', hideWorkEntryGenerationLoader);
+
+function loadGenericModal(url) {
+    fetch(url)
+        .then(response => response.json())
+        .then(data => {
+            if (data.error) {
+                if (typeof showErrorAlert !== 'undefined') {
+                    showErrorAlert(data.error);
+                } else {
+                    alert(data.error);
+                }
+            } else if (data.html) {
+                
+                let modalContainer = document.getElementById('tempActionModalContainer');
+                if (!modalContainer) {
+                    modalContainer = document.createElement('div');
+                    modalContainer.id = 'tempActionModalContainer';
+                    document.body.appendChild(modalContainer);
+                }
+                modalContainer.innerHTML = '<div class="modal fade" id="tempActionModal" tabindex="-1" aria-hidden="true">' + data.html + '</div>';
+                
+                const modalElement = document.getElementById('tempActionModal');
+                const modal = new bootstrap.Modal(modalElement);
+                modal.show();
+                
+                modalElement.addEventListener('hidden.bs.modal', function () {
+                    modalContainer.innerHTML = '';
+                });
+
+                if (typeof lucide !== 'undefined') {
+                    lucide.createIcons();
+                }
+            }
+        })
+        .catch(error => {
+            console.error(error);
+        })
+        .finally(() => {
+            // hideLoading();
+        });
+}
+
+function loadSkippedModal() {
+    const year = document.getElementById('calendarYear').value;
+    const month = document.getElementById('calendarMonth').value;
+    const url = '<?= $adminLink ?>ajax-skipped-employees-modal?year=' + year + '&month=' + month;
+    loadGenericModal(url);
+}
 
 document.addEventListener('DOMContentLoaded', function() {
     loadDepartments();

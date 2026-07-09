@@ -350,11 +350,15 @@ class PayrollPeriodsController extends AdminController
 
         $payrollSheetsCount = $this->payrollSheetsModel->countByPeriod($period->id);
 
+        $logsModel = new \App\Modules\Payroll\Models\PayrollGenerationLogsModel();
+        $skippedCount = $logsModel->where('payroll_period_id', $period->id)->where('status', 'pending')->countAllResults();
+
         $view = $this->viewPrefix . 'show';
         $data = [
             'period'             => $period,
-            'payrollSheetsCount'=> $payrollSheetsCount,
-            'adminLink'         => $this->adminLink,
+            'payrollSheetsCount' => $payrollSheetsCount,
+            'skippedCount'       => $skippedCount,
+            'adminLink'          => $this->adminLink,
         ];
 
         return $this->render($view, $data);
@@ -692,6 +696,95 @@ class PayrollPeriodsController extends AdminController
         }
     }
 
+    public function generateMissingPayroll(string $hashId)
+    {
+        $timestamp = date('Y-m-d H:i:s');
+        
+        error_log('=== MISSING PAYROLL GENERATION STARTED === HashId: ' . $hashId . ' Time: ' . $timestamp);
+        
+        $logFile = WRITEPATH . 'logs/log-' . date('Y-m-d') . '.log';
+        file_put_contents($logFile, '[' . $timestamp . ']  MISSING PAYROLL GENERATION STARTED - HashId: ' . $hashId . PHP_EOL, FILE_APPEND | LOCK_EX);
+        
+        if (! auth()->user()->can('payroll.create')) {
+            return redirect()->to(ADMIN_AREA)->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+        $period = $this->payrollPeriodsModel->findByHashId($hashId);
+        
+        if (! $period) {
+            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+        }
+
+        $currentYear  = (int) date('Y');
+        $currentMonth = (int) date('n');
+        $periodYear   = (int) ($period->period_year ?? 0);
+        $periodMonth  = (int) ($period->period_month ?? 0);
+        if ($periodYear > $currentYear || ($periodYear === $currentYear && $periodMonth > $currentMonth)) {
+            return redirect()->to($this->adminLink)->with('error', 'You cannot generate payroll periods for future months.');
+        }
+
+        
+        if ($period->status === 'Locked') {
+            return redirect()->to($this->adminLink . 'payroll-sheets/' . $hashId)
+                          ->with('error', 'Payroll cannot be generated for a locked period.');
+        }
+
+        try {
+            $branchId = $this->request->getGet('branch_id') ?? $this->request->getPost('branch_id');
+            $branchId = $branchId ? (int)$branchId : null;
+            
+            $payrollService = new PayrollGenerationService();
+            
+            $results = $payrollService->generatePayrollForPeriod($period, auth()->id(), $branchId, true);
+
+            if (! empty($results['blocked'])) {
+                if (! empty($results['messages'])) {
+                    session()->setFlashdata('generation_details', $results['messages']);
+                }
+
+                return redirect()->to($this->adminLink)->with('error', ! empty($results['messages']) ? implode(' ', $results['messages']) : 'Payroll generation was blocked.');
+            }
+            
+            if ($period->status === 'Draft') {
+                $updateResult = $this->payrollPeriodsModel->update($period->id, ['status' => 'Processing'], false);
+            }
+            
+            $branchMsg = $branchId ? " for selected branch" : "";
+            $message = "Missing payroll generation completed{$branchMsg}. Success: {$results['success']}";
+            
+            if (!empty($results['messages'])) {
+                session()->setFlashdata('generation_details', $results['messages']);
+            }
+            
+            return redirect()->to($this->adminLink . 'payroll-sheets/' . $hashId)->with('message', $message);
+            
+        } catch (\Exception $e) {
+            return redirect()->to($this->adminLink . 'payroll-sheets/' . $hashId)
+                          ->with('error', 'Error generating missing payroll: ' . $e->getMessage());
+        }
+    }
+
+    public function generateMissingPayrollModal(string $hashId)
+    {
+        if (! auth()->user()->can('payroll.create')) {
+            return $this->response->setStatusCode(403)->setBody(lang('Bonfire.notAuthorized'));
+        }
+
+        $period = $this->payrollPeriodsModel->findByHashId($hashId);
+        if (! $period) {
+            return $this->response->setStatusCode(404)->setBody('Payroll period not found');
+        }
+
+        $view = $this->viewPrefix . '_generate_missing_modal';
+        $data = [
+            'period'    => $period,
+            'adminLink' => $this->adminLink,
+        ];
+
+        return view($view, $data);
+    }
+
+
     /**
      * View payroll sheets for a period
      */
@@ -857,6 +950,9 @@ class PayrollPeriodsController extends AdminController
             return !($empAmount == 0 && $emprAmount == 0);
         });
 
+        $logsModel = new \App\Modules\Payroll\Models\PayrollGenerationLogsModel();
+        $skippedCount = $logsModel->where('payroll_period_id', $period->id)->where('status', 'pending')->countAllResults();
+
         $view = $this->viewPrefix . 'payroll_sheets';
         $data = [
             'period'            => $period,
@@ -873,6 +969,7 @@ class PayrollPeriodsController extends AdminController
             'branches'          => $branches,
             'adminLink'         => $this->adminLink,
             'pensionSheets'     => array_values($pensionSheets),
+            'skippedCount'      => $skippedCount,
         ];
 
         return $this->render($view, $data);
@@ -1938,10 +2035,13 @@ class PayrollPeriodsController extends AdminController
 
         try {
             $sheet = $this->payrollSheetsModel->findByHashId($sheetHashId);
-            
+
             if (!$sheet) {
                 return $this->response->setJSON(['success' => false, 'message' => 'Payroll sheet not found']);
             }
+
+            // Store original status before update
+            $originalStatus = $sheet->status;
 
             $canUpdate = false;
             switch ($newStatus) {
@@ -1961,22 +2061,27 @@ class PayrollPeriodsController extends AdminController
 
             if (!$canUpdate) {
                 return $this->response->setJSON([
-                    'success' => false, 
+                    'success' => false,
                     'message' => "Cannot change payroll sheet from {$sheet->status} to {$newStatus}"
                 ]);
             }
 
             $success = $this->payrollSheetsModel->update($sheet->id, ['status' => $newStatus]);
-            
+
             if ($success) {
                 $period = $this->payrollPeriodsModel->find($sheet->payroll_period_id);
                 if ($period) {
-                    // Check if all sheets for this period are now finalized (Approved, Onhold, or Paid)
-                    $totalSheets = $this->payrollSheetsModel->countByPeriod($period->id);
-                    $finalizedSheets = $this->payrollSheetsModel->countFinalizedByPeriod($period->id);
+                    // If returning sheet to Verified (back to verify from Approved), set period status to Processing
+                    if ($newStatus === 'Verified' && $originalStatus === 'Approved') {
+                        $this->payrollPeriodsModel->update($period->id, ['status' => 'Processing']);
+                    } else {
+                        // Check if all sheets for this period are now finalized (Approved, Onhold, or Paid)
+                        $totalSheets = $this->payrollSheetsModel->countByPeriod($period->id);
+                        $finalizedSheets = $this->payrollSheetsModel->countFinalizedByPeriod($period->id);
 
-                    if ($totalSheets > 0 && $totalSheets === $finalizedSheets) {
-                        $this->payrollPeriodsModel->update($period->id, ['status' => 'Completed']);
+                        if ($totalSheets > 0 && $totalSheets === $finalizedSheets) {
+                            $this->payrollPeriodsModel->update($period->id, ['status' => 'Completed']);
+                        }
                     }
 
                     if ($this->request->isAJAX()) {
@@ -2044,6 +2149,8 @@ class PayrollPeriodsController extends AdminController
         $errorCount   = 0;
 
         try {
+            $hasBackToVerify = false;
+
             foreach ($sheetIds as $sheetId) {
                 $sheet = $this->payrollSheetsModel->find($sheetId);
 
@@ -2052,7 +2159,7 @@ class PayrollPeriodsController extends AdminController
                     continue;
                 }
 
-                if (($sheet->status ?? '') === 'Onhold' && $newStatus !== 'Verified') {
+                if (($sheet->status ?? '') === 'Onhold') {
                     continue;
                 }
 
@@ -2061,6 +2168,10 @@ class PayrollPeriodsController extends AdminController
                 switch ($newStatus) {
                     case 'Verified':
                         $canUpdate = $sheet->canVerify() || (method_exists($sheet, 'canBackToVerify') && $sheet->canBackToVerify());
+                        // Track if any sheet is being returned from Approved to Verified
+                        if ($canUpdate && $sheet->status === 'Approved') {
+                            $hasBackToVerify = true;
+                        }
                         break;
                     case 'Approved':
                         $canUpdate = $sheet->canApprove();
@@ -2092,12 +2203,18 @@ class PayrollPeriodsController extends AdminController
             }
 
             if ($successCount > 0) {
-                // Check if all sheets for this period are now finalized (Approved, Onhold, or Paid)
-                $totalSheets = $this->payrollSheetsModel->countByPeriod($period->id);
-                $finalizedSheets = $this->payrollSheetsModel->countFinalizedByPeriod($period->id);
+                // If returning sheets to Verified (back to verify from Approved), set period status to Processing
+                // This must override any automatic completion status
+                if ($hasBackToVerify) {
+                    $this->payrollPeriodsModel->update($period->id, ['status' => 'Processing']);
+                } else {
+                    // Check if all sheets for this period are now finalized (Approved, Onhold, or Paid)
+                    $totalSheets = $this->payrollSheetsModel->countByPeriod($period->id);
+                    $finalizedSheets = $this->payrollSheetsModel->countFinalizedByPeriod($period->id);
 
-                if ($totalSheets > 0 && $totalSheets === $finalizedSheets) {
-                    $this->payrollPeriodsModel->update($period->id, ['status' => 'Completed']);
+                    if ($totalSheets > 0 && $totalSheets === $finalizedSheets) {
+                        $this->payrollPeriodsModel->update($period->id, ['status' => 'Completed']);
+                    }
                 }
 
                 $message = "Successfully updated {$successCount} payroll sheet(s) to {$newStatus}.";
@@ -2142,12 +2259,25 @@ class PayrollPeriodsController extends AdminController
             return $this->response->setStatusCode(400)->setBody('No sheets selected');
         }
 
+        $onholdCount = 0;
+        $eligibleCount = 0;
+        foreach ($sheetIds as $sheetId) {
+            $sheet = $this->payrollSheetsModel->find($sheetId);
+            if ($sheet && ($sheet->status ?? '') === 'Onhold') {
+                $onholdCount++;
+            } else {
+                $eligibleCount++;
+            }
+        }
+
         $view = $this->viewPrefix . '_bulk_verify_modal';
         $data = [
-            'period'   => $period,
-            'sheetIds' => $sheetIds,
-            'count'    => count($sheetIds),
-            'adminLink'=> $this->adminLink,
+            'period'        => $period,
+            'sheetIds'      => $sheetIds,
+            'count'         => count($sheetIds),
+            'eligibleCount' => $eligibleCount,
+            'onholdCount'   => $onholdCount,
+            'adminLink'     => $this->adminLink,
         ];
 
         return view($view, $data);
@@ -2180,12 +2310,26 @@ class PayrollPeriodsController extends AdminController
             return $this->response->setStatusCode(400)->setBody('No sheets selected');
         }
 
+        // Count how many selected sheets are on hold
+        $onholdCount = 0;
+        $eligibleCount = 0;
+        foreach ($sheetIds as $sheetId) {
+            $sheet = $this->payrollSheetsModel->find($sheetId);
+            if ($sheet && ($sheet->status ?? '') === 'Onhold') {
+                $onholdCount++;
+            } else {
+                $eligibleCount++;
+            }
+        }
+
         $view = $this->viewPrefix . '_bulk_approve_modal';
         $data = [
-            'period'   => $period,
-            'sheetIds' => $sheetIds,
-            'count'    => count($sheetIds),
-            'adminLink'=> $this->adminLink,
+            'period'        => $period,
+            'sheetIds'      => $sheetIds,
+            'count'         => count($sheetIds),
+            'eligibleCount' => $eligibleCount,
+            'onholdCount'   => $onholdCount,
+            'adminLink'     => $this->adminLink,
         ];
 
         return view($view, $data);
@@ -2218,12 +2362,25 @@ class PayrollPeriodsController extends AdminController
             return $this->response->setStatusCode(400)->setBody('No sheets selected');
         }
 
+        $onholdCount = 0;
+        $eligibleCount = 0;
+        foreach ($sheetIds as $sheetId) {
+            $sheet = $this->payrollSheetsModel->find($sheetId);
+            if ($sheet && ($sheet->status ?? '') === 'Onhold') {
+                $onholdCount++;
+            } else {
+                $eligibleCount++;
+            }
+        }
+
         $view = $this->viewPrefix . '_bulk_paid_modal';
         $data = [
-            'period'   => $period,
-            'sheetIds' => $sheetIds,
-            'count'    => count($sheetIds),
-            'adminLink'=> $this->adminLink,
+            'period'        => $period,
+            'sheetIds'      => $sheetIds,
+            'count'         => count($sheetIds),
+            'eligibleCount' => $eligibleCount,
+            'onholdCount'   => $onholdCount,
+            'adminLink'     => $this->adminLink,
         ];
 
         return view($view, $data);
@@ -2253,12 +2410,26 @@ class PayrollPeriodsController extends AdminController
             return $this->response->setStatusCode(400)->setBody('No sheets selected');
         }
 
+        // Count how many selected sheets are on hold
+        $onholdCount = 0;
+        $eligibleCount = 0;
+        foreach ($sheetIds as $sheetId) {
+            $sheet = $this->payrollSheetsModel->find($sheetId);
+            if ($sheet && ($sheet->status ?? '') === 'Onhold') {
+                $onholdCount++;
+            } else {
+                $eligibleCount++;
+            }
+        }
+
         $view = $this->viewPrefix . '_bulk_return_to_draft_modal';
         $data = [
-            'period'    => $period,
-            'sheetIds'  => $sheetIds,
-            'count'     => count($sheetIds),
-            'adminLink' => $this->adminLink,
+            'period'        => $period,
+            'sheetIds'      => $sheetIds,
+            'count'         => count($sheetIds),
+            'eligibleCount' => $eligibleCount,
+            'onholdCount'   => $onholdCount,
+            'adminLink'     => $this->adminLink,
         ];
 
         return view($view, $data);
@@ -2288,12 +2459,26 @@ class PayrollPeriodsController extends AdminController
             return $this->response->setStatusCode(400)->setBody('No sheets selected');
         }
 
+        // Count how many selected sheets are on hold
+        $onholdCount = 0;
+        $eligibleCount = 0;
+        foreach ($sheetIds as $sheetId) {
+            $sheet = $this->payrollSheetsModel->find($sheetId);
+            if ($sheet && ($sheet->status ?? '') === 'Onhold') {
+                $onholdCount++;
+            } else {
+                $eligibleCount++;
+            }
+        }
+
         $view = $this->viewPrefix . '_bulk_back_to_verify_modal';
         $data = [
-            'period'    => $period,
-            'sheetIds'  => $sheetIds,
-            'count'     => count($sheetIds),
-            'adminLink' => $this->adminLink,
+            'period'        => $period,
+            'sheetIds'      => $sheetIds,
+            'count'         => count($sheetIds),
+            'eligibleCount' => $eligibleCount,
+            'onholdCount'   => $onholdCount,
+            'adminLink'     => $this->adminLink,
         ];
 
         return view($view, $data);
@@ -2644,5 +2829,30 @@ class PayrollPeriodsController extends AdminController
 
         $taxBeforeDeduction = ($taxableIncome * $rate) / 100.0;
         return max(0.0, $taxBeforeDeduction - $fixedDeduction);
+    }
+
+    /**
+     * Ajax modal for skipped employees
+     */
+    public function ajaxSkippedEmployeesModal(string $hashId)
+    {
+        $period = $this->payrollPeriodsModel->findByHashId($hashId);
+
+        if (! $period) {
+            return $this->response->setJSON(['error' => 'Period not found.']);
+        }
+
+        $logsModel = new \App\Modules\Payroll\Models\PayrollGenerationLogsModel();
+        $skipped = $logsModel->select('payroll_generation_logs.*, users.first_name, users.last_name, employees.hash_id as employee_hash_id')
+            ->join('employees', 'employees.id = payroll_generation_logs.employee_id')
+            ->join('users', 'users.id = employees.user_id')
+            ->where('payroll_period_id', $period->id)
+            ->where('payroll_generation_logs.status', 'pending')
+            ->findAll();
+
+        $view = $this->viewPrefix . '_skipped_modal';
+        return $this->response->setJSON([
+            'html' => view($view, ['skipped' => $skipped])
+        ]);
     }
 }

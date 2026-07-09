@@ -1092,10 +1092,14 @@ public function massUnapprove()
         $departmentId = $this->getScopedDepartmentId();
         $workEntries  = $this->workEntriesModel->getCalendarEntriesByMonth($year, $month, $departmentId);
         $calendarData = $this->organizeEntriesForCalendar($workEntries, $year, $month);
+        $stats        = $this->workEntriesModel->getWorkEntriesStats($year, $month, $departmentId);
+
+        $stats = $this->workEntriesModel->getWorkEntriesStats($year, $month, $departmentId);
 
         $view = $this->viewPrefix . '_calendar_table';
         $data = [
             'calendarData' => $calendarData,
+            'stats'        => $stats,
             'adminLink'    => $this->adminLink,
         ];
 
@@ -1628,5 +1632,38 @@ public function massUnapprove()
         } while ($this->workEntriesModel->where('hash_id', $hashId)->first());
         
         return $hashId;
+    }
+
+    public function ajaxSkippedEmployeesModal()
+    {
+        $year  = (int) ($this->request->getGet('year') ?? date('Y'));
+        $month = (int) ($this->request->getGet('month') ?? date('n'));
+        $departmentId = $this->getScopedDepartmentId();
+
+        $baseDate  = sprintf('%04d-%02d-01', $year, $month);
+        $startDate = date('Y-m-01', strtotime($baseDate));
+        $endDate   = date('Y-m-t', strtotime($baseDate));
+
+        // Get overlapping batches
+        $batchesModel = model(\App\Modules\Payroll\Models\WorkEntryBatchesModel::class);
+        $overlappingBatches = $batchesModel->getOverlappingBatches($startDate, $endDate, $departmentId);
+        
+        $batchIds = array_column($overlappingBatches, 'id');
+        
+        $skipped = [];
+        if (!empty($batchIds)) {
+            $logsModel = new \App\Modules\Payroll\Models\WorkEntryGenerationLogsModel();
+            $skipped = $logsModel->select('work_entry_generation_logs.*, users.first_name, users.last_name, employees.hash_id')
+                ->join('employees', 'employees.id = work_entry_generation_logs.employee_id')
+                ->join('users', 'users.id = employees.user_id')
+                ->whereIn('work_entry_batch_id', $batchIds)
+                ->where('work_entry_generation_logs.status', 'pending')
+                ->findAll();
+        }
+
+        $view = $this->viewPrefix . '_skipped_modal';
+        return $this->response->setJSON([
+            'html' => view($view, ['skipped' => $skipped])
+        ]);
     }
 }

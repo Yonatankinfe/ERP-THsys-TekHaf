@@ -3,6 +3,7 @@
 <?php $employeeFirstName = is_object($employee ?? null) ? ($employee->first_name ?? '') : ''; ?>
 <?php $employeeMiddleName = is_object($employee ?? null) ? ($employee->middle_name ?? '') : ''; ?>
 <?php $employeeLastName = is_object($employee ?? null) ? ($employee->last_name ?? '') : ''; ?>
+<?php $isUnhired = strtolower(trim((string) ($workEntry->employment_status ?? ''))) === 'unhired'; ?>
 
 
 <?php if (! $isModal): ?>
@@ -96,7 +97,7 @@
                                        id="clock_in" 
                                        name="clock_in" 
                                        value="<?= old('clock_in', $workEntry->clock_in ? date('H:i', strtotime($workEntry->clock_in)) : '') ?>"
-                                       <?= $readOnly ? 'disabled' : '' ?>>
+                                       <?= $readOnly || $isUnhired ? 'disabled' : '' ?>>
                                 <div id="clock_in_absent_display" class="form-control bg-light text-muted" style="display: <?= $isAbsent ? 'block' : 'none' ?>;">
                                     ---
                                 </div>
@@ -111,7 +112,7 @@
                                        id="clock_out" 
                                        name="clock_out" 
                                        value="<?= old('clock_out', $workEntry->clock_out ? date('H:i', strtotime($workEntry->clock_out)) : '') ?>"
-                                       <?= $readOnly ? 'disabled' : '' ?>>
+                                       <?= $readOnly || $isUnhired ? 'disabled' : '' ?>>
                                 <div id="clock_out_absent_display" class="form-control bg-light text-muted" style="display: <?= $isAbsent ? 'block' : 'none' ?>;">
                                     ---
                                 </div>
@@ -127,7 +128,7 @@
                                    step="0.1" 
                                    min="0"
                                    value="<?= old('late_minutes', $workEntry->late_minutes ?? 0) ?>"
-                                   <?= $readOnly ? 'disabled' : '' ?>>
+                                   <?= $readOnly || $isUnhired ? 'disabled' : '' ?>>
                         </div>
                         <div class="col-md-6 mb-0">
                             <label for="early_minutes" class="form-label"><?= lang('WorkEntries.earlyMinutes') ?></label>
@@ -138,7 +139,7 @@
                                    step="0.1" 
                                    min="0"
                                    value="<?= old('early_minutes', $workEntry->early_minutes ?? 0) ?>"
-                                   <?= $readOnly ? 'disabled' : '' ?>>
+                                   <?= $readOnly || $isUnhired ? 'disabled' : '' ?>>
                         </div>
                     </div>
                 </div>
@@ -173,7 +174,7 @@
                                                value="1" 
                                                <?= old('is_weekend', $workEntry->is_weekend) ? 'checked' : '' ?>
                                                onchange="updateOvertimeTypes()"
-                                               <?= $readOnly ? 'disabled' : '' ?>>
+                                               <?= $readOnly || $isUnhired ? 'disabled' : '' ?>>
                                         <label class="form-check-label" for="is_weekend">
                                             <i data-lucide="calendar" class="me-1" style="width: 14px; height: 14px;"></i>
                                             <?= lang('WorkEntries.weekendDay') ?>
@@ -187,7 +188,7 @@
                                                value="1" 
                                                <?= old('is_holiday', $workEntry->is_holiday) ? 'checked' : '' ?>
                                                onchange="updateOvertimeTypes()"
-                                               <?= $readOnly ? 'disabled' : '' ?>>
+                                               <?= $readOnly || $isUnhired ? 'disabled' : '' ?>>
                                         <label class="form-check-label" for="is_holiday">
                                             <i data-lucide="gift" class="me-1" style="width: 14px; height: 14px;"></i>
                                             <?= lang('WorkEntries.publicHoliday') ?>
@@ -217,7 +218,7 @@
                                                min="0"
                                                value="<?= old('normal_days_overtime', $workEntry->normal_days_overtime ?? 0) ?>"
                                                placeholder="0.00"
-                                               <?= $readOnly ? 'disabled' : '' ?>>
+                                               <?= $readOnly || $isUnhired ? 'disabled' : '' ?>>
                                         <span class="input-group-text"><?= lang('WorkEntries.hoursShort') ?></span>
                                     </div>
                                     <div class="form-text mt-2">
@@ -241,7 +242,7 @@
                                                min="0"
                                                value="<?= old('night_overtime', $workEntry->night_overtime ?? 0) ?>"
                                                placeholder="0.00"
-                                               <?= $readOnly ? 'disabled' : '' ?>>
+                                               <?= $readOnly || $isUnhired ? 'disabled' : '' ?>>
                                         <span class="input-group-text"><?= lang('WorkEntries.hoursShort') ?></span>
                                     </div>
                                     <div class="form-text mt-2">
@@ -265,7 +266,7 @@
                                                min="0"
                                                value="<?= old('weekend_overtime', $workEntry->weekend_overtime ?? 0) ?>"
                                                placeholder="0.00"
-                                               <?= $readOnly ? 'disabled' : '' ?>>
+                                               <?= $readOnly || $isUnhired ? 'disabled' : '' ?>>
                                         <span class="input-group-text"><?= lang('WorkEntries.hoursShort') ?></span>
                                     </div>
                                     <div class="form-text mt-2">
@@ -289,7 +290,7 @@
                                                min="0"
                                                value="<?= old('holiday_overtime', $workEntry->holiday_overtime ?? 0) ?>"
                                                placeholder="0.00"
-                                               <?= $readOnly ? 'disabled' : '' ?>>
+                                               <?= $readOnly || $isUnhired ? 'disabled' : '' ?>>
                                         <span class="input-group-text"><?= lang('WorkEntries.hoursShort') ?></span>
                                     </div>
                                     <div class="form-text mt-2">
@@ -326,7 +327,7 @@
                                        value="1" 
                                        <?= old('absent', $workEntry->absent) ? 'checked' : '' ?>
                                        onchange="updateOvertimeTypes()"
-                                       <?= $readOnly ? 'disabled' : '' ?>>
+                                       <?= $readOnly || $isUnhired ? 'disabled' : '' ?>>
                                 <label class="form-check-label" for="absent">
                                     <?= lang('WorkEntries.markAsAbsent') ?>
                                 </label>
@@ -339,7 +340,7 @@
 
                         <div class="mb-0" id="absentTypeWrap" style="display: <?= old('absent', $workEntry->absent) ? 'block' : 'none' ?>;">
                             <label for="absent_type" class="form-label">Absent type</label>
-                            <select class="form-select" id="absent_type" name="absent_type" <?= $readOnly ? 'disabled' : '' ?>>
+                            <select class="form-select" id="absent_type" name="absent_type" <?= $readOnly || $isUnhired ? 'disabled' : '' ?>>
                                 <?php $absentType = strtolower(trim((string) old('absent_type', $workEntry->absent_type ?? 'illegal'))); ?>
                                 <option value="illegal" <?= $absentType === 'illegal' || $absentType === '' ? 'selected' : '' ?>>Illegal Absent</option>
                                 <option value="legal" <?= $absentType === 'legal' ? 'selected' : '' ?>>Legal Absent</option>
@@ -360,7 +361,7 @@
 							  name="exception" 
 							  rows="6" 
 							  placeholder="<?= lang('WorkEntries.addExceptionNotes') ?>"
-							  <?= $readOnly ? 'disabled' : '' ?>><?= old('exception', $workEntry->exception ?? '') ?></textarea>
+							  <?= $readOnly || $isUnhired ? 'disabled' : '' ?>><?= old('exception', $workEntry->exception ?? '') ?></textarea>
 				</div>
 			</div>
         
@@ -396,7 +397,8 @@
 
 <script>
 const isReadOnly = <?= $readOnly ? 'true' : 'false' ?>;
-if (isReadOnly) {
+const isUnhired = <?= $isUnhired ? 'true' : 'false' ?>;
+if (isReadOnly || isUnhired) {
     document.querySelectorAll('#workEntryForm input, #workEntryForm select, #workEntryForm textarea').forEach(function(el) {
         if (el.type === 'hidden') {
             return;
@@ -516,7 +518,7 @@ function calculateHours() {
     }
 }
 
-if (!isReadOnly) {
+if (!isReadOnly && !isUnhired) {
     const clockInEl = document.getElementById('clock_in');
     const clockOutEl = document.getElementById('clock_out');
     const absentEl = document.getElementById('absent');

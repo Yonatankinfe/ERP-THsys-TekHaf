@@ -2015,8 +2015,15 @@ class EmployeesController extends AdminController
         }
 
         $employee = $this->employeesModel
+            ->withDeleted()
             ->where("employees.hash_id", $hashId)
             ->first();
+
+        if (!$employee) {
+            return redirect()
+                ->to($this->adminLink . "/")
+                ->with("error", "Employee not found.");
+        }
 
         $userId = $employee->user_id ?? null;
         $user = $this->users->find($userId);

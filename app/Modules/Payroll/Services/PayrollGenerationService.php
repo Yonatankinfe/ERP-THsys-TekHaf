@@ -53,7 +53,7 @@ class PayrollGenerationService
     /**
      * Generate payroll for all active employees in a period
      */
-    public function generatePayrollForPeriod(PayrollPeriod $period, int $preparedBy, ?int $branchId = null): array
+    public function generatePayrollForPeriod(PayrollPeriod $period, int $preparedBy, ?int $branchId = null, bool $skipExistingMessages = false): array
     {
         $results = [
             'success' => 0,
@@ -140,7 +140,6 @@ class PayrollGenerationService
             ->distinct()
             ->select('employees.*')
             ->join('work_entries', 'work_entries.employee_id = employees.id', 'inner')
-            ->where('employees.deleted_at IS NULL')
             ->where('work_entries.date >=', $period->start_date->format('Y-m-d'))
             ->where('work_entries.date <=', $period->end_date->format('Y-m-d'));
 
@@ -170,9 +169,150 @@ class PayrollGenerationService
             return $results;
         }
 
+        $logsModel = new \App\Modules\Payroll\Models\PayrollGenerationLogsModel();
+
         // Process each employee
         foreach ($employees as $employee) {
+            $existingLog = null;
+            $hasCriticalIssue = false;
+            
+            // Determine if employee should be logged based on employment status and termination date
+            $shouldLog = false;
+            $employmentStatus = strtolower(trim((string) ($employee->employment_status ?? '')));
+            if ($employmentStatus === 'active') {
+                $shouldLog = true;
+            } elseif ($employmentStatus === 'terminated' && !empty($employee->terminated_date)) {
+                // For terminated employees, only log if termination date is within or after the period start
+                $terminatedDateTrim = trim((string) $employee->terminated_date);
+                if (!in_array($terminatedDateTrim, ['0000-00-00', '0000-00-00 00:00:00'], true)) {
+                    try {
+                        $terminatedDateCheck = new \DateTime($terminatedDateTrim);
+                        $periodStart = clone $period->start_date;
+                        $periodStart->setTime(0, 0, 0);
+                        $terminatedAtCheck = clone $terminatedDateCheck;
+                        $terminatedAtCheck->setTime(0, 0, 0);
+                        // Log if termination date is within or after the period start
+                        if ($terminatedAtCheck >= $periodStart) {
+                            $shouldLog = true;
+                        }
+                    } catch (\Throwable $e) {
+                        // Invalid date, don't log
+                    }
+                }
+            }
+            
             try {
+                // Check soft-deleted
+                if (!empty($employee->deleted_at)) {
+                    if ($shouldLog) {
+                        $existingLog = $logsModel->where('payroll_period_id', $period->id)
+                                                 ->where('employee_id', $employee->id)
+                                                 ->where('reason', 'Employee is soft-deleted')
+                                                 ->where('status', 'pending')
+                                                 ->first();
+                        
+                        if (!$existingLog) {
+                            $logsModel->insert([
+                                'payroll_period_id' => $period->id,
+                                'employee_id'       => $employee->id,
+                                'reason'            => 'Employee is soft-deleted',
+                                'status'            => 'pending'
+                            ]);
+                        }
+                    }
+                    $hasCriticalIssue = true;
+                }
+
+                // Check hire date
+                $hireDate = trim((string) ($employee->hire_date ?? ''));
+                if (in_array($hireDate, ['0000-00-00', '0000-00-00 00:00:00'], true)) {
+                    $hireDate = '';
+                }
+                
+                $hireDateObj = null;
+                if ($hireDate !== '') {
+                    try {
+                        $hireDateObj = new \DateTime($hireDate);
+                    } catch (\Throwable $e) {
+                        $hireDate = '';
+                        $hireDateObj = null;
+                    }
+                }
+
+                if ($hireDate === '' || $hireDateObj === null) {
+                    if ($shouldLog) {
+                        $existingLog = $logsModel->where('payroll_period_id', $period->id)
+                                                 ->where('employee_id', $employee->id)
+                                                 ->where('reason', 'Hire date is missing')
+                                                 ->where('status', 'pending')
+                                                 ->first();
+                        
+                        if (!$existingLog) {
+                            $logsModel->insert([
+                                'payroll_period_id' => $period->id,
+                                'employee_id'       => $employee->id,
+                                'reason'            => 'Hire date is missing',
+                                'status'            => 'pending'
+                            ]);
+                        }
+                    }
+                    $hasCriticalIssue = true;
+                }
+
+                // Check if hire date is after the period end date (employee not hired yet)
+                if ($hireDateObj !== null) {
+                    $periodEnd = clone $period->end_date;
+                    $periodEnd->setTime(0, 0, 0);
+                    $hireDateCheck = clone $hireDateObj;
+                    $hireDateCheck->setTime(0, 0, 0);
+
+                    if ($hireDateCheck > $periodEnd) {
+                        if ($shouldLog) {
+                            // Check if there's an existing pending log for this specific reason
+                            $existingLog = $logsModel->where('payroll_period_id', $period->id)
+                                                     ->where('employee_id', $employee->id)
+                                                     ->where('reason', 'Hire date is after period end date')
+                                                     ->where('status', 'pending')
+                                                     ->first();
+                            
+                            // Only insert if there's no existing pending log with this reason
+                            if (!$existingLog) {
+                                $logsModel->insert([
+                                    'payroll_period_id' => $period->id,
+                                    'employee_id'       => $employee->id,
+                                    'reason'            => 'Hire date is after period end date',
+                                    'status'            => 'pending'
+                                ]);
+                            }
+                        }
+                        $hasCriticalIssue = true;
+                    }
+                }
+
+                if (empty($employee->basic_salary) || (float)$employee->basic_salary <= 0) {
+                    if ($shouldLog) {
+                        $existingLog = $logsModel->where('payroll_period_id', $period->id)
+                                                 ->where('employee_id', $employee->id)
+                                                 ->where('reason', 'Basic salary is not set')
+                                                 ->where('status', 'pending')
+                                                 ->first();
+                        
+                        if (!$existingLog) {
+                            $logsModel->insert([
+                                'payroll_period_id' => $period->id,
+                                'employee_id'       => $employee->id,
+                                'reason'            => 'Basic salary is not set',
+                                'status'            => 'pending'
+                            ]);
+                        }
+                    }
+                    $hasCriticalIssue = true;
+                }
+
+                if ($hasCriticalIssue) {
+                    continue;
+                }
+
                 log_message(
                     'critical',
                     'PayrollGenerationService: employee loop employee_id={employeeId} employee_code={employeeCode}',
@@ -183,7 +323,9 @@ class PayrollGenerationService
                 );
 
                 if ($this->payrollSheetsModel->existsForEmployeeInPeriod($employee->id, $period->id)) {
-                    $results['messages'][] = "Payroll already exists for employee {$employee->employee_code}";
+                    if (!$skipExistingMessages) {
+                        $results['messages'][] = "Payroll already exists for employee {$employee->employee_code}";
+                    }
 
                     log_message(
                         'critical',
@@ -208,6 +350,25 @@ class PayrollGenerationService
 
                 if (! $hasApprovedOrOnholdWorkEntries) {
                     $results['messages'][] = "Skipped employee {$employee->employee_code}: no approved/onhold work entries for this period.";
+
+                    if ($shouldLog) {
+                        // Check if there's an existing pending log for this specific reason
+                        $existingLog = $logsModel->where('payroll_period_id', $period->id)
+                                                 ->where('employee_id', $employee->id)
+                                                 ->where('reason', 'No approved/onhold work entries')
+                                                 ->where('status', 'pending')
+                                                 ->first();
+                        
+                        // Only insert if there's no existing pending log with this reason
+                        if (!$existingLog) {
+                            $logsModel->insert([
+                                'payroll_period_id' => $period->id,
+                                'employee_id'       => $employee->id,
+                                'reason'            => 'No approved/onhold work entries',
+                                'status'            => 'pending'
+                            ]);
+                        }
+                    }
 
                     log_message(
                         'critical',
@@ -249,7 +410,32 @@ class PayrollGenerationService
                 }
             } catch (\Exception $e) {
                 $results['errors']++;
-                $results['messages'][] = "Error generating payroll for employee {$employee->employee_code}: " . $e->getMessage();
+                $results['messages'][] = "Error generating payroll for {$employee->employee_code}: " . $e->getMessage();
+
+                if (strtolower(trim((string) ($employee->employment_status ?? ''))) === 'active') {
+                    $reason = $e->getMessage();
+                    if (strpos($reason, 'has no basic salary set') !== false) {
+                        $reason = 'Basic salary is not set';
+                    } elseif (strlen($reason) > 250) {
+                        $reason = substr($reason, 0, 250);
+                    }
+
+                    $existingLog = $logsModel->where('payroll_period_id', $period->id)
+                                             ->where('employee_id', $employee->id)
+                                             ->where('reason', $reason)
+                                             ->where('status', 'pending')
+                                             ->first();
+                    
+                    // Only insert if there's no existing pending log with this reason
+                    if (!$existingLog) {
+                        $logsModel->insert([
+                            'payroll_period_id' => $period->id,
+                            'employee_id'       => $employee->id,
+                            'reason'            => $reason,
+                            'status'            => 'pending'
+                        ]);
+                    }
+                }
 
                 log_message(
                     'critical',
@@ -262,6 +448,8 @@ class PayrollGenerationService
                 );
             }
         }
+
+        $this->updateLogStatusesAfterGeneration($period, $logsModel);
 
         return $results;
     }
@@ -1505,4 +1693,118 @@ class PayrollGenerationService
     //     }
     // }
 
+    /**
+     * Update log statuses after generation - mark as solved if the specific issue was resolved
+     */
+    private function updateLogStatusesAfterGeneration(PayrollPeriod $period, \App\Modules\Payroll\Models\PayrollGenerationLogsModel $logsModel): void
+    {
+        log_message('critical', 'PayrollGenerationService: updateLogStatusesAfterGeneration called for period_id={periodId}', [
+            'periodId' => $period->id
+        ]);
+
+        $pendingLogs = $logsModel->where('payroll_period_id', $period->id)
+                                ->where('status', 'pending')
+                                ->findAll();
+
+        log_message('critical', 'PayrollGenerationService: found {count} pending logs', [
+            'count' => count($pendingLogs)
+        ]);
+
+        if (empty($pendingLogs)) {
+            return;
+        }
+
+        // Get employees who were successfully generated in this period
+        $generatedEmployeeIds = $this->payrollSheetsModel->select('employee_id')
+            ->where('payroll_period_id', $period->id)
+            ->distinct()
+            ->findColumn('employee_id');
+
+        $generatedEmployeeIds = $generatedEmployeeIds ?? [];
+
+        log_message('critical', 'PayrollGenerationService: generated employee ids: {ids}', [
+            'ids' => implode(',', $generatedEmployeeIds)
+        ]);
+
+        // Get employee model to check current states
+        $employeeModel = new \App\Modules\Hr\Models\EmployeesModel();
+
+        foreach ($pendingLogs as $log) {
+            log_message('critical', 'PayrollGenerationService: checking log id={logId} employee_id={empId} reason={reason}', [
+                'logId' => $log->id,
+                'empId' => $log->employee_id,
+                'reason' => $log->reason
+            ]);
+
+            $employee = $employeeModel->withDeleted()->find($log->employee_id);
+            if (!$employee) {
+                log_message('critical', 'PayrollGenerationService: employee not found, skipping');
+                continue;
+            }
+
+            $shouldMarkSolved = false;
+
+            switch ($log->reason) {
+                case 'Employee is soft-deleted':
+                    $shouldMarkSolved = empty($employee->deleted_at);
+                    log_message('critical', 'PayrollGenerationService: soft-deleted check - deleted_at={deletedAt} shouldMarkSolved={should}', [
+                        'deletedAt' => $employee->deleted_at ?? 'null',
+                        'should' => $shouldMarkSolved ? 'yes' : 'no'
+                    ]);
+                    break;
+
+                case 'Hire date is missing':
+                    $hireDate = trim((string) ($employee->hire_date ?? ''));
+                    if (in_array($hireDate, ['0000-00-00', '0000-00-00 00:00:00'], true)) {
+                        $hireDate = '';
+                    }
+                    $shouldMarkSolved = !empty($hireDate);
+                    log_message('critical', 'PayrollGenerationService: hire date check - hireDate={hireDate} shouldMarkSolved={should}', [
+                        'hireDate' => $hireDate ?: 'empty',
+                        'should' => $shouldMarkSolved ? 'yes' : 'no'
+                    ]);
+                    break;
+
+                case 'Hire date is after period end date':
+                    $shouldMarkSolved = in_array($log->employee_id, $generatedEmployeeIds, true);
+                    log_message('critical', 'PayrollGenerationService: hire date after period check - shouldMarkSolved={should}', [
+                        'should' => $shouldMarkSolved ? 'yes' : 'no'
+                    ]);
+                    break;
+
+                case 'Basic salary is not set':
+                    $shouldMarkSolved = !empty($employee->basic_salary) && (float)$employee->basic_salary > 0;
+                    log_message('critical', 'PayrollGenerationService: Basic salary check for employee_id={empId} - salary={salary} shouldMarkSolved={should}', [
+                        'empId' => $log->employee_id,
+                        'salary' => $employee->basic_salary ?? 'null',
+                        'should' => $shouldMarkSolved ? 'yes' : 'no'
+                    ]);
+                    break;
+
+                case 'No approved/onhold work entries':
+                    $shouldMarkSolved = in_array($log->employee_id, $generatedEmployeeIds, true);
+                    log_message('critical', 'PayrollGenerationService: no work entries check - shouldMarkSolved={should}', [
+                        'should' => $shouldMarkSolved ? 'yes' : 'no'
+                    ]);
+                    break;
+
+                default:
+                    $shouldMarkSolved = in_array($log->employee_id, $generatedEmployeeIds, true);
+                    log_message('critical', 'PayrollGenerationService: default check - shouldMarkSolved={should}', [
+                        'should' => $shouldMarkSolved ? 'yes' : 'no'
+                    ]);
+            }
+
+            if ($shouldMarkSolved) {
+                $logsModel->update($log->id, ['status' => 'solved']);
+                log_message('critical', 'PayrollGenerationService: marked log id={logId} as solved', [
+                    'logId' => $log->id
+                ]);
+            } else {
+                log_message('critical', 'PayrollGenerationService: did NOT mark log id={logId} as solved', [
+                    'logId' => $log->id
+                ]);
+            }
+        }
+    }
 }
