@@ -4,6 +4,8 @@ namespace App\Modules\Payroll\Models;
 
 use App\Modules\Payroll\Entities\WorkEntry;
 use App\Modules\Company\Models\CompanyWorkSettingsModel;
+use App\Modules\Payroll\Models\WorkEntryBatchesModel;
+use App\Modules\Payroll\Models\WorkEntryGenerationLogsModel;
 use App\Modules\Hr\Models\EmployeesModel;
 use CodeIgniter\Model;
 
@@ -150,11 +152,12 @@ class WorkEntriesModel extends Model
     {
         $employeesModel = new EmployeesModel();
         $workSettingsModel = new CompanyWorkSettingsModel();
+        $generationLogsModel = new WorkEntryGenerationLogsModel();
         
         if ($departmentId !== null) {
-            $employees = $employeesModel->where('department_id', $departmentId)->findAll();
+            $employees = $employeesModel->withDeleted()->where('department_id', $departmentId)->findAll();
         } else {
-            $employees = $employeesModel->findAll();
+            $employees = $employeesModel->withDeleted()->findAll();
         }
         
         $workSettings = $workSettingsModel->getWorkSettings();
@@ -191,6 +194,52 @@ class WorkEntriesModel extends Model
         $interval = new \DateInterval('P1D');
 
         foreach ($employees as $employee) {
+            $hasCriticalIssue = false;
+            
+            // Determine if employee should be logged based on employment status and termination date
+            $shouldLog = false;
+            $employmentStatus = strtolower(trim((string) ($employee->employment_status ?? '')));
+            if ($employmentStatus === 'active') {
+                $shouldLog = true;
+            } elseif ($employmentStatus === 'terminated' && !empty($employee->terminated_date)) {
+                // For terminated employees, only log if termination date is within or after the range start
+                $terminatedDate = trim((string) $employee->terminated_date);
+                if (!in_array($terminatedDate, ['0000-00-00', '0000-00-00 00:00:00'], true)) {
+                    try {
+                        $terminatedDateObj = new \DateTime($terminatedDate);
+                        $rangeStart = clone $start;
+                        $rangeStart->setTime(0, 0, 0);
+                        $terminatedAt = clone $terminatedDateObj;
+                        $terminatedAt->setTime(0, 0, 0);
+                        if ($terminatedAt >= $rangeStart) {
+                            $shouldLog = true;
+                        }
+                    } catch (\Throwable $e) {
+                        // Invalid date, don't log
+                    }
+                }
+            }
+            
+            if (!empty($employee->deleted_at)) {
+                if ($shouldLog) {
+                    $existingLog = $generationLogsModel->where('work_entry_batch_id', $workEntryBatchId)
+                                                     ->where('employee_id', $employee->id)
+                                                     ->where('reason', 'Employee is soft-deleted')
+                                                     ->where('status', 'pending')
+                                                     ->first();
+                    
+                    if (!$existingLog) {
+                        $generationLogsModel->insert([
+                            'work_entry_batch_id' => $workEntryBatchId,
+                            'employee_id'         => $employee->id,
+                            'reason'              => 'Employee is soft-deleted',
+                            'status'              => 'pending'
+                        ]);
+                    }
+                }
+                $hasCriticalIssue = true;
+            }
+
             $employeeStart = clone $start;
             $employeeEndInclusive = clone $endInclusive;
 
@@ -208,6 +257,28 @@ class WorkEntriesModel extends Model
                     $hireDate = '';
                     $hireDateObj = null;
                 }
+            }
+
+            if ($hireDate === '' || $hireDateObj === null) {
+                if ($shouldLog) {
+                    // Check if there's an existing pending log for this specific reason
+                    $existingLog = $generationLogsModel->where('work_entry_batch_id', $workEntryBatchId)
+                                                     ->where('employee_id', $employee->id)
+                                                     ->where('reason', 'Hire date is missing')
+                                                     ->where('status', 'pending')
+                                                     ->first();
+                    
+                    // Only insert if there's no existing pending log with this reason
+                    if (!$existingLog) {
+                        $generationLogsModel->insert([
+                            'work_entry_batch_id' => $workEntryBatchId,
+                            'employee_id'         => $employee->id,
+                            'reason'              => 'Hire date is missing',
+                            'status'              => 'pending'
+                        ]);
+                    }
+                }
+                $hasCriticalIssue = true;
             }
 
             $terminatedDate = trim((string) ($employee->terminated_date ?? ''));
@@ -237,9 +308,54 @@ class WorkEntriesModel extends Model
                 $terminatedAt->setTime(0, 0, 0);
 
                 if ($terminatedAt < $rangeStart) {
-                    continue;
+                    if ($shouldLog) {
+                        // Check if there's an existing pending log for this specific reason
+                        $existingLog = $generationLogsModel->where('work_entry_batch_id', $workEntryBatchId)
+                                                         ->where('employee_id', $employee->id)
+                                                         ->where('reason', 'Terminated before selected date range')
+                                                         ->where('status', 'pending')
+                                                         ->first();
+                        
+                        // Only insert if there's no existing pending log with this reason
+                        if (!$existingLog) {
+                            $generationLogsModel->insert([
+                                'work_entry_batch_id' => $workEntryBatchId,
+                                'employee_id'         => $employee->id,
+                                'reason'              => 'Terminated before selected date range',
+                                'status'              => 'pending'
+                            ]);
+                        }
+                    }
+                    $hasCriticalIssue = true;
                 }
             } elseif (strtolower(trim((string) ($employee->employment_status ?? ''))) === 'terminated') {
+                $hasCriticalIssue = true;
+            }
+
+            if (empty($employee->basic_salary) || (float)$employee->basic_salary <= 0) {
+                if ($shouldLog) {
+                    // Check if there's an existing pending log for this specific reason
+                    $existingLog = $generationLogsModel->where('work_entry_batch_id', $workEntryBatchId)
+                                                     ->where('employee_id', $employee->id)
+                                                     ->where('reason', 'Basic salary is missing or zero')
+                                                     ->where('status', 'pending')
+                                                     ->first();
+                    
+                    // Only insert if there's no existing pending log with this reason
+                    if (!$existingLog) {
+                        $generationLogsModel->insert([
+                            'work_entry_batch_id' => $workEntryBatchId,
+                            'employee_id'         => $employee->id,
+                            'reason'              => 'Basic salary is missing or zero',
+                            'status'              => 'pending'
+                        ]);
+                    }
+                }
+                $hasCriticalIssue = true;
+            }
+
+            // Skip generation if there are critical issues
+            if ($hasCriticalIssue) {
                 continue;
             }
 
@@ -348,13 +464,16 @@ class WorkEntriesModel extends Model
             }
         }
         
+        $this->updateLogStatusesAfterGeneration($workEntryBatchId, $generationLogsModel, $start, $endInclusive);
+        
         return true;
     }
 
-    public function generateMissingWorkEntriesForBatch(int $workEntryBatchId, ?int $departmentId = null, ?int $generatedBy = null): bool
+    public function generateMissingWorkEntriesForBatch(int $workEntryBatchId, ?int $departmentId = null, ?int $generatedBy = null, ?int $targetEmployeeId = null): bool
     {
         $employeesModel = new EmployeesModel();
         $workSettingsModel = new CompanyWorkSettingsModel();
+        $generationLogsModel = new WorkEntryGenerationLogsModel();
 
         $batch = $this->db->table('work_entry_batches')
             ->select('id, start_date, end_date, department_id')
@@ -390,15 +509,71 @@ class WorkEntriesModel extends Model
             return false;
         }
 
+        $query = $employeesModel->withDeleted();
         if ($departmentId !== null) {
-            $employees = $employeesModel->where('department_id', $departmentId)->findAll();
-        } else {
-            $employees = $employeesModel->findAll();
+            $query = $query->where('department_id', $departmentId);
         }
-
+        if ($targetEmployeeId !== null) {
+            $query = $query->where('id', $targetEmployeeId);
+        }
+        $employees = $query->findAll();
         $interval = new \DateInterval('P1D');
 
         foreach ($employees as $employee) {
+            $hasCriticalIssue = false;
+            
+            // Determine if employee should be logged based on employment status and termination date
+            $shouldLog = false;
+            $employmentStatus = strtolower(trim((string) ($employee->employment_status ?? '')));
+            if ($employmentStatus === 'active') {
+                $shouldLog = true;
+            } elseif ($employmentStatus === 'terminated' && !empty($employee->terminated_date)) {
+                // For terminated employees, only log if termination date is within or after the range start
+                $terminatedDateTrim = trim((string) $employee->terminated_date);
+                if (!in_array($terminatedDateTrim, ['0000-00-00', '0000-00-00 00:00:00'], true)) {
+                    try {
+                        $terminatedDateCheck = new \DateTime($terminatedDateTrim);
+                        $rangeStartCheck = clone $start;
+                        $rangeStartCheck->setTime(0, 0, 0);
+                        $terminatedAtCheck = clone $terminatedDateCheck;
+                        $terminatedAtCheck->setTime(0, 0, 0);
+                        // Log if termination date is within or after the range start
+                        if ($terminatedAtCheck >= $rangeStartCheck) {
+                            $shouldLog = true;
+                        }
+                    } catch (\Throwable $e) {
+                        // Invalid date, don't log
+                    }
+                }
+            }
+            
+            // Check soft-deleted
+            if (!empty($employee->deleted_at)) {
+                $this->db->table($this->table)
+                    ->where('employee_id', $employee->id)
+                    ->where('work_entry_batch_id', $workEntryBatchId)
+                    ->delete();
+                    
+                if ($shouldLog) {
+                    $existingLog = $generationLogsModel->where('work_entry_batch_id', $workEntryBatchId)
+                                                     ->where('employee_id', $employee->id)
+                                                     ->where('reason', 'Employee is soft-deleted')
+                                                     ->where('status', 'pending')
+                                                     ->first();
+                    
+                    // Only insert if there's no existing pending log with this reason
+                    if (!$existingLog) {
+                        $generationLogsModel->insert([
+                            'work_entry_batch_id' => $workEntryBatchId,
+                            'employee_id'         => $employee->id,
+                            'reason'              => 'Employee is soft-deleted',
+                            'status'              => 'pending'
+                        ]);
+                    }
+                }
+                $hasCriticalIssue = true;
+            }
+
             $hireDateObj = null;
             $terminatedDateObj = null;
 
@@ -413,6 +588,32 @@ class WorkEntriesModel extends Model
                     $hireDateObj = null;
                     $hireDate = '';
                 }
+            }
+
+            if ($hireDate === '' || $hireDateObj === null) {
+                $this->db->table($this->table)
+                    ->where('employee_id', $employee->id)
+                    ->where('work_entry_batch_id', $workEntryBatchId)
+                    ->delete();
+                
+                if ($shouldLog) {
+                    $existingLog = $generationLogsModel->where('work_entry_batch_id', $workEntryBatchId)
+                                                     ->where('employee_id', $employee->id)
+                                                     ->where('reason', 'Hire date is missing')
+                                                     ->where('status', 'pending')
+                                                     ->first();
+                    
+                    // Only insert if there's no existing pending log with this reason
+                    if (!$existingLog) {
+                        $generationLogsModel->insert([
+                            'work_entry_batch_id' => $workEntryBatchId,
+                            'employee_id'         => $employee->id,
+                            'reason'              => 'Hire date is missing',
+                            'status'              => 'pending'
+                        ]);
+                    }
+                }
+                $hasCriticalIssue = true;
             }
 
             $terminatedDate = trim((string) ($employee->terminated_date ?? ''));
@@ -447,7 +648,26 @@ class WorkEntriesModel extends Model
                         ->where('employee_id', $employee->id)
                         ->where('work_entry_batch_id', $workEntryBatchId)
                         ->delete();
-                    continue;
+                    
+                    if ($shouldLog) {
+                        // Check if there's an existing pending log for this specific reason
+                        $existingLog = $generationLogsModel->where('work_entry_batch_id', $workEntryBatchId)
+                                                         ->where('employee_id', $employee->id)
+                                                         ->where('reason', 'Terminated before selected date range')
+                                                         ->where('status', 'pending')
+                                                         ->first();
+                        
+                        // Only insert if there's no existing pending log with this reason
+                        if (!$existingLog) {
+                            $generationLogsModel->insert([
+                                'work_entry_batch_id' => $workEntryBatchId,
+                                'employee_id'         => $employee->id,
+                                'reason'              => 'Terminated before selected date range',
+                                'status'              => 'pending'
+                            ]);
+                        }
+                    }
+                    $hasCriticalIssue = true;
                 }
             } elseif (strtolower(trim((string) ($employee->employment_status ?? ''))) === 'terminated') {
                 // If status is terminated but no date, assume they shouldn't have entries in this batch
@@ -455,6 +675,38 @@ class WorkEntriesModel extends Model
                     ->where('employee_id', $employee->id)
                     ->where('work_entry_batch_id', $workEntryBatchId)
                     ->delete();
+                $hasCriticalIssue = true;
+            }
+
+            if (empty($employee->basic_salary) || (float)$employee->basic_salary <= 0) {
+                $this->db->table($this->table)
+                    ->where('employee_id', $employee->id)
+                    ->where('work_entry_batch_id', $workEntryBatchId)
+                    ->delete();
+                    
+                if ($shouldLog) {
+                    // Check if there's an existing pending log for this specific reason
+                    $existingLog = $generationLogsModel->where('work_entry_batch_id', $workEntryBatchId)
+                                                     ->where('employee_id', $employee->id)
+                                                     ->where('reason', 'Basic salary is missing or zero')
+                                                     ->where('status', 'pending')
+                                                     ->first();
+                    
+                    // Only insert if there's no existing pending log with this reason
+                    if (!$existingLog) {
+                        $generationLogsModel->insert([
+                            'work_entry_batch_id' => $workEntryBatchId,
+                            'employee_id'         => $employee->id,
+                            'reason'              => 'Basic salary is missing or zero',
+                            'status'              => 'pending'
+                        ]);
+                    }
+                }
+                $hasCriticalIssue = true;
+            }
+
+            // Skip generation if there are critical issues
+            if ($hasCriticalIssue) {
                 continue;
             }
 
@@ -575,6 +827,8 @@ class WorkEntriesModel extends Model
                 ]);
         }
 
+        $this->updateLogStatusesAfterGeneration($workEntryBatchId, $generationLogsModel, $start, $endInclusive);
+
         return true;
     }
 
@@ -638,11 +892,29 @@ class WorkEntriesModel extends Model
             return (int) ($builder->get()->getRow('cnt') ?? 0);
         };
 
+        $batchesModel = model(\App\Modules\Payroll\Models\WorkEntryBatchesModel::class);
+        $overlappingBatches = $batchesModel->getOverlappingBatches($startDate, $endDate, $departmentId);
+        $batchIds = array_column($overlappingBatches, 'id');
+        
+        $skippedCount = 0;
+        if (!empty($batchIds)) {
+            $skippedCount = $this->db->table('work_entry_generation_logs')
+                ->whereIn('work_entry_batch_id', $batchIds)
+                ->where('status', 'pending')
+                ->countAllResults();
+        }
+
         return [
             'employees_with_entries'   => $countDistinctEmployees(static function ($b) {
             }),
             'employees_approved'       => $countDistinctEmployees(static function ($b) {
                 $b->where('status', 'Approved');
+            }),
+             'employees_approved_or_onhold' => $countDistinctEmployees(static function ($b) {
+                $b->groupStart()
+                  ->where('status', 'Approved')
+                  ->orWhere('status', 'Onhold')
+                  ->groupEnd();
             }),
             'employees_with_overtime'  => $countDistinctEmployees(static function ($b) {
                 $b->groupStart()
@@ -660,6 +932,7 @@ class WorkEntriesModel extends Model
             'employees_onhold'         => $countDistinctEmployees(static function ($b) {
                 $b->where('status', 'Onhold');
             }),
+            'skipped_count'            => $skippedCount,
         ];
     }
 
@@ -968,5 +1241,123 @@ class WorkEntriesModel extends Model
         return (int) $this->where('work_entry_batch_id', $batchId)
                         ->whereNotIn('status', ['Approved', 'Onhold'])
                         ->countAllResults();
+    }
+
+    /**
+     * Update log statuses after generation - mark as solved if the specific issue was resolved
+     */
+    private function updateLogStatusesAfterGeneration(int $workEntryBatchId, WorkEntryGenerationLogsModel $logsModel, \DateTime $rangeStart, \DateTime $rangeEnd): void
+    {
+        $pendingLogs = $logsModel->where('work_entry_batch_id', $workEntryBatchId)
+                                ->where('status', 'pending')
+                                ->findAll();
+
+        if (empty($pendingLogs)) {
+            return;
+        }
+
+        $generatedEmployeeIds = $this->select('employee_id')
+            ->where('work_entry_batch_id', $workEntryBatchId)
+            ->distinct()
+            ->findColumn('employee_id');
+
+        $generatedEmployeeIds = $generatedEmployeeIds ?? [];
+
+        $employeeModel = new EmployeesModel();
+
+        foreach ($pendingLogs as $log) {
+            $employee = $employeeModel->withDeleted()->find($log->employee_id);
+            if (!$employee) {
+                continue;
+            }
+
+            $shouldMarkSolved = false;
+
+            switch ($log->reason) {
+                case 'Employee is soft-deleted':
+                    $shouldMarkSolved = empty($employee->deleted_at);
+                    break;
+
+                case 'Hire date is missing':
+                    // Mark as solved if hire date is now present
+                    $hireDate = trim((string) ($employee->hire_date ?? ''));
+                    if (in_array($hireDate, ['0000-00-00', '0000-00-00 00:00:00'], true)) {
+                        $hireDate = '';
+                    }
+                    $shouldMarkSolved = !empty($hireDate);
+                    break;
+
+                case 'Terminated before selected date range':
+                    // Check if termination date is now within or after the range, or if it's after the range end (not relevant)
+                    $terminatedDate = trim((string) ($employee->terminated_date ?? ''));
+                    if (in_array($terminatedDate, ['0000-00-00', '0000-00-00 00:00:00'], true)) {
+                        $terminatedDate = '';
+                    }
+                    
+                    if ($terminatedDate !== '') {
+                        try {
+                            $terminatedDateObj = new \DateTime($terminatedDate);
+                            $rangeStartCheck = clone $rangeStart;
+                            $rangeStartCheck->setTime(0, 0, 0);
+                            $rangeEndCheck = clone $rangeEnd;
+                            $rangeEndCheck->setTime(0, 0, 0);
+                            $terminatedAt = clone $terminatedDateObj;
+                            $terminatedAt->setTime(0, 0, 0);
+                            
+                            // Mark as solved if termination date is now within/after range start OR after range end (not relevant)
+                            if ($terminatedAt >= $rangeStartCheck) {
+                                $shouldMarkSolved = true;
+                            }
+                        } catch (\Throwable $e) {
+                            // Invalid date, don't mark as solved
+                        }
+                    }
+                    // Also mark as solved if work entries were generated
+                    if (!$shouldMarkSolved) {
+                        $shouldMarkSolved = in_array($log->employee_id, $generatedEmployeeIds, true);
+                    }
+                    break;
+
+                case 'Hire date is after selected date range':
+                    // Check if hire date is now within or before the range end
+                    $hireDateCheck = trim((string) ($employee->hire_date ?? ''));
+                    if (in_array($hireDateCheck, ['0000-00-00', '0000-00-00 00:00:00'], true)) {
+                        $hireDateCheck = '';
+                    }
+                    
+                    if ($hireDateCheck !== '') {
+                        try {
+                            $hireDateObj = new \DateTime($hireDateCheck);
+                            $rangeEndCheck = clone $rangeEnd;
+                            $rangeEndCheck->setTime(0, 0, 0);
+                            $hireDateAt = clone $hireDateObj;
+                            $hireDateAt->setTime(0, 0, 0);
+                            
+                            // Mark as solved if hire date is now within or before range end
+                            if ($hireDateAt <= $rangeEndCheck) {
+                                $shouldMarkSolved = true;
+                            }
+                        } catch (\Throwable $e) {
+                            // Invalid date, don't mark as solved
+                        }
+                    }
+                    // Also mark as solved if work entries were generated
+                    if (!$shouldMarkSolved) {
+                        $shouldMarkSolved = in_array($log->employee_id, $generatedEmployeeIds, true);
+                    }
+                    break;
+
+                case 'Basic salary is missing or zero':
+                    $shouldMarkSolved = !empty($employee->basic_salary) && (float)$employee->basic_salary > 0;
+                    break;
+
+                default:
+                    $shouldMarkSolved = in_array($log->employee_id, $generatedEmployeeIds, true);
+            }
+
+            if ($shouldMarkSolved) {
+                $logsModel->update($log->id, ['status' => 'solved']);
+            }
+        }
     }
 }
