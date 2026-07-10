@@ -15,7 +15,7 @@
                 <?php /* <button type="button" class="btn btn-outline-primary rounded-pill" onclick="loadGenerateModal()">
                     <i data-lucide="plus" class="me-2"></i><?= lang('WorkEntries.generateWorkEntries') ?>
                 </button> */ ?>
-                <?php if (($stats['employees_with_entries'] ?? 0) > ($stats['employees_approved'] ?? 0)): ?>
+                <?php if (($stats['employees_with_entries'] ?? 0) > ($stats['employees_approved_or_onhold'] ?? 0)): ?>
                     <button type="button" class="btn btn-outline-primary rounded-pill btn-sm" onclick="loadRegenerateModal()">
                         <i data-lucide="refresh-ccw" class="me-2"></i>Regenerate
                     </button>
@@ -26,13 +26,13 @@
                 </button> */ ?>
             <?php endif; ?>
             <?php if (auth()->user()->can('workentries.approve')): ?>
-                <?php if (($stats['employees_with_entries'] ?? 0) > ($stats['employees_approved'] ?? 0)): ?>
+                <?php if (($stats['employees_with_entries'] ?? 0) > ($stats['employees_approved_or_onhold'] ?? 0)): ?>
                     <button type="button" class="btn btn-outline-primary rounded-pill btn-sm" onclick="loadMassApproveModal()">
                         <i data-lucide="check-check" class="me-1" style="width: 16px; height: 16px;"></i>
                         Mass approve
                     </button>
                 <?php endif; ?>
-                <?php if (($stats['employees_approved'] ?? 0) > 0 && ($stats['employees_with_entries'] ?? 0) == ($stats['employees_approved'] ?? 0)): ?>
+                <?php if (($stats['employees_approved_or_onhold'] ?? 0) > 0 && ($stats['employees_with_entries'] ?? 0) == ($stats['employees_approved_or_onhold'] ?? 0)): ?>
                     <button type="button" class="btn btn-outline-danger rounded-pill btn-sm" onclick="loadMassUnapproveModal()">
                         <i data-lucide="rotate-ccw" class="me-1" style="width: 16px; height: 16px;"></i>
                         Mass unapprove
@@ -214,6 +214,8 @@
                 <option value="early"><?= lang('WorkEntries.early') ?></option>
                 <option value="overtime"><?= lang('WorkEntries.overtime') ?></option>
                 <option value="onhold"><?= lang('WorkEntries.onhold') ?></option>
+                 <option value="unhired">Unhired/Terminated</option>
+
             </select>
         </div>
 
@@ -880,6 +882,9 @@ function checkCellAttendance(cell, attendanceFilter) {
             
         case 'onhold':
             return Array.from(cell.querySelectorAll('.badge.bg-warning.text-dark')).some(b => (b.textContent || '').trim() === '!');
+            
+         case 'unhired':
+            return (cell.dataset.employmentStatus || 'Active') !== 'Active';
             
         default:
             return true;

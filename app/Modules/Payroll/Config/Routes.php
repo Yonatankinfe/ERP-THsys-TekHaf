@@ -147,6 +147,8 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Payroll\Controllers'], s
             $routes->post('reject/(:segment)', 'WorkEntriesController::reject/$1', ['as' => 'payroll-work-entries-reject']);
             $routes->post('mass-approve', 'WorkEntriesController::massApprove', ['as' => 'payroll-work-entries-mass-approve']);
             $routes->post('employee-bulk-update-status', 'WorkEntriesController::employeeBulkUpdateStatus', ['as' => 'payroll-work-entries-employee-bulk-update-status']);
+           $routes->post('employee-regenerate-entries', 'WorkEntriesController::employeeRegenerateEntries', ['as' => 'payroll-work-entries-employee-regenerate-entries']);
+            $routes->get('employee-regenerate-modal', 'WorkEntriesController::employeeRegenerateModal', ['as' => 'payroll-work-entries-employee-regenerate-modal']);
             $routes->get('delete/(:segment)', 'WorkEntriesController::delete/$1', ['as' => 'payroll-work-entries-delete']);
             $routes->get('ajax-calendar', 'WorkEntriesController::ajaxCalendar');
             $routes->get('ajax-skipped-employees-modal', 'WorkEntriesController::ajaxSkippedEmployeesModal');

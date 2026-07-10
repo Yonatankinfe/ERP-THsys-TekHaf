@@ -370,13 +370,18 @@ class WorkEntriesController extends AdminController
         $employee       = $employeesModel->find($workEntry->employee_id);
 
         helper('form');
-
+   $canEdit = auth()->user()->can('workentries.edit');
+        if (($workEntry->employment_status ?? 'Active') !== 'Active') {
+            $canEdit = false;
+        }
         $view = $this->viewPrefix . 'form';
         $data = [
             'workEntry' => $workEntry,
             'employee' => $employee,
             'adminLink' => $this->adminLink,
             'companyWorkSettings' => $companyWorkSettings,
+                        'canEdit' => $canEdit,
+
         ];
 
         return $this->render($view, $data);
@@ -414,6 +419,7 @@ class WorkEntriesController extends AdminController
         $employee       = $employeesModel->find($workEntry->employee_id);
 
         helper('form');
+        $canEdit = auth()->user()->can('workentries.edit');
 
         return view($this->viewPrefix . '_edit_modal', [
             'workEntriesView' => $this->viewPrefix,
@@ -421,6 +427,8 @@ class WorkEntriesController extends AdminController
             'employee' => $employee,
             'adminLink' => $this->adminLink,
             'companyWorkSettings' => $companyWorkSettings,
+                        'canEdit' => $canEdit,
+
             'errors' => [],
         ]);
     }
@@ -852,8 +860,60 @@ public function massUnapprove()
 
         $employeeName = trim((string) ($employeeRow['first_name'] ?? '') . ' ' . (string) ($employeeRow['last_name'] ?? ''));
         $monthName    = date('F', mktime(0, 0, 0, $month, 1));
-
+        $baseDate = sprintf('%04d-%02d-01', $year, $month);
+        $monthStartDate = date('Y-m-01', strtotime($baseDate));
+        $monthEndDate   = date('Y-m-t', strtotime($baseDate));
+        $unapprovedCount = $this->workEntriesModel
+            ->where('employee_id', $employeeId)
+            ->where('date >=', $monthStartDate)
+            ->where('date <=', $monthEndDate)
+            ->where('status !=', 'Approved')
+            ->countAllResults();
+            
+        $isAllApproved = ($unapprovedCount === 0);
         return view($this->viewPrefix . '_employee_approve_modal', [
+            'adminLink'     => $this->adminLink,
+            'employeeId'    => $employeeId,
+            'employeeName'  => $employeeName,
+            'year'          => $year,
+            'month'         => $month,
+            'monthName'     => $monthName,
+             'isAllApproved' => $isAllApproved,
+
+        ]);
+    }
+
+
+
+    public function employeeRegenerateModal()
+    {
+        if (! auth()->user()->can('workentries.create')) {
+            return $this->response->setStatusCode(403)->setBody(lang('Bonfire.notAuthorized'));
+        }
+
+        $employeeId = (int) $this->request->getGet('employee_id');
+        $year       = (int) $this->request->getGet('year');
+        $month      = (int) $this->request->getGet('month');
+
+        if ($employeeId <= 0 || $year <= 0 || $month <= 0) {
+            return $this->response->setStatusCode(400)->setBody('Invalid parameters.');
+        }
+
+        if (! $this->canAccessEmployeeId($employeeId)) {
+            return $this->response->setStatusCode(403)->setBody(lang('Bonfire.notAuthorized'));
+        }
+
+        $employeesModel = model(EmployeesModel::class);
+        $employeeRow    = $employeesModel->getEmployeeRowWithUserName($employeeId);
+
+        if (! $employeeRow) {
+            return $this->response->setStatusCode(404)->setBody('Employee not found.');
+        }
+
+        $employeeName = trim((string) ($employeeRow['first_name'] ?? '') . ' ' . (string) ($employeeRow['last_name'] ?? ''));
+        $monthName    = date('F', mktime(0, 0, 0, $month, 1));
+
+        return view($this->viewPrefix . '_employee_regenerate_modal', [
             'adminLink'     => $this->adminLink,
             'employeeId'    => $employeeId,
             'employeeName'  => $employeeName,
@@ -863,6 +923,57 @@ public function massUnapprove()
         ]);
     }
 
+    public function employeeRegenerateEntries()
+    {
+        if (! auth()->user()->can('workentries.create')) {
+            return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+        $employeeId = (int) $this->request->getPost('employee_id');
+        $year       = (int) $this->request->getPost('year');
+        $month      = (int) $this->request->getPost('month');
+
+        if ($employeeId <= 0 || $year <= 0 || $month <= 0) {
+            return redirect()->to($this->adminLink)->with('error', 'Employee, year and month are required.');
+        }
+
+        if (! $this->canAccessEmployeeId($employeeId)) {
+            return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+        $baseDate       = sprintf('%04d-%02d-01', $year, $month);
+        $monthStartDate = date('Y-m-01', strtotime($baseDate));
+        $monthEndDate   = date('Y-m-t', strtotime($baseDate));
+
+        // Delete unapproved entries for this employee in this date range
+        $db = \Config\Database::connect();
+        $db->table('work_entries')
+            ->where('employee_id', $employeeId)
+            ->where('date >=', $monthStartDate)
+            ->where('date <=', $monthEndDate)
+            ->where('status !=', 'Approved')
+            ->delete();
+
+        $batchesModel = model(\App\Modules\Payroll\Models\WorkEntryBatchesModel::class);
+        $batches = $batchesModel->getOverlappingBatches($monthStartDate, $monthEndDate, null);
+
+        $generatedBy = (int) auth()->user()->id;
+        $success = false;
+
+        if (!empty($batches)) {
+            foreach ($batches as $batch) {
+                if ($this->workEntriesModel->generateMissingWorkEntriesForBatch((int) $batch->id, null, $generatedBy, $employeeId)) {
+                    $success = true;
+                }
+            }
+        }
+
+        if ($success) {
+            return redirect()->to($this->adminLink)->with('message', 'Unapproved work entries regenerated successfully for the employee.');
+        } else {
+            return redirect()->to($this->adminLink)->with('message', 'No unapproved work entries were regenerated. It is possible they are already approved or no active batches exist.');
+        }
+    }
     public function employeeBulkUpdateStatus()
     {
         if (! auth()->user()->can('workentries.approve')) {

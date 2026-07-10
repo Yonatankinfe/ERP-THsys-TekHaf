@@ -469,7 +469,7 @@ class WorkEntriesModel extends Model
         return true;
     }
 
-    public function generateMissingWorkEntriesForBatch(int $workEntryBatchId, ?int $departmentId = null, ?int $generatedBy = null): bool
+    public function generateMissingWorkEntriesForBatch(int $workEntryBatchId, ?int $departmentId = null, ?int $generatedBy = null, ?int $targetEmployeeId = null): bool
     {
         $employeesModel = new EmployeesModel();
         $workSettingsModel = new CompanyWorkSettingsModel();
@@ -509,12 +509,14 @@ class WorkEntriesModel extends Model
             return false;
         }
 
+        $query = $employeesModel->withDeleted();
         if ($departmentId !== null) {
-            $employees = $employeesModel->withDeleted()->where('department_id', $departmentId)->findAll();
-        } else {
-            $employees = $employeesModel->withDeleted()->findAll();
+            $query = $query->where('department_id', $departmentId);
         }
-
+        if ($targetEmployeeId !== null) {
+            $query = $query->where('id', $targetEmployeeId);
+        }
+        $employees = $query->findAll();
         $interval = new \DateInterval('P1D');
 
         foreach ($employees as $employee) {
@@ -907,6 +909,12 @@ class WorkEntriesModel extends Model
             }),
             'employees_approved'       => $countDistinctEmployees(static function ($b) {
                 $b->where('status', 'Approved');
+            }),
+             'employees_approved_or_onhold' => $countDistinctEmployees(static function ($b) {
+                $b->groupStart()
+                  ->where('status', 'Approved')
+                  ->orWhere('status', 'Onhold')
+                  ->groupEnd();
             }),
             'employees_with_overtime'  => $countDistinctEmployees(static function ($b) {
                 $b->groupStart()

@@ -122,8 +122,8 @@
                                     data-has-overtime="<?= $entry && $entry->calculated_overtime_hours > 0 ? 'true' : 'false' ?>"
                                     data-is-absent="<?= $entry && $entry->absent ? 'true' : 'false' ?>"
                                     data-late-minutes="<?= $entry ? (int) ($entry->late_minutes ?? 0) : 0 ?>"
-                                    data-early-minutes="<?= $entry ? (int) ($entry->early_minutes ?? 0) : 0 ?>">                             
-                               <?php if ($entry): ?>
+                                    data-early-minutes="<?= $entry ? (int) ($entry->early_minutes ?? 0) : 0 ?>"
+                                    data-employment-status="<?= $entry ? esc($entry->employment_status) : 'Active' ?>">                               <?php if ($entry): ?>
                                     <div class="position-relative">
                                         <!-- Work Entry Status Indicator -->
                                         <?php if ($entry->isWorkingDay()): ?>

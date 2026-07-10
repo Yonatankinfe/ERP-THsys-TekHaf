@@ -11,7 +11,13 @@
                 <button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" aria-label="Close" onclick="closeModal()"></button>
             </div>
 
-            <form method="post" action="<?= esc($adminLink ?? '') ?>employee-bulk-update-status">
+            <form id="bulk-update-form" method="post" action="<?= esc($adminLink ?? '') ?>employee-bulk-update-status" onsubmit="
+                var btn = document.getElementById('employee-bulk-submit-btn');
+                if(btn){
+                    btn.disabled = true;
+                    btn.classList.add('is-loading');
+                }
+            ">
                 <input type="hidden" name="employee_id" value="<?= esc($employeeId) ?>">
                 <input type="hidden" name="year" value="<?= esc($year) ?>">
                 <input type="hidden" name="month" value="<?= esc($month) ?>">
@@ -29,25 +35,35 @@
 
                     <div class="mb-0">
                         <label for="employeeBulkStatus" class="form-label">Status</label>
-                        <select class="form-select" id="employeeBulkStatus" name="status" required>
+                        <select class="form-select" id="employeeBulkStatus" name="status" required <?= ($isAllApproved ?? false) ? 'disabled' : '' ?>>
                             <option value="">Select status</option>
                             <option value="Approved">Approved</option>
                             <option value="Onhold">Onhold</option>
                         </select>
-                        <small class="text-muted">This will update all work entries for this employee in the selected month.</small>
+                        <?php if ($isAllApproved ?? false): ?>
+                            <small class="text-danger d-block mt-1">All work entries for this employee are already approved.</small>
+                        <?php else: ?>
+                            <small class="text-muted">This will update all work entries for this employee in the selected month.</small>
+                        <?php endif; ?>
                     </div>
                 </div>
-
-                <div class="modal-footer border-top-0">
-                    <button id="employee-bulk-submit-btn" type="submit" class="btn btn-primary rounded-pill">
+            </form>
+            <div class="modal-footer border-top-0 d-flex justify-content-between">
+                <div>
+                    <button type="button" class="btn btn-secondary rounded-pill" onclick="openRegenerateModal(<?= esc($employeeId) ?>, <?= esc($year) ?>, <?= esc($month) ?>)" <?= ($isAllApproved ?? false) ? 'disabled' : '' ?>>
+                        <i data-lucide="refresh-cw" class="me-1" style="width: 16px; height: 16px;"></i> Regenerate
+                    </button>
+                </div>
+                <div>
+                    <button id="employee-bulk-submit-btn" type="submit" form="bulk-update-form" class="btn btn-primary rounded-pill" <?= ($isAllApproved ?? false) ? 'disabled' : '' ?>>
                         <span class="employee-bulk-btn-text">Save</span>
                         <span class="htmx-indicator ms-2" aria-hidden="true">
                             <span class="spinner-border spinner-border-sm" role="status"></span>
                         </span>
                     </button>
-                    <button type="button" class="btn btn-light rounded-pill" onclick="closeModal()">Cancel</button>
+                    <button type="button" class="btn btn-light rounded-pill me-2" onclick="closeModal()">Cancel</button>
                 </div>
-            </form>
+            </div>
         </div>
     </div>
 </div>
@@ -68,16 +84,14 @@
 </style>
 
 <script>
-    document.addEventListener('submit', function (evt) {
-        var form = evt.target;
-        if (!form || form.action.indexOf('employee-bulk-update-status') === -1) {
-            return;
-        }
-
-        var btn = document.getElementById('employee-bulk-submit-btn');
-        if (btn) {
-            btn.disabled = true;
-            btn.classList.add('is-loading');
-        }
-    });
+    function openRegenerateModal(employeeId, year, month) {
+        fetch('<?= esc($adminLink ?? '') ?>employee-regenerate-modal?employee_id=' + employeeId + '&year=' + year + '&month=' + month)
+            .then(response => response.text())
+            .then(html => {
+                document.getElementById('modals-container').innerHTML = html;
+                if (typeof lucide !== 'undefined') {
+                    lucide.createIcons();
+                }
+            });
+    }
 </script>
