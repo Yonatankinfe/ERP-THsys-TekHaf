@@ -195,6 +195,8 @@ class ClientModel extends Model
         }
         return $this->update($id, $data);
     }
+
+    
     /**
      * Search clients with fuzzy matching and similarity scoring
      * Combines database search with PHP similar_text for better results
@@ -203,7 +205,7 @@ class ClientModel extends Model
      * @param int $limit Maximum results to return
      * @return array
      */
-    public function searchClients($query, $limit = 15)
+    public function searchClients($query, $limit = 10)
     {
         $builder = $this->db->table("clients");
         $escapedQuery = $this->db->escapeString($query);
