@@ -12,6 +12,12 @@ class="back">&larr;
 
 <div class="col-auto">
 
+<?php
+$isDraft   = (auth()->user()->can('goodsreceiving.submit') && $grv->status === 'draft');
+$isPending = (auth()->user()->can('goodsreceiving.approve') && $grv->status === 'draft');
+
+?>
+
         <!-- This is where server messages (success/error) from HTMX response will appear -->
         <div id="hx_response" style="display: none;"></div>
         
@@ -21,45 +27,17 @@ class="back">&larr;
             <!-- Hidden inputs are still needed to send data to the backend -->
             <input type="hidden" name="hash_id" value="<?= $grv->hash_id ?>">
             
-            <?php if ($grv->status === 'draft'): ?>
-                <input type="hidden" name="status" value="received">
-                
-
-            <?php elseif ($grv->status === 'draft'): ?>
+            <?php if ($isDraft || $isPending): ?>
                 <input type="hidden" name="status" value="approved">
                 <button type="button"
                         onclick="approveGrv(event, '<?= $adminLink . 'approve/' . $grv->id ?>', 'approved')"
-                        class="btn btn-success d-inline-flex align-items-center text-decoration-none px-3 rounded-pill me-1">
-                    <?= lang('Purchasing.approveAddStock') ?>
+                        class="d-inline-flex align-items-center btn btn-success text-decoration-none px-4 rounded-pill me-1">
+                    <?= lang('Purchasing.submitForApproval') ?> 
                 </button>
+
            
             <?php endif; ?>
 
-
-            <!-- 'draft','pending_inspection','inspected','posted','received','checked','approved','rejected' -->
-
-        <?php if ($grv->status === 'draft'): ?>
-
-            <?php if ($user->inGroup('store_keeper')): ?>
-                <input type="hidden" name="status" value="received">
-                <!-- Button received -->
-
-            <?php endif; ?>
-           
-           
-        <?php endif; ?>
-
-        <!-- Received -->
-        <?php if ($grv->status === 'draft_PAUSE'): ?>
-             <?php if ($user->inGroup('procurement_manager')): ?>
-                <input type="hidden" name="status" value="approved">
-                <a onclick="approveGrv(event, '<?= $adminLink . 'approve/' . $grv->id ?>', 'approved')"
-                        class="btn btn-primary d-inline-flex align-items-center text-decoration-none px-3 rounded-pill me-1">
-                    <?= lang('Purchasing.submitForApproval') ?></a>                
-
-            <?php endif; ?>
-
-        <?php endif; ?>
 
 <?php if (auth()->user()->can('goodsreceiving.edit') && $grv->status !== 'approved'): ?>
 <a class="d-inline-flex align-items-center btn btn-primary text-decoration-none px-3 rounded-pill me-1" href="<?= url_to('grv-edit', $grv->hash_id) ?>"><?= lang('Purchasing.edit') ?></a>

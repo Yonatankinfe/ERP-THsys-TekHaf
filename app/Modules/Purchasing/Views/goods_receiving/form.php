@@ -24,19 +24,20 @@ class="back">&larr;
 <?php endif ?>
 </div>
 
-<?php if (isset($purchaseOrder)): ?>
 <div class="col-auto">
+<?php if (isset($purchaseOrder)): ?>    
     <a href="<?= url_to('purchaseorder-show', $purchaseOrder->hash_id) ?>" 
        class="d-inline-flex align-items-center btn btn-outline-primary text-decoration-none px-3 me-1 rounded-pill">
         <?= lang('Purchasing.viewPO') ?>
     </a>
+<?php endif; ?>
 
 <?php if (! is_null($grv->id)) : ?>
 <a href="<?= url_to('grv-show', $grv->hash_id) ?>" class="d-inline-flex align-items-center btn btn-outline-primary text-decoration-none px-3 me-1 rounded-pill"><?= lang('Purchasing.show') ?></a>
 <?php endif ?>
 
 </div>
-<?php endif; ?>
+
 
 </div>
 </x-page-head>
@@ -59,6 +60,45 @@ class="back">&larr;
 <?php if (!is_null($purchaseOrder)): ?>
     <input type="hidden" name="purchase_order_id" value="<?= $purchaseOrder->id ?>">
 <?php endif; ?>
+
+
+
+
+<?php 
+    // Determine if this is a NEW record or an EXISTING one
+    $isNew = !isset($grv) || empty($grv->id);
+    
+    // The form is editable if it's NEW OR if the status is DRAFT
+    $isEditable = $isNew || (in_array($grv->status, ['draft','pending_inspection']));
+?>
+
+
+<?php if (!$isEditable): ?>
+    <div class="alert alert-warning border-left-warning shadow-sm" role="alert">
+        <div class="d-flex align-items-start">
+            <!-- Large icon for immediate visual impact -->
+            <i class="fas fa-lock mr-3 mt-1 fa-2x text-warning me-3"></i>
+            <div>
+                <h4 class="alert-heading font-weight-bold">Restricted Access: Record Finalized</h4>
+                <p class="mb-2">
+                    This <strong>Good Receiving Voucher</strong> has been processed and is currently in 
+                    <strong><?= strtoupper($grv->status) ?></strong> status.
+                </p>
+                <p>
+                    To maintain the integrity of the audit trail, modifications to finalized records are strictly prohibited. 
+                    The form is now in <strong>Read-Only</strong> mode.
+                </p>
+                <hr>
+                <p class="mb-0 small">
+                    <strong>Note:</strong> If an urgent correction is required, please contact the <strong>ICT Department</strong> or a System Administrator for an authorized override.
+                </p>
+            </div>
+        </div>
+    </div>
+<?php endif; ?>
+
+
+
 
 <x-admin-box>
 <h5 class="mb-3"><?= lang('Purchasing.grvInformation') ?></h5>    
@@ -409,6 +449,14 @@ class="back">&larr;
         <span class="fas fa-plus me-2"></span><?= lang('Purchasing.labelAddItem') ?>
     </button>
 </div>  
+<?php else: ?> 
+
+<div class="mt-3 text-center">
+        <button type="button" class="btn btn-secondary rounded-pill px-4" disabled>
+            <span class="fas fa-plus me-2"></span><?= lang('Purchasing.labelAddItem') ?> <?= lang('Purchasing.labelLocked') ?>
+        </button>
+</div>    
+
 <?php endif; ?>
 
 <!-- Subtotal and Grand total -->
@@ -448,6 +496,12 @@ class="back">&larr;
 
     <?php if ($isEditable): ?>
         <x-button><?= lang('Purchasing.save') ?></x-button>
+    <?php else: ?>
+
+        <button type="button" class="btn btn-secondary btn-lg px-4 rounded-pill me-2" disabled title="Editing is disabled for finalized records">
+            <i class="fas fa-lock"></i> <?= lang('Inventory.save') ?> <?= lang('Purchasing.labelLocked') ?>
+        </button>         
+
     <?php endif; ?>
 
     <a href="<?= $backLink ?>" 

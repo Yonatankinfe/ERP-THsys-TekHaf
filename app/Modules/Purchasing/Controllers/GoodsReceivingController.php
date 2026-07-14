@@ -1070,426 +1070,64 @@ class GoodsReceivingController extends AdminController
      * @param int $grvId The ID of the GRN to approve.
      * @return \CodeIgniter\HTTP\Response
      */
-
     public function approveGRV($grnId)
     {
-        $grn = $this->grnModel->find($grnId);
-        $items = $this->grnItemModel->getItemsForGRN($grnId);
-
-        $inventoryService = new \App\Modules\InventoryTransactions\Services\InventoryTransactionService();
-        $result = $inventoryService->processGoodsReceipt(
-            $grnId,
-            $items,
-            "GRV-" . $grn->reference_number
-        );
-
-        if ($result["success"]) {
-            $this->grnModel->update($grnId, ["status" => "approved"]);
-            return redirect()->back()->with("success", $result["message"]);
-        }
-
-        return redirect()->back()->with("error", $result["message"]);
-    }
-
-    /**
-     * Processes and approves a Goods Received Voucher (GRV), updating stock balances and ledger.
-     *
-     * @param int $grvId The ID of the GRN to approve.
-     * @return \CodeIgniter\HTTP\Response
-     */
-    public function approveGRVOLD(int $grvId)
-    {
-        // Enable detailed error reporting for debugging
-        error_reporting(E_ALL);
-        ini_set("display_errors", 1);
-
-        // Log the start of the approval process
-        log_message("info", "====== GRV APPROVAL PROCESS STARTED ======");
-        log_message("info", "Attempting to approve GRV ID: {$grvId}");
-
-        $db = \Config\Database::connect();
-        $db->transStart(); // Start transaction
-
         try {
-            // Log database connection status
-            log_message("debug", "Database connection established");
-
-            $grv = $this->grvModel->find($grvId);
-
-            if (!$grv) {
-                log_message("error", "GRV not found with ID: {$grvId}");
-                throw new \Exception("GRV with ID {$grvId} not found.");
+            // Load models if not already loaded
+            $grn = $this->grvModel->find($grnId);
+            
+            if (!$grn) {
+                return redirect()->back()->with("error", "GRV not found.");
             }
-
-            // Log GRV details
-            log_message(
-                "info",
-                "GRV found - ID: {$grv->id}, Reference: {$grv->reference_number}, Status: {$grv->status}"
+            
+            // Check if already approved
+            if ($grn->status === 'approved') {
+                return redirect()->back()->with("warning", "This GRV has already been approved.");
+            }
+            
+            // Get items - ensure we get the correct data
+            $items = $this->grvItemModel->getItemsForGRV($grnId);
+            
+            if (empty($items)) {
+                return redirect()->back()->with("error", "No items found in this GRV.");
+            }
+            
+            // Debug: Log what items we're getting
+            log_message('debug', 'GRV Items for approval: ' . print_r($items, true));
+            
+            // Process the goods receipt
+            $inventoryService = new \App\Modules\InventoryTransactions\Services\InventoryTransactionService();
+            $result = $inventoryService->processGoodsReceipt(
+                $grnId,
+                $items,
+                "GRV-" . $grn->reference_number
             );
-
-            // Check status
-            if ($grv->status !== "draft") {
-                log_message(
-                    "error",
-                    "Invalid GRV status. Expected 'received', got '{$grv->status}'"
-                );
-                throw new \Exception(
-                    "GRV# {$grv->reference_number} is not valid or not in 'received' status. Current status: {$grv->status}"
-                );
+            
+            if ($result["success"]) {
+                // Update GRV status
+                $updated = $this->grvModel->update($grnId, [
+                    "status" => "approved",
+                    "approved_at" => date('Y-m-d H:i:s'),
+                    "approved_by" => auth()->id()
+                ]);
+                
+                if (!$updated) {
+                    log_message('error', 'Failed to update GRV status: ' . print_r($this->grvModel->errors(), true));
+                }
+                
+                return redirect()->back()->with("success", $result["message"]);
+            } else {
+                log_message('error', 'GRV Approval Failed: ' . $result["message"]);
+                return redirect()->back()->with("error", $result["message"]);
             }
-
-            // Get GRV items
-            log_message("info", "Fetching items for GRV ID: {$grvId}");
-            $grvItems = $this->grvModel->getGRVItems($grvId);
-
-            // Log items count
-            $itemCount = is_array($grvItems) ? count($grvItems) : 0;
-            log_message("info", "Found {$itemCount} items in GRV");
-
-            if (empty($grvItems)) {
-                log_message("error", "No items found for GRV ID: {$grvId}");
-                throw new \Exception(
-                    "GRV# {$grv->reference_number} has no items."
-                );
-            }
-
-            // Process each item
-            foreach ($grvItems as $index => $item) {
-                log_message(
-                    "info",
-                    "Processing item " . ($index + 1) . " of {$itemCount}"
-                );
-
-                // Log item details
-                $itemId = isset($item->item_id)
-                    ? $item->item_id
-                    : (isset($item["item_id"])
-                        ? $item["item_id"]
-                        : null);
-                $locationId = isset($item->warehouse_location_id)
-                    ? $item->warehouse_location_id
-                    : (isset($item["warehouse_location_id"])
-                        ? $item["warehouse_location_id"]
-                        : null);
-                $quantity = isset($item->quantity_received)
-                    ? (float) $item->quantity_received
-                    : (isset($item["quantity_received"])
-                        ? (float) $item["quantity_received"]
-                        : 0);
-
-                log_message(
-                    "debug",
-                    "Item details - ID: {$itemId}, Location: {$locationId}, Quantity: {$quantity}"
-                );
-
-                // Validate item data
-                if (!$itemId) {
-                    log_message("error", "Missing item_id in GRV item", [
-                        "item" => $item
-                    ]);
-                    throw new \Exception("Invalid item data: missing item_id");
-                }
-
-                if (!$locationId) {
-                    log_message(
-                        "error",
-                        "Missing warehouse_location_id in GRV item",
-                        ["item" => $item]
-                    );
-                    throw new \Exception(
-                        "Invalid item data: missing warehouse_location_id for item {$itemId}"
-                    );
-                }
-
-                if ($quantity <= 0) {
-                    log_message(
-                        "error",
-                        "Invalid quantity for item {$itemId}: {$quantity}"
-                    );
-                    throw new \Exception(
-                        "Invalid quantity (<= 0) for item {$itemId} in GRN."
-                    );
-                }
-
-                // 1. Add stock to the specific location
-                log_message(
-                    "info",
-                    "Adding stock to location - Item: {$itemId}, Location: {$locationId}, Quantity: {$quantity}"
-                );
-
-                // Check if method exists
-                if (!method_exists($this->itemModel, "addStockToLocation")) {
-                    log_message(
-                        "error",
-                        "Method addStockToLocation not found in itemModel"
-                    );
-                    throw new \Exception(
-                        "System error: Stock update method not available"
-                    );
-                }
-
-                $stockAdded = $this->itemModel->addStockToLocation(
-                    $itemId,
-                    $locationId,
-                    $quantity
-                );
-
-                if (!$stockAdded) {
-                    log_message(
-                        "error",
-                        "Failed to add stock - Item: {$itemId}, Location: {$locationId}, Quantity: {$quantity}"
-                    );
-
-                    // Try to get more details about the failure
-                    if (method_exists($this->itemModel, "errors")) {
-                        $errors = $this->itemModel->errors();
-                        log_message(
-                            "error",
-                            "Model errors: " . json_encode($errors)
-                        );
-                    }
-
-                    throw new \Exception(
-                        "Failed to update stock balance for item {$itemId} at location {$locationId}."
-                    );
-                }
-
-                log_message("info", "Successfully added stock to location");
-
-                // 2. Update the master total stock (positive delta)
-                log_message("info", "====== TOTAL STOCK UPDATE DEBUG ======");
-                log_message(
-                    "info",
-                    "Updating total stock for item {$itemId} with quantity {$quantity}"
-                );
-
-                // Check if method exists
-                if (!method_exists($this->itemModel, "updateTotalStock")) {
-                    log_message(
-                        "error",
-                        "Method updateTotalStock not found in itemModel"
-                    );
-                    throw new \Exception(
-                        "System error: Total stock update method not available"
-                    );
-                }
-
-                // Get current stock value before update
-                try {
-                    $currentItem = $this->itemModel->find($itemId);
-                    if ($currentItem) {
-                        // Check which stock field exists in the item object
-                        if (property_exists($currentItem, "current_quantity")) {
-                            log_message(
-                                "info",
-                                "Current current_quantity before update: " .
-                                    $currentItem->current_quantity
-                            );
-                        } else {
-                            log_message(
-                                "warning",
-                                "Could not find stock field in item object"
-                            );
-                            log_message(
-                                "debug",
-                                "Item properties: " .
-                                    json_encode(
-                                        array_keys((array) $currentItem)
-                                    )
-                            );
-                        }
-                    }
-                } catch (\Exception $e) {
-                    log_message(
-                        "warning",
-                        "Could not fetch current item data: " . $e->getMessage()
-                    );
-                }
-
-                // Call the updated method
-                $totalUpdated = $this->itemModel->updateTotalStock(
-                    $itemId,
-                    $quantity
-                );
-
-                if (!$totalUpdated) {
-                    log_message(
-                        "error",
-                        "Failed to update total stock for item {$itemId}"
-                    );
-
-                    // Get model errors
-                    if (method_exists($this->itemModel, "errors")) {
-                        $errors = $this->itemModel->errors();
-                        log_message(
-                            "error",
-                            "Model errors: " . json_encode($errors)
-                        );
-                    }
-
-                    throw new \Exception(
-                        "Failed to update total stock for item {$itemId}. Check logs for details."
-                    );
-                }
-
-                // Verify the update
-                try {
-                    $updatedItem = $this->itemModel->find($itemId);
-                    if ($updatedItem) {
-                        if (property_exists($updatedItem, "current_quantity")) {
-                            log_message(
-                                "info",
-                                "New current_quantity after update: " .
-                                    $updatedItem->current_quantity
-                            );
-                        }
-                    }
-                } catch (\Exception $e) {
-                    log_message(
-                        "warning",
-                        "Could not verify update: " . $e->getMessage()
-                    );
-                }
-
-                log_message(
-                    "info",
-                    "Successfully updated total stock for item {$itemId}"
-                );
-                log_message(
-                    "info",
-                    "====== TOTAL STOCK UPDATE DEBUG END ======"
-                );
-
-                // 3. Create the ledger entry (Audit trail)
-                log_message("info", "Creating ledger entry for item {$itemId}");
-
-                $ledgerData = [
-                    "item_id" => $itemId,
-                    "warehouse_location_id" => $locationId,
-                    "movement_type" => "receipt",
-                    "quantity" => $quantity,
-                    "source_document" => $grv->reference_number,
-                    "reference_id" => $grvId,
-                    "created_at" => $this->now
-                ];
-
-                // Check if ledger model exists and has insert method
-                if (
-                    isset($this->itemLedgerModel) &&
-                    method_exists($this->itemLedgerModel, "insert")
-                ) {
-                    $ledgerResult = $this->itemLedgerModel->insert($ledgerData);
-
-                    if (!$ledgerResult) {
-                        log_message(
-                            "warning",
-                            "Failed to create ledger entry for item {$itemId}"
-                        );
-
-                        if (method_exists($this->itemLedgerModel, "errors")) {
-                            $errors = $this->itemLedgerModel->errors();
-                            log_message(
-                                "warning",
-                                "Ledger model errors: " . json_encode($errors)
-                            );
-                        }
-                    } else {
-                        log_message(
-                            "info",
-                            "Successfully created ledger entry"
-                        );
-                    }
-                } else {
-                    log_message(
-                        "warning",
-                        "Ledger model not available or insert method missing"
-                    );
-                }
-            }
-
-            // 4. Update the GRV header status
-            log_message(
-                "info",
-                "Updating GRV status to 'approved' for ID: {$grvId}"
-            );
-
-            $updateResult = $this->grvModel->update($grvId, [
-                "status" => "approved"
-            ]);
-
-            if (!$updateResult) {
-                log_message("error", "Failed to update GRV status");
-
-                if (method_exists($this->grvModel, "errors")) {
-                    $errors = $this->grvModel->errors();
-                    log_message(
-                        "error",
-                        "GRV Model errors: " . json_encode($errors)
-                    );
-                }
-
-                throw new \Exception(
-                    "Failed to update GRV status to approved."
-                );
-            }
-
-            log_message("info", "Successfully updated GRV status");
-
-            // Commit transaction
-            log_message("info", "Committing database transaction");
-            $db->transComplete();
-
-            if ($db->transStatus() === false) {
-                $error = $db->error();
-                log_message(
-                    "error",
-                    "Transaction failed: " . json_encode($error)
-                );
-                throw new \Exception(
-                    "Database transaction failed during GRV approval. Error: " .
-                        ($error["message"] ?? "Unknown error")
-                );
-            }
-
-            log_message(
-                "info",
-                "GRV approval completed successfully. GRV #: {$grv->reference_number}"
-            );
-            log_message(
-                "info",
-                "====== GRV APPROVAL PROCESS COMPLETED SUCCESSFULLY ======"
-            );
-
-            return $this->response->setStatusCode(200)->setJSON([
-                "status" => "success",
-                "message" => "GRV # {$grv->reference_number} successfully approved and stock updated.",
-                "redirect" => "{$grv->reference_number}"
-            ]);
-        } catch (\Throwable $e) {
-            $db->transRollback(); // Rollback on any failure
-
-            // Log detailed error information
-            log_message("error", "====== GRV APPROVAL FAILED ======");
-            log_message("error", "Error Message: " . $e->getMessage());
-            log_message("error", "Error Code: " . $e->getCode());
-            log_message("error", "File: " . $e->getFile());
-            log_message("error", "Line: " . $e->getLine());
-            log_message("error", "Trace: " . $e->getTraceAsString());
-
-            // Log any pending database errors
-            if ($db->error()) {
-                log_message("error", "DB Error: " . json_encode($db->error()));
-            }
-
-            log_message("error", "====== GRV APPROVAL FAILED END ======");
-
-            return $this->response->setStatusCode(500)->setJSON([
-                "status" => "error",
-                "message" => "GRV Approval Failed: " . $e->getMessage()
-            ]);
+            
+        } catch (\Exception $e) {
+            log_message('error', 'GRV Approval Exception: ' . $e->getMessage());
+            log_message('error', 'Stack trace: ' . $e->getTraceAsString());
+            return redirect()->back()->with("error", "An unexpected error occurred: " . $e->getMessage());
         }
     }
-
+  
     /**
      * Save GRV
      */

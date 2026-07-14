@@ -41,8 +41,10 @@ class GoodsReceivingModel extends Model
         "notes",
         "inspection_notes",
         "rejection_reason",
+        "approved_at",
+        "approved_by",        
         "updated_by",
-        "created_by"
+        "created_by",
     ];
 
     // Dates
