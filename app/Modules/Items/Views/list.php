@@ -177,10 +177,10 @@ new DataTable('#itemsDatatable2', {
                 {
                     extend: 'excelHtml5',
                     text: '<i class="fa fa-file-excel"></i> Export to Excel',
-                    title: 'Items list',
+                    title: 'Items_list_<?= date('YmdHis') ?>',
                     className: 'btn btn-success btn-sm me-1',
                     exportOptions: {
-                        columns: ':visible'
+                        columns: ':visible:not(:last-child)'
                     }
                 }
 
