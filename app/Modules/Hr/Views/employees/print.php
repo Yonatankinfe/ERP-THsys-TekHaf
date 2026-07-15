@@ -9,6 +9,9 @@
     
     <link href="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/css/tom-select.bootstrap5.css" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/js/tom-select.complete.min.js"></script>
+    
+    <!-- NEW: SortableJS for drag-and-drop columns -->
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
 
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap');
@@ -141,11 +144,26 @@
             text-transform: uppercase;
             font-size: 12px;
             letter-spacing: 0.03em;
+            cursor: grab; /* Indicates draggability */
+        }
+        
+        .print-table th:active {
+            cursor: grabbing;
+        }
+
+        .print-table th.no-drag {
+            cursor: default;
         }
         
         .print-table td {
             font-size: 14px;
             color: #1e293b;
+        }
+
+        /* Visual feedback while dragging */
+        .sortable-ghost {
+            opacity: 0.4;
+            background: #c8ebfb !important;
         }
 
         @media print {
@@ -166,15 +184,14 @@
             .print-table th {
                 background-color: #f8fafc !important;
                 -webkit-print-color-adjust: exact;
+                cursor: default !important;
             }
         }
     </style>
 </head>
 <body>
     <div class="">
-        
         <div class="card shadow-sm border-0 rounded-4 overflow-hidden">
-            
             <div class="card-header bg-white border-bottom py-4 px-4 px-md-5 d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
                 <div>
                     <h1 class="h3 mb-1 fw-bold text-dark"><?= lang('Hr.activeEmployeeList') ?></h1>
@@ -199,7 +216,6 @@
             </div>
 
             <div class="card-body p-4 p-md-5">
-                
                 <div class="no-print mb-5 bg-light rounded-4 p-4 border">
                     <div class="d-flex align-items-center justify-content-between mb-4">
                         <div>
@@ -208,7 +224,6 @@
                         </div>
                     </div>
 
-                    <!-- NEW: Active Employees Filter (pre-selected by default) -->
                     <div class="form-check form-switch mb-4">
                         <input class="form-check-input" type="checkbox" id="active-only" checked onchange="toggleActiveFilter()">
                         <label class="form-check-label fw-semibold" for="active-only" style="font-size: 15px;">
@@ -257,7 +272,10 @@
 
                 <div class="mt-4">
                     <div class="d-flex align-items-center justify-content-between mb-3 no-print">
-                        <h2 class="h5 fw-bold mb-0"><?= lang('Hr.livePreview') ?></h2>
+                        <div>
+                            <h2 class="h5 fw-bold mb-0"><?= lang('Hr.livePreview') ?></h2>
+                            <p class="text-muted small mb-0 mt-1"><i>Tip: You can drag and drop table headers to reorder columns.</i></p>
+                        </div>
                         <span id="employee-count" class="badge bg-secondary rounded-pill px-3 py-2 fw-medium"></span>
                     </div>
                     
@@ -271,15 +289,15 @@
     </div>
 
 <script>
-        // Data from PHP (all employees)
         const employees = <?= json_encode($employees) ?>;
         const columnLabels = <?= json_encode($columnOptions) ?>;
         const defaultKeys = <?= json_encode($defaultColumns) ?>;
-        const allBenefitNames = <?= json_encode($allBenefitNames ?? []) ?>;   // ← NEW: all benefit columns
+        const allBenefitNames = <?= json_encode($allBenefitNames ?? []) ?>;
 
         let extraColumns = [];
         let tomSelectInstance = null;
         let showOnlyActive = true;
+        let manualColumnOrder = []; // NEW: Stores the custom column order
 
         function getSelectedColumns() {
             const checkedDefaults = Array.from(document.querySelectorAll('#default-columns .em-check-input:checked'))
@@ -287,10 +305,6 @@
             return [...checkedDefaults, ...extraColumns];
         }
 
-        /**
-         * NEW: Returns the actual columns to display.
-         * When "benefits" is selected, it is replaced by ALL individual benefit columns.
-         */
         function getDisplayColumns() {
             let base = getSelectedColumns();
             // Remove the "Benefits" trigger (we expand it)
@@ -299,6 +313,18 @@
             if (getSelectedColumns().includes('benefits')) {
                 // Append every active benefit as its own column
                 base = [...base, ...allBenefitNames];
+            }
+
+            // NEW: Apply manual ordering if the user has dragged columns
+            if (manualColumnOrder.length > 0) {
+                base.sort((a, b) => {
+                    const indexA = manualColumnOrder.indexOf(a);
+                    const indexB = manualColumnOrder.indexOf(b);
+                    if (indexA === -1 && indexB === -1) return 0;
+                    if (indexA === -1) return 1;  // Push newly added columns to the end
+                    if (indexB === -1) return -1; 
+                    return indexA - indexB;
+                });
             }
             return base;
         }
@@ -347,17 +373,17 @@
         }
 
         function renderTable() {
-            const displayColumns = getDisplayColumns();           // ← uses expanded benefits
+            const displayColumns = getDisplayColumns();           
             const filteredEmployees = getFilteredEmployees();
 
             const thead = document.createElement('thead');
             const tbody = document.createElement('tbody');
             thead.className = "table-light";
 
-            let headerHTML = `<tr><th class="text-center text-muted" style="width:60px">SN</th>`;
+            // Build Header Row. SN column has 'no-drag' class and no data-col attribute
+            let headerHTML = `<tr><th class="text-center text-muted no-drag" style="width:60px">SN</th>`;
             displayColumns.forEach(col => {
-                // benefit columns use their own name as header
-                headerHTML += `<th>${columnLabels[col] || col}</th>`;
+                headerHTML += `<th data-col="${col}">${columnLabels[col] || col}</th>`;
             });
             headerHTML += `</tr>`;
             thead.innerHTML = headerHTML;
@@ -368,14 +394,12 @@
                 displayColumns.forEach(col => {
                     let value;
 
-                    // SPECIAL HANDLING FOR BENEFIT COLUMNS
                     if (allBenefitNames.includes(col)) {
                         value = emp.benefit_amounts?.[col] ?? ' - ';
                     } else {
                         value = emp[col] ?? '—';
                     }
 
-                    // Existing formatting (only for non-benefit columns)
                     if (col === 'basic_salary' && !isNaN(parseFloat(value))) {
                         value = parseFloat(value).toLocaleString('en-US', {minimumFractionDigits: 2});
                     } else if (col === 'full_name' || col === 'job_title_display' || col === 'supervisor_name') {
@@ -396,19 +420,36 @@
             table.appendChild(thead);
             table.appendChild(tbody);
 
-            // Updated count now reflects expanded benefit columns
+            // NEW: Initialize SortableJS for column dragging
+            const headerRow = table.querySelector('thead tr');
+            if (headerRow) {
+                new Sortable(headerRow, {
+                    animation: 150,
+                    draggable: 'th:not(.no-drag)', // Prevent dragging the SN column
+                    ghostClass: 'sortable-ghost',
+                    onEnd: function (evt) {
+                        // Capture the new DOM order and save it
+                        manualColumnOrder = Array.from(headerRow.querySelectorAll('th'))
+                            .map(th => th.getAttribute('data-col'))
+                            .filter(col => col !== null); // Exclude SN column
+                        
+                        renderTable(); // Re-render to ensure internal logic matches visual order
+                    }
+                });
+            }
+
             document.getElementById('employee-count').textContent = 
                 `${filteredEmployees.length} employees • ${displayColumns.length} columns`;
         }
 
         function exportExcel() {
+            // getDisplayColumns() will automatically respect the dragged order!
             const columns = getDisplayColumns();
 
             const form = document.createElement('form');
             form.method = 'POST';
             form.action = "<?= site_url('admin/hr/employees/export-excel') ?>";
 
-            // columns
             const input = document.createElement('input');
             input.type = 'hidden';
             input.name = 'columns';
@@ -450,7 +491,7 @@
             renderAddedColumns();
             renderTable();
            
-            console.log('%c✅ Active employee print page ready (Benefits now expands into individual columns)', 'color: #0d6efd; font-weight: 600');
+            console.log('%c✅ Active employee print page ready (Columns are now draggable)', 'color: #0d6efd; font-weight: 600');
         };
     </script>
 </body>

@@ -438,6 +438,7 @@ class EmployeesController extends AdminController
             'job_title_display' => 'Position',
             'basic_salary' => 'Base Salary',
             'pension_rule_code' => 'Is Under Pension',
+            'primary_email' => 'Email',
             'employee_code' => 'Employee Code',
             'employee_number' => 'Employee Number',
             'employment_status' => 'Employment Status',
@@ -477,6 +478,26 @@ class EmployeesController extends AdminController
         );
 
         usort($employees, fn($a, $b) => strcasecmp($a->full_name ?? '', $b->full_name ?? ''));
+
+        $emailMap = [];
+        if (!empty($employees)) {
+            $userIds = array_filter(array_map(fn($emp) => $emp->user_id ?? null, $employees));
+            if (!empty($userIds)) {
+                $db = \Config\Database::connect();
+                $emailResults = $db->table('auth_identities')
+                    ->select('user_id, secret')
+                    ->whereIn('user_id', $userIds)
+                    ->where('type', 'email_password')
+                    ->get()
+                    ->getResult();
+                foreach ($emailResults as $emailRow) {
+                    $emailMap[$emailRow->user_id] = $emailRow->secret;
+                }
+            }
+        }
+        foreach ($employees as $emp) {
+            $emp->primary_email = $emailMap[$emp->user_id] ?? 'N/A';
+        }
 
         $primaryBankMap = [];
         if (!empty($employees)) {
@@ -631,7 +652,7 @@ class EmployeesController extends AdminController
      * 
      * @return void
      */
-    public function exportEmployeeExcel()
+   public function exportEmployeeExcel()
     {
         $columns = json_decode($this->request->getPost('columns'), true);
         $activeOnly = (bool) $this->request->getPost('active_only');
@@ -646,24 +667,43 @@ class EmployeesController extends AdminController
             '=', 0, null, null, null
         );
 
-
         if ($activeOnly) {
             $employees = array_filter($employees, function ($emp) {
                 $status = strtolower($emp->employment_status ?? '');
                 return $status === 'active' || $status === 'probation';
             });
-            $employees = array_values($employees); // re-index for SN numbering
+            $employees = array_values($employees);
         }
 
         usort($employees, fn($a, $b) => strcasecmp($a->full_name ?? '', $b->full_name ?? ''));
 
-        // Benefits list
+        $emailMap = [];
+        if (!empty($employees)) {
+            $userIds = array_filter(array_map(fn($e) => $e->user_id ?? null, $employees));
+            if (!empty($userIds)) {
+                $db = \Config\Database::connect();
+                $emailResults = $db->table('auth_identities')
+                    ->select('user_id, secret')
+                    ->whereIn('user_id', $userIds)
+                    ->where('type', 'email_password')
+                    ->get()
+                    ->getResult();
+                foreach ($emailResults as $row) {
+                    $emailMap[$row->user_id] = $row->secret;
+                }
+            }
+        }
+        foreach ($employees as $emp) {
+            $emp->primary_email = $emailMap[$emp->user_id] ?? 'N/A';
+        }
+        // =========================================================================================
+
+        // ... existing benefits code stays the same
         $allBenefitNames = array_column(
             $this->benefitTypesModel->getAllBenefitType(),
             'name'
         );
 
-        // Build benefit map
         $benefitsMap = [];
         $employeeIds = array_map(fn($e) => $e->id, $employees);
 
@@ -684,11 +724,8 @@ class EmployeesController extends AdminController
         $spreadsheet = new Spreadsheet();
         $sheet = $spreadsheet->getActiveSheet();
 
-        
         $row = 1;
         $colIndex = 1;
-
-       
 
         // Selected columns
         foreach ($columns as $col) {
@@ -701,14 +738,10 @@ class EmployeesController extends AdminController
 
         $row = 2;
 
-        foreach ($employees as  $emp) {
-
+        foreach ($employees as $emp) {
             $colIndex = 1;
 
-            
-
             foreach ($columns as $col) {
-
                 // Handle benefits
                 if (in_array($col, $allBenefitNames)) {
                     $value = $emp->benefit_amounts[$col] ?? '-';
@@ -736,7 +769,6 @@ class EmployeesController extends AdminController
             $row++;
         }
 
-      
         $filename = "employees_export_" . date('Y_m_d_H_i_s') . ".xlsx";
 
         header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
