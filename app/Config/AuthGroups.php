@@ -86,7 +86,7 @@ class AuthGroups extends BonfireAuthGroups
             "description" =>
                 "Oversees market expansion strategies, analyzes sales performance, and manages high-level client and quote data."
         ],
-        "after_sales" => [
+        "aftersales" => [
             "title" => "After Sales",
             "description" =>
                 "The After Sales team is responsible for providing post-sale customer support, handling service requests, managing warranties and repairs, ensuring customer satisfaction, and maintaining ongoing customer relationships."
@@ -509,6 +509,12 @@ class AuthGroups extends BonfireAuthGroups
         "regions.edit" => "Can edit existing regions",
         "regions.delete" => "Can delete existing regions",
         "regions.settings" => "Can manage regions settings in admin area",
+        //After sales module related permissions:
+        "aftersales.list" => "Can view list of after sales",
+        "aftersales.view" => "Can view after sales details",
+        "aftersales.create" => "Can create new after sales",
+        "aftersales.edit" => "Can edit existing after sales",
+        "aftersales.delete" => "Can delete existing after sales",
         // Predefined feedback module related permissions:
         "predefinedfeedback.list" => "Can view list of predefined feedback",
         "predefinedfeedback.view" => "Can view predefined feedback details",
@@ -985,6 +991,7 @@ class AuthGroups extends BonfireAuthGroups
             "trainings.*",
             "transfers.*",
             "documents.*",
+            "aftersales.*",
             "loans.*",
             "exits.*",
             "workentries.*"
