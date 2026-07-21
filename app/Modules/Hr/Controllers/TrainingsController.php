@@ -314,15 +314,14 @@ class TrainingsController extends AdminController
     }
     
     /**
-     * Traning schedule view
+     * Display the training schedule for a specific training.
+     * 
      * @param string $hash_id
      * @return string|RedirectResponse
      */
     public function traningSchedule($hash_id)
     {
-        $employeesAll   = $this->userModel->getEmployeesWithDetails();
-
-
+        $employeesAll = $this->userModel->getEmployeesWithDetails();
         $training = $this->trainingsModel->getTraningByHashId($hash_id);
 
         if (! $training) {
@@ -334,9 +333,7 @@ class TrainingsController extends AdminController
         $trainerName   = null;
 
         if (!empty($training->trainer_name)) {
-
-            $trainerUserID = $this->employeeModel->getEmployeeById($training->trainer_name);
-
+            $trainerUserID = $this->employeeModel->getEmployeeById($training->trainer_name); // Make sure $this->employeeModel exists or adjust this logic
             if ($trainerUserID && !empty($trainerUserID->user_id)) {
                 $trainerName = $this->userModel->getEmployeeNameByUserId($trainerUserID->user_id);
             }
@@ -347,16 +344,15 @@ class TrainingsController extends AdminController
         $view = $this->viewPrefix . 'trainings/traningSchedule';
 
         $data = [
-            'training' => $training,
-            'attendees' => $attendees,
-            'trainerUserID' => $trainerUserID,
-            'trainerName'   => $trainerName ?? null,
-            'employeesAll' => $employeesAll,
-            'adminLink' => $this->adminLink,
+            'training'            => $training,
+            'attendees'           => $attendees,
+            'trainerUserID'       => $trainerUserID,
+            'trainerName'         => $trainerName ?? null,
+            'employeesAll'        => $employeesAll,
+            'adminLink'           => $this->adminLink
         ];
 
         return $this->render($view, $data);
-
     }
     
     /**
