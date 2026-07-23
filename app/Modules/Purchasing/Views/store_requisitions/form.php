@@ -156,8 +156,8 @@ class="back">&larr;
 
             </div>
 
-            <div class="col-md-2 mb-2">            
-   
+            <div class="col-md-2 mb-2">
+            
             <select class="form-control itemunitofmeasure" name="itemunitofmeasure[<?= esc($index) ?>]" id="itemunitofmeasure_<?= $index + 1 ?>">
                 <?php $current_uom = esc($item->unit_of_measure); ?>
 

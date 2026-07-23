@@ -9,35 +9,35 @@ use App\Modules\Purchasing\Models\StoreIssueModel;
 
 class StoreRequisitionItemModel extends Model
 {
-    protected $table = 'store_requisition_items';
-    protected $primaryKey = 'id';
+    protected $table = "store_requisition_items";
+    protected $primaryKey = "id";
     protected $useAutoIncrement = true;
-    protected $returnType = 'object';
+    protected $returnType = "object";
     protected $useSoftDeletes = false;
     protected $protectFields = true;
     protected $allowedFields = [
-        'store_requisition_id',
-        'item_id',
-        'item_type',
-        'code',
-        'description',
-        'vehicle_id',
-        'quantity',
-        'unit_of_measure',
-        ];
+        "store_requisition_id",
+        "item_id",
+        "item_type",
+        "code",
+        "description",
+        "vehicle_id",
+        "quantity",
+        "unit_of_measure"
+    ];
 
     // Dates
     protected $useTimestamps = true;
-    protected $dateFormat = 'datetime';
-    protected $createdField = 'created_at';
-    protected $updatedField = 'updated_at';
-    protected $deletedField = 'deleted_at';
+    protected $dateFormat = "datetime";
+    protected $createdField = "created_at";
+    protected $updatedField = "updated_at";
+    protected $deletedField = "deleted_at";
 
     protected $validationRules = [
-        'store_requisition_id' => 'required|integer',
-        'description' => 'required',
-        'quantity' => 'required|decimal|greater_than[0]',
-        'unit_of_measure' => 'required',
+        "store_requisition_id" => "required|integer",
+        "description" => "required",
+        "quantity" => "required|decimal|greater_than[0]",
+        "unit_of_measure" => "required"
     ];
 
     /**
@@ -48,7 +48,7 @@ class StoreRequisitionItemModel extends Model
      */
     public function getItemsForSR(int $srId)
     {
-        return $this->where('store_requisition_id', $srId)->findAll();
+        return $this->where("store_requisition_id", $srId)->findAll();
     }
 
     /**
@@ -59,13 +59,23 @@ class StoreRequisitionItemModel extends Model
      */
     public function getItemsForSRWithRelations(int $srId)
     {
-        return $this->select('store_requisition_items.*, 
+        return $this->select(
+            'store_requisition_items.*, 
                               vehicles.plate_number,
-                              items.code as item_code')
-                    ->join('items', 'items.id = store_requisition_items.item_id', 'left')
-                    ->join('vehicles', 'vehicles.id = store_requisition_items.vehicle_id', 'left')
-                    ->where('store_requisition_items.store_requisition_id', $srId)
-                    ->findAll();
+                              items.code as item_code'
+        )
+            ->join(
+                "items",
+                "items.id = store_requisition_items.item_id",
+                "left"
+            )
+            ->join(
+                "vehicles",
+                "vehicles.id = store_requisition_items.vehicle_id",
+                "left"
+            )
+            ->where("store_requisition_items.store_requisition_id", $srId)
+            ->findAll();
     }
 
     /**
@@ -76,7 +86,7 @@ class StoreRequisitionItemModel extends Model
      */
     public function deleteItemsBySRId(int $srId): bool
     {
-        return $this->where('store_requisition_id', $srId)->delete();
+        return $this->where("store_requisition_id", $srId)->delete();
     }
 
     /**
@@ -92,8 +102,7 @@ class StoreRequisitionItemModel extends Model
      */
     public function getTotalQuantityByRequisitionId(int $srId): int
     {
-        
-        $requisitions = $this->where('store_requisition_id', $srId)->findAll();
+        $requisitions = $this->where("store_requisition_id", $srId)->findAll();
         $totalRequisitionsQuantity = 0;
 
         foreach ($requisitions as $requisition) {
@@ -105,5 +114,4 @@ class StoreRequisitionItemModel extends Model
 
         return (int) $totalRequisitionsQuantity;
     }
-    
 }

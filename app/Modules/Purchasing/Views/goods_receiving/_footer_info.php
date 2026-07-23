@@ -1,9 +1,39 @@
-<br>
-<div class="mb-1 text-uppercase"><strong><?= lang('Purchasing.labelItemCategory') ?><?= lang('Purchasing.colon') ?></strong> <?= esc(remove_underscore($grv->item_type, false)) ?></div>
+<?php
+// app/Modules/Purchasing/Views/goods_receiving/_footer_info.php
 
-<div class="mb-1 text-uppercase"><strong><?= lang('Purchasing.labelMemo') ?><?= lang('Purchasing.colon') ?></strong> <?= !empty($grv->memos) ? esc($grv->memos) : 'N/A' ?></div>
+/**
+ * @var object $grv The GRV object
+ */
+?>
 
-<div class="mb-1 text-uppercase"><strong><?= lang('Purchasing.labelSupplierInvoiceNumber') ?><?= lang('Purchasing.colon') ?></strong> <?= !empty($grv->supplier_delivery_note_number) ? esc($grv->supplier_delivery_note_number) : 'N/A' ?></div>
-
-
-<div class="mb-1 text-uppercase"><strong><?= lang('Purchasing.labelTerms') ?><?= lang('Purchasing.colon') ?></strong> <?= !empty($grv->terms) ? esc($grv->terms) : 'N/A' ?></div>
+<?php if (!empty($grv->terms) || !empty($grv->memos) || !empty($grv->notes) || !empty($grv->inspection_notes)): ?>
+    <div class="row mt-4">
+        <?php if (!empty($grv->terms)): ?>
+            <div class="col-md-6 mb-3">
+                <h6><?= lang('Purchasing.terms') ?></h6>
+                <p><?= nl2br(esc($grv->terms)) ?></p>
+            </div>
+        <?php endif; ?>
+        
+        <?php if (!empty($grv->memos)): ?>
+            <div class="col-md-6 mb-3">
+                <h6><?= lang('Purchasing.memos') ?></h6>
+                <p><?= nl2br(esc($grv->memos)) ?></p>
+            </div>
+        <?php endif; ?>
+        
+        <?php if (!empty($grv->notes)): ?>
+            <div class="col-12 mb-3">
+                <h6><?= lang('Purchasing.notes') ?></h6>
+                <p><?= nl2br(esc($grv->notes)) ?></p>
+            </div>
+        <?php endif; ?>
+        
+        <?php if (!empty($grv->inspection_notes)): ?>
+            <div class="col-12">
+                <h6><?= lang('Purchasing.inspectionNotes') ?></h6>
+                <p><?= nl2br(esc($grv->inspection_notes)) ?></p>
+            </div>
+        <?php endif; ?>
+    </div>
+<?php endif; ?>

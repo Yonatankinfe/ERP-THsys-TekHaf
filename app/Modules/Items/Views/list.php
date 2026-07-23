@@ -29,6 +29,7 @@
     <option value="tractors"><?= lang('Items.labelTractors') ?></option>
     <option value="implements"><?= lang('Items.labelImplements') ?></option>
     <option value="transport"><?= lang('Items.labelTransport') ?></option>
+    <option value="export"><?= lang('Items.labelConstructionMachinery') ?></option>
     <option value="thresher"><?= lang('Items.labelThresher') ?></option>
     <option value="tyre"><?= lang('Items.labelTyre') ?></option>
     <option value="export"><?= lang('Items.labelExport') ?></option>
