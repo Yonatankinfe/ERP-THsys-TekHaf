@@ -98,7 +98,7 @@ $warehouseLocationModel = new WarehouseLocationModel();
         </tr>
         <tr>
           <td colspan="7" class="text-end"><strong><?= mb_strtoupper(lang('Purchasing.grandTotal')) ?></strong></td>
-          <td><b><?= formatDecimal($grandTotal) ?></b></td>
+          <td><b><?= formatDecimal($grv->grand_total_amount) ?></b></td>
         </tr>
       </tfoot>
 

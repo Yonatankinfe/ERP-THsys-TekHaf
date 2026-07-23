@@ -400,8 +400,16 @@ class GoodsReceivingService
                 throw new Exception('No items found in this GRV');
             }
 
+            // Process the goods receipt
+            $inventoryService = new \App\Modules\InventoryTransactions\Services\InventoryTransactionService();
+            $result = $inventoryService->processGoodsReceipt(
+                $grvId,
+                $items,
+                "GRV-" . $grv->reference_number
+            );            
+
             // Process inventory updates
-            $this->processInventory($grvId, $items);
+            //$this->processInventory($grvId, $items);
 
             // Update GRV status
             $this->grvModel->update($grvId, [
@@ -411,10 +419,10 @@ class GoodsReceivingService
                 'updated_at' => Time::now()->toDateTimeString(),
             ]);
 
-            // Update PO status
-            if ($grv->purchase_order_id) {
+            // Update PO status ( NO NEED for now)
+           /* if ($grv->purchase_order_id) {
                 $this->updatePurchaseOrderStatus($grv->purchase_order_id);
-            }
+            }*/
 
             if ($db->transStatus() === false) {
                 $db->transRollback();
@@ -437,6 +445,7 @@ class GoodsReceivingService
      */
     private function processInventory(int $grvId, array $items): void
     {
+
         foreach ($items as $item) {
             // Add to inventory
             $this->itemModel->addStock(
@@ -459,6 +468,8 @@ class GoodsReceivingService
                 'created_at' => Time::now()->toDateTimeString(),
             ]);
         }
+
+        
     }
 
     /**

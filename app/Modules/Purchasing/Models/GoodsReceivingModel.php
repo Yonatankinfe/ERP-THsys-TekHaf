@@ -57,8 +57,8 @@ class GoodsReceivingModel extends Model
     // Callback to generate the GRV number
     //protected $beforeInsert = ['generateGRVNumber'];
 
-    protected $beforeInsert = ["calculateTotals"];
-    protected $beforeUpdate = ["calculateTotals"];
+    //protected $beforeInsert = ["calculateTotals"];
+    //protected $beforeUpdate = ["calculateTotals"];
 
     /**
      * Calculate financial totals for the goods receiving document

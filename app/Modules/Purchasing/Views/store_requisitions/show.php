@@ -131,28 +131,36 @@
             </div>
         <?php endif; ?>   
 
+    <x-admin-box>
+    <!-- Header Section -->
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <div>
+            <h2><?= ucfirst(lang('Purchasing.storeRequisition')) ?></h2>
 
+        <?php if ($requisition->reference_number): ?>
+            <span class="badge bg-secondary rounded-pill">
+                <i class="fas fa-hashtag me-1"></i> SR-<?= esc($requisition->reference_number) ?>
+            </span>
+        <?php endif; ?>            
+            
+          </div>
+          <div class="text-end">
+            <h5><?= $company->company_name ?? '' ?></h5>
+            <p>
+              <?= $company->address ?? '' ?><br>
+              Email<?= lang('Purchasing.colon') ?> <?= $company->email ?? '' ?><br>
+              <span class="d-none">Phone<?= lang('Purchasing.colon') ?> <?= $company->telephone_number ?? '' ?> </span>
+            </p>
+          </div>
+        </div>
 
-<x-admin-box>
-<!-- Header Section -->
-    <div class="d-flex justify-content-between align-items-center mb-4">
-      <div>
-        <h2><?= ucfirst(lang('Purchasing.storeRequisition')) ?></h2>
-        
-      </div>
-      <div class="text-end">
-        <h5><?= $company->company_name ?? '' ?></h5>
-        <p>
-          <?= $company->address ?? '' ?><br>
-          Email<?= lang('Purchasing.colon') ?> <?= $company->email ?? '' ?><br>
-          <span class="d-none">Phone<?= lang('Purchasing.colon') ?> <?= $company->telephone_number ?? '' ?> </span>
-        </p>
-      </div>
-    </div>
+    <!-- Header Info Partial -->
+    <?= view('App\Modules\Purchasing\Views\store_requisitions\_header_info', [
+        'requisition' => $requisition, 
+        'supervisor' => $supervisor
+    ]) ?>
 
-    <?= view('App\Modules\Purchasing\Views\store_requisitions\_header_info', ['requisition' => $requisition, 'supervisor' => $supervisor]) ?>
-
-</x-admin-box>
+    </x-admin-box>
 
 <x-admin-box>
     <h4 class="mb-3"><?= lang('Purchasing.items') ?></h4>

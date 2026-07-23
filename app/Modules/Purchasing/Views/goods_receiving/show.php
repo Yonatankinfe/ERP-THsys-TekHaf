@@ -25,7 +25,6 @@ class="back">&larr;
             <button type="button"
                     onclick="approveGrv(event, '<?= $adminLink . 'approve/' . $grv->id ?>', 'approved')"
                     class="d-inline-flex align-items-center btn btn-success text-decoration-none px-4 rounded-pill me-1">
-                <i class="fas fa-check-circle me-2"></i>
                 <?= lang('Purchasing.submitForApproval') ?> 
             </button>
         </form>
@@ -33,16 +32,18 @@ class="back">&larr;
 <?php endif; ?>
 
 <!-- Edit button - only for draft/received status -->
-<?php if ($canEdit ?? false): ?>
+<?php if ($grv->status === GoodsReceivingStatus::DRAFT): ?>
+    <?php if ($canEdit ?? false): ?>
     <a class="d-inline-flex align-items-center btn btn-primary text-decoration-none px-4 rounded-pill me-1" 
        href="<?= url_to('grv-edit', $grv->hash_id) ?>">
-        <i class="fas fa-edit me-2"></i><?= lang('Purchasing.edit') ?>
+        <?= lang('Purchasing.edit') ?>
     </a>
+    <?php endif; ?>
 <?php endif; ?>
 
 <!-- Print button - only for printable statuses -->
 <?php if (($canPrint ?? false) && GoodsReceivingStatus::isPrintable($grv->status)): ?>
-    <a class="d-inline-flex align-items-center btn btn-outline-dark text-decoration-none rounded-pill me-1" 
+    <a class="d-inline-flex align-items-center btn btn-outline-dark text-decoration-none px-4 rounded-pill" 
        target="_blank" 
        href="<?= url_to('grv-print', $grv->hash_id) ?>">
         <i class="fas fa-print me-2"></i> <?= lang('Purchasing.print') ?>
@@ -50,11 +51,10 @@ class="back">&larr;
 <?php endif; ?>
 
 <!-- More Actions Dropdown -->
-<div class="btn-group">
+<div class="btn-group d-none">
     <button type="button" class="btn btn-default btn-sm dropdown-toggle btn-3-dots-new" data-bs-toggle="dropdown" aria-expanded="false" title="More actions"></button>
     <ul class="dropdown-menu">   
         <?php if (GoodsReceivingStatus::isPrintable($grv->status)): ?>
-            <li><hr class="dropdown-divider"></li>
             <li><a class="dropdown-item" target="_new" href="<?= url_to('grv-print', $grv->hash_id) ?>">
                 <span class="fas fa-print me-3"></span> <?= lang('Purchasing.print') ?>
             </a></li>
@@ -82,10 +82,10 @@ class="back">&larr;
 <!-- Header Section -->
 <div class="d-flex justify-content-between align-items-center mb-2">
     <div>
-        <h2><?= lang('Purchasing.labelGoodsReceivingVoucher') ?></h2>
+        <h2><?= lang('Purchasing.goodsReceivingVouchersTitle') ?></h2>
         <?php if ($grv->reference_number): ?>
             <span class="badge bg-secondary rounded-pill">
-                <i class="fas fa-hashtag me-1"></i> <?= esc($grv->reference_number) ?>
+                <i class="fas fa-hashtag me-1"></i> GRV-<?= esc($grv->reference_number) ?>
             </span>
         <?php endif; ?>
     </div>

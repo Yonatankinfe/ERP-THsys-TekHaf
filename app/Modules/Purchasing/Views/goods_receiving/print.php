@@ -311,7 +311,7 @@
         </div>
         
         <!-- Order Details Grid -->
-        <div class="details-grid">
+        <div class="details-grid" style="display: none;">
             <div class="detail-item">
                 <div class="detail-label"><?= lang('Purchasing.labelItemCategory') ?></div>
                 <div class="detail-value"><?= esc(mb_strtoupper(remove_underscore($grv->item_type, false))) ?></div>
@@ -327,16 +327,23 @@
             </div>
 
         </div>
+
+    <?php 
+    use App\Modules\Vehicles\Models\VehiclesModel;
+    use App\Modules\Inventory\Models\WarehouseLocationModel;
+
+    $vehiclesModel = new VehiclesModel();
+    $warehouseLocationModel = new WarehouseLocationModel();
+    ?>        
         
-        <!-- Items Table -->
-        
+        <!-- Items Table -->        
         <table class="compact-table">
             <thead>
                 <tr>
                     
                     <th width="15%"><?= lang('Purchasing.labelCode') ?></th>
                     <th width="33%"><?= lang('Purchasing.labelDescription') ?></th>
-                    <th width="12%"><?= mb_strtoupper(lang('Purchasing.labelMaterialUM')) ?></th>
+                    <th width="12%"><?= mb_strtoupper(lang('Purchasing.labelUom')) ?></th>
                     <th width="12%"><?= lang('Purchasing.labelQuantity') ?></th>
                     <th width="14%"><?= lang('Purchasing.labelUnitPrice') ?></th>
                     <th width="14%"><?= lang('Purchasing.labelAmount') ?></th>
@@ -376,9 +383,19 @@
             </tbody>
             <tfoot>
                 <tr>
-                    <td colspan="5" style="text-align: right;">TOTAL:</td>
-                    <td><?= formatDecimal($grandTotal) ?></td>
+                    <td colspan="5" style="text-align: right;">SUB TOTAL:</td>
+                    <td><?= formatDecimal($grv->sub_total_amount) ?></td>
                 </tr>
+
+                <tr>
+                    <td colspan="5" style="text-align: right;">VAT - 15%</td>
+                    <td><?= formatDecimal($grv->tax_amount) ?></td>
+                </tr>
+
+                <tr>
+                    <td colspan="5" style="text-align: right;">GRAND TOTAL</td>
+                    <td><?= formatDecimal($grv->grand_total_amount) ?></td>
+                </tr>                                
             </tfoot>
         </table>
         
