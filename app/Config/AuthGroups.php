@@ -62,7 +62,7 @@ class AuthGroups extends BonfireAuthGroups
                 "Access to manage teams, assign tasks, review performance, and approve budgets."
         ],
         "salesrepresentative" => [
-            "title" => "Sales Representative",
+            "title" => "Sales Representative (Sales Engineer)",
             "description" =>
                 "Access to customer relationship management (CRM) tools, sales pipeline management, and reporting."
         ],
@@ -1544,6 +1544,9 @@ class AuthGroups extends BonfireAuthGroups
             "fpiv.view",
             "departments.list",
             "departments.view",
+            "workentries.list",
+            "workentries.all_access",
+            "workentries.view",            
             "payroll.list",
             "payroll.all_access",
             "payroll.view",

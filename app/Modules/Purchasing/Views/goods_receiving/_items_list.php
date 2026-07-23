@@ -1,5 +1,8 @@
 <?php 
+use App\Modules\Vehicles\Models\VehiclesModel;
 use App\Modules\Inventory\Models\WarehouseLocationModel;
+
+$vehiclesModel = new VehiclesModel();
 $warehouseLocationModel = new WarehouseLocationModel();
 ?>
 
@@ -7,14 +10,14 @@ $warehouseLocationModel = new WarehouseLocationModel();
       <thead class="table-light">
         <tr>
           <th>#</th>
-          <th><?= mb_strtoupper(lang('Purchasing.labelMaterialCode')) ?></th>
-          <th><?= mb_strtoupper(lang('Purchasing.labelMaterialDescription')) ?></th>
-          <th><?= mb_strtoupper(lang('Purchasing.labelMaterialUM')) ?></th>
-          <th><?= mb_strtoupper(lang('Purchasing.labelOrderedQty')) ?></th>
+          <th><?= mb_strtoupper(lang('Purchasing.labelCode')) ?></th>
+          <th><?= mb_strtoupper(lang('Purchasing.labelDescription')) ?></th>
+          <th><?= mb_strtoupper(lang('Purchasing.labelPlateNumber')) ?></th>
+          <th><?= mb_strtoupper(lang('Purchasing.labelUom')) ?></th>
           <th><?= mb_strtoupper(lang('Purchasing.labelReceivedQty')) ?></th>
           <th><?= mb_strtoupper(lang('Purchasing.labelUnitPrice')) ?></th>
           <th><?= mb_strtoupper(lang('Purchasing.labelLineTotal')) ?></th>
-          <th><?= mb_strtoupper(lang('Purchasing.labelWarehouseLocation')) ?></th>
+          <th><?= mb_strtoupper(lang('Purchasing.labelWarehouse')) ?></th>
           
         </tr>
       </thead>
@@ -24,8 +27,22 @@ $warehouseLocationModel = new WarehouseLocationModel();
     <?php foreach ($items as $item) : ?>
 
       <?php
+        $vehicle = $vehiclesModel->find($item->vehicle_id);
         $location = $warehouseLocationModel->find($item->warehouse_location_id);
 
+      // Plate number
+        if (!empty($vehicle)) {
+            // Handle both array and object responses
+            if (is_array($vehicle)) {
+                $plateNumber = isset($vehicle['plate_number']) ? esc($vehicle['plate_number']) : '';
+            } else {
+                $plateNumber = esc($vehicle->plate_number);
+            }
+        } else {
+            $plateNumber = '';
+        }
+
+        // Location
         if (!empty($location)) {
             // Handle both array and object responses
             if (is_array($location)) {
@@ -36,6 +53,8 @@ $warehouseLocationModel = new WarehouseLocationModel();
         } else {
             $locationName = 'N/A';
         }
+
+
       ?>      
        
         <?php
@@ -53,8 +72,8 @@ $warehouseLocationModel = new WarehouseLocationModel();
           <td><?= $serialNumber ?></td>
           <td><?= $itemCode ?></td>
           <td><?= $itemDescription ?></td>
+          <td><?= $plateNumber ?></td>
           <td><?= $unitOfMeasure ?></td>
-          <td><?= $quantityOrdered ?></td>
           <td><?= $quantity ?></td>
           <td><?= $unitPrice ?></td>
           <td><?= $lineTotal ?></td>
@@ -66,12 +85,6 @@ $warehouseLocationModel = new WarehouseLocationModel();
     <?php endif ?>
 
       </tbody>
-
-      <tfoot>
-
-     
-
-      </tfoot>   
 
 
       <tfoot>

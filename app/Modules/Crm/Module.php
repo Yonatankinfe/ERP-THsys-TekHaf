@@ -25,6 +25,6 @@ class Module extends BaseModule
             'permission' => 'aftersales.list',
         ]);
 
-        $sidebar->menu('sidebar')->collection('content')->addItem($item);
+        //$sidebar->menu('sidebar')->collection('content')->addItem($item);
     }
 }
