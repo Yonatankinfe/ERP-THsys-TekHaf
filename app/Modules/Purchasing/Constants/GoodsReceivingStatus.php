@@ -65,7 +65,7 @@ class GoodsReceivingStatus
      */
     public static function canApprove(string $status): bool
     {
-        return in_array($status, [self::CHECKED, self::RECEIVED]);
+        return in_array($status, [self::DRAFT, self::CHECKED, self::RECEIVED]);
     }
     
     /**

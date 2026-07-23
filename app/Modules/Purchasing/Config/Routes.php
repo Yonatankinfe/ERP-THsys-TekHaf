@@ -173,7 +173,7 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Purchasing\Controllers']
         $routes->get('searchItems', 'GoodsReceivingController::searchItems');
         $routes->get('getItemDetails', 'GoodsReceivingController::getItemDetails');
         
-        $routes->post('approve/(:num)', 'GoodsReceivingController::approveGRV/$1', ['as' => 'grv-approve']);
+        $routes->post('approve/(:num)', 'GoodsReceivingController::approve/$1', ['as' => 'grv-approve']);
 
         // Route to convert a Purchase Order to a Goods Receiving Voucher
         $routes->get('grv-convert-modal/(:num)', 'GoodsReceivingController::showGrvConvertModal/$1', ['as' => 'grv-convert-modal']);
