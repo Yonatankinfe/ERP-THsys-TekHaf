@@ -328,51 +328,86 @@
 
         </div>
 
-    <?php 
-    use App\Modules\Vehicles\Models\VehiclesModel;
-    use App\Modules\Inventory\Models\WarehouseLocationModel;
+        <?php 
+        use App\Modules\Vehicles\Models\VehiclesModel;
+        use App\Modules\Inventory\Models\WarehouseLocationModel;
 
-    $vehiclesModel = new VehiclesModel();
-    $warehouseLocationModel = new WarehouseLocationModel();
-    ?>        
+        $vehiclesModel = new VehiclesModel();
+        $wlModel = new WarehouseLocationModel();
+        ?>        
         
         <!-- Items Table -->        
         <table class="compact-table">
             <thead>
                 <tr>
                     
-                    <th width="15%"><?= lang('Purchasing.labelCode') ?></th>
+                    <th width="16%"><?= lang('Purchasing.labelCode') ?></th>
                     <th width="33%"><?= lang('Purchasing.labelDescription') ?></th>
-                    <th width="12%"><?= mb_strtoupper(lang('Purchasing.labelUom')) ?></th>
-                    <th width="12%"><?= lang('Purchasing.labelQuantity') ?></th>
-                    <th width="14%"><?= lang('Purchasing.labelUnitPrice') ?></th>
+                    <th width="10%"><?= lang('Purchasing.labelPlateNumberShort') ?></th>
+                    <th width="10%"><?= lang('Purchasing.labelUom') ?></th>
+                    <th width="22%"><?= lang('Purchasing.labelWarehouse') ?></th>
+                    <th width="14%"><?= lang('Purchasing.labelQuantity') ?></th>
+                    <th width="16%"><?= lang('Purchasing.labelUnitPrice') ?></th>
                     <th width="14%"><?= lang('Purchasing.labelAmount') ?></th>
+                    
                 </tr>
             </thead>
             <tbody>
 
                 <?php if (isset($items) && count($items)) : ?>
                 <?php $serialNumber = 1; ?>
-                <?php foreach ($items as $grv_item) : ?>
-                 
+                <?php foreach ($items as $item) : ?>
+
+              <?php
+                $vehicle = $vehiclesModel->find($item->vehicle_id);
+                $location = $wlModel->find($item->warehouse_location_id);
+
+              // Plate number
+                if (!empty($vehicle)) {
+                    // Handle both array and object responses
+                    if (is_array($vehicle)) {
+                        $plateNumber = isset($vehicle['plate_number']) ? esc($vehicle['plate_number']) : '';
+                    } else {
+                        $plateNumber = esc($vehicle->plate_number);
+                    }
+                } else {
+                    $plateNumber = '';
+                }
+
+                // Location
+                if (!empty($location)) {
+                    // Handle both array and object responses
+                    if (is_array($location)) {
+                        $locationName = isset($location['name']) ? esc($location['name']) : 'N/A';
+                    } else {
+                        $locationName = esc($location->name);
+                    }
+                } else {
+                    $locationName = 'N/A';
+                }
+              ?>                      
+                         
                 <?php
-                  $itemCode = esc(mb_strtoupper($grv_item->item_code));
-                  $itemDescription = esc(mb_strtoupper($grv_item->item_description));
-                  $unitOfMeasure = esc(mb_strtoupper($grv_item->unit_of_measure));
-                  $quantityOrdered = esc(number_format($grv_item->quantity_ordered, 0));
-                  $quantity = esc(number_format($grv_item->quantity_received, 0));
-                  $unitPrice = esc(number_format($grv_item->unit_price, 2));
-                  $lineTotal = $grv_item->quantity_received * $grv_item->unit_price;
+                  $itemCode = esc(mb_strtoupper($item->item_code));
+                  $itemDescription = esc(mb_strtoupper($item->item_description));
+                  $unitOfMeasure = esc(mb_strtoupper($item->unit_of_measure));
+                  $quantityOrdered = esc(number_format($item->quantity_ordered, 0));
+                  $quantity = esc(number_format($item->quantity_received, 0));
+                  $unitPrice = esc(number_format($item->unit_price, 2));
+                  $lineTotal = $item->quantity_received * $item->unit_price;
                   $lineTotal = formatDecimal($lineTotal);
                 ?>
 
                 <tr>                    
                     <td><?= $itemCode ?></td>
                     <td><?= $itemDescription ?></td>
+                    <td><?= $plateNumber ?></td>
                     <td><?= $unitOfMeasure ?></td>
+                    <td><?= $locationName ?></td>
                     <td><?= $quantity ?></td>
                     <td><?= $unitPrice ?></td>
                     <td><?= $lineTotal ?></td>
+                    
                 </tr>
 
                 <?php $serialNumber++; ?>
@@ -383,17 +418,17 @@
             </tbody>
             <tfoot>
                 <tr>
-                    <td colspan="5" style="text-align: right;">SUB TOTAL:</td>
+                    <td colspan="7" style="text-align: right;">SUB TOTAL:</td>
                     <td><?= formatDecimal($grv->sub_total_amount) ?></td>
                 </tr>
 
                 <tr>
-                    <td colspan="5" style="text-align: right;">VAT - 15%</td>
+                    <td colspan="7" style="text-align: right;">VAT - 15%</td>
                     <td><?= formatDecimal($grv->tax_amount) ?></td>
                 </tr>
 
                 <tr>
-                    <td colspan="5" style="text-align: right;">GRAND TOTAL</td>
+                    <td colspan="7" style="text-align: right;">GRAND TOTAL</td>
                     <td><?= formatDecimal($grv->grand_total_amount) ?></td>
                 </tr>                                
             </tfoot>

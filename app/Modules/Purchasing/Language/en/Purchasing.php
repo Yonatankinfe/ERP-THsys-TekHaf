@@ -425,6 +425,7 @@ return [
     "labelWarehouse" => "Warehouse",
     "labelUser" => "User",
     "labelPlateNumber" => "Plate number",
+    "labelPlateNumberShort" => "Plate #",
 
     // General
     "labelAll" => "All",

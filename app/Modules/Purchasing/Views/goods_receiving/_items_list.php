@@ -6,7 +6,7 @@ $vehiclesModel = new VehiclesModel();
 $warehouseLocationModel = new WarehouseLocationModel();
 ?>
 
-<table class="table table-bordered table-hover table-sm">
+<table class="table table-bordered table-hover table-sm align-middle">
       <thead class="table-light">
         <tr>
           <th>#</th>
@@ -53,8 +53,6 @@ $warehouseLocationModel = new WarehouseLocationModel();
         } else {
             $locationName = 'N/A';
         }
-
-
       ?>      
        
         <?php
@@ -101,7 +99,5 @@ $warehouseLocationModel = new WarehouseLocationModel();
           <td><b><?= formatDecimal($grv->grand_total_amount) ?></b></td>
         </tr>
       </tfoot>
-
-
-
+      
 </table>
