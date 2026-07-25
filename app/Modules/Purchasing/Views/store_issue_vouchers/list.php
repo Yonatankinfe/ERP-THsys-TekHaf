@@ -258,8 +258,8 @@
                             <th><?= lang('Purchasing.labelIssueDate') ?></th>
                             <th><?= lang('Purchasing.tableIssuedType') ?></th>
                             <th><?= lang('Purchasing.tableIssuedTo') ?></th>
+                            <th><?= lang('Purchasing.tableAmounts') ?></th>
                             <th><?= lang('Purchasing.labelStatus') ?></th>
-                            <th><?= lang('Purchasing.tableAmount') ?></th>
                             <th><?= lang('Purchasing.labelAction') ?></th>
                         </tr>
                     </thead>
@@ -305,6 +305,15 @@
                 }
             },
             order: [[1, 'desc']],
+            columns: [
+                { data: 0, orderable: true },
+                { data: 1, orderable: true },
+                { data: 2, orderable: true },
+                { data: 3, orderable: true },
+                { data: 4, orderable: true },
+                { data: 5, orderable: true },
+                { data: 6, orderable: false, className: 'text-end' }
+            ],            
             layout: {
                 topStart: {
                     search: {
@@ -330,14 +339,6 @@
                     text: '<i class="fa fa-file-pdf"></i> Export to PDF',
                     title: 'Store Issue Vouchers List',
                     className: 'btn btn-danger btn-sm me-1',
-                    exportOptions: {
-                        columns: [0, 1, 2, 3, 4, 5, 6]
-                    }
-                },
-                {
-                    extend: 'print',
-                    text: '<i class="fa fa-print"></i> Print',
-                    className: 'btn btn-info btn-sm',
                     exportOptions: {
                         columns: [0, 1, 2, 3, 4, 5, 6]
                     }

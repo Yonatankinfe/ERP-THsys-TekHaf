@@ -241,6 +241,10 @@ class GoodsReceivingModel extends Model
             u.last_name,
             po.reference_number AS po_number,
             s.name AS supp_name,
+            s.phone AS supp_phone,
+            s.tin AS supp_tin,
+            COUNT(DISTINCT grvi.id) as items_count,
+            SUM(grv.grand_total_amount) AS grand_total_amount,
             COALESCE(SUM(grvi.quantity_received * grvi.unit_price), 0) AS grv_total
         ',
             false
@@ -374,7 +378,10 @@ class GoodsReceivingModel extends Model
                 ->orLike("grv.supplier_delivery_note_number", $search)
                 ->orLike("grv.terms", $search)
                 ->orLike("grv.memos", $search)
-                ->orLike("s.name", $search);
+                ->orLike("grv.notes", $search)
+                ->orLike("grv.inspection_notes", $search)
+                ->orLike("s.name", $search)
+                ->orLike("s.phone", $search);
             $builder->groupEnd();
         }
 
@@ -386,16 +393,21 @@ class GoodsReceivingModel extends Model
     }
 
     /**
-     * Calculates the grand total amount for a specific GRV.
+     * Calculates the grand total amount for a specific GRV including tax.
      *
      * @param int $grvId The ID of the goods receiving voucher.
-     * @return float The calculated grand total amount.
+     * @return float The calculated grand total amount including tax.
      */
     public function getGrandTotalAmount(int $grvId): float
     {
         $builder = $this->db->table("goods_receiving_items");
 
-        $builder->select("SUM(quantity_received * unit_price) AS grand_total");
+        $builder->select("
+            SUM(
+                (quantity_received * unit_price) + 
+                ((quantity_received * unit_price) * COALESCE(tax_rate, 0))
+            ) AS grand_total
+        ");
         $builder->where("grv_id", $grvId);
         $query = $builder->get();
         $result = $query->getRow();

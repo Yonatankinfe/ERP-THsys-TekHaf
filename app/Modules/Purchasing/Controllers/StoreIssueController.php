@@ -438,9 +438,9 @@ class StoreIssueController extends AdminController
                 $referenceNumberLink,
                 esc($record->issue_date),
                 $typeBadge,
-                $issuedTo,
-                getApprovalBadge($record->status),
+                $this->buildIssueToLink($record),
                 number_format($record->grand_total_amount ?? 0, 2),
+                getApprovalBadge($record->status),
                 $actionButtons
             ];
         }
@@ -605,6 +605,32 @@ class StoreIssueController extends AdminController
     }
 
     /**
+     * Helper method to get Issue to data
+     */
+    private function buildIssueToLink($record): string
+    {
+        $isInternal = ($record->transaction_type ?? '') === 'internal';
+        
+        if ($isInternal) {
+            $issuedTo = esc(mb_strtoupper($record->dept_name ?? "N/A"));
+            $phone = '';
+            $tin = '';
+        } else {
+            $issuedTo = esc($record->customer_name ?? "N/A");
+            $phone = !empty($record->customer_phone) ? "Phone: " . esc($record->customer_phone) : "";
+            $tin = !empty($record->customer_tin) ? "TIN: " . esc($record->customer_tin) : "";
+        }
+        
+        return sprintf(
+            '<div class="fw-medium">%s</div><div class="small text-muted">%s%s%s</div>',
+            $issuedTo,
+            $phone,
+            !empty($phone) && !empty($tin) ? '<br>' : '',
+            $tin
+        );
+    }
+
+    /**
      * Helper method to get issue reason badge
      */
     private function getIssueReasonBadge($reason)
@@ -629,7 +655,7 @@ class StoreIssueController extends AdminController
     /**
      * Display the form to create a new SIV.
      */
-    public function create(): string
+    public function create()
     {
         // For now, we will assume you have a way to select a work order.
         // We will pass an empty object for a new form.

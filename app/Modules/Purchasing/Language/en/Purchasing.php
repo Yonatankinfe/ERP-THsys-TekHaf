@@ -107,6 +107,7 @@ return [
     "labelGRVNumber" => "GRV number",
     "labelGRVTotal" => "GRV total",
     "labelInvoiceTotal" => "Invoice total",
+    "labelAmounts" => "Amounts",
     "labelTotalAmount" => "Total amount",
     "labelTotalQuantity" => "Total quantity",
     "labelPreparedBy" => "Prepared by",
@@ -666,6 +667,7 @@ return [
     "tableIssuedType" => "Issued type",
     "tableIssuedTo" => "Issued to",
     "tableAmount" => "Amount",
+    "tableAmounts" => "Amounts",
 
     // Growth Card
     "growthCardTitle" => "Growth",
