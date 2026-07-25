@@ -22,7 +22,7 @@
 
 <div class="table-responsive mt-4">
 
-<table id="suppliersTable" class="table table-sm table-hover nowrap" style="width:100%">
+<table id="suppliersTable" class="table table-hover align-middle" style="width:100%">
             <thead>
                 <tr>
                     <th><?= lang('Purchasing.labelSupplierName') ?></th>
@@ -44,7 +44,7 @@
 
 <?php $this->section('scripts') ?>
 
-<script type="text/javascript">
+<script>
     let suppliersTable;
 
     $(document).ready(function() {
@@ -52,6 +52,14 @@
             responsive: false,
             processing: true, // Show processing indicator
             serverSide: false, // Set to true if you ever switch to server-side processing for large datasets
+            pageLength: 25,
+            language: {
+                search: "Search:",
+                lengthMenu: "Show _MENU_ suppliers",
+                info: "Showing _START_ to _END_ of _TOTAL_ suppliers",
+                emptyTable: "No data available",
+                zeroRecords: "No matching records found"
+            },            
             ajax: {
                 url: '<?= $adminLink . 'get-suppliers-data' ?>',
                 dataSrc: 'data', // Expects data in a 'data' key from the JSON response
@@ -66,6 +74,14 @@
             },
             
             order: [[0, 'asc']], // Default sort by Transaction Date descending
+            columns: [
+                { data: 0, orderable: true },
+                { data: 1, orderable: true },
+                { data: 2, orderable: true },
+                { data: 3, orderable: true },
+                { data: 4, orderable: true },
+                { data: 5, orderable: false, className: 'text-end' }
+            ],            
             layout: {
                 topStart: {
                     search: {

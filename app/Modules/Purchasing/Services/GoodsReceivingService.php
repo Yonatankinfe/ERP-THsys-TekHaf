@@ -176,17 +176,23 @@ class GoodsReceivingService
             $quantity = (float) ($quantities[$index] ?? 0);
             if ($quantity <= 0) continue;
 
+            $vehicleIdValue = null;
+            if (isset($vehicleId[$index]) && $vehicleId[$index] !== '' && $vehicleId[$index] !== null) {
+                $vehicleIdValue = (int)$vehicleId[$index];
+            }              
+
             $items[] = [
                 'item_id' => $itemId,
                 'item_description' => $descriptions[$index] ?? '',
-                'vehicle_id' => $vehicleId[$index] ?? null,
+                'po_item_id' => null,
+                'vehicle_id' => $vehicleIdValue,
                 'quantity_ordered' => $quantity,
                 'quantity_received' => $quantity,
                 'unit_price' => (float) ($unitPrices[$index] ?? 0),
                 'tax_rate' => (float) ($taxRate[$index] ?? 0),
                 'line_tax_amount' => (float) ($taxAmount[$index] ?? 0),
                 'warehouse_location_id' => $warehouseLocations[$index] ?? null,
-                'unit_of_measure' => $uoms[$index] ?? '',
+                'unit_of_measure' => $uoms[$index] ?? 'PCS',
                 'item_code' => $postData['itemcode'][$index] ?? '',
             ];
         }
@@ -351,10 +357,11 @@ class GoodsReceivingService
 
             $itemData = [
                 'grv_id' => $documentId,
+                'po_item_id' => null,
                 'item_id' => $item['item_id'],
                 'item_code' => $item['item_code'] ?? '',
                 'item_description' => $item['item_description'] ?? '',
-                'vehicle_id' => $item['vehicle_id'] ?? '',
+                'vehicle_id' => $item['vehicle_id'] ?? null,
                 'quantity_ordered' => $item['quantity_ordered'] ?? 0,
                 'quantity_received' => $quantity,
                 'quantity_accepted' => $quantity, // Default: all accepted

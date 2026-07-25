@@ -358,16 +358,27 @@
         </div>
     
     <?php endif; ?>
+
+        <?php 
+        use App\Modules\Vehicles\Models\VehiclesModel;
+        use App\Modules\Inventory\Models\WarehouseLocationModel;
+
+        $vehiclesModel = new VehiclesModel();
+        $wlModel = new WarehouseLocationModel();
+        ?>
         
         <!-- Items Table -->        
         <table class="compact-table">
             <thead>
                 <tr>
                     <th width="5%">No.</th>
-                    <th width="20%"><?= lang('Purchasing.labelCode') ?></th>
-                    <th width="40%"><?= lang('Purchasing.labelDescription') ?></th>
-                    <th width="15%"><?= mb_strtoupper(lang('Purchasing.labelUnitOfMeasurementShort2')) ?></th>
+                    <th width="16%"><?= lang('Purchasing.labelCode') ?></th>
+                    <th width="36%"><?= lang('Purchasing.labelDescription') ?></th>
+                    <th width="10%"><?= lang('Purchasing.labelPlateNumberShort') ?></th>
+                    <th width="15%"><?= lang('Purchasing.labelUnitOfMeasurementShort2') ?></th>
+                    <th width="22%"><?= lang('Purchasing.labelWarehouse') ?></th>
                     <th width="15%"><?= lang('Purchasing.labelQuantity') ?></th>
+                    
                     
                     
                 </tr>
@@ -377,6 +388,34 @@
                 <?php if (isset($items) && count($items)) : ?>
                 <?php $serialNumber = 1; ?>
                 <?php foreach ($items as $item) : ?>
+              <?php
+                $vehicle = $vehiclesModel->find($item->vehicle_id);
+                $location = $wlModel->find($item->warehouse_location_id);
+
+              // Plate number
+                if (!empty($vehicle)) {
+                    // Handle both array and object responses
+                    if (is_array($vehicle)) {
+                        $plateNumber = isset($vehicle['plate_number']) ? esc($vehicle['plate_number']) : '';
+                    } else {
+                        $plateNumber = esc($vehicle->plate_number);
+                    }
+                } else {
+                    $plateNumber = '';
+                }
+
+                // Location
+                if (!empty($location)) {
+                    // Handle both array and object responses
+                    if (is_array($location)) {
+                        $locationName = isset($location['name']) ? esc($location['name']) : 'N/A';
+                    } else {
+                        $locationName = esc($location->name);
+                    }
+                } else {
+                    $locationName = 'N/A';
+                }
+              ?>                      
                  
                 <?php
 
@@ -392,8 +431,11 @@
                   <td><?= $serialNumber ?></td>
                   <td><?= $itemCode ?></td>
                   <td><?= $itemDescription ?></td>
+                  <td><?= $plateNumber ?></td>
                   <td><?= $unitOfMeasure ?></td>
+                  <td><?= $locationName ?></td>
                   <td><?= $quantity ?></td>
+                                
                 </tr>
 
                 <?php $serialNumber++; ?>
@@ -404,7 +446,7 @@
             </tbody>
             <tfoot>
                 <tr>
-                    <td colspan="4" style="text-align: right;">TOTAL QUANTITY</td>
+                    <td colspan="6" style="text-align: right;">TOTAL QUANTITY</td>
                     <td><?= esc($voucher->total_quantity) ?></td>
                 </tr>
             </tfoot>
