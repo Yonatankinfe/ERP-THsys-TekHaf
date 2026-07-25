@@ -1,8 +1,5 @@
-<?php 
-use App\Modules\Purchasing\Constants\GoodsReceivingStatus;
-
-$this->extend('master') ?>
-
+<?php use App\Modules\Purchasing\Constants\GoodsReceivingStatus; ?>
+<?php $this->extend('master') ?>
 <?php $this->section('main') ?>
 
 <style>
@@ -50,41 +47,84 @@ $this->extend('master') ?>
         </div>
     </x-page-head>
 
-    <!-- Stats Cards -->
+<!-- Enhanced Statistics Cards -->
     <div class="row mb-4">
-        <div class="col-12 col-md-6 col-xl d-none d-lg-block mb-3">
+        <div class="col-12 col-md-6 col-xl-3 mb-3">
             <div class="card border rounded-3 shadow-sm">
                 <div class="card-body">
-                    <h6 class="card-title">
-                        <?= lang('Purchasing.labelGRV') ?>  
-                        <br><span class="card-subtitle font-weight-light text-sm"><?= lang('Purchasing.labelToday') ?></span>  
-                        <br>
-                        <span class="h2"><?= $todayCount ?? 0 ?> <?= lang('Purchasing.verticalBar') ?> <?= short_number($todaySum ?? 0) ?></span>
+                    <h6 class="card-title"><?= lang('Purchasing.labelGRV') ?> <br>
+                        <span class="card-subtitle font-weight-light text-sm"><?= lang('Purchasing.labelToday') ?></span>
                     </h6>
+                    <div class="d-flex justify-content-between align-items-end">
+                        <div>
+                            <span class="h2"><?= $stats['today']['total_count'] ?></span>
+                            <small class="text-muted"><?= lang('Purchasing.statVouchers') ?></small>
+                            <br>
+                            <span class="h5"><?= short_number($stats['today']['total_amount']) ?></span>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
-        <div class="col-12 col-md-6 col-xl d-none d-lg-block mb-3">
+        
+        <div class="col-12 col-md-6 col-xl-3 mb-3">
             <div class="card border rounded-3 shadow-sm">
                 <div class="card-body">
-                    <h6 class="card-title">
-                        <?= lang('Purchasing.labelGRV') ?>  
-                        <br><span class="card-subtitle font-weight-light text-sm"><?= lang('Purchasing.labelPast7Days') ?></span>  
-                        <br>
-                        <span class="h2"><?= $past7DaysCount ?? 0 ?> <?= lang('Purchasing.verticalBar') ?> <?= short_number($past7DaysSum ?? 0) ?></span>
+                    <h6 class="card-title"><?= lang('Purchasing.labelGRV') ?> <br>
+                        <span class="card-subtitle font-weight-light text-sm"><?= lang('Purchasing.labelPast7Days') ?></span>
                     </h6>
+                    <div class="d-flex justify-content-between align-items-end">
+                        <div>
+                            <span class="h2"><?= $stats['past7Days']['total_count'] ?></span>
+                            <small class="text-muted"><?= lang('Purchasing.statVouchers') ?></small>
+                            <br>
+                            <span class="h5"><?= short_number($stats['past7Days']['total_amount']) ?></span>
+                        </div>
+
+                    </div>
                 </div>
             </div>
         </div>
-        <div class="col-12 col-md-6 col-xl d-none d-lg-block mb-3">
+        
+        <div class="col-12 col-md-6 col-xl-3 mb-3">
             <div class="card border rounded-3 shadow-sm">
                 <div class="card-body">
-                    <h6 class="card-title">
-                        <?= lang('Purchasing.labelGRV') ?> 
-                        <br><span class="font-weight-light text-sm"><?= lang('Purchasing.labelPast30Days') ?></span>
-                        <br>
-                        <span class="h2"><?= $past30DaysCount ?? 0 ?> <?= lang('Purchasing.verticalBar') ?> <?= short_number($past30DaysSum ?? 0) ?></span>
+                    <h6 class="card-title"><?= lang('Purchasing.labelGRV') ?> <br>
+                        <span class="card-subtitle font-weight-light text-sm"><?= lang('Purchasing.labelPast30Days') ?></span>
                     </h6>
+                    <div class="d-flex justify-content-between align-items-end">
+                        <div>
+                            <span class="h2"><?= $stats['past30Days']['total_count'] ?></span>
+                            <small class="text-muted"><?= lang('Purchasing.statVouchers') ?></small>
+                            <br>
+                            <span class="h5"><?= short_number($stats['past30Days']['total_amount']) ?></span>
+                        </div>
+                       
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Growth Indicator Card -->
+        <div class="col-12 col-md-6 col-xl-3 mb-3">
+            <div class="card border rounded-3 shadow-sm <?= $stats['monthOverMonthGrowth'] >= 0 ? 'border-success' : 'border-danger' ?>">
+                <div class="card-body">
+                    <h6 class="card-title"><?= lang('Purchasing.statGrowth') ?> <br>
+                        <span class="card-subtitle font-weight-light text-sm"><?= lang('Purchasing.statMonthOverMonth') ?></span>
+                    </h6>
+                    <div class="d-flex align-items-center">
+                        <span class="h2 me-2">
+                            <?php if ($stats['monthOverMonthGrowth'] >= 0): ?>
+                                <i class="fas fa-arrow-up text-success"></i>
+                            <?php else: ?>
+                                <i class="fas fa-arrow-down text-danger"></i>
+                            <?php endif; ?>
+                            <?= number_format(abs($stats['monthOverMonthGrowth']), 1) ?>%
+                        </span>
+                        <div>
+                            <small class="text-muted"><?= lang('Purchasing.statAveragePerDay') ?>: <?= short_number($stats['avgPerDay']) ?>/<?= lang('Purchasing.labelDay') ?></small>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -115,17 +155,23 @@ $this->extend('master') ?>
             <!-- Filter Section -->
             <div x-show="filtersOpen" x-collapse.duration.300ms class="filter-container">
                 <div class="row">
-                    <div class="col-md-8 mb-3">
+                    <div class="col-md-6 mb-3">
                         <input type="search" class="form-control form-control-sm" id="item_search" name="item_search" placeholder="Search by reference, supplier, or notes..." aria-controls="goodsReceivingVouchersTable">
                     </div>  
+
+
+                    <div class="col-md-4 mb-3">
+                        <input type="text" class="form-control" id="reference_number" 
+                               placeholder="<?= lang('Purchasing.filterReferenceNumber') ?>">
+                    </div>                    
                 </div>
 
                 <div class="row mb-4 border-bottom pb-4">
-                    <div class="col-md-2">
+                    <div class="col-md-3">
                         <label for="startDate" class="form-label">Start date:</label>
                         <input type="text" class="form-control flatpickr" id="startDate" autocomplete="off" placeholder="From">
                     </div>
-                    <div class="col-md-2">
+                    <div class="col-md-3">
                         <label for="endDate" class="form-label">End date:</label>
                         <input type="text" class="form-control flatpickr" id="endDate" autocomplete="off" placeholder="To">
                     </div>
@@ -150,18 +196,26 @@ $this->extend('master') ?>
                             <option value="received">Received</option>
                             <option value="checked">Checked</option>
                             <option value="approved">Approved</option>
-                            <option value="cancelled">Cancelled</option>
                         </select>
                     </div>
-                    <div class="col-md-3 d-flex align-items-end">
+
+                </div>
+                <div class="row mb-4 border-bottom pb-4">
+                    <div class="col-md-12 d-flex">
                         <button id="applyFilters" class="btn btn-dark rounded-pill me-2">
-                            <i class="fas fa-search me-1"></i> Search
+                            <i class="fas fa-search me-1"></i><?= lang('Purchasing.filterApply') ?>
                         </button>
                         <button id="clearFilters" class="btn btn-outline-dark rounded-pill">
-                            <i class="fas fa-times me-1"></i> Clear
+                            <i class="fas fa-eraser me-1"></i><?= lang('Purchasing.filterClear') ?>
+                        </button>
+                        <button id="resetFilters" class="btn btn-outline-secondary rounded-pill ms-2">
+                            <i class="fas fa-sync-alt me-1"></i><?= lang('Purchasing.filterResetAll') ?>
                         </button>
                     </div>
                 </div>
+
+
+
             </div>        
 
             <div class="table-responsive mt-4">
@@ -170,9 +224,9 @@ $this->extend('master') ?>
                         <tr>
                             <th><?= lang('Purchasing.labelVoucherNumber') ?></th>
                             <th><?= lang('Purchasing.labelDate') ?></th>
-                            <th><?= lang('Purchasing.labelSupplierShort') ?></th>
+                            <th><?= lang('Purchasing.labelSupplier') ?></th>
                             <th><?= lang('Purchasing.labelOrderNumber') ?></th>                            
-                            <th><?= lang('Purchasing.labelTotalAmount') ?></th>
+                            <th><?= lang('Purchasing.tableAmounts') ?></th>
                             <th><?= lang('Purchasing.labelReceivedBy') ?></th>
                             <th><?= lang('Purchasing.labelStatus') ?></th>
                             <th class="text-end"><?= lang('Purchasing.labelAction') ?></th>
@@ -278,6 +332,8 @@ $this->extend('master') ?>
             goodsReceivingVouchersTable.ajax.reload();
         });
 
+
+
         $('#clearFilters').on('click', function() {
             $('#startDate').val('');
             $('#endDate').val('');
@@ -293,12 +349,18 @@ $this->extend('master') ?>
             goodsReceivingVouchersTable.search('').columns().search('').ajax.reload();
         });
 
+        $('#resetFilters').on('click', function() {
+            $('#clearFilters').click();
+        });        
+
         // Enter key triggers search
         $('#item_search').on('keypress', function(e) {
             if (e.which === 13) {
                 $('#applyFilters').click();
             }
         });
+
+
     });
 </script>
 <?= $this->endSection() ?>

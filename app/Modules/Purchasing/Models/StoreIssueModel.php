@@ -101,6 +101,8 @@ class StoreIssueModel extends Model
                 u.last_name,
                 d.title as dept_name,
                 c.title as customer_name,
+                c.tin as customer_tin,
+                c.phone as customer_phone,
                 COUNT(DISTINCT sivi.id) as items_count,
                 SUM(sivi.quantity_issued) AS siv_total,
                 SUM(sivi.total_cost) AS grand_total_amount

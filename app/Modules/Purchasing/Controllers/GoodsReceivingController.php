@@ -89,10 +89,15 @@ class GoodsReceivingController extends AdminController
         );
         $statistics = $this->grvService->getGRVStatistics($userId, $canViewAll);
         $suppliers = $this->grvModel->getSuppliersForFilters();
+        
+        $stats = $this->getStatistics();
+        $statusCounts = $this->getStatusCounts();      
 
         return $this->render(
             $this->viewPrefix . "goods_receiving/list",
             array_merge($this->commonData, [
+                "stats" => $stats,
+                "statusCounts" => $statusCounts,
                 "totalCount" => $statistics["total"],
                 "draftCount" => $statistics["draft"],
                 "receivedCount" => $statistics["received"],
@@ -113,6 +118,43 @@ class GoodsReceivingController extends AdminController
             ])
         );
     }
+
+    /**
+     * Get comprehensive statistics with transaction type breakdown
+     * Now uses dedicated calculation methods from StoreIssueItemModel
+     */
+    private function getStatistics(): array
+    {
+        // Use the dedicated method from StoreIssueItemModel
+        // This always calculates from actual items, not from stored grand_total
+        return $this->grvItemModel->getCalculatedStatistics();
+    }      
+
+    /**
+     * Get status counts for dashboard
+     */
+    private function getStatusCounts()
+    {
+        $statuses = ["draft", "pending_inspection", "approved", "rejected"];
+        $counts = [];
+
+        foreach ($statuses as $status) {
+            $counts[$status] = [
+                "total" => $this->grvModel
+                    ->where("status", $status)
+                    ->countAllResults(),
+                "internal" => $this->grvModel
+                    ->where("status", $status)
+                    ->countAllResults(),
+                "external" => $this->grvModel
+                    ->where("status", $status)
+                    ->countAllResults()
+            ];
+        }
+
+        return $counts;
+    }
+
 
     /**
      * Get GRV table data for DataTables
@@ -140,6 +182,7 @@ class GoodsReceivingController extends AdminController
 
         foreach ($records as $record) {
             $grandTotal = $this->grvModel->getGrandTotalAmount($record->id);
+            
             $user = $this->userModel->find($record->created_by);
             $creator = $user
                 ? $user->first_name . " " . $user->last_name
@@ -148,7 +191,7 @@ class GoodsReceivingController extends AdminController
             $dataSet[] = [
                 $this->buildReferenceLink($record),
                 esc($record->receipt_date),
-                esc(mb_strtoupper($record->supp_name ?? "N/A")),
+                $this->buildSupplierLink($record),
                 esc($record->po_number ?? "N/A"),
                 esc(number_format($grandTotal, 2)),
                 esc($creator),
@@ -692,7 +735,6 @@ class GoodsReceivingController extends AdminController
         return $this->response->setJSON($data);
     }
 
-
     /**
      * Delete GRV
      */
@@ -727,10 +769,27 @@ class GoodsReceivingController extends AdminController
 
     private function buildSupplierLink($record): string
     {
+        $supplierName = esc(mb_strtoupper($record->supp_name ?? "N/A"));
+        $phone = !empty($record->supp_phone) ? esc($record->supp_phone) : "N/A";
+        $tin = !empty($record->supp_tin) ? esc($record->supp_tin) : "N/A";
+        
         return sprintf(
-            '<a href="%s" class="fw-medium text-primary">%s</a>',
-            url_to("grv-show", $record->hash_id),
-            esc(mb_strtoupper($record->supp_name ?? "N/A"))
+            '<div class="fw-medium">%s</div><div class="small text-muted">Phone: %s<br>TIN: %s</div>',
+            $supplierName,
+            $phone,
+            $tin
+        );
+    }
+
+    private function getTotalAmounts($record): string
+    {
+        $grandTotalAmount = esc(number_format($record->grand_total_amount, 2) ?? "0");
+        $itemCount = !empty($record->items_count) ? esc($record->items_count) : "N/A";
+        
+        return sprintf(
+            '<div class="fw-medium">%s</div><div class="small text-muted">%s item</div>',
+            $grandTotalAmount,
+            $itemCount
         );
     }
 
