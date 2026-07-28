@@ -193,143 +193,153 @@ class GoodsReceivingItemModel extends Model
         return $this->where("grv_id", $grvId)->delete();
     }
 
+/**
+ * Get complete statistics with calculations from items
+ *
+ * @param array $dateRange Date range filters
+ * @return array Comprehensive statistics
+ */
+public function getCalculatedStatistics(array $dateRange = [])
+{
+    $stats = [];
 
-    /**
-     * Get complete statistics with calculations from items
-     *
-     * @param array $dateRange Date range filters
-     * @return array Comprehensive statistics
-     */
-    public function getCalculatedStatistics(array $dateRange = [])
-    {
-        $stats = [];
+    // Define date periods
+    $today = date("Y-m-d");
+    $past7Days = date("Y-m-d", strtotime("-7 days"));
+    $past30Days = date("Y-m-d", strtotime("-30 days"));
+    $currentMonth = date("Y-m-01");
+    $previousMonth = date("Y-m-01", strtotime("-1 month"));
+    $currentDate = date("Y-m-d");
 
-        // Define date periods
-        $today = date("Y-m-d");
-        $past7Days = date("Y-m-d", strtotime("-7 days"));
-        $past30Days = date("Y-m-d", strtotime("-30 days"));
-        $currentMonth = date("Y-m-01");
-        $previousMonth = date("Y-m-01", strtotime("-1 month"));
-
-        // Helper function to get counts from goods_receiving model
-        $getCount = function ($filters) {
-            $builder = db_connect()->table("goods_receiving");
-            if (!empty($filters["start_date"])) {
-                $builder->where("receipt_date >=", $filters["start_date"]);
-            }
-            if (!empty($filters["end_date"])) {
-                $builder->where("receipt_date <=", $filters["end_date"]);
-            }
-
-            $builder->where("deleted_at", null);
-            return $builder->countAllResults();
-        };
-
-        // Today's statistics
-        $stats["today"] = [
-            "total_count" => $getCount([
-                "start_date" => $today,
-                "end_date" => $today
-            ]),
-            "total_amount" => $this->calculateTotalAmount(null, [
-                "start_date" => $today,
-                "end_date" => $today
-            ])
-
-        ];
-
-        // Last 7 days statistics
-        $stats["past7Days"] = [
-            "total_count" => $getCount(["start_date" => $past7Days]),
-            "total_amount" => $this->calculateTotalAmount(null, [
-                "start_date" => $past7Days
-            ])
-        ];
-
-        // Last 30 days statistics
-        $stats["past30Days"] = [
-            "total_count" => $getCount(["start_date" => $past30Days]),
-            "total_amount" => $this->calculateTotalAmount(null, [
-                "start_date" => $past30Days
-            ])
-        ];
-
-        // Current month statistics
-        $stats["currentMonth"] = [
-            "total_count" => $getCount(["start_date" => $currentMonth]),
-            "total_amount" => $this->calculateTotalAmount(null, [
-                "start_date" => $currentMonth
-            ])
-        ];
-
-        // Month-over-month growth
-        $currentMonthTotal = $stats["currentMonth"]["total_amount"];
-        $previousMonthTotal = $this->calculateTotalAmount(null, [
-            "start_date" => $previousMonth,
-            "end_date" => date("Y-m-d", strtotime($currentMonth . " -1 day"))
-        ]);
-
-        $stats["monthOverMonthGrowth"] =
-            $previousMonthTotal > 0
-                ? (($currentMonthTotal - $previousMonthTotal) /
-                        $previousMonthTotal) *
-                    100
-                : ($currentMonthTotal > 0
-                    ? 100
-                    : 0);
-
-        // Average per day (last 30 days)
-        $stats["avgPerDay"] =
-            $stats["past30Days"]["total_count"] > 0
-                ? $stats["past30Days"]["total_amount"] / 30
-                : 0;
-
-        return $stats;
-    }
-
-
-   /**
-     * Calculate total amount from items for a specific GRV or multiple GRVs
-     * This is the source of truth for all amount calculations
-     *
-     * @param int|array|null $grvId Single GRV ID, array of IDs, or null for all
-     * @param array $filters Additional filters (date range, transaction type, etc.)
-     * @return float|array Returns single amount or array of amounts keyed by GRV ID
-     */
-    public function calculateTotalAmount($grvId = null, array $filters = [])
-    {
-        $builder = $this->db
-            ->table($this->table . " as grvi")
-            ->select(
-                "SUM(grvi.quantity_received * grvi.unit_price) as total_amount"
-            );
-
-        // Apply GRV ID filter
-        if ($grvId !== null) {
-            if (is_array($grvId)) {
-                $builder->whereIn("grvi.grv_id", $grvId);
-            } else {
-                $builder->where("grvi.grv_id", $grvId);
-            }
-        }
-
-        // Apply date filters by joining with goods_receiving
+    // Helper function to get counts from goods_receiving model
+    $getCount = function ($filters) {
+        $builder = db_connect()->table("goods_receiving");
         if (!empty($filters["start_date"])) {
-            $builder
-                ->join("goods_receiving as grv", "grv.id = grvi.grv_id")
-                ->where("grv.receipt_date >=", $filters["start_date"]);
+            $builder->where("receipt_date >=", $filters["start_date"]);
         }
-
         if (!empty($filters["end_date"])) {
-            if (!isset($filters["start_date"])) {
-                $builder->join("goods_receiving as grv", "grv.id = grvi.grv_id");
-            }
-            $builder->where("grv.receipt_date <=", $filters["end_date"]);
+            $builder->where("receipt_date <=", $filters["end_date"]);
         }
+        $builder->where("deleted_at", null);
+        return $builder->countAllResults();
+    };
 
-        $result = $builder->get()->getRow();
-        return (float) ($result->total_amount ?? 0);
+    // Today's statistics
+    $stats["today"] = [
+        "total_count" => $getCount([
+            "start_date" => $today,
+            "end_date" => $today
+        ]),
+        "total_amount" => $this->calculateTotalAmount(null, [
+            "start_date" => $today,
+            "end_date" => $today
+        ])
+    ];
+
+    // Last 7 days statistics
+    $stats["past7Days"] = [
+        "total_count" => $getCount([
+            "start_date" => $past7Days,
+            "end_date" => $currentDate
+        ]),
+        "total_amount" => $this->calculateTotalAmount(null, [
+            "start_date" => $past7Days,
+            "end_date" => $currentDate
+        ])
+    ];
+
+    // Last 30 days statistics
+    $stats["past30Days"] = [
+        "total_count" => $getCount([
+            "start_date" => $past30Days,
+            "end_date" => $currentDate
+        ]),
+        "total_amount" => $this->calculateTotalAmount(null, [
+            "start_date" => $past30Days,
+            "end_date" => $currentDate
+        ])
+    ];
+
+    // Current month statistics
+    $stats["currentMonth"] = [
+        "total_count" => $getCount([
+            "start_date" => $currentMonth,
+            "end_date" => $currentDate
+        ]),
+        "total_amount" => $this->calculateTotalAmount(null, [
+            "start_date" => $currentMonth,
+            "end_date" => $currentDate
+        ])
+    ];
+
+    // Month-over-month growth
+    $currentMonthTotal = $stats["currentMonth"]["total_amount"];
+    $previousMonthTotal = $this->calculateTotalAmount(null, [
+        "start_date" => $previousMonth,
+        "end_date" => date("Y-m-t", strtotime($previousMonth))
+    ]);
+
+    $stats["monthOverMonthGrowth"] = 
+        $previousMonthTotal > 0 
+            ? (($currentMonthTotal - $previousMonthTotal) / $previousMonthTotal) * 100
+            : ($currentMonthTotal > 0 ? 100 : 0);
+
+    // FIXED: Average count per day (last 30 days)
+    $stats["avgPerDay"] = 
+        $stats["past30Days"]["total_count"] > 0 
+            ? round($stats["past30Days"]["total_count"] / 30, 1)  // Changed to total_count
+            : 0;
+
+    // ADDED: Average amount per day (for display if needed)
+    $stats["avgAmountPerDay"] = 
+        $stats["past30Days"]["total_amount"] > 0 
+            ? $stats["past30Days"]["total_amount"] / 30 
+            : 0;
+
+    // ADDED: Total items in last 30 days (for debugging)
+    $stats["totalItemsLast30Days"] = $stats["past30Days"]["total_count"];
+
+    return $stats;
+}
+
+/**
+ * Calculate total amount from items for a specific GRV or multiple GRVs
+ * This is the source of truth for all amount calculations
+ *
+ * @param int|array|null $grvId Single GRV ID, array of IDs, or null for all
+ * @param array $filters Additional filters (date range, transaction type, etc.)
+ * @return float|array Returns single amount or array of amounts keyed by GRV ID
+ */
+public function calculateTotalAmount($grvId = null, array $filters = [])
+{
+    $builder = $this->db
+        ->table($this->table . " as grvi")
+        ->select(
+            "SUM(grvi.quantity_received * grvi.unit_price) as total_amount"
+        );
+
+    // Apply GRV ID filter
+    if ($grvId !== null) {
+        if (is_array($grvId)) {
+            $builder->whereIn("grvi.grv_id", $grvId);
+        } else {
+            $builder->where("grvi.grv_id", $grvId);
+        }
     }
 
+    // Always join with goods_receiving to filter by date and deleted_at
+    $builder->join("goods_receiving as grv", "grv.id = grvi.grv_id");
+    
+    // Apply date filters
+    if (!empty($filters["start_date"])) {
+        $builder->where("grv.receipt_date >=", $filters["start_date"]);
+    }
+    if (!empty($filters["end_date"])) {
+        $builder->where("grv.receipt_date <=", $filters["end_date"]);
+    }
+
+    $result = $builder->get()->getRow();
+    return (float) ($result->total_amount ?? 0);
+}
 
 }

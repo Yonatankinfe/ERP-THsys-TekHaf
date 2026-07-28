@@ -89,9 +89,9 @@ class GoodsReceivingController extends AdminController
         );
         $statistics = $this->grvService->getGRVStatistics($userId, $canViewAll);
         $suppliers = $this->grvModel->getSuppliersForFilters();
-        
+
         $stats = $this->getStatistics();
-        $statusCounts = $this->getStatusCounts();      
+        $statusCounts = $this->getStatusCounts();
 
         return $this->render(
             $this->viewPrefix . "goods_receiving/list",
@@ -128,7 +128,7 @@ class GoodsReceivingController extends AdminController
         // Use the dedicated method from StoreIssueItemModel
         // This always calculates from actual items, not from stored grand_total
         return $this->grvItemModel->getCalculatedStatistics();
-    }      
+    }
 
     /**
      * Get status counts for dashboard
@@ -154,7 +154,6 @@ class GoodsReceivingController extends AdminController
 
         return $counts;
     }
-
 
     /**
      * Get GRV table data for DataTables
@@ -182,7 +181,7 @@ class GoodsReceivingController extends AdminController
 
         foreach ($records as $record) {
             $grandTotal = $this->grvModel->getGrandTotalAmount($record->id);
-            
+
             $user = $this->userModel->find($record->created_by);
             $creator = $user
                 ? $user->first_name . " " . $user->last_name
@@ -272,7 +271,7 @@ class GoodsReceivingController extends AdminController
         $vehicles = $this->vehicleModel->getAllVehicles();
         $referenceNumber = $this->grvService->generateReferenceNumber(
             "goods_receiving"
-        );        
+        );
 
         return $this->renderForm(
             null,
@@ -345,7 +344,7 @@ class GoodsReceivingController extends AdminController
         // Only fetch supplier if GRV exists and has a supplier_id
         if ($grv && $grv->id && !empty($grv->supplier_id)) {
             $supplier = $this->supplierModel->find($grv->supplier_id);
-            
+
             // If supplier not found, set to null to avoid errors
             if (!$supplier) {
                 $supplier = null;
@@ -355,7 +354,7 @@ class GoodsReceivingController extends AdminController
         // Only fetch purchase order if GRV exists and has a purchase_order_id
         if ($grv && $grv->id && !empty($grv->purchase_order_id)) {
             $purchaseOrder = $this->poModel->find($grv->purchase_order_id);
-            
+
             if (!$purchaseOrder) {
                 $purchaseOrder = null;
             }
@@ -364,7 +363,9 @@ class GoodsReceivingController extends AdminController
         return $this->render(
             $this->viewPrefix . "goods_receiving/form",
             array_merge($this->commonData, [
-                "grv" => $grv ?? new \App\Modules\Purchasing\Entities\GoodsReceiving(),
+                "grv" =>
+                    $grv ??
+                    new \App\Modules\Purchasing\Entities\GoodsReceiving(),
                 "items" => $items,
                 "approvedPOs" => $approvedPOs,
                 "locations" => $locations,
@@ -381,7 +382,7 @@ class GoodsReceivingController extends AdminController
     /**
      * Save GRV
      */
-    public function save(): ResponseInterface
+    public function save()
     {
         $grvId = $this->request->getPost("id");
         $hashId = $this->request->getPost("hash_id");
@@ -412,7 +413,10 @@ class GoodsReceivingController extends AdminController
                 ->setBody(alert("danger", $result["message"]));
         }
 
-        session()->setFlashdata("primary", lang("Purchasing.labelGrvSaveSuccessfully"));
+        session()->setFlashdata(
+            "primary",
+            lang("Purchasing.labelGrvSaveSuccessfully")
+        );
 
         return $this->response
             ->setHeader(
@@ -755,7 +759,6 @@ class GoodsReceivingController extends AdminController
         return redirect()->back()->with("message", "GRV deleted successfully.");
     }
 
-
     // ==================== Helper Methods ====================
 
     private function buildReferenceLink($record): string
@@ -772,7 +775,7 @@ class GoodsReceivingController extends AdminController
         $supplierName = esc(mb_strtoupper($record->supp_name ?? "N/A"));
         $phone = !empty($record->supp_phone) ? esc($record->supp_phone) : "N/A";
         $tin = !empty($record->supp_tin) ? esc($record->supp_tin) : "N/A";
-        
+
         return sprintf(
             '<div class="fw-medium">%s</div><div class="small text-muted">Phone: %s<br>TIN: %s</div>',
             $supplierName,
@@ -783,9 +786,13 @@ class GoodsReceivingController extends AdminController
 
     private function getTotalAmounts($record): string
     {
-        $grandTotalAmount = esc(number_format($record->grand_total_amount, 2) ?? "0");
-        $itemCount = !empty($record->items_count) ? esc($record->items_count) : "N/A";
-        
+        $grandTotalAmount = esc(
+            number_format($record->grand_total_amount, 2) ?? "0"
+        );
+        $itemCount = !empty($record->items_count)
+            ? esc($record->items_count)
+            : "N/A";
+
         return sprintf(
             '<div class="fw-medium">%s</div><div class="small text-muted">%s item</div>',
             $grandTotalAmount,
@@ -816,7 +823,9 @@ class GoodsReceivingController extends AdminController
             $userId,
             (int) $record->created_by
         );
-        $canEdit = $this->permissionService->canEdit($userId, $record);
+        $canEdit =
+            $this->permissionService->canEdit($userId, $record) &&
+            GoodsReceivingStatus::isEditable($status);
         $canApprove =
             $this->permissionService->canApprove($userId) &&
             GoodsReceivingStatus::canApprove($status);
@@ -840,7 +849,7 @@ class GoodsReceivingController extends AdminController
 
         if ($canApprove) {
             $actions[] = sprintf(
-                '<li><hr class="dropdown-divider"></li><li><button class="dropdown-item approve-grv" data-id="%s"><i class="fas fa-check-circle me-2"></i>Approve</button></li>',
+                '<li class="d-none"><hr class="dropdown-divider"></li><li class="d-none"><button class="dropdown-item approve-grv" data-id="%s"><i class="fas fa-check-circle me-2"></i>Approve</button></li>',
                 $record->id
             );
         }

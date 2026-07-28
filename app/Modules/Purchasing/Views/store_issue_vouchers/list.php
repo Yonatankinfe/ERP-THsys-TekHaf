@@ -254,7 +254,7 @@
                 <table id="storeIssueVouchersTable" class="table table-hover align-middle" style="width:100%">
                     <thead>
                         <tr>
-                            <th><?= lang('Purchasing.labelSIVNumber') ?></th>
+                            <th><?= lang('Purchasing.labelVoucherNumber') ?></th>
                             <th><?= lang('Purchasing.labelIssueDate') ?></th>
                             <th><?= lang('Purchasing.tableIssuedType') ?></th>
                             <th><?= lang('Purchasing.tableIssuedTo') ?></th>

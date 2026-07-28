@@ -79,6 +79,11 @@ if ($isDraft || $isPending):
     <div class="d-flex justify-content-between align-items-center mb-4">
       <div>
         <h2><?= ucfirst(lang('Purchasing.storeIssueVouchersTitle')) ?></h2>
+        <?php if ($voucher->reference_number): ?>
+            <span class="badge bg-secondary rounded-pill">
+                <i class="fas fa-hashtag me-1"></i> SIV-<?= esc($voucher->reference_number) ?>
+            </span>
+        <?php endif; ?>        
         
       </div>
       <div class="text-end">

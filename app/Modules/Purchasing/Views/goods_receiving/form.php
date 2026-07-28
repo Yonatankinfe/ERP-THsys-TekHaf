@@ -371,16 +371,16 @@ class="back">&larr;
         <div class="row tr_input mb-1 align-items-center" data-row-id="<?= $rowIndex ?>">
                 
                 <div class="col-md-2 mb-1">
-                    <input type="hidden" class="itemid" name="itemid[]" id="itemid_1" value="" placeholder="Item ID" readonly>
-                    <input type="text" class="form-control itemcode" name="itemcode[]" id="itemcode_1" placeholder="<?= lang('Purchasing.searchCode') ?>" value="" required>
+                    <input type="hidden" class="itemid" name="itemid[]" value="" placeholder="Item ID" readonly>
+                    <input type="text" class="form-control itemcode" name="itemcode[]" placeholder="<?= lang('Purchasing.searchCode') ?>" value="" required>
                 </div>
 
                 <div class="col-md-3 mb-1">                    
-                <input type="text" class="form-control itemdescription" name="itemdescription[]" id="itemdescription_1" placeholder="<?= lang('Purchasing.labelDescription') ?>" value="" required>               
+                <input type="text" class="form-control itemdescription" name="itemdescription[]" placeholder="<?= lang('Purchasing.labelDescription') ?>" value="" required>               
                 </div>
 
                 <div class="col-md-1 mb-1">                
-                    <select class="form-control vehicleid vehicle-select" name="vehicleid[]" id="vehicleid_1" style="width: 100%;">
+                    <select class="form-control vehicleid vehicle-select" name="vehicleid[]" style="width: 100%;">
                         <option value="">Select...</option>
                         <?php foreach ($vehicles as $vehicle): ?>
                         <option value="<?= $vehicle->id ?>">
@@ -388,7 +388,7 @@ class="back">&larr;
                         </option>
                     <?php endforeach; ?>
                     </select>
-                <input type="hidden" class="form-control itemquantity" name="itemquantity[]" id="itemquantity_1" placeholder="<?= lang('Purchasing.labelOrderedQty') ?>" value="" min="1">                    
+                <input type="hidden" class="form-control itemquantity" name="itemquantity[]" placeholder="<?= lang('Purchasing.labelOrderedQty') ?>" value="" min="1">                    
                 </div>
 
                 <div class="col-md-1 mb-1">
@@ -396,23 +396,23 @@ class="back">&larr;
                 </div>             
 
                 <div class="col-md-1 mb-1">
-                <input type="number" class="form-control receivedquantity" name="receivedquantity[]" id="receivedquantity_1" placeholder="<?= lang('Purchasing.labelReceived') ?>" value="" min="1" required>
+                <input type="number" class="form-control receivedquantity" name="receivedquantity[]" placeholder="<?= lang('Purchasing.labelReceived') ?>" value="" min="1" required>
                 </div>
 
                 <div class="col-md-1 mb-1">
-                <input type="number" class="form-control itemunitprice" name="itemunitprice[]" id="itemunitprice_1" placeholder="<?= lang('Purchasing.labelUnitPrice') ?>" value="" min="1" required>
+                <input type="number" class="form-control itemunitprice" name="itemunitprice[]" placeholder="<?= lang('Purchasing.labelUnitPrice') ?>" value="" min="1" required>
                 </div>  
 
                 <div class="col-md-1 mb-1">
-                <input type="number" class="form-control itemlinetotal" name="itemlinetotal[]" id="itemlinetotal_1" placeholder="<?= lang('Purchasing.labelLineTotal') ?>" value="1.00" readonly>
+                <input type="number" class="form-control itemlinetotal" name="itemlinetotal[]" placeholder="<?= lang('Purchasing.labelLineTotal') ?>" value="1.00" readonly>
 
-                <input readonly type="hidden" class="form-control itemtaxrateamount" name="itemtaxrateamount[]" id="itemtaxrateamount_1" value="0.15" placeholder="Tax rate amount">
-                <input readonly type="hidden" class="form-control itemlinetaxamount" name="itemlinetaxamount[]" id="itemlinetaxamount_1" placeholder="Line tax amount" value="0.00">
+                <input readonly type="hidden" class="form-control itemtaxrateamount" name="itemtaxrateamount[]" value="0.15" placeholder="Tax rate amount">
+                <input readonly type="hidden" class="form-control itemlinetaxamount" name="itemlinetaxamount[]" placeholder="Line tax amount" value="0.00">
 
                 </div>
 
                 <div class="col-md-1 mb-1">               
-                    <select class="form-control warehouselocation" name="warehouselocation[]" id="warehouselocation_1">
+                    <select class="form-control warehouselocation" name="warehouselocation[]" required>
                         <option value=""><?= lang('Purchasing.labelWarehouse') ?></option>
                         <?php if (!empty($locations)): ?>
                             <?php foreach ($locations as $location): ?>
