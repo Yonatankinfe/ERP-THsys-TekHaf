@@ -207,6 +207,54 @@ class GoodsReceivingController extends AdminController
     }
 
     /**
+     * Quick view voucher details in modal (HTMX)
+     */
+    public function quickView(string $hashId)
+    {
+        $userId = auth()->id();
+
+        if (!$this->permissionService->canView($userId, 0)) {
+            return redirect()
+                ->back()
+                ->with("error", lang("Bonfire.notAuthorized"));
+        }
+
+        $details = $this->grvService->getGRVDetails($hashId);
+        $grv = $details["grv"];
+
+        if (!$grv) {
+            return redirect()->back()->with("error", "GRV not found.");
+        }
+
+        if (
+            !$this->permissionService->canView($userId, (int) $grv->created_by)
+        ) {
+            return redirect()
+                ->to(ADMIN_AREA)
+                ->with("error", lang("Bonfire.notAuthorized"));
+        }
+
+        return $this->render(
+            $this->viewPrefix . "goods_receiving/quick_view_modal",
+            array_merge($this->commonData, [
+                "grv" => $grv,
+                "items" => $details["items"],
+                "supplier" => $details["supplier"],
+                "purchaseOrder" => $details["purchaseOrder"],
+                "creator" => $details["creator"],
+                "grandTotal" => $details["grandTotal"],
+                "canEdit" => $this->permissionService->canEdit($userId, $grv),
+                "canDelete" => $this->permissionService->canDelete(
+                    $userId,
+                    $grv
+                ),
+                "canApprove" => $this->permissionService->canApprove($userId),
+                "canPrint" => $this->permissionService->canPrint($userId)
+            ])
+        );
+    }
+
+    /**
      * Show GRV details
      */
     public function show(string $hashId)
@@ -818,8 +866,11 @@ class GoodsReceivingController extends AdminController
 
     private function buildActionButtons($record): string
     {
+        $id = $record->id;
         $hashId = $record->hash_id;
         $status = $record->status;
+        $referenceNumber = esc($record->reference_number);
+
         $userId = auth()->id();
 
         $actions = [];
@@ -837,9 +888,15 @@ class GoodsReceivingController extends AdminController
             $this->permissionService->canPrint($userId) &&
             GoodsReceivingStatus::isPrintable($status);
 
+        // Quick View (Always show if can view)
+        if ($canView) {
+            $actions[] =
+                sprintf('<li><button class="dropdown-item quick-view-btn" data-voucher-id="%s" data-voucher-ref="%s"><i class="fas fa-eye me-2"></i> Quick view</button></li>',$hashId, $referenceNumber);
+        }            
+
         if ($canView) {
             $actions[] = sprintf(
-                '<li><a class="dropdown-item" href="%s"><i class="fas fa-eye me-2"></i>Show</a></li>',
+                '<li><hr class="dropdown-divider"></li><li><a class="dropdown-item" href="%s"><i class="fas fa-external-link-alt me-2"></i>Show</a></li>',
                 url_to("grv-show", $hashId)
             );
         }
@@ -851,12 +908,6 @@ class GoodsReceivingController extends AdminController
             );
         }
 
-        if ($canApprove) {
-            $actions[] = sprintf(
-                '<li class="d-none"><hr class="dropdown-divider"></li><li class="d-none"><button class="dropdown-item approve-grv" data-id="%s"><i class="fas fa-check-circle me-2"></i>Approve</button></li>',
-                $record->id
-            );
-        }
 
         if ($canPrint) {
             $actions[] = sprintf(

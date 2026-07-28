@@ -22,14 +22,6 @@
         border-color: #86b7fe;
         box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
     }
-    .card .h2 {
-        font-size: 1.75rem;
-        font-weight: 600;
-    }
-    .card-subtitle {
-        font-size: 0.8rem;
-        color: #6c757d;
-    }
 </style>
 
     <x-page-head>
@@ -47,7 +39,7 @@
         </div>
     </x-page-head>
 
-<!-- Enhanced Statistics Cards -->
+    <!-- Enhanced Statistics Cards -->
     <div class="row mb-4">
         <div class="col-12 col-md-6 col-xl-3 mb-3">
             <div class="card border rounded-3 shadow-sm">
@@ -123,8 +115,6 @@
                         <?= number_format(abs($stats['monthOverMonthGrowth']), 1) ?>%
                     </span>
                     <div>
-                        <!-- FIXED: Show average count per day -->
-
                         <small class="text-muted d-block">
                             Avg Amount: <?= short_number($stats['avgAmountPerDay']) ?>/day
                         </small>
@@ -162,9 +152,7 @@
                 <div class="row">
                     <div class="col-md-6 mb-3">
                         <input type="search" class="form-control form-control-sm" id="item_search" name="item_search" placeholder="Search by reference, supplier, item code, description or notes..." aria-controls="goodsReceivingVouchersTable">
-                    </div>  
-
-
+                    </div>
                     <div class="col-md-4 mb-3">
                         <input type="text" class="form-control" id="reference_number" name="reference_number" 
                                 placeholder="<?= lang('Purchasing.filterReferenceNumber') ?>">
@@ -234,9 +222,6 @@
                         </button>
                     </div>
                 </div>
-
-
-
             </div>        
 
             <div class="table-responsive mt-4">
@@ -257,6 +242,8 @@
             </div>   
         </div>
     </x-admin-box>
+
+<div id="quickview-container"></div>    
 
 <?php $this->endSection() ?>
 
@@ -400,8 +387,27 @@
                 $('#applyFilters').click();
             }
         });
-
-
     });
 </script>
+
+<script>
+    // Handle Quick View button clicks
+$(document).on('click', '.quick-view-btn', function(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    
+    const transferId = $(this).data('voucher-id');
+    const transferRef = $(this).data('voucher-ref');
+    
+    // Open quick view modal
+    if (typeof htmx !== 'undefined') {
+        htmx.ajax('GET', `<?= $adminLink ?>quick-view/${transferId}`, {
+            target: '#quickview-container',
+            swap: 'innerHTML'
+        });
+    }
+});
+</script>
+
+
 <?= $this->endSection() ?>

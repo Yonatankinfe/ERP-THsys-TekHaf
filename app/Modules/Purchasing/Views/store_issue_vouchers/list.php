@@ -1,6 +1,29 @@
 <?php $this->extend('master') ?>
 <?php $this->section('main') ?>
 
+<style>
+    .filter-toggle-btn {
+        transition: all 0.3s ease;
+    }
+    .filter-toggle-btn.collapsed {
+        border-color: #dee2e6;
+    }
+    .filter-container {
+        background: #f8f9fa;
+        padding: 1.5rem;
+        border-radius: 0.5rem;
+        margin-bottom: 1rem;
+    }
+    .ts-control {
+        border-color: #dee2e6;
+    }
+    .ts-control:focus {
+        border-color: #86b7fe;
+        box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+    }
+</style>
+
+
     <x-page-head>
         <div class="row">
             <div class="col">
@@ -149,7 +172,7 @@
                     </div>
                 </div>
 
-                <div class="row mb-3">
+                <div class="row mb-4 border-bottom pb-4">
                     <div class="col-md-2">
                         <label for="startDate" class="form-label"><?= lang('Purchasing.labelStartDate') ?></label>
                         <input type="text" class="form-control" id="startDate" autocomplete="off" placeholder="From">
@@ -511,31 +534,6 @@ $(document).on('click', '.dropdown-menu', function(e) {
     });
 </script>
 
-<style>
-    .badge {
-        font-size: 0.75rem;
-        padding: 0.25rem 0.5rem;
-        margin: 0.125rem 0;
-        display: inline-block;
-    }
-    
-    .table td {
-        vertical-align: middle;
-    }
-    
-    .btn-3-dots {
-        background: transparent;
-        border: none;
-        font-size: 1.2rem;
-        padding: 0.25rem 0.5rem;
-    }
-    
-    .filter-container {
-        background: #f8f9fa;
-        padding: 1rem;
-        border-radius: 0.5rem;
-        margin-bottom: 1rem;
-    }
-</style>
+
 
 <?php $this->endSection() ?>

@@ -123,6 +123,7 @@ class="back">&larr;
     
     <div class="table-responsive">
         <?= view('App\Modules\Purchasing\Views\goods_receiving\_items_list', [
+            'grv' => $grv, 
             'items' => $items, 
             'grandTotal' => $grandTotal
         ]) ?>
