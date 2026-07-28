@@ -152,11 +152,11 @@
                 <div class="row mb-3">
                     <div class="col-md-2">
                         <label for="startDate" class="form-label"><?= lang('Purchasing.labelStartDate') ?></label>
-                        <input type="text" class="form-control" id="startDate" autocomplete="off">
+                        <input type="text" class="form-control" id="startDate" autocomplete="off" placeholder="From">
                     </div>
                     <div class="col-md-2">
                         <label for="endDate" class="form-label"><?= lang('Purchasing.labelEndDate') ?></label>
-                        <input type="text" class="form-control" id="endDate" autocomplete="off">
+                        <input type="text" class="form-control" id="endDate" autocomplete="off" placeholder="To">
                     </div>
                     <div class="col-md-2">
                         <label for="transactionType" class="form-label"><?= lang('Purchasing.filterTransactionType') ?></label>

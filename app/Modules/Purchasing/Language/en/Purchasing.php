@@ -437,6 +437,7 @@ return [
     "labelVehicle" => "Vehicle",
     "labelVehicles" => "Vehicles",
     "labelAllVehicles" => "All vehicles",
+    "labelAllSuppliers" => "All suppliers",
     "updateStatus" => "Update status",
     "submitForApproval" => "Submit for approval",
     "approve" => "Approve",
