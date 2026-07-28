@@ -160,7 +160,7 @@
             <!-- Filter Section -->
             <div x-show="filtersOpen" x-collapse.duration.300ms class="filter-container">
                 <div class="row">
-                    <div class="col-md-8 mb-3">
+                    <div class="col-md-6 mb-3">
                         <input type="search" class="form-control form-control-sm" id="item_search" name="item_search" placeholder="Search by reference, supplier, item code, description or notes..." aria-controls="goodsReceivingVouchersTable">
                     </div>  
 
@@ -172,18 +172,18 @@
                 </div>
 
                 <div class="row mb-4 border-bottom pb-4">
-                    <div class="col-md-3">
-                        <label for="startDate" class="form-label">Start date:</label>
+                    <div class="col-md-2">
+                        <label for="startDate" class="form-label"><?= lang('Purchasing.labelStartDate') ?></label>
                         <input type="text" class="form-control flatpickr" id="startDate" autocomplete="off" placeholder="From">
                     </div>
-                    <div class="col-md-3">
-                        <label for="endDate" class="form-label">End date:</label>
+                    <div class="col-md-2">
+                        <label for="endDate" class="form-label"><?= lang('Purchasing.labelEndDate') ?></label>
                         <input type="text" class="form-control flatpickr" id="endDate" autocomplete="off" placeholder="To">
                     </div>
                     <div class="col-md-2">
                         <label for="supplierName" class="form-label"><?= lang('Purchasing.labelSupplierShort') ?></label>
                         <select class="form-select tom-select-supplier" id="supplierName">
-                            <option value="">All suppliers</option>
+                            <option value=""><?= lang('Purchasing.labelAllSuppliers') ?></option>
                             <?php if (isset($suppliers) && count($suppliers)): ?>
                                 <?php foreach ($suppliers as $suppliers_item): ?>
                                     <option value="<?= esc($suppliers_item->supp_name) ?>">
