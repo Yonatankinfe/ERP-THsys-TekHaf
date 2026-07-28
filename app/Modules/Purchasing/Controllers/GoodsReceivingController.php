@@ -89,6 +89,7 @@ class GoodsReceivingController extends AdminController
         );
         $statistics = $this->grvService->getGRVStatistics($userId, $canViewAll);
         $suppliers = $this->grvModel->getSuppliersForFilters();
+        $vehicles = $this->grvModel->getVehiclesForFilters();
 
         $stats = $this->getStatistics();
         $statusCounts = $this->getStatusCounts();
@@ -104,6 +105,7 @@ class GoodsReceivingController extends AdminController
                 "approvedCount" => $statistics["approved"],
                 "cancelledCount" => $statistics["cancelled"],
                 "suppliers" => $suppliers,
+                "vehicles" => $vehicles,
                 "canCreate" => $this->permissionService->canCreate($userId),
                 "canEdit" => $this->permissionService->hasPermission(
                     $userId,
@@ -173,6 +175,8 @@ class GoodsReceivingController extends AdminController
             "end_date",
             "approval_status",
             "supplier_name",
+            "vehicle_id",
+            "reference_number",
             "item_search"
         ]);
 

@@ -160,14 +160,14 @@
             <!-- Filter Section -->
             <div x-show="filtersOpen" x-collapse.duration.300ms class="filter-container">
                 <div class="row">
-                    <div class="col-md-6 mb-3">
-                        <input type="search" class="form-control form-control-sm" id="item_search" name="item_search" placeholder="Search by reference, supplier, or notes..." aria-controls="goodsReceivingVouchersTable">
+                    <div class="col-md-8 mb-3">
+                        <input type="search" class="form-control form-control-sm" id="item_search" name="item_search" placeholder="Search by reference, supplier, item code, description or notes..." aria-controls="goodsReceivingVouchersTable">
                     </div>  
 
 
                     <div class="col-md-4 mb-3">
-                        <input type="text" class="form-control" id="reference_number" 
-                               placeholder="<?= lang('Purchasing.filterReferenceNumber') ?>">
+                        <input type="text" class="form-control" id="reference_number" name="reference_number" 
+                                placeholder="<?= lang('Purchasing.filterReferenceNumber') ?>">
                     </div>                    
                 </div>
 
@@ -183,7 +183,7 @@
                     <div class="col-md-2">
                         <label for="supplierName" class="form-label"><?= lang('Purchasing.labelSupplierShort') ?></label>
                         <select class="form-select tom-select-supplier" id="supplierName">
-                            <option value="">All Suppliers</option>
+                            <option value="">All suppliers</option>
                             <?php if (isset($suppliers) && count($suppliers)): ?>
                                 <?php foreach ($suppliers as $suppliers_item): ?>
                                     <option value="<?= esc($suppliers_item->supp_name) ?>">
@@ -193,10 +193,26 @@
                             <?php endif; ?>  
                         </select>
                     </div>
+
+                    <div class="col-md-2">
+                        <label for="vehicle_id" class="form-label"><?= lang('Purchasing.labelVehicle') ?></label>
+                        <select class="form-select tom-select-plate-number" id="vehicle_id" name="vehicle_id">
+                        <option value=""><?= lang('Purchasing.labelAllVehicles') ?></option>
+                        <?php if (isset($vehicles) && count($vehicles)): ?>
+                            <?php foreach ($vehicles as $vehicles_item): ?>
+                            <?php $vehicleId = esc($vehicles_item->vehicle_id); ?>
+                            <?php $plateNumber = esc($vehicles_item->plate_number); ?>
+                            <option value="<?= $vehicleId ?>"><?= $plateNumber ?></option>
+                            <?php endforeach; ?>
+                        <?php endif; ?>
+                           
+                        </select>
+                    </div>
+
                     <div class="col-md-2">
                         <label for="approvalStatus" class="form-label">Status</label>
                         <select class="form-select" id="approvalStatus" name="approvalStatus">
-                            <option value="">All Statuses</option>
+                            <option value="">All statuses</option>
                             <option value="draft">Draft</option>
                             <option value="received">Received</option>
                             <option value="checked">Checked</option>
@@ -269,10 +285,22 @@
                     copyClassesToDropdown: false,
                     plugins: ['clear_button'],
                     maxOptions: 500,
-                    placeholder: 'All Suppliers',
+                    placeholder: 'All suppliers',
                     allowEmptyOption: true
                 });
             }
+
+            const plateNumberSelect = document.getElementById('vehicle_id');
+            if (plateNumberSelect && !plateNumberSelect.tomselect) {
+                new TomSelect(plateNumberSelect, {
+                    controlClass: 'ts-control form-control',
+                    copyClassesToDropdown: false,
+                    plugins: ['clear_button'],
+                    maxOptions: 500,
+                    placeholder: 'All vehicles',
+                    allowEmptyOption: true
+                });
+            }            
         }
 
         goodsReceivingVouchersTable = $('#goodsReceivingVouchersTable').DataTable({
@@ -287,7 +315,9 @@
                     d.end_date = $('#endDate').val();
                     d.approval_status = $('#approvalStatus').val();
                     d.supplier_name = $('#supplierName').val();
+                    d.vehicle_id = $('#vehicle_id').val();
                     d.item_search = $('#item_search').val();
+                    d.reference_number = $('#reference_number').val();
                 }
             },
             order: [[1, 'desc']],
@@ -343,13 +373,19 @@
             $('#startDate').val('');
             $('#endDate').val('');
             $('#supplierName').val('');
+            $('#vehicle_id').val('');
             $('#approvalStatus').val('');
             $('#item_search').val('');
+            $('#reference_number').val('');
             
             // Clear TomSelect if exists
             if ($('#supplierName')[0]?.tomselect) {
                 $('#supplierName')[0].tomselect.clear();
             }
+
+            if ($('#vehicle_id')[0]?.tomselect) {
+                $('#vehicle_id')[0].tomselect.clear();
+            }            
             
             goodsReceivingVouchersTable.search('').columns().search('').ajax.reload();
         });
@@ -359,7 +395,7 @@
         });        
 
         // Enter key triggers search
-        $('#item_search').on('keypress', function(e) {
+        $('#item_search, #reference_number').on('keypress', function(e) {
             if (e.which === 13) {
                 $('#applyFilters').click();
             }
