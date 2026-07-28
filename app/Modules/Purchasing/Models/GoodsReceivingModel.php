@@ -320,6 +320,8 @@ class GoodsReceivingModel extends Model
                 ->orLike("grv.terms", $search)
                 ->orLike("grv.memos", $search)
                 ->orLike("grv.status", $search)
+                ->orLike("grvi.item_code", $search)
+                ->orLike("grvi.item_description", $search)                
                 ->groupEnd();
         }
 
