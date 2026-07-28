@@ -103,6 +103,7 @@ return [
     "receiptDate" => "Receipt date",
     "supplierDeliveryNote" => "Supplier Delivery Note",
     "labelGoodsReceivingVoucher" => "Goods Receiving Voucher",
+    "labelGoodReceivingDetails" => "Goods Receiving details",
     "labelGRV" => "GRV",
     "labelGRVNumber" => "GRV number",
     "labelGRVTotal" => "GRV total",

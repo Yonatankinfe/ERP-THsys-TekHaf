@@ -161,6 +161,10 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Purchasing\Controllers']
         $routes->match(['GET', 'POST'], '/', 'GoodsReceivingController::list', ['as' => 'grv-list']);
         $routes->get('get-table-data', 'GoodsReceivingController::getTableData');
         $routes->get('get-goods-receiving-data', 'GoodsReceivingController::getGoodsReceivingTableData');
+        
+        // Quick view modal
+        $routes->get('quick-view/(:any)', 'GoodsReceivingController::quickView/$1', ['as' => 'grv-quick-view']);
+
         $routes->get('show/(:any)', 'GoodsReceivingController::show/$1', ['as' => 'grv-show']);       
         $routes->get('new', 'GoodsReceivingController::create', ['as' => 'grv-new']);
         $routes->post('save', 'GoodsReceivingController::save');
