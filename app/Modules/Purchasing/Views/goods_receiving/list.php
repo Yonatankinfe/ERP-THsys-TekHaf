@@ -106,28 +106,33 @@
         </div>
         
         <!-- Growth Indicator Card -->
-        <div class="col-12 col-md-6 col-xl-3 mb-3">
-            <div class="card border rounded-3 shadow-sm <?= $stats['monthOverMonthGrowth'] >= 0 ? 'border-success' : 'border-danger' ?>">
-                <div class="card-body">
-                    <h6 class="card-title"><?= lang('Purchasing.statGrowth') ?> <br>
-                        <span class="card-subtitle font-weight-light text-sm"><?= lang('Purchasing.statMonthOverMonth') ?></span>
-                    </h6>
-                    <div class="d-flex align-items-center">
-                        <span class="h2 me-2">
-                            <?php if ($stats['monthOverMonthGrowth'] >= 0): ?>
-                                <i class="fas fa-arrow-up text-success"></i>
-                            <?php else: ?>
-                                <i class="fas fa-arrow-down text-danger"></i>
-                            <?php endif; ?>
-                            <?= number_format(abs($stats['monthOverMonthGrowth']), 1) ?>%
-                        </span>
-                        <div>
-                            <small class="text-muted"><?= lang('Purchasing.statAveragePerDay') ?>: <?= short_number($stats['avgPerDay']) ?>/<?= lang('Purchasing.labelDay') ?></small>
-                        </div>
+    <!-- Growth Indicator Card -->
+    <div class="col-12 col-md-6 col-xl-3 mb-3">
+        <div class="card border rounded-3 shadow-sm <?= $stats['monthOverMonthGrowth'] >= 0 ? 'border-success' : 'border-danger' ?>">
+            <div class="card-body">
+                <h6 class="card-title"><?= lang('Purchasing.statGrowth') ?> <br>
+                    <span class="card-subtitle font-weight-light text-sm"><?= lang('Purchasing.statMonthOverMonth') ?></span>
+                </h6>
+                <div class="d-flex align-items-center">
+                    <span class="h2 me-2">
+                        <?php if ($stats['monthOverMonthGrowth'] >= 0): ?>
+                            <i class="fas fa-arrow-up text-success"></i>
+                        <?php else: ?>
+                            <i class="fas fa-arrow-down text-danger"></i>
+                        <?php endif; ?>
+                        <?= number_format(abs($stats['monthOverMonthGrowth']), 1) ?>%
+                    </span>
+                    <div>
+                        <!-- FIXED: Show average count per day -->
+
+                        <small class="text-muted d-block">
+                            Avg Amount: <?= short_number($stats['avgAmountPerDay']) ?>/day
+                        </small>
                     </div>
                 </div>
             </div>
         </div>
+    </div>
     </div>
 
     <x-admin-box>

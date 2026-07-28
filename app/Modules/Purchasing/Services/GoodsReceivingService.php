@@ -170,30 +170,30 @@ class GoodsReceivingService
         $warehouseLocations = $postData['warehouselocation'] ?? [];
         $uoms = $postData['itemunitofmeasure'] ?? [];
 
-        foreach ($itemIds as $index => $itemId) {
+        foreach ($itemIds as $key => $itemId) {
             if (empty($itemId)) continue;
             
-            $quantity = (float) ($quantities[$index] ?? 0);
+            $quantity = (float) ($quantities[$key] ?? 0);
             if ($quantity <= 0) continue;
 
             $vehicleIdValue = null;
-            if (isset($vehicleId[$index]) && $vehicleId[$index] !== '' && $vehicleId[$index] !== null) {
-                $vehicleIdValue = (int)$vehicleId[$index];
+            if (isset($vehicleId[$key]) && $vehicleId[$key] !== '' && $vehicleId[$key] !== null) {
+                $vehicleIdValue = (int)$vehicleId[$key];
             }              
 
             $items[] = [
                 'item_id' => $itemId,
-                'item_description' => $descriptions[$index] ?? '',
+                'item_description' => $descriptions[$key] ?? '',
                 'po_item_id' => null,
                 'vehicle_id' => $vehicleIdValue,
                 'quantity_ordered' => $quantity,
                 'quantity_received' => $quantity,
-                'unit_price' => (float) ($unitPrices[$index] ?? 0),
-                'tax_rate' => (float) ($taxRate[$index] ?? 0),
-                'line_tax_amount' => (float) ($taxAmount[$index] ?? 0),
-                'warehouse_location_id' => $warehouseLocations[$index] ?? null,
-                'unit_of_measure' => $uoms[$index] ?? 'PCS',
-                'item_code' => $postData['itemcode'][$index] ?? '',
+                'unit_price' => (float) ($unitPrices[$key] ?? 0),
+                'tax_rate' => (float) ($taxRate[$key] ?? 0),
+                'line_tax_amount' => (float) ($taxAmount[$key] ?? 0),
+                'warehouse_location_id' => $warehouseLocations[$key] ?? null,
+                'unit_of_measure' => $uoms[$key] ?? 'PCS',
+                'item_code' => $postData['itemcode'][$key] ?? '',
             ];
         }
 
@@ -362,7 +362,7 @@ class GoodsReceivingService
                 'item_code' => $item['item_code'] ?? '',
                 'item_description' => $item['item_description'] ?? '',
                 'vehicle_id' => $item['vehicle_id'] ?? null,
-                'quantity_ordered' => $item['quantity_ordered'] ?? 0,
+                'quantity_ordered' => $quantity ?? 0,
                 'quantity_received' => $quantity,
                 'quantity_accepted' => $quantity, // Default: all accepted
                 'quantity_rejected' => 0,

@@ -612,7 +612,6 @@ return [
     "labelApply" => "Apply",
     "labelClear" => "Clear",
     "labelClearForm" => "Clear form",
-    "labelSIVNumber" => "Voucher #",
     "labelIssueDate" => "Issue date",
     "labelAction" => "Action",
     "labelLocked" => "(Locked)",
