@@ -262,6 +262,7 @@ class GoodsReceivingModel extends Model
         );
         $builder->join("users as u", "u.id = grv.received_by", "left");
         $builder->join("suppliers as s", "s.id = grv.supplier_id", "left");
+        $builder->join("vehicles as v", "v.id = grvi.vehicle_id", "left");
 
         // Filters
         if (!empty($filters["start_date"])) {
@@ -279,13 +280,30 @@ class GoodsReceivingModel extends Model
             }
         }
 
+        if (!empty($filters["vehicle_id"])) {
+            if (is_array($filters["vehicle_id"])) {
+                $builder->whereIn("v.id", $filters["vehicle_id"]);
+            } else {
+                $builder->where("v.id", $filters["vehicle_id"]);
+            }
+        }   
+
         if (!empty($filters["approval_status"])) {
             if (is_array($filters["approval_status"])) {
                 $builder->whereIn("grv.status", $filters["approval_status"]);
             } else {
                 $builder->where("grv.status", $filters["approval_status"]);
             }
-        }
+        }             
+
+
+        // Filter by reference number
+        if (!empty($filters["reference_number"])) {
+            $builder->like(
+                "grv.reference_number",
+                $filters["reference_number"]
+            );
+        }        
 
         if (!empty($filters["item_search"])) {
             $search = $filters["item_search"];
@@ -294,6 +312,9 @@ class GoodsReceivingModel extends Model
                 ->like("u.first_name", $search)
                 ->orLike("u.last_name", $search)
                 ->orLike("s.name", $search)
+                ->orLike("s.tin", $search)
+                ->orLike("s.phone", $search)
+                ->orLike("v.plate_number", $search)
                 ->orLike("grv.reference_number", $search)
                 ->orLike("grv.supplier_delivery_note_number", $search)
                 ->orLike("grv.terms", $search)
@@ -494,6 +515,23 @@ class GoodsReceivingModel extends Model
             ->get()
             ->getResult();
     }
+
+    /**
+     * Get Vehicles For Filters
+     */
+    public function getVehiclesForFilters()
+    {
+        return $this->db
+            ->table("goods_receiving_items grvi")
+            ->distinct()
+            ->select("grvi.vehicle_id, v.plate_number")
+            ->join("vehicles v", "v.id = grvi.vehicle_id", "left")
+            ->where("grvi.vehicle_id > ", 0)
+            ->orderBy("v.plate_number", "ASC")
+            ->get()
+            ->getResult();
+    }
+
 
     /**
      * Sums the total amount of GRVs based on their type and the associated supplier ID.

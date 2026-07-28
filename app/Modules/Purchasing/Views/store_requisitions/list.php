@@ -174,7 +174,7 @@
                                 <?php $plateNumber = esc($vehicles_item->plate_number); ?>
                                 <option value="<?= $vehicleId ?>"><?= $plateNumber ?></option>
                                 <?php endforeach; ?>
-                            <?php endif; ?>                                 
+                            <?php endif; ?>
                                
                             </select>
                         </div>
