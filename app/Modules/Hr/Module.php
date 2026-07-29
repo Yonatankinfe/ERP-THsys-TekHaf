@@ -54,14 +54,14 @@ class Module extends BaseModule
 
 
         // performances
-        $performances = new MenuItem([
-            'title' => lang('Hr.performanceTitle'),
-            'namedRoute' => 'performances-list',
-            'fontAwesomeIcon' => 'fa-solid fa-gauge',
-            'permission' => 'performances.view',
-        ]);
+       // $performances = new MenuItem([
+        //    'title' => lang('Hr.performanceTitle'),
+        //    'namedRoute' => 'performances-list',
+        //    'fontAwesomeIcon' => 'fa-solid fa-gauge',
+        //    'permission' => 'performances.view',
+        //]);
 
-        $sidebar->menu('sidebar')->collection('content')->addItem($performances);
+       // $sidebar->menu('sidebar')->collection('content')->addItem($performances);
 
         // grievances
         $grievances = new MenuItem([
