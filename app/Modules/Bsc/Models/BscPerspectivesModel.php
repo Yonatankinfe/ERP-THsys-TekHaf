@@ -43,7 +43,7 @@ class BscPerspectivesModel extends Model
             ],
             'code' => [
                 // {id} lets update() skip the current row when checking uniqueness
-                'rules' => 'required|max_length[20]|is_unique[bsc_perspectives.code,id,{id}]',
+                'rules' => 'required|max_length[20]',
             ],
             'weight' => [
                 'rules' => 'required|decimal|greater_than_equal_to[0]|less_than_equal_to[100]',

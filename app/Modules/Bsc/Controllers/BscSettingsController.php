@@ -13,7 +13,7 @@ use App\Modules\Bsc\Services\PerspectiveService;
 class BscSettingsController extends AdminController
 {
     protected $theme      = 'Admin';
-    protected $viewPrefix = 'App\Modules\Bsc\Views\\';
+    protected $viewPrefix = 'App\Modules\Bsc\Views\setting\\'; // Updated to setting folder
     protected $adminLink;
     protected $perspectivesLink;
     protected $perspectiveModel;
@@ -32,9 +32,6 @@ class BscSettingsController extends AdminController
         $this->perspectiveService  = new PerspectiveService();
     }
 
-    /**
-     * Display the BSC settings page (3 tabs: Perspective / Objective / KPI).
-     */
     public function list()
     {
         $perspectives = $this->perspectiveService->all();
@@ -50,13 +47,6 @@ class BscSettingsController extends AdminController
         return $this->render($this->viewPrefix . 'bsc_settings', $data);
     }
 
-    /* ------------------------------------------------------------
-     *  PERSPECTIVE CRUD
-     * ----------------------------------------------------------*/
-
-    /**
-     * HTMX - Add perspective modal.
-     */
     public function addPerspective()
     {
         helper('form');
@@ -69,12 +59,6 @@ class BscSettingsController extends AdminController
         return $this->render($this->viewPrefix . '_add_perspective', $data);
     }
 
-    /**
-     * Store new perspective.
-     */
-        /**
-     * Store new perspectives (batch save).
-     */
     public function storePerspective()
     {
         $isHtmx = $this->request->getHeaderLine('HX-Request') === 'true';
@@ -113,14 +97,9 @@ class BscSettingsController extends AdminController
         return redirect()->to($this->adminLink)->with('message', 'Perspectives saved successfully');
     }
 
-     /**
-     * Handle drag-and-drop reordering via AJAX.
-     */
     public function updatePerspectiveOrder()
     {
-        // getJSON(true) returns the JSON payload as an associative array
         $data = $this->request->getJSON(true);
-        
         $orderedIds = $data['ids'] ?? [];
 
         if (! empty($orderedIds)) {
@@ -131,9 +110,6 @@ class BscSettingsController extends AdminController
         return $this->response->setJSON(['success' => false])->setStatusCode(400);
     }
 
-    /**
-     * HTMX - Show perspective modal.
-     */
     public function showPerspective(int $id)
     {
         $perspective = $this->perspectiveService->find($id);
@@ -148,9 +124,6 @@ class BscSettingsController extends AdminController
         ]);
     }
 
-    /**
-     * HTMX - Edit perspective modal.
-     */
     public function editPerspective(int $id)
     {
         $perspective = $this->perspectiveService->find($id);
@@ -166,9 +139,6 @@ class BscSettingsController extends AdminController
         ]);
     }
 
-    /**
-     * Update perspective.
-     */
     public function updatePerspective(int $id)
     {
         $isHtmx = $this->request->getHeaderLine('HX-Request') === 'true';
@@ -191,9 +161,6 @@ class BscSettingsController extends AdminController
         return $this->respond($ok, $isHtmx, 'Perspective updated successfully.', 'Perspective could not be updated.');
     }
 
-    /**
-     * HTMX - Delete confirmation modal.
-     */
     public function deletePerspective(int $id)
     {
         $perspective = $this->perspectiveService->find($id);
@@ -209,38 +176,23 @@ class BscSettingsController extends AdminController
         ]);
     }
 
-    /**
-     * Soft-delete a perspective.
-     */
     public function removePerspective(int $id)
     {
         $isHtmx = $this->request->getHeaderLine('HX-Request') === 'true';
-
         $ok = $this->perspectiveService->delete($id);
-
         return $this->respond($ok, $isHtmx, 'Perspective removed successfully.', 'Perspective could not be removed.');
     }
 
-    /**
-     * Toggle is_active.
-     */
     public function togglePerspective(int $id)
     {
         $isHtmx = $this->request->getHeaderLine('HX-Request') === 'true';
-
         $ok = $this->perspectiveService->toggleActive($id, auth()->id() ?? null);
-
         return $this->respond($ok, $isHtmx, 'Perspective status updated.', 'Could not change perspective status.');
     }
-
-    /* ------------------------------------------------------------
-     *  Helpers
-     * ----------------------------------------------------------*/
 
     private function failValidation(bool $isHtmx)
     {
         $errors = $this->validator->getErrors();
-
         if ($isHtmx) {
             $html = '';
             foreach ($errors as $msg) {
@@ -248,7 +200,6 @@ class BscSettingsController extends AdminController
             }
             return $this->response->setBody($html);
         }
-
         return redirect()->back()->withInput()->with('errors', $errors);
     }
 
