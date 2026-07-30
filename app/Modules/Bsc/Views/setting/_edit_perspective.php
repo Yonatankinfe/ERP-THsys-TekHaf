@@ -62,8 +62,10 @@
                                 <div class="col-md-4">
                                     <label class="form-label fw-semibold text-muted mb-2"><?= lang('Bsc.color') ?></label>
                                     <div>
+                                        <!-- Visible Color Picker -->
                                         <input type="color" id="p_color" class="form-control form-control-color rounded-3 border-0" value="<?= esc($currentColor) ?>" style="width:50px; height:50px;">
                                     </div>
+                                    <!-- Hidden input that actually gets submitted -->
                                     <input type="hidden" name="color" id="color" value="<?= esc($currentColor) ?>">
                                 </div>
                                 <div class="col-md-8">
@@ -100,25 +102,47 @@
 <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
 <script>
     lucide.createIcons();
-    const colorInput = document.getElementById('color');
-    document.querySelectorAll('.color-swatch').forEach(btn => {
-        if (btn.dataset.color.toLowerCase() === colorInput.value.toLowerCase()) { btn.style.boxShadow = '0 0 0 3px ' + btn.dataset.color; }
-        btn.addEventListener('click', function () {
-            colorInput.value = this.dataset.color;
-            document.querySelectorAll('.color-swatch').forEach(b => b.style.boxShadow = '0 0 0 1px #dee2e6');
-            this.style.boxShadow = '0 0 0 3px ' + this.dataset.color;
+
+    // Sync the visible color picker with the hidden input
+    const pColorInput = document.getElementById('p_color');
+    const hiddenColorInput = document.getElementById('color');
+    
+    if (pColorInput && hiddenColorInput) {
+        pColorInput.addEventListener('input', function() {
+            hiddenColorInput.value = this.value;
         });
-    });
+    }
+
+    // Icon Swatches Logic
     const iconInput = document.getElementById('icon');
     document.querySelectorAll('.icon-swatch').forEach(btn => {
-        if (btn.dataset.icon === iconInput.value) { btn.classList.remove('btn-light'); btn.classList.add('btn-primary'); }
+        if (btn.dataset.icon === iconInput.value) { 
+            btn.classList.remove('btn-light'); 
+            btn.classList.add('btn-primary'); 
+        }
         btn.addEventListener('click', function () {
             iconInput.value = this.dataset.icon;
-            document.querySelectorAll('.icon-swatch').forEach(b => { b.classList.remove('btn-primary'); b.classList.add('btn-light'); });
-            this.classList.remove('btn-light'); this.classList.add('btn-primary');
+            document.querySelectorAll('.icon-swatch').forEach(b => { 
+                b.classList.remove('btn-primary'); 
+                b.classList.add('btn-light'); 
+            });
+            this.classList.remove('btn-light'); 
+            this.classList.add('btn-primary');
         });
     });
-    document.addEventListener("htmx:beforeRequest", function (e) { const form = e.target; if (form.tagName === "FORM") form.querySelectorAll("input, textarea, select, button").forEach(el => el.disabled = true); });
-    document.addEventListener("htmx:afterRequest", function (e) { const form = e.target; if (form.tagName === "FORM") form.querySelectorAll("input, textarea, select, button").forEach(el => el.disabled = false); });
-    document.addEventListener("htmx:responseError", function (e) { const form = e.target; if (form.tagName === "FORM") form.querySelectorAll("input, textarea, select, button").forEach(el => el.disabled = false); alert("An error occurred: " + e.detail.xhr.statusText); });
+
+    // HTMX Listeners
+    document.addEventListener("htmx:beforeRequest", function (e) { 
+        const form = e.target; 
+        if (form.tagName === "FORM") form.querySelectorAll("input, textarea, select, button").forEach(el => el.disabled = true); 
+    });
+    document.addEventListener("htmx:afterRequest", function (e) { 
+        const form = e.target; 
+        if (form.tagName === "FORM") form.querySelectorAll("input, textarea, select, button").forEach(el => el.disabled = false); 
+    });
+    document.addEventListener("htmx:responseError", function (e) { 
+        const form = e.target; 
+        if (form.tagName === "FORM") form.querySelectorAll("input, textarea, select, button").forEach(el => el.disabled = false); 
+        alert("An error occurred: " + e.detail.xhr.statusText); 
+    });
 </script>

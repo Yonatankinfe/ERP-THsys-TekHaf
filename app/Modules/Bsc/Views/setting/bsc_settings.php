@@ -243,10 +243,19 @@
         var initialCards = document.querySelectorAll('#perspectives-grid .perspective-card');
         initialCards.forEach(function(card) { currentOrderIds.push(card.getAttribute('data-id')); });
 
-        $('#bsc-perspectives-table').DataTable({
-            "searching": true, "dom": 'lrtip', "autoWidth": false, "pageLength": 10, "responsive": false, "lengthChange": false, "order": [],
-            "columnDefs": [{ "orderable": false, "targets": [0, 5] }]
-        });
+       $('#bsc-perspectives-table').DataTable({
+        "searching": true,
+        "dom": 'lrtip', 
+        "autoWidth": false,
+        "pageLength": 10,
+        "responsive": false,
+        "lengthChange": false,
+        "order": [],
+        "columnDefs": [
+            { "orderable": false, "targets": [0, 5] } // Disable sorting on drag handle and actions
+        ],
+        
+    });
 
         $('#perspectives-search').on('keyup', function() {
             var term = this.value;
