@@ -40,4 +40,22 @@ return [
     'deleteTitle'         => 'Delete',
     'deleteConfirmation'  => 'Are you sure you want to remove this perspective?',
     'comingSoon'          => 'Coming Soon',
+
+    // ── Objectives ──────────────────────────────────
+    'objectiveName'             => 'Objective name',
+    'searchObjectives'          => 'Search by name, code or perspective...',
+    'accordionView'             => 'Accordion view',
+    'noObjectives'              => 'No objectives found.',
+    'noObjectivesAdded'         => 'No objectives added yet. Let\'s add some!',
+    'addedObjectives'           => 'Added objectives',
+    'perspective'               => 'Perspective',
+    'selectPerspective'         => 'Select a perspective',
+    'createFirstObjective'      => 'Create First Objective',
+    'objectiveDeleteTitle'      => 'Delete Objective?',
+    'objectiveDeleteConf'       => 'Are you sure you want to remove this objective?',
+    'weightWithinPerspective'   => 'Weight within perspective',
+    'noPerspectivesForObjectives' => 'No Perspectives Available',
+    'noPerspectivesForObjectivesDesc' => 'You need to create at least one perspective before adding objectives.',
+    'goToPerspectives'          => 'Go to Perspectives',
+    'startFirstObjective'       => 'Start by creating your first BSC objective.',
 ];

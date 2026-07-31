@@ -18,27 +18,29 @@
 </style>
 
 <x-page-head>
-    <x-module-title><i data-lucide="gauge"></i></x-module-title>
-    <h2><?= lang('Bsc.title') ?></h2>
+    <x-module-title><h2><?= lang('Bsc.title') ?></h2></x-module-title>
+    
 </x-page-head>
 
 <div id="bscFormAlerts"></div>
+
+
 <x-admin-box>
     <ul class="nav nav-underline mb-4" id="bscTabs" role="tablist">
         <li class="nav-item" role="presentation">
-            <a class="nav-link text-dark active" aria-current="page" id="perspective-tab" data-bs-toggle="tab" data-bs-target="#perspective-pane" type="button" role="tab">
+            <button  class="nav-link text-dark active" aria-current="page" id="perspective-tab" data-bs-toggle="tab" data-bs-target="#perspective-pane" type="button" role="tab">
                 <i data-lucide="layers" class="me-2 icon-sm"></i> <?= lang('Bsc.tabPerspectives') ?>
-            </a>
+            </button>
         </li>
         <li class="nav-item" role="presentation">
-            <a class="nav-link text-dark" id="objective-tab" data-bs-toggle="tab" data-bs-target="#objective-pane" type="button" role="tab">
+            <button class="nav-link text-dark" id="objective-tab" data-bs-toggle="tab" data-bs-target="#objective-pane" type="button" role="tab">
                 <i data-lucide="target" class="me-2 icon-sm"></i> <?= lang('Bsc.tabObjectives') ?>
-            </a>
+            </button>
         </li>
         <li class="nav-item" role="presentation">
-            <a class="nav-link text-dark" id="kpi-tab" data-bs-toggle="tab" data-bs-target="#kpi-pane" type="button" role="tab">
+            <button class="nav-link text-dark" id="kpi-tab" data-bs-toggle="tab" data-bs-target="#kpi-pane" type="button" role="tab">
                 <i data-lucide="trending-up" class="me-2 icon-sm"></i> <?= lang('Bsc.tabKpis') ?>
-            </a>
+            </button>
         </li>
     </ul>
 
@@ -208,8 +210,8 @@
             </div>
         </div>
 
-        <div class="tab-pane fade" id="objective-pane" role="tabpanel" tabindex="0">
-            <div class="text-center py-5"><i data-lucide="target" style="width:34px;height:34px;color:#6c757d;"></i><h5 class="fw-bold mt-2"><?= lang('Bsc.tabObjectives') ?> — <?= lang('Bsc.comingSoon') ?></h5></div>
+       <div class="tab-pane fade" id="objective-pane" role="tabpanel" tabindex="0">
+            <?= $this->include('App\Modules\Bsc\Views\setting\_objectives_tab') ?>
         </div>
         <div class="tab-pane fade" id="kpi-pane" role="tabpanel" tabindex="0">
             <div class="text-center py-5"><i data-lucide="trending-up" style="width:34px;height:34px;color:#6c757d;"></i><h5 class="fw-bold mt-2"><?= lang('Bsc.tabKpis') ?> — <?= lang('Bsc.comingSoon') ?></h5></div>
@@ -252,7 +254,7 @@
         "lengthChange": false,
         "order": [],
         "columnDefs": [
-            { "orderable": false, "targets": [0, 5] } // Disable sorting on drag handle and actions
+            { "orderable": false, "targets": [0, 5] } 
         ],
         
     });
@@ -321,5 +323,132 @@
         ids.forEach(function(id) { var rowId = id.toString(); if (rowMap[rowId]) { dt.row.add(rowMap[rowId]); } });
         dt.draw(false);
     }
+</script>
+<!-- ── Objectives JavaScript ─────────────────────────────── -->
+<script>
+(function () {
+    var objCurrentMode = localStorage.getItem('bsc_obj_view_mode') || 'table';
+    var objTable       = null;
+
+    function applyObjViewMode(mode) {
+        document.querySelectorAll('.obj-view-panel').forEach(function (el) {
+            el.classList.toggle('d-none', el.dataset.mode !== mode);
+        });
+        var tableBtn = document.getElementById('obj-view-table-btn');
+        var accBtn   = document.getElementById('obj-view-accordion-btn');
+        if (tableBtn) tableBtn.classList.toggle('active', mode === 'table');
+        if (accBtn)   accBtn.classList.toggle('active', mode === 'accordion');
+        objCurrentMode = mode;
+    }
+
+    // View toggle listeners
+    var tblBtn = document.getElementById('obj-view-table-btn');
+    var accBtn = document.getElementById('obj-view-accordion-btn');
+    if (tblBtn) {
+        tblBtn.addEventListener('click', function () {
+            localStorage.setItem('bsc_obj_view_mode', 'table');
+            applyObjViewMode('table');
+        });
+    }
+    if (accBtn) {
+        accBtn.addEventListener('click', function () {
+            localStorage.setItem('bsc_obj_view_mode', 'accordion');
+            applyObjViewMode('accordion');
+        });
+    }
+
+    $(document).ready(function () {
+        // ── DataTable for objectives table view ─────
+        if ($('#bsc-objectives-table').length) {
+            objTable = $('#bsc-objectives-table').DataTable({
+                searching: true,
+                dom: 'lrtip',
+                autoWidth: false,
+                pageLength: 10,
+                responsive: false,
+                lengthChange: false,
+                order: [],
+                columnDefs: [
+                    { orderable: false, targets: [0, 6] }
+                ],
+            });
+        }
+
+        // ── Search ──────────────────────────────────
+        $('#objectives-search').on('keyup', function () {
+            var term = this.value;
+            if (objCurrentMode === 'table' && objTable) {
+                objTable.search(term).draw();
+            } else {
+                var termLower = term.toLowerCase().trim();
+                document.querySelectorAll('#obj-accordion-panel .perspective-group').forEach(function (group) {
+                    var hasMatch = false;
+                    group.querySelectorAll('tbody tr').forEach(function (row) {
+                        var text  = row.textContent.toLowerCase();
+                        var match = text.includes(termLower);
+                        row.style.display = match ? '' : 'none';
+                        if (match) hasMatch = true;
+                    });
+                    group.style.display = (hasMatch || termLower === '') ? '' : 'none';
+                    if (termLower !== '' && hasMatch) {
+                        var collapseEl = group.querySelector('.accordion-collapse');
+                        if (collapseEl && !collapseEl.classList.contains('show')) {
+                            bootstrap.Collapse.getOrCreateInstance(collapseEl).show();
+                        }
+                    }
+                });
+            }
+        });
+
+        // ── Drag & drop: table view ─────────────────
+        var objTbody = document.querySelector('#bsc-objectives-table tbody');
+        if (objTbody) {
+            Sortable.create(objTbody, {
+                handle: '.drag-handle',
+                animation: 150,
+                ghostClass: 'sort-ghost',
+                onEnd: function () { saveObjOrder(); }
+            });
+        }
+
+        // ── Drag & drop: accordion view ─────────────
+        document.querySelectorAll('.obj-tbody').forEach(function (tb) {
+            Sortable.create(tb, {
+                handle: '.drag-handle',
+                animation: 150,
+                ghostClass: 'sort-ghost',
+                onEnd: function () { saveObjOrder(); }
+            });
+        });
+
+        applyObjViewMode(objCurrentMode);
+    });
+
+    function saveObjOrder() {
+        var ids = [];
+        if (objCurrentMode === 'table') {
+            document.querySelectorAll('#bsc-objectives-table tbody tr[data-id]').forEach(function (tr) {
+                ids.push(tr.getAttribute('data-id'));
+            });
+        } else {
+            document.querySelectorAll('#obj-accordion-panel tbody tr[data-id]').forEach(function (tr) {
+                ids.push(tr.getAttribute('data-id'));
+            });
+        }
+
+        fetch('<?= url_to("bsc-objective-reorder") ?>', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+                '<?= csrf_token() ?>': '<?= csrf_hash() ?>'
+            },
+            body: JSON.stringify({ ids: ids })
+        })
+        .then(function (r) { return r.json(); })
+        .then(function (data) { /* success */ })
+        .catch(function (err) { console.error('Reorder failed:', err); });
+    }
+})();
 </script>
 <?php $this->endSection() ?>

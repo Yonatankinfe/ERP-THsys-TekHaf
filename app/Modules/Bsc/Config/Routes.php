@@ -20,5 +20,18 @@ use CodeIgniter\Router\RouteCollection;
             $routes->get('delete/(:num)', 'BscSettingsController::deletePerspective/$1', ['as' => 'bsc-perspective-delete']);
             $routes->post('remove/(:num)', 'BscSettingsController::removePerspective/$1', ['as' => 'bsc-perspective-remove']);
             $routes->post('toggle/(:num)', 'BscSettingsController::togglePerspective/$1', ['as' => 'bsc-perspective-toggle']);
+
+            // ── Objective routes ────────────────────────────────
+        $routes->group('objectives', static function ($routes) {
+            $routes->post('reorder', 'BscObjectivesController::updateObjectiveOrder', ['as' => 'bsc-objective-reorder']);
+            $routes->get('add', 'BscObjectivesController::addObjective', ['as' => 'bsc-objective-add']);
+            $routes->post('store', 'BscObjectivesController::storeObjective', ['as' => 'bsc-objective-store']);
+            $routes->get('show/(:num)', 'BscObjectivesController::showObjective/$1', ['as' => 'bsc-objective-show']);
+            $routes->get('edit/(:num)', 'BscObjectivesController::editObjective/$1', ['as' => 'bsc-objective-edit']);
+            $routes->post('update/(:num)', 'BscObjectivesController::updateObjective/$1', ['as' => 'bsc-objective-update']);
+            $routes->get('delete/(:num)', 'BscObjectivesController::deleteObjective/$1', ['as' => 'bsc-objective-delete']);
+            $routes->post('remove/(:num)', 'BscObjectivesController::removeObjective/$1', ['as' => 'bsc-objective-remove']);
+            $routes->post('toggle/(:num)', 'BscObjectivesController::toggleObjective/$1', ['as' => 'bsc-objective-toggle']);
+        });
     });
 });

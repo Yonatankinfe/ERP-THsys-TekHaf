@@ -37,11 +37,41 @@ class BscSettingsController extends AdminController
         $perspectives = $this->perspectiveService->all();
         $totalWeight  = $this->perspectiveService->totalActiveWeight();
 
+        // ── Load objectives ──────────────────────────
+        $objectiveService   = new \App\Modules\Bsc\Services\ObjectiveService();
+        $objectives         = $objectiveService->all();
+        $activePerspectives = $this->perspectiveService->active();
+
+        // Group objectives by perspective for accordion view
+        $groupedObjectives = [];
+        foreach ($objectives as $obj) {
+            $pid = $obj->perspective_id;
+            if (!isset($groupedObjectives[$pid])) {
+                $groupedObjectives[$pid] = [
+                    'perspective' => (object) [
+                        'id'    => $pid,
+                        'name'  => $obj->perspective_name ?? 'Unknown',
+                        'code'  => $obj->perspective_code ?? 'N/A',
+                        'color' => $obj->perspective_color ?? '#4f46e5',
+                        'icon'  => $obj->perspective_icon ?? 'layers',
+                    ],
+                    'objectives' => [],
+                ];
+            }
+            $groupedObjectives[$pid]['objectives'][] = $obj;
+        }
+
         $data = [
             'perspectives'      => $perspectives,
             'totalWeight'       => $totalWeight,
             'adminLink'         => $this->adminLink,
             'perspectivesLink'  => $this->perspectivesLink,
+
+            // Objectives data
+            'objectives'         => $objectives,
+            'groupedObjectives'  => $groupedObjectives,
+            'activePerspectives' => $activePerspectives,
+            'objectivesLink'     => site_url(ADMIN_AREA . '/settings/bsc/objectives/'),
         ];
 
         return $this->render($this->viewPrefix . 'bsc_settings', $data);
