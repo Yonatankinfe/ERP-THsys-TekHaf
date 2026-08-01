@@ -3,18 +3,24 @@
  * @var CodeIgniter\Router\RouteCollection $routes
  */
 $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Items\Controllers'], static function ($routes) {
-    //  Manage Items
+    
+    // ==================== Items CRUD ====================
     $routes->match(['GET', 'POST'],'items', 'ItemController::list', ['as' => 'items-list']);
+    $routes->get('items/get-data', 'ItemController::getTableData', ['as' => 'items-table-data']);    
+    
     $routes->get('items/new', 'ItemController::create', ['as' => 'item-new']);
     $routes->post('items/save', 'ItemController::save');
-    $routes->get('items/(:num)', 'ItemController::edit/$1', ['as' => 'item-edit']);
+    $routes->get('items/show/(:num)', 'ItemController::show/$1', ['as' => 'item-show']);   
+        $routes->get('items/edit/(:num)', 'ItemController::edit/$1', ['as' => 'item-edit']);
+
+ 
     $routes->get('items/delete/(:num)', 'ItemController::delete/$1', ['as' => 'item-delete']);
     $routes->post('items/delete-batch', 'ItemController::deleteBatch');
     $routes->post('items/validateField/(:any)', 'ItemController::validateField/$1');
     $routes->post('items/saveAjax', 'ItemController::saveAjax');
-    $routes->get('items/show/(:num)', 'ItemController::show/$1', ['as' => 'item-show']);
 
-    // Item specifications (per item, based on category parameters)
+
+    // ==================== Item Specifications ====================
     $routes->get('items/(:num)/specs', 'ItemController::specs/$1', ['as' => 'item-specs']);
     $routes->post('items/(:num)/specs', 'ItemController::saveSpecs/$1');
     $routes->get('items/(:num)/specs/view', 'ItemController::viewSpecs/$1', ['as' => 'item-specs-view']);
