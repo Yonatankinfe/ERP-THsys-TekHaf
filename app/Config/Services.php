@@ -61,4 +61,30 @@ class Services extends BaseService
         );
     }
     
+    public static function itemService($getShared = true)
+    {
+        if ($getShared) {
+            return static::getSharedInstance('itemService');
+        }
+        
+        return new \App\Modules\Items\Services\ItemService(
+            model('App\Modules\Items\Models\ItemModel'),
+            model('App\Modules\Items\Models\ItemCategoryModel'),
+            model('App\Modules\Items\Models\ItemSpecificationModel'),
+            model('App\Modules\Items\Models\SpecificationGroupModel'),
+            model('App\Modules\Items\Models\SpecificationParameterModel')
+        );
+    }
+
+    public static function itemPermissionService($getShared = true)
+    {
+        if ($getShared) {
+            return static::getSharedInstance('itemPermissionService');
+        }
+        
+        return new \App\Modules\Items\Services\ItemPermissionService(
+            model('Bonfire\Users\Models\UserModel')
+        );
+    }    
+    
 }

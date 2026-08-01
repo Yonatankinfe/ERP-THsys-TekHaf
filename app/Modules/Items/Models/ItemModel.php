@@ -114,18 +114,23 @@ class ItemModel extends Model
         ];
 
         $this->itemStockingUnitMeasurements = [
-            "Pcs" => lang("Items.labelPcs"),
-            "Box" => lang("Items.labelBox"),
-            "Set" => lang("Items.labelSet"),
-            "Mtr" => lang("Items.labelMtr"),
-            "Kg" => lang("Items.labelKg"),
-            "Reem" => lang("Items.labelReem"),
-            "Ltr" => lang("Items.labelLtr"),
-            "Pkt" => lang("Items.labelPkt"),
-            "Each" => lang("Items.labelEach"),
-            "Bag" => lang("Items.labelBag"),
-            "Bottle" => lang("Items.labelBottle"),
-            "Hour" => lang("Items.labelHour")
+            "PCS" => "PCS (Pieces)",
+            "UNIT" => "UNIT",
+            "SET" => "SET",
+            "PKT" => "PKT (Packet)",
+            "BOX" => "BOX",
+            "BAG" => "BAG",
+            "LTR" => "LTR (Liter)",
+            "CAN" => "CAN",
+            "DRUM" => "DRUM",
+            "BOTTLE" => "BOTTLE",
+            "KG" => "KG (Kilogram)",
+            "METER" => "METER",
+            "ROLL" => "ROLL",
+            "PAIR" => "PAIR",
+            "TON" => "TON",
+            "REEM" => "REEM",
+            "HOUR" => "HOUR"
         ];
 
         $this->categoriesTypesKeys = implode(
@@ -156,7 +161,6 @@ class ItemModel extends Model
             "id" => [
                 "rules" => "permit_empty|numeric"
             ],
-
             "code" => [
                 "label" => lang("Items.itemCode"),
                 "rules" =>
