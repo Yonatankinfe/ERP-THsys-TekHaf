@@ -267,7 +267,7 @@ $routeTableData = route_to('items-table-data');
         <table id="itemsDatatable" class="table table-hover align-middle" width="100%">
             <thead>
                 <tr>
-                    <th><?= lang('Items.itemCode') ?></th>
+                    <th class="text-first"><?= lang('Items.itemCode') ?></th>
                     <th><?= lang('Items.labelName') ?></th>
                     <th><?= lang('Items.itemCategoryType') ?></th>
                     <th><?= lang('Items.itemClass') ?></th>
