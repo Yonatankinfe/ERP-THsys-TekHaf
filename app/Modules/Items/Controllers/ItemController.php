@@ -24,6 +24,7 @@ class ItemController extends AdminController
     protected $viewPrefix = 'App\Modules\Items\Views\\';
     protected $modelPrefix = 'App\Modules\Items\Models\\';
     
+    
     // Models for direct access (legacy support)
     private $itemModel;
     private $categoryModel;
@@ -383,508 +384,75 @@ class ItemController extends AdminController
 
         return $validation->getError($fieldName);
     }
-    
+
 
     // ==================== IMPORT/EXPORT METHODS ====================
+
+/**
+ * Display the "import" form.
+ */
+public function importForm()
+{
+    $userId = auth()->id();
     
-    /**
-     * Display the "import" form.
-     */
-    public function importForm()
-    {
-        $userId = auth()->id();
-        
-        if (!$this->permissionService->canImport($userId)) {
-            return redirect()
-                ->to($this->adminLink)
-                ->with('error', lang('Bonfire.notAuthorized'));
-        }
-        
-        return $this->render(
-            $this->viewPrefix . 'import',
-            array_merge($this->commonData, [
-                'canImport' => true,
-            ])
-        );
+    if (!$this->permissionService->canImport($userId)) {
+        return redirect()
+            ->to($this->adminLink)
+            ->with('error', lang('Bonfire.notAuthorized'));
     }
     
-    /**
-     * Save imported items from Excel/CSV
-     */
-    public function saveImport(): ResponseInterface
-    {
-        $userId = auth()->id();
-        
-        if (!$this->permissionService->canImport($userId)) {
-            return $this->response->setJSON([
-                'success' => false,
-                'message' => 'Not authorized to import items.'
-            ])->setStatusCode(403);
-        }
-        
-        $file = $this->request->getFile('import_file');
-        
-        // Validate file
-        if (!$file->isValid()) {
-            return $this->response->setJSON([
-                'success' => false,
-                'message' => 'Please upload a valid file'
-            ]);
-        }
-        
-        // Check file extension
-        $extension = $file->getExtension();
-        $allowedExtensions = ['xlsx', 'xls', 'csv'];
-        
-        if (!in_array($extension, $allowedExtensions)) {
-            return $this->response->setJSON([
-                'success' => false,
-                'message' => 'Please upload an Excel file (.xlsx, .xls) or CSV (.csv)'
-            ]);
-        }
-        
-        try {
-            // Parse file based on type
-            if ($extension === 'csv') {
-                $data = $this->parseCSV($file);
-            } else {
-                $data = $this->parseExcel($file, $extension);
-            }
-            
-            if (!$data['success']) {
-                return $this->response->setJSON($data);
-            }
-            
-            $rows = $data['rows'];
-            $header = $data['header'];
-            $totalRows = $data['total_rows'];
-            
-            // Validate header
-            $expectedHeaders = ['Code', 'Title', 'Description', 'Current quantity', 'Selling Price'];
-            if (!$this->validateHeader($header, $expectedHeaders)) {
-                return $this->response->setJSON([
-                    'success' => false,
-                    'message' => 'Invalid file format. Expected columns: Code, Title, Description, Current quantity, Selling Price',
-                    'found_headers' => $header
-                ]);
-            }
-            
-            // Map column indices
-            $columnMap = $this->mapColumns($header);
-            
-            // Process data
-            $batchSize = 50;
-            $batch = [];
-            $totalProcessed = 0;
-            $errors = [];
-            $duplicates = [];
-            $existingCodes = [];
-            $allCodes = [];
-            
-            // First pass: collect all codes for duplicate checking
-            foreach ($rows as $row) {
-                if (empty(array_filter($row))) {
-                    continue;
-                }
-                
-                $codeIndex = $columnMap['code'];
-                if (isset($row[$codeIndex]) && !empty(trim($row[$codeIndex]))) {
-                    $code = trim($row[$codeIndex]);
-                    $allCodes[] = $code;
-                }
-            }
-            
-            // Check for duplicate codes in file
-            $codeCounts = array_count_values($allCodes);
-            foreach ($codeCounts as $code => $count) {
-                if ($count > 1) {
-                    $duplicates[] = "Duplicate code '$code' found $count times";
-                }
-            }
-            
-            // Check existing codes in database
-            if (!empty($allCodes)) {
-                $existingCodes = $this->itemModel
-                    ->whereIn('code', array_unique($allCodes))
-                    ->findColumn('code') ?? [];
-            }
-            
-            // Second pass: process data
-            $rowNumber = 1;
-            $processedCount = 0;
-            
-            foreach ($rows as $row) {
-                $rowNumber++;
-                
-                if (empty(array_filter($row))) {
-                    continue;
-                }
-                
-                // Get data using mapped columns
-                $code = isset($row[$columnMap['code']]) ? trim($row[$columnMap['code']]) : '';
-                $title = isset($row[$columnMap['title']]) ? trim($row[$columnMap['title']]) : '';
-                $description = isset($row[$columnMap['description']]) ? trim($row[$columnMap['description']]) : '';
-                $quantity = isset($row[$columnMap['quantity']]) ? $this->parseNumber($row[$columnMap['quantity']]) : 0;
-                $price = isset($row[$columnMap['price']]) ? $this->parseNumber($row[$columnMap['price']]) : 0;
-                
-                // Skip rows with empty code
-                if (empty($code)) {
-                    $errors[] = "Row $rowNumber: Code is empty";
-                    continue;
-                }
-                
-                // Check if code already exists in database
-                if (in_array($code, $existingCodes)) {
-                    $errors[] = "Row $rowNumber: Code '$code' already exists in database";
-                    continue;
-                }
-                
-                // Generate hash
-                $hashId = $this->itemService->generateHashId();
-                
-                $batch[] = [
-                    'hash_id' => $hashId,
-                    'slug' => $hashId,
-                    'code' => $code,
-                    'title' => $title,
-                    'description' => $description,
-                    'current_quantity' => (int) $quantity,
-                    'quantity' => (int) $quantity,
-                    'selling_price' => (float) $price,
-                    'price' => (float) $price,
-                    'weighted_average_cost' => 0.0,
-                    'stocking_unit_measurement' => 'PCS',
-                    'opening_balance' => 0,
-                    'reorder_quantity' => 5,
-                    'category_id' => 0,
-                    'category_type' => 'other',
-                    'default_tax_rate_id' => 2,
-                    'created_at' => Time::now()->toDateTimeString(),
-                    'updated_at' => Time::now()->toDateTimeString(),
-                ];
-                
-                $processedCount++;
-                
-                // Process batch when it reaches batch size
-                if (count($batch) >= $batchSize) {
-                    try {
-                        $result = $this->itemService->insertBatch($batch);
-                        if ($result['success']) {
-                            $totalProcessed += count($batch);
-                        } else {
-                            $errors[] = "Failed to insert batch starting at row " . ($rowNumber - count($batch)) . ": " . $result['message'];
-                        }
-                        $batch = [];
-                        
-                        // Update progress
-                        $this->updateImportProgress($totalProcessed, $totalRows, count($errors));
-                    } catch (\Exception $e) {
-                        $errors[] = 'Error processing batch: ' . $e->getMessage();
-                        $batch = [];
-                    }
-                }
-            }
-            
-            // Process remaining batch
-            if (!empty($batch)) {
-                try {
-                    $result = $this->itemService->insertBatch($batch);
-                    if ($result['success']) {
-                        $totalProcessed += count($batch);
-                    } else {
-                        $errors[] = "Failed to insert final batch: " . $result['message'];
-                    }
-                } catch (\Exception $e) {
-                    $errors[] = 'Error processing final batch: ' . $e->getMessage();
-                }
-            }
-            
-            // Final progress update
-            $this->updateImportProgress($totalProcessed, $totalRows, count($errors));
-            
-            // Clear progress after a delay so the frontend can see it
-            $this->clearImportProgressDelayed();
-            
-            $response = [
-                'success' => empty($errors) || $totalProcessed > 0,
-                'processed' => $totalProcessed,
-                'total' => $totalRows,
-                'errors' => $errors,
-                'duplicates' => $duplicates,
-                'message' => $totalProcessed > 0 
-                    ? "Successfully imported $totalProcessed items" 
-                    : "No items were imported"
-            ];
-            
-            return $this->response->setJSON($response);
-            
-        } catch (\Exception $e) {
-            log_message('error', 'Import failed: ' . $e->getMessage());
-            return $this->response->setJSON([
-                'success' => false,
-                'message' => 'Error processing file: ' . $e->getMessage()
-            ]);
-        }
-    }
+    return $this->render(
+        $this->viewPrefix . 'import',
+        array_merge($this->commonData, [
+            'canImport' => true,
+        ])
+    );
+}
+
+/**
+ * Save imported items from Excel/CSV
+ */
+public function saveImport(): ResponseInterface
+{
+    $userId = auth()->id();
     
-    /**
-     * Get import progress
-     */
-    public function getImportProgress(): ResponseInterface
-    {
-        // Check if we need to clear progress
-        if (session()->get('clear_progress_on_next_request')) {
-            session()->remove($this->importProgressKey);
-            session()->remove('clear_progress_on_next_request');
-            
-            return $this->response->setJSON([
-                'progress' => 100,
-                'processed' => 0,
-                'total' => 0,
-                'errors' => 0,
-                'completed' => true,
-                'cleared' => true
-            ]);
-        }
-        
-        if (!session()->has($this->importProgressKey)) {
-            return $this->response->setJSON([
-                'progress' => 0,
-                'processed' => 0,
-                'total' => 0,
-                'errors' => 0,
-                'completed' => false
-            ]);
-        }
-        
-        $progress = session()->get($this->importProgressKey);
-        
+    if (!$this->permissionService->canImport($userId)) {
         return $this->response->setJSON([
-            'progress' => $progress['progress'] ?? 0,
-            'processed' => $progress['processed'] ?? 0,
-            'total' => $progress['total'] ?? 0,
-            'errors' => $progress['errors'] ?? 0,
-            'completed' => $progress['completed'] ?? false
-        ]);
+            'success' => false,
+            'message' => 'Not authorized to import items.'
+        ])->setStatusCode(403);
     }
     
-    /**
-     * Clear import progress
-     */
-    public function clearImportProgress(): ResponseInterface
-    {
-        session()->remove($this->importProgressKey);
-        
-        return $this->response->setJSON([
-            'success' => true,
-            'message' => 'Import progress cleared'
-        ]);
-    }
+    $file = $this->request->getFile('import_file');
     
-    // ==================== IMPORT HELPER METHODS ====================
+    // Delegate to service
+    $result = $this->itemService->processImport($file, $userId);
     
-    /**
-     * Parse Excel file
-     */
-    private function parseExcel($file, $extension): array
-    {
-        try {
-            $filePath = $file->getTempName();
-            
-            if ($extension === 'xlsx') {
-                $reader = new \PhpOffice\PhpSpreadsheet\Reader\Xlsx();
-            } else {
-                $reader = new \PhpOffice\PhpSpreadsheet\Reader\Xls();
-            }
-            
-            $spreadsheet = $reader->load($filePath);
-            $worksheet = $spreadsheet->getActiveSheet();
-            $rows = $worksheet->toArray();
-            
-            $header = array_shift($rows);
-            $header = array_map('trim', $header);
-            
-            return [
-                'success' => true,
-                'header' => $header,
-                'rows' => $rows,
-                'total_rows' => count($rows)
-            ];
-        } catch (\Exception $e) {
-            return [
-                'success' => false,
-                'message' => 'Error reading Excel file: ' . $e->getMessage()
-            ];
-        }
-    }
+    return $this->response->setJSON($result);
+}
+
+/**
+ * Get import progress
+ */
+public function getImportProgress(): ResponseInterface
+{
+    $progress = $this->itemService->getImportProgress();
     
-    /**
-     * Parse CSV file
-     */
-    private function parseCSV($file): array
-    {
-        try {
-            $filePath = $file->getTempName();
-            $handle = fopen($filePath, 'r');
-            
-            if (!$handle) {
-                return [
-                    'success' => false,
-                    'message' => 'Could not open CSV file'
-                ];
-            }
-            
-            // Detect delimiter
-            $delimiter = $this->detectDelimiter($handle);
-            
-            // Read header
-            $header = fgetcsv($handle, 0, $delimiter);
-            $header = array_map('trim', $header);
-            
-            // Read all rows
-            $rows = [];
-            while (($row = fgetcsv($handle, 0, $delimiter)) !== false) {
-                if (!empty(array_filter($row))) {
-                    $rows[] = $row;
-                }
-            }
-            
-            fclose($handle);
-            
-            return [
-                'success' => true,
-                'header' => $header,
-                'rows' => $rows,
-                'total_rows' => count($rows)
-            ];
-        } catch (\Exception $e) {
-            return [
-                'success' => false,
-                'message' => 'Error reading CSV file: ' . $e->getMessage()
-            ];
-        }
-    }
+    return $this->response->setJSON($progress);
+}
+
+/**
+ * Clear import progress
+ */
+public function clearImportProgress(): ResponseInterface
+{
+    $this->itemService->clearImportProgress();
     
-    /**
-     * Detect CSV delimiter
-     */
-    private function detectDelimiter($handle): string
-    {
-        $firstLine = fgets($handle);
-        rewind($handle);
-        
-        $delimiters = [',', ';', "\t", '|'];
-        $counts = [];
-        
-        foreach ($delimiters as $delimiter) {
-            $counts[$delimiter] = substr_count($firstLine, $delimiter);
-        }
-        
-        arsort($counts);
-        return key($counts) ?: ',';
-    }
-    
-    /**
-     * Validate header
-     */
-    private function validateHeader(array $header, array $expected): bool
-    {
-        $header = array_map('trim', $header);
-        $headerLower = array_map('strtolower', $header);
-        $expectedLower = array_map('strtolower', $expected);
-        
-        foreach ($expectedLower as $expectedCol) {
-            if (!in_array($expectedCol, $headerLower)) {
-                return false;
-            }
-        }
-        
-        return true;
-    }
-    
-    /**
-     * Map column names to indices
-     */
-    private function mapColumns(array $header): array
-    {
-        $header = array_map('trim', $header);
-        $map = [];
-        
-        foreach ($header as $index => $column) {
-            $columnLower = strtolower($column);
-            
-            if (strpos($columnLower, 'code') !== false || strpos($columnLower, 'item') !== false) {
-                $map['code'] = $index;
-            } elseif (strpos($columnLower, 'title') !== false || strpos($columnLower, 'name') !== false) {
-                $map['title'] = $index;
-            } elseif (strpos($columnLower, 'description') !== false || strpos($columnLower, 'desc') !== false) {
-                $map['description'] = $index;
-            } elseif (strpos($columnLower, 'quantity') !== false || strpos($columnLower, 'qty') !== false || strpos($columnLower, 'current') !== false) {
-                $map['quantity'] = $index;
-            } elseif (strpos($columnLower, 'price') !== false || strpos($columnLower, 'selling') !== false || strpos($columnLower, 'cost') !== false) {
-                $map['price'] = $index;
-            }
-        }
-        
-        // Set defaults if not found
-        if (!isset($map['code'])) $map['code'] = 0;
-        if (!isset($map['title'])) $map['title'] = 1;
-        if (!isset($map['description'])) $map['description'] = 2;
-        if (!isset($map['quantity'])) $map['quantity'] = 3;
-        if (!isset($map['price'])) $map['price'] = 4;
-        
-        return $map;
-    }
-    
-    /**
-     * Parse numbers from cells
-     */
-    private function parseNumber($value): float
-    {
-        if (is_numeric($value)) {
-            return (float) $value;
-        }
-        
-        // Remove currency symbols and spaces
-        $value = preg_replace('/[^0-9.,-]/', '', $value);
-        
-        // Handle European format (comma as decimal)
-        if (strpos($value, ',') !== false && strpos($value, '.') === false) {
-            $value = str_replace(',', '.', $value);
-        }
-        
-        // Handle numbers with both comma and dot (e.g., 1,234.56)
-        if (strpos($value, ',') !== false && strpos($value, '.') !== false) {
-            $value = str_replace(',', '', $value);
-        }
-        
-        return (float) $value;
-    }
-    
-    /**
-     * Update import progress in session
-     */
-    private function updateImportProgress($processed, $total, $errors = 0)
-    {
-        $progress = [
-            'processed' => $processed,
-            'total' => $total,
-            'progress' => $total > 0 ? round(($processed / $total) * 100) : 0,
-            'errors' => $errors,
-            'completed' => $processed >= $total && $total > 0,
-            'timestamp' => time()
-        ];
-        
-        session()->set($this->importProgressKey, $progress);
-    }
-    
-    /**
-     * Clear import progress after a short delay
-     */
-    private function clearImportProgressDelayed(): void
-    {
-        session()->set('clear_progress_on_next_request', true);
-    }    
+    return $this->response->setJSON([
+        'success' => true,
+        'message' => 'Import progress cleared'
+    ]);
+}  
 
 
     /**
