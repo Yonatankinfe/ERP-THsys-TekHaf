@@ -31,8 +31,9 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Items\Controllers'], sta
 
     // Import
     $routes->get('items/import', 'ItemController::importForm', ['as' => 'item-import']);
-    $routes->post('items/saveImport', 'ItemController::saveImport');
-    $routes->get('items/getImportProgress', 'ItemController::getImportProgress');
+    $routes->post('items/saveImport', 'ItemController::saveImport', ['as' => 'item-save-import']);
+    $routes->get('items/getImportProgress', 'ItemController::getImportProgress', ['as' => 'item-import-progress']);
+
 
     // Item Categories 
     $routes->match(['GET', 'POST'], 'items/categories', 'ItemCategoryController::list', ['as' => 'item-categories-list']);
