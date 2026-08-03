@@ -1,4 +1,5 @@
 <?php /** @var array $perspectives */ ?>
+<link href="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/css/tom-select.bootstrap5.css" rel="stylesheet">
 <div class="modal-backdrop fade show" id="modal-backdrop" style="display:block;"></div>
 <div class="modal fade show d-block" id="modal" tabindex="-1" style="display:block;">
     <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
@@ -29,14 +30,16 @@
             <form id="objectiveForm"
                   hx-post="<?= url_to('bsc-objective-store') ?>"
                   hx-target="#modal-response" hx-swap="innerHTML"
-                  hx-disabled-elt="#saveObjBtn" hx-indicator="#obj-loading-spinner">
+                  hx-disabled-elt="#saveObjBtn" hx-indicator="#obj-loading-spinner"
+                  onsubmit="return validateSubmit();">
                 <?= csrf_field() ?>
                 <div class="modal-body px-4">
-                    <!-- ── Input card ─────────────────────────── -->
+                    <!-- Input card -->
                     <div class="card border-0 shadow-sm rounded-4 mb-4 bg-white">
                         <div class="card-body p-4">
                             <div class="row g-3">
-                                <div class="col-md-6">
+                                <!-- Perspective (Tom Select) + Code on the SAME ROW -->
+                                <div class="col-md-8">
                                     <label class="form-label small text-muted mb-1">
                                         <?= lang('Bsc.perspective') ?> *
                                     </label>
@@ -44,21 +47,15 @@
                                         <option value=""><?= lang('Bsc.selectPerspective') ?></option>
                                         <?php foreach ($perspectives as $p): ?>
                                             <option value="<?= esc($p->id) ?>"
+                                                    data-weight="<?= esc($p->weight ?? 0) ?>"
                                                     data-color="<?= esc($p->color ?? '#4f46e5') ?>"
                                                     data-icon="<?= esc($p->icon ?? 'layers') ?>">
-                                                <?= esc($p->name) ?> (<?= esc($p->code) ?>)
+                                                <?= esc($p->name) ?> (<?= esc($p->code) ?>) — <?= esc(number_format((float)($p->weight ?? 0), 2)) ?>%
                                             </option>
                                         <?php endforeach; ?>
                                     </select>
                                 </div>
                                 <div class="col-md-4">
-                                    <div class="form-floating">
-                                        <input type="text" id="o_name" class="form-control rounded-3 shadow-none"
-                                               placeholder="Increase revenue">
-                                        <label class="text-muted"><?= lang('Bsc.objectiveName') ?> *</label>
-                                    </div>
-                                </div>
-                                <div class="col-md-2">
                                     <div class="form-floating">
                                         <input type="text" id="o_code"
                                                class="form-control rounded-3 shadow-none text-uppercase"
@@ -67,13 +64,25 @@
                                         <label class="text-muted"><?= lang('Bsc.code') ?></label>
                                     </div>
                                 </div>
+
+                                <!-- Objective Name — LONG / full width -->
+                                <div class="col-md-12">
+                                    <div class="form-floating">
+                                        <input type="text" id="o_name" class="form-control rounded-3 shadow-none"
+                                               placeholder="Increase revenue">
+                                        <label class="text-muted"><?= lang('Bsc.objectiveName') ?> *</label>
+                                    </div>
+                                </div>
+
                                 <div class="col-md-4">
                                     <div class="form-floating">
                                         <input type="number" step="0.01" min="0" max="100" id="o_weight"
                                                class="form-control rounded-3 shadow-none"
-                                               placeholder="25.00" value="25.00">
+                                               placeholder="25.00" value="25.00"
+                                               oninput="checkAddWeight();">
                                         <label class="text-muted"><?= lang('Bsc.weightPercent') ?> *</label>
                                     </div>
+                                    <div id="o_weight_error" class="text-danger small mt-1 d-none"></div>
                                 </div>
                                 <div class="col-md-8">
                                     <div class="form-floating">
@@ -107,7 +116,7 @@
                         </div>
                     </div>
 
-                    <!-- ── Added list ─────────────────────────── -->
+                    <!-- Added list -->
                     <div>
                         <h6 class="fw-bold text-secondary mb-3 px-1"><?= lang('Bsc.addedObjectives') ?></h6>
                         <div class="accordion" id="objective_list"></div>
@@ -133,11 +142,13 @@
 </div>
 
 <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/js/tom-select.complete.min.js"></script>
 <script>
     lucide.createIcons();
 
     let objectives = [];
     let editIndex  = null;
+    let perspectiveSelect = null;
 
     const perspectives = [
         <?php foreach ($perspectives as $p): ?>
@@ -146,13 +157,54 @@
             name: '<?= esc(addslashes($p->name)) ?>',
             code: '<?= esc(addslashes($p->code)) ?>',
             color: '<?= esc($p->color ?? '#4f46e5') ?>',
-            icon: '<?= esc($p->icon ?? 'layers') ?>'
+            icon: '<?= esc($p->icon ?? 'layers') ?>',
+            weight: <?= (float)($p->weight ?? 0) ?>
         },
         <?php endforeach; ?>
     ];
 
     function getPerspective(id) {
         return perspectives.find(p => p.id == id);
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        const perspEl = document.getElementById('o_perspective');
+        if (perspEl && typeof TomSelect !== 'undefined') {
+            perspectiveSelect = new TomSelect(perspEl, {
+                create: false,
+                maxItems: 1,
+                placeholder: '<?= lang('Bsc.selectPerspective') ?>',
+                sortField: { field: 'text', direction: 'asc' },
+                onChange: function () { checkAddWeight(); }
+            });
+        }
+        renderObjectives();
+    });
+
+    function getSelectedPerspectiveWeight() {
+        const sel = document.getElementById('o_perspective');
+        if (!sel || !sel.options[sel.selectedIndex]) return 0;
+        return parseFloat(sel.options[sel.selectedIndex].getAttribute('data-weight') || 0);
+    }
+
+    function checkAddWeight() {
+        const weightInput = document.getElementById('o_weight');
+        const errorBox    = document.getElementById('o_weight_error');
+        if (!weightInput || !errorBox) return true;
+
+        const w       = parseFloat(weightInput.value || 0);
+        const pWeight = getSelectedPerspectiveWeight();
+
+        if (pWeight > 0 && w > pWeight) {
+            errorBox.classList.remove('d-none');
+            errorBox.innerHTML = '<i data-lucide="alert-triangle" style="width:14px;height:14px;vertical-align:-2px;"></i> ' +
+                'Weight (' + w.toFixed(2) + '%) cannot exceed the Perspective weight (' + pWeight.toFixed(2) + '%).';
+            lucide.createIcons();
+            return false;
+        }
+        errorBox.classList.add('d-none');
+        errorBox.innerHTML = '';
+        return true;
     }
 
     function addObjective() {
@@ -167,6 +219,12 @@
         if (!perspectiveId || !name || !weight) {
             errorBox.classList.remove('d-none');
             errorBox.innerHTML = '<strong><?= lang('Bsc.oops') ?></strong> Perspective, Name, and Weight are required.';
+            return;
+        }
+
+        if (!checkAddWeight()) {
+            errorBox.classList.remove('d-none');
+            errorBox.innerHTML = '<strong><?= lang('Bsc.oops') ?></strong> Please fix the weight error before adding.';
             return;
         }
         errorBox.classList.add('d-none');
@@ -204,9 +262,10 @@
 
         objectives.forEach((o, index) => {
             const p     = getPerspective(o.perspective_id);
-            const pColor = p ? p.color : '#4f46e5';
-            const pName  = p ? p.name  : 'Unknown';
-            const pCode  = p ? p.code  : '';
+            const pColor = p ? p.color   : '#4f46e5';
+            const pName  = p ? p.name    : 'Unknown';
+            const pCode  = p ? p.code    : '';
+            const pWeight= p ? p.weight  : 0;
 
             list.innerHTML += `
                 <div class="accordion-item border-0 shadow-sm rounded-4 mb-3 overflow-hidden">
@@ -217,7 +276,7 @@
                             <span class="me-2" style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${pColor};"></span>
                             ${escapeHtml(o.name)}
                             <span class="badge bg-light text-secondary ms-auto fw-normal rounded-pill px-3 py-2 border">
-                                ${escapeHtml(pName)} ${pCode ? '(' + escapeHtml(pCode) + ')' : ''} — ${o.weight}%
+                                ${escapeHtml(pName)} ${pCode ? '(' + escapeHtml(pCode) + ')' : ''} — ${o.weight}% / ${pWeight.toFixed(2)}%
                             </span>
                         </button>
                     </h2>
@@ -263,24 +322,31 @@
 
     function editObjective(index) {
         const o = objectives[index];
-        document.getElementById('o_perspective').value  = o.perspective_id;
-        document.getElementById('o_name').value         = o.name;
-        document.getElementById('o_code').value         = o.code;
-        document.getElementById('o_weight').value       = o.weight;
-        document.getElementById('o_description').value  = o.description;
-        document.getElementById('o_is_active').checked  = o.is_active == 1;
+        if (perspectiveSelect) {
+            perspectiveSelect.setValue(o.perspective_id);
+        } else {
+            document.getElementById('o_perspective').value = o.perspective_id;
+        }
+        document.getElementById('o_name').value        = o.name;
+        document.getElementById('o_code').value        = o.code;
+        document.getElementById('o_weight').value      = o.weight;
+        document.getElementById('o_description').value = o.description;
+        document.getElementById('o_is_active').checked = o.is_active == 1;
         editIndex = index;
         updateObjButton();
+        checkAddWeight();
         document.querySelector('.modal-body').scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     function clearObjInputs() {
-        document.getElementById('o_perspective').value = '';
+        if (perspectiveSelect) perspectiveSelect.clear();
+        else document.getElementById('o_perspective').value = '';
         document.getElementById('o_name').value        = '';
         document.getElementById('o_code').value        = '';
         document.getElementById('o_weight').value      = '25.00';
         document.getElementById('o_description').value = '';
         document.getElementById('o_is_active').checked = true;
+        checkAddWeight();
     }
 
     function updateObjButton() {
@@ -293,6 +359,16 @@
             btn.classList.replace('btn-warning', 'btn-outline-primary');
         }
         lucide.createIcons();
+    }
+
+    function validateSubmit() {
+        if (objectives.length === 0) {
+            const errorBox = document.getElementById('obj_form_error');
+            errorBox.classList.remove('d-none');
+            errorBox.innerHTML = 'Please add at least one objective to the list before saving.';
+            return false;
+        }
+        return true;
     }
 
     function escapeHtml(text) {
@@ -311,5 +387,4 @@
     document.addEventListener('htmx:afterRequest', () => {
         document.getElementById('obj-loading-spinner').style.display = 'none';
     });
-    document.addEventListener('DOMContentLoaded', renderObjectives);
 </script>

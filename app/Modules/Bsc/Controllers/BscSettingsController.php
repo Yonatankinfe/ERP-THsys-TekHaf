@@ -37,37 +37,49 @@ class BscSettingsController extends AdminController
         $perspectives = $this->perspectiveService->all();
         $totalWeight  = $this->perspectiveService->totalActiveWeight();
 
-        // ── Load objectives ──────────────────────────
         $objectiveService   = new \App\Modules\Bsc\Services\ObjectiveService();
         $objectives         = $objectiveService->all();
         $activePerspectives = $this->perspectiveService->active();
 
-        // Group objectives by perspective for accordion view
+        $kpiService = new \App\Modules\Bsc\Services\KpiService();
+        $kpis       = $kpiService->all();
+
+        // Group ALL perspectives so empty ones appear too
         $groupedObjectives = [];
+        foreach ($perspectives as $p) {
+            $groupedObjectives[$p->id] = [
+                'perspective' => $p,
+                'objectives'  => [],
+            ];
+        }
+
+        // Attach objectives to their perspective
         foreach ($objectives as $obj) {
             $pid = $obj->perspective_id;
-            if (!isset($groupedObjectives[$pid])) {
-                $groupedObjectives[$pid] = [
-                    'perspective' => (object) [
-                        'id'    => $pid,
-                        'name'  => $obj->perspective_name ?? 'Unknown',
-                        'code'  => $obj->perspective_code ?? 'N/A',
-                        'color' => $obj->perspective_color ?? '#4f46e5',
-                        'icon'  => $obj->perspective_icon ?? 'layers',
-                    ],
-                    'objectives' => [],
+            if (isset($groupedObjectives[$pid])) {
+                $groupedObjectives[$pid]['objectives'][$obj->id] = [
+                    'data' => $obj,
+                    'kpis' => []
                 ];
             }
-            $groupedObjectives[$pid]['objectives'][] = $obj;
+        }
+
+        // Attach KPIs to their objective
+        foreach ($kpis as $kpi) {
+            $oid = $kpi->objective_id;
+            foreach ($groupedObjectives as &$group) {
+                if (isset($group['objectives'][$oid])) {
+                    $group['objectives'][$oid]['kpis'][] = $kpi;
+                    break;
+                }
+            }
         }
 
         $data = [
-            'perspectives'      => $perspectives,
-            'totalWeight'       => $totalWeight,
-            'adminLink'         => $this->adminLink,
-            'perspectivesLink'  => $this->perspectivesLink,
-
-            // Objectives data
+            'perspectives'       => $perspectives,
+            'totalWeight'        => $totalWeight,
+            'adminLink'          => $this->adminLink,
+            'perspectivesLink'   => $this->perspectivesLink,
             'objectives'         => $objectives,
             'groupedObjectives'  => $groupedObjectives,
             'activePerspectives' => $activePerspectives,
@@ -76,7 +88,6 @@ class BscSettingsController extends AdminController
 
         return $this->render($this->viewPrefix . 'bsc_settings', $data);
     }
-
     public function addPerspective()
     {
         helper('form');

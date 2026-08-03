@@ -56,6 +56,45 @@ class BscObjectivesController extends AdminController
         $errors = [];
         $count  = 0;
 
+        // Group new objectives by perspective to sum their weights accurately
+        $newWeightsByPerspective = [];
+        foreach ($objectives as $obj) {
+            $pid = $obj['perspective_id'] ?? 0;
+            if (!isset($newWeightsByPerspective[$pid])) {
+                $newWeightsByPerspective[$pid] = 0;
+            }
+            if (isset($obj['is_active'])) {
+                $newWeightsByPerspective[$pid] += (float)($obj['weight'] ?? 0);
+            }
+        }
+
+        $perspectiveModel = new \App\Modules\Bsc\Models\BscPerspectivesModel();
+
+        foreach ($newWeightsByPerspective as $pid => $newWeightSum) {
+            $perspective = $perspectiveModel->find($pid);
+            if ($perspective) {
+                $perspWeight = (float)$perspective->weight;
+                
+                $usedWeight = (float) ($this->objectiveModel->builder()
+                    ->selectSum('weight')
+                    ->where('perspective_id', $pid)
+                    ->where('is_active', 1)
+                    ->get()
+                    ->getRow()
+                    ->weight ?? 0);
+                
+                if (($usedWeight + $newWeightSum) > $perspWeight) {
+                    $available = $perspWeight - $usedWeight;
+                    $errors[] = "Total weight for '{$perspective->name}' exceeds the available limit. Available: {$available}%. Attempted to add: {$newWeightSum}%.";
+                }
+            }
+        }
+
+        if (!empty($errors)) {
+            if ($isHtmx) return $this->response->setBody(alert('danger', implode('<br>', $errors)));
+            return redirect()->back()->withInput()->with('errors', $errors);
+        }
+
         foreach ($objectives as $obj) {
             if (!$this->validateData($obj, $this->objectiveModel->validationRules)) {
                 $errors = array_merge($errors, $this->validator->getErrors());
@@ -130,6 +169,35 @@ class BscObjectivesController extends AdminController
         $objective = $this->objectiveService->find($id);
         if (!$objective) {
             return $this->respond(false, $isHtmx, '', 'Objective not found.');
+        }
+
+        $post = $this->request->getPost();
+        $perspectiveId = (int) ($post['perspective_id'] ?? $objective->perspective_id);
+        $newWeight = (float) ($post['weight'] ?? 0);
+
+        $perspectiveModel = new \App\Modules\Bsc\Models\BscPerspectivesModel();
+        $perspective = $perspectiveModel->find($perspectiveId);
+        
+        if ($perspective) {
+            $perspWeight = (float)$perspective->weight;
+            
+            $usedWeight = (float) ($this->objectiveModel->builder()
+                ->selectSum('weight')
+                ->where('perspective_id', $perspectiveId)
+                ->where('is_active', 1)
+                ->where('id !=', $id)
+                ->get()
+                ->getRow()
+                ->weight ?? 0);
+            
+            $futureTotalWeight = $usedWeight + (isset($post['is_active']) ? $newWeight : 0);
+            
+            if ($futureTotalWeight > $perspWeight) {
+                $available = $perspWeight - $usedWeight;
+                $msg = "Weight for '{$perspective->name}' exceeds the available limit. Available: {$available}%. You tried to set: {$newWeight}%.";
+                if ($isHtmx) return $this->response->setBody(alert('danger', $msg));
+                return redirect()->back()->withInput()->with('error', $msg);
+            }
         }
 
         if (!$this->validate($this->objectiveModel->validationRules)) {

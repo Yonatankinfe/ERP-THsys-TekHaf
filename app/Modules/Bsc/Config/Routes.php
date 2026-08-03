@@ -33,5 +33,17 @@ use CodeIgniter\Router\RouteCollection;
             $routes->post('remove/(:num)', 'BscObjectivesController::removeObjective/$1', ['as' => 'bsc-objective-remove']);
             $routes->post('toggle/(:num)', 'BscObjectivesController::toggleObjective/$1', ['as' => 'bsc-objective-toggle']);
         });
+
+                 // ── KPI Routes ────────────────────────────────────
+        $routes->group('kpis', static function ($routes) {
+            $routes->post('reorder', 'BscKpisController::updateKpiOrder', ['as' => 'bsc-kpi-reorder']); // <-- ADD THIS LINE
+            $routes->get('add', 'BscKpisController::addKpi', ['as' => 'bsc-kpi-add']);
+            $routes->post('store', 'BscKpisController::storeKpi', ['as' => 'bsc-kpi-store']);
+            $routes->get('show/(:num)', 'BscKpisController::showKpi/$1', ['as' => 'bsc-kpi-show']);
+            $routes->get('edit/(:num)', 'BscKpisController::editKpi/$1', ['as' => 'bsc-kpi-edit']);
+            $routes->post('update/(:num)', 'BscKpisController::updateKpi/$1', ['as' => 'bsc-kpi-update']);
+            $routes->get('delete/(:num)', 'BscKpisController::deleteKpi/$1', ['as' => 'bsc-kpi-delete']);
+            $routes->post('remove/(:num)', 'BscKpisController::removeKpi/$1', ['as' => 'bsc-kpi-remove']);
+        });
     });
 });
