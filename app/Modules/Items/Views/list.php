@@ -194,15 +194,17 @@ $routeTableData = route_to('items-table-data');
                     <i class="fas fa-tags me-1"></i><?= lang('Items.itemCategoryType') ?>
                 </label>
                 <select id="categoryFilter" class="form-select">
-                    <option value=""><?= lang('Items.labelAll') ?></option>
-                    <option value="spareparts" <?= ($category_type ?? '') === 'spareparts' ? 'selected' : '' ?>><?= lang('Items.labelSpareParts') ?></option>
-                    <option value="tractors" <?= ($category_type ?? '') === 'tractors' ? 'selected' : '' ?>><?= lang('Items.labelTractors') ?></option>
-                    <option value="implements" <?= ($category_type ?? '') === 'implements' ? 'selected' : '' ?>><?= lang('Items.labelImplements') ?></option>
-                    <option value="transport" <?= ($category_type ?? '') === 'transport' ? 'selected' : '' ?>><?= lang('Items.labelTransport') ?></option>
-                    <option value="export" <?= ($category_type ?? '') === 'export' ? 'selected' : '' ?>><?= lang('Items.labelConstructionMachinery') ?></option>
-                    <option value="thresher" <?= ($category_type ?? '') === 'thresher' ? 'selected' : '' ?>><?= lang('Items.labelThresher') ?></option>
-                    <option value="tyre" <?= ($category_type ?? '') === 'tyre' ? 'selected' : '' ?>><?= lang('Items.labelTyre') ?></option>
-                    <option value="other" <?= ($category_type ?? '') === 'other' ? 'selected' : '' ?>><?= lang('Items.labelOther') ?></option>
+                    <option value=""><?= lang('Items.labelAll') ?></option>                    
+
+                            <?php if (isset($categories) && count($categories)): ?>
+                                <?php foreach ($categories as $categories_item): ?>
+                                    <option value="<?= esc($categories_item->category_name) ?>">
+                                        <?= esc(standardize_name($categories_item->category_name)) ?>
+                                    </option>    
+                                <?php endforeach; ?>
+                            <?php endif; ?>                      
+
+                
                 </select>
             </div>
             <div class="col-md-2">
@@ -353,7 +355,7 @@ $(document).ready(function() {
             { 
                 data: null,
                 render: function(data, type, row) {
-                    const category = row.category_type || 'other';
+                    const category = row.category_type || 'N/A';
                     const colors = {
                         'spareparts': 'primary',
                         'tractors': 'success',
@@ -364,7 +366,7 @@ $(document).ready(function() {
                         'export': 'success',
                         'other': 'secondary'
                     };
-                    return `<span class="badge bg-${colors[category] || 'secondary'}-subtle text-${colors[category] || 'secondary'} rounded-pill">${row.category_label || category}</span>`;
+                    return `<span class="badge bg-secondary-subtle text-secondary rounded-pill">${category}</span>`;
                 }
             },
             { 

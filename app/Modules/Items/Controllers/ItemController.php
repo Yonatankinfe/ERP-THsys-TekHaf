@@ -68,13 +68,14 @@ class ItemController extends AdminController
         
         // Get search value from request
         $search = $this->request->getGet('search') ?? '';
-        $categoryType = $this->request->getGet('category_type') ?? '';
+        $categories = $this->itemModel->getCategoriesForFilters();
+
         $type = $this->request->getGet('type') ?? '';
         $stockStatus = $this->request->getGet('stock_status') ?? '';
         
         $filters = [
             'search' => $search,
-            'category_type' => $categoryType,
+            'categories' => $categories,
             'type' => $type,
             'stock_status' => $stockStatus,
         ];
@@ -92,7 +93,7 @@ class ItemController extends AdminController
                 'items' => $items,
                 'statistics' => $statistics,
                 'search' => $search,
-                'category_type' => $categoryType,
+                'categories' => $categories,
                 'type' => $type,
                 'stock_status' => $stockStatus,
                 'itemCategories' => $this->itemModel->itemCategories,
@@ -151,7 +152,7 @@ class ItemController extends AdminController
                 'id' => $item->id,
                 'code' => $item->code,
                 'title' => $item->title,
-                'category_type' => $item->category_type,
+                'category_type' => $item->category_name,
                 'category_label' => $categoryLabel,
                 'type' => $item->type,
                 'price' => $item->price ?? 0,
