@@ -244,6 +244,75 @@ class ItemModel extends Model
         return $query->getResultArray();
     }
 
+    /**
+     * Fetches items with optional filters.
+     *
+     * @param array $filters An associative array of filters (e.g., 'order_date', 'end_date', 'transaction_type', 'item_search').
+     * @return array Of objects representing transaction records.
+     */
+    public function getItemsByFilters(array $filters = []) {
+
+        $builder = $this->db->table("items as i");
+
+        // Explicitly list ALL columns from items — this satisfies ONLY_FULL_GROUP_BY
+        $builder->select(
+            '
+            i.*,
+            ic.name AS category_name,
+            ic.description AS category_description
+        ',
+            false
+        );
+        $builder->join("item_categories as ic", "ic.id = i.category_id", "left");            
+
+        if (!empty($filters["category_type"])) {
+            if (is_array($filters["category_type"])) {
+                $builder->whereIn("ic.name", $filters["category_type"]);
+            } else {
+                $builder->where("ic.name", $filters["category_type"]);
+            }
+        }        
+
+        if (!empty($filters["type"])) {
+            $builder = $builder->where("i.type", $filters["type"]);
+        }
+
+        // Handle stock status filter
+        if (!empty($filters["stock_status"])) {
+            switch ($filters["stock_status"]) {
+                case "in_stock":
+                    $builder = $builder->where("i.current_quantity >", 10);
+                    break;
+                case "low_stock":
+                    $builder = $builder
+                        ->where("i.current_quantity <=", 10)
+                        ->where("i.current_quantity >", 0);
+                    break;
+                case "out_of_stock":
+                    $builder = $builder->where("i.current_quantity", 0);
+                    break;
+            }
+        }
+
+        if (!empty($filters["search"])) {
+            $search = $filters["search"];
+            $builder = $builder
+                ->groupStart()
+                ->like("i.code", $search)
+                ->orLike("i.title", $search)
+                ->orLike("i.description", $search)
+                ->orLike("ic.name", $search)
+                ->orLike("ic.description", $search)
+                ->groupEnd();
+        }
+
+        $builder->orderBy("i.code", "DESC");
+        return $builder->get()->getResult();
+    }
+
+
+
+
     // Count code
     public function countCode(string $value, int $id = 0)
     {
@@ -941,6 +1010,25 @@ class ItemModel extends Model
         // We use where() because the user has already selected a specific item
         return $this->where("code", $code)->orderBy("title", "ASC")->findAll();
     }
+
+
+    /**
+     * Retrieves the total amount of purchase orders for a specific period.
+     *
+     */
+    public function getCategoriesForFilters()
+    {
+        return $this->db
+            ->table("items i")
+            ->distinct()
+            ->select("i.category_id, ic.name as category_name")
+            ->join("item_categories ic", "ic.id = i.category_id", "left")
+            ->where("i.category_id IS NOT NULL")
+            ->orderBy("ic.name", "ASC")
+            ->get()
+            ->getResult();
+    }
+
 
     /**
      *

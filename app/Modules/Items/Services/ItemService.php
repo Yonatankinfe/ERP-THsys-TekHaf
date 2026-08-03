@@ -42,51 +42,12 @@ class ItemService
     }
 
     /**
-     * Get all items with optional filtering
+     * Get filtered Items for DataTables
      */
     public function getItems(array $filters = []): array
     {
-        $builder = $this->itemModel;
-
-        if (!empty($filters["category_type"])) {
-            $builder = $builder->where(
-                "category_type",
-                $filters["category_type"]
-            );
-        }
-
-        if (!empty($filters["type"])) {
-            $builder = $builder->where("type", $filters["type"]);
-        }
-
-        // Handle stock status filter
-        if (!empty($filters["stock_status"])) {
-            switch ($filters["stock_status"]) {
-                case "in_stock":
-                    $builder = $builder->where("current_quantity >", 10);
-                    break;
-                case "low_stock":
-                    $builder = $builder
-                        ->where("current_quantity <=", 10)
-                        ->where("current_quantity >", 0);
-                    break;
-                case "out_of_stock":
-                    $builder = $builder->where("current_quantity", 0);
-                    break;
-            }
-        }
-
-        if (!empty($filters["search"])) {
-            $search = $filters["search"];
-            $builder = $builder
-                ->groupStart()
-                ->like("code", $search)
-                ->orLike("title", $search)
-                ->orLike("description", $search)
-                ->groupEnd();
-        }
-
-        return $builder->orderBy("code", "ASC")->findAll();
+        
+        return $this->itemModel->getItemsByFilters($filters);       
     }
 
     /**
