@@ -102,7 +102,7 @@ $routeTableData = route_to('items-table-data');
         <div class="col-auto">
             <div class="d-flex gap-2 flex-wrap">
                 <?php if ($canImport ?? false): ?>
-                    <a href="<?= route_to('item-import') ?>" class="btn btn-outline-secondary text-decoration-none px-3 rounded-pill">
+                    <a href="<?= route_to('item-import') ?>" class="btn btn-outline-secondary text-decoration-none px-3 rounded-pill d-none">
                         <i class="fas fa-file-import me-2"></i><?= lang('Items.labelImport') ?>
                     </a>
                 <?php endif ?>
@@ -435,9 +435,10 @@ $(document).ready(function() {
                             <button class="btn btn-default btn-sm dropdown-toggle btn-3-dots" type="button" data-bs-toggle="dropdown"></button>
                             <ul class="dropdown-menu dropdown-menu-end">
                                 <li><a href="${routeShow}/${row.id}" class="dropdown-item"><i class="fas fa-eye me-2"></i>${langView}</a></li>
-                                <li><a href="${routeEdit}/${row.id}" class="dropdown-item"><i class="fas fa-edit me-2"></i>${langEdit}</a></li>
                                 <li><hr class="dropdown-divider"></li>
-                                <li><button class="dropdown-item text-danger delete-item" data-id="${row.id}"><i class="fas fa-trash me-2"></i>${langDelete}</button></li>
+                                <li><a href="${routeEdit}/${row.id}" class="dropdown-item"><i class="fas fa-edit me-2"></i>${langEdit}</a></li>
+                                <li class="d-none"><hr class="dropdown-divider"></li>
+                                <li class="d-none"><button class="dropdown-item text-danger delete-item" data-id="${row.id}"><i class="fas fa-trash me-2"></i>${langDelete}</button></li>
                             </ul>
                         </div>
                     `;

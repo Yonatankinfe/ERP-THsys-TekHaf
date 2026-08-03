@@ -123,7 +123,8 @@ return [
     "show" => "Show",
     "view" => "View",
     "status" => "Status",
-    
+    "delete" => "Delete",
+
 
     "itemCategories" => "Item categories",
     "categoryLabel" => "Category",
