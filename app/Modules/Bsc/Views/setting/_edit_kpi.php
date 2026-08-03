@@ -2,11 +2,16 @@
 /** @var \App\Modules\Bsc\Entities\Kpi $kpi */
 /** @var array $groupedObjectives */
 ?>
-<link href="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/css/tom-select.bootstrap5.css" rel="stylesheet">
 <div class="modal-backdrop fade show" id="modal-backdrop" style="display:block;"></div>
 <div class="modal fade show d-block" id="modal" tabindex="-1" style="display:block;">
     <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content rounded-4 shadow-lg border-0" style="background-color:#f8f9fa;">
+            <link href="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/css/tom-select.bootstrap5.css" rel="stylesheet">
+            <style>
+                .ts-control { border-radius: 0.75rem !important; border-color: #dee2e6 !important; box-shadow: none !important; padding-top: 0.6rem; min-height: 48px; }
+                .ts-wrapper.focus .ts-control { border-color: #86b7fe !important; box-shadow: 0 0 0 .25rem rgba(13,110,253,.25) !important; }
+            </style>
+
             <div class="modal-header border-0 px-4 pt-4 pb-2">
                 <div class="d-flex align-items-center gap-3">
                     <div class="bg-primary bg-opacity-10 text-primary rounded-circle d-flex align-items-center justify-content-center" style="width:48px;height:48px;">
@@ -28,93 +33,136 @@
                     <div class="card border-0 shadow-sm rounded-4 mb-3 bg-white">
                         <div class="card-body p-4">
                             <div class="row g-3">
-                                <!-- Objective (Tom Select) + Code same row -->
-                                <div class="col-md-8">
-                                    <label class="form-label fw-semibold text-muted mb-2">Objective *</label>
-                                    <select name="objective_id" id="objective_id" class="form-select rounded-3 shadow-none" required>
-                                        <option value="">-- Select Objective --</option>
-                                        <?php foreach ($groupedObjectives as $group): ?>
-                                            <optgroup label="<?= esc($group['perspective_name']) ?>">
-                                                <?php foreach ($group['objectives'] as $obj): ?>
-                                                    <option value="<?= esc($obj->id) ?>"
-                                                        <?= $kpi->objective_id == $obj->id ? 'selected' : '' ?>
-                                                        data-weight="<?= esc($obj->weight ?? 0) ?>"
-                                                        data-used="<?= esc($obj->used_weight ?? 0) ?>">
-                                                        <?= esc($obj->name) ?> — <?= esc(number_format((float)$obj->weight, 2)) ?>% (used <?= esc(number_format((float)($obj->used_weight ?? 0), 2)) ?>%)
-                                                    </option>
-                                                <?php endforeach; ?>
-                                            </optgroup>
-                                        <?php endforeach; ?>
-                                    </select>
-                                </div>
-                                <div class="col-md-4">
-                                    <div class="form-floating">
-                                        <input type="text" name="code" id="code" class="form-control rounded-3 text-uppercase" value="<?= esc($kpi->code ?? '') ?>" oninput="this.value = this.value.toUpperCase().replace(/\s/g,'')">
-                                        <label class="text-muted">Code</label>
+                                <div class="row g-3">
+                                    <div class="col-md-8">
+                                        <label class="form-label small text-muted mb-1" for="objective_id">
+                                            Objective *
+                                        </label>
+
+                                        <select
+                                            name="objective_id"
+                                            id="objective_id"
+                                            class="form-select"
+                                            required>
+
+                                            <option value="">-- Select Objective --</option>
+
+                                            <?php foreach ($groupedObjectives as $group): ?>
+                                                <optgroup label="<?= esc($group['perspective_name']) ?>">
+                                                    <?php foreach ($group['objectives'] as $obj): ?>
+                                                        <option
+                                                            value="<?= esc($obj->id) ?>"
+                                                            <?= $kpi->objective_id == $obj->id ? 'selected' : '' ?>
+                                                            data-weight="<?= esc($obj->weight ?? 0) ?>"
+                                                            data-used="<?= esc($obj->used_weight ?? 0) ?>">
+
+                                                            <?= esc($obj->name) ?>
+                                                            — <?= esc(number_format((float)$obj->weight, 2)) ?>%
+                                                            (used <?= esc(number_format((float)($obj->used_weight ?? 0), 2)) ?>%)
+                                                        </option>
+                                                    <?php endforeach; ?>
+                                                </optgroup>
+                                            <?php endforeach; ?>
+
+                                        </select>
+                                    </div>
+
+                                    <div class="col-md-4">
+                                        <label class="form-label small text-muted mb-1" for="code">
+                                            Code
+                                        </label>
+
+                                        <input
+                                            type="text"
+                                            name="code"
+                                            id="code"
+                                            class="form-control rounded-3 text-uppercase"
+                                            value="<?= esc($kpi->code ?? '') ?>"
+                                            maxlength="30"
+                                            oninput="this.value=this.value.toUpperCase().replace(/\s/g,'')">
                                     </div>
                                 </div>
 
-                                <!-- KPI Name — LONG / full width -->
                                 <div class="col-md-12">
                                     <div class="form-floating">
                                         <input type="text" name="name" id="name" class="form-control rounded-3" value="<?= esc($kpi->name) ?>" required>
-                                        <label class="text-muted">KPI Name *</label>
+                                        <label class="text-muted" for="name">KPI Name *</label>
                                     </div>
                                 </div>
 
-                                <!-- Unit (Tom Select) -->
-                                <div class="col-md-6">
-                                    <label class="form-label fw-semibold text-muted mb-2">Unit *</label>
-                                    <select name="unit" id="unit" class="form-select rounded-3 shadow-none" required>
-                                        <option value="">-- Select Unit --</option>
-                                        <?php
-                                        $units = [
-                                            'birr'       => 'Birr (ETB)',
-                                            'percentage' => 'Percentage (%)',
-                                            'usd'        => 'USD',
-                                            'count'      => 'Count',
-                                            'hours'      => 'Hours',
-                                            'days'       => 'Days',
-                                            'ratio'      => 'Ratio',
-                                        ];
-                                        $currentUnit = $kpi->unit ?? '';
-                                        $existsInList = array_key_exists($currentUnit, $units);
-                                        foreach ($units as $key => $label): ?>
-                                            <option value="<?= esc($key) ?>" <?= $currentUnit === $key ? 'selected' : '' ?>><?= esc($label) ?></option>
-                                        <?php endforeach; ?>
-                                        <?php if ($currentUnit && !$existsInList): ?>
-                                            <option value="<?= esc($currentUnit) ?>" selected><?= esc($currentUnit) ?></option>
-                                        <?php endif; ?>
-                                    </select>
-                                </div>
-                                <div class="col-md-6">
-                                    <div class="form-floating">
-                                        <select name="polarity" class="form-select rounded-3 shadow-none" required>
-                                            <option value="higher_better" <?= $kpi->polarity == 'higher_better' ? 'selected' : '' ?>>Higher is Better</option>
-                                            <option value="lower_better" <?= $kpi->polarity == 'lower_better' ? 'selected' : '' ?>>Lower is Better</option>
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <label class="form-label small text-muted mb-1" for="unit">
+                                            Unit *
+                                        </label>
+
+                                        <select name="unit" id="unit" class="form-select" required>
+                                            <option value="">-- Select Unit --</option>
+                                            <?php
+                                            $units = [
+                                                'birr'       => 'Birr (ETB)',
+                                                'percentage' => 'Percentage (%)',
+                                                'usd'        => 'USD',
+                                                'count'      => 'Count',
+                                                'hours'      => 'Hours',
+                                                'days'       => 'Days',
+                                                'ratio'      => 'Ratio',
+                                            ];
+                                            $currentUnit = $kpi->unit ?? '';
+                                            $existsInList = array_key_exists($currentUnit, $units);
+
+                                            foreach ($units as $key => $label): ?>
+                                                <option value="<?= esc($key) ?>" <?= $currentUnit === $key ? 'selected' : '' ?>>
+                                                    <?= esc($label) ?>
+                                                </option>
+                                            <?php endforeach; ?>
+
+                                            <?php if ($currentUnit && !$existsInList): ?>
+                                                <option value="<?= esc($currentUnit) ?>" selected>
+                                                    <?= esc($currentUnit) ?>
+                                                </option>
+                                            <?php endif; ?>
                                         </select>
-                                        <label class="text-muted">Polarity *</label>
+                                    </div>
+
+                                    <div class="col-md-6">
+                                        <label class="form-label small text-muted mb-1" for="polarity">
+                                            Polarity *
+                                        </label>
+
+                                        <select
+                                            name="polarity"
+                                            id="polarity"
+                                            class="form-select"
+                                            required>
+                                            <option value="higher_better" <?= $kpi->polarity == 'higher_better' ? 'selected' : '' ?>>
+                                                Higher is Better
+                                            </option>
+                                            <option value="lower_better" <?= $kpi->polarity == 'lower_better' ? 'selected' : '' ?>>
+                                                Lower is Better
+                                            </option>
+                                        </select>
                                     </div>
                                 </div>
 
                                 <div class="col-md-6">
                                     <div class="form-floating">
                                         <input type="number" step="0.01" min="0" max="100" name="weight" id="weight" class="form-control rounded-3" value="<?= esc(number_format((float)$kpi->weight, 2, '.', '')) ?>" required oninput="checkKpiWeight();">
-                                        <label class="text-muted">Weight (%) *</label>
+                                        <label class="text-muted" for="weight">Weight (%) *</label>
                                     </div>
                                     <div id="kpi_weight_error" class="text-danger small mt-1 d-none"></div>
                                 </div>
                                 <div class="col-md-6">
                                     <div class="form-floating">
                                         <input type="number" min="0" name="sort_order" class="form-control rounded-3" value="<?= esc($kpi->sort_order) ?>">
-                                        <label class="text-muted">Sort Order</label>
+                                        <label class="text-muted" for="sort_order">Sort Order</label>
                                     </div>
                                 </div>
 
                                 <div class="col-12">
                                     <div class="form-floating">
                                         <textarea name="description" class="form-control rounded-3" style="height:80px"><?= esc($kpi->description ?? '') ?></textarea>
-                                        <label class="text-muted">Description</label>
+                                        <label class="text-muted" for="description">Description</label>
                                     </div>
                                 </div>
                             </div>
@@ -128,7 +176,7 @@
                 <div class="modal-footer border-0 px-4 pb-4 pt-2">
                     <button type="submit" id="updateKpiBtn" class="btn btn-primary rounded-pill px-4 py-2 fw-semibold">
                         <span id="kpi-edit-spinner" class="spinner-border spinner-border-sm me-2" style="display:none;"></span>
-                        Update KPI
+                        Edit
                     </button>
                     <button type="button" class="btn btn-light rounded-pill px-4 py-2 fw-semibold text-secondary" onclick="closeModal()">Cancel</button>
                 </div>
@@ -142,32 +190,22 @@
 <script>
     lucide.createIcons();
 
-    let objectiveSelect = null;
-    let unitSelect      = null;
+    const tsObjective = new TomSelect('#objective_id', {
+        create: false,
+        placeholder: '-- Select Objective --',
+        allowEmptyOption: true,
+        maxItems: 1,
+        plugins: ['clear_button'],
+        optgroupField: 'optgroup',
+        onChange: function () { checkKpiWeight(); }
+    });
 
-    document.addEventListener('DOMContentLoaded', function () {
-        const objEl = document.getElementById('objective_id');
-        if (objEl && typeof TomSelect !== 'undefined') {
-            objectiveSelect = new TomSelect(objEl, {
-                create: false,
-                maxItems: 1,
-                placeholder: '-- Select Objective --',
-                optgroupField: 'optgroup',
-                onChange: function () { checkKpiWeight(); }
-            });
-        }
-
-        const unitEl = document.getElementById('unit');
-        if (unitEl && typeof TomSelect !== 'undefined') {
-            unitSelect = new TomSelect(unitEl, {
-                create: true,
-                maxItems: 1,
-                placeholder: '-- Select Unit --',
-                persist: false
-            });
-        }
-
-        checkKpiWeight();
+    const tsUnit = new TomSelect('#unit', {
+        create: true,
+        placeholder: '-- Select Unit --',
+        allowEmptyOption: true,
+        maxItems: 1,
+        plugins: ['clear_button']
     });
 
     function getSelectedObjectiveData() {
@@ -215,10 +253,18 @@
 
     document.addEventListener('htmx:beforeRequest', function (e) {
         const form = e.target;
-        if (form.tagName === 'FORM') form.querySelectorAll('input,textarea,select,button').forEach(el => el.disabled = true);
+        if (form.tagName === 'FORM') {
+            form.querySelectorAll('input,textarea,button').forEach(el => el.disabled = true);
+            tsObjective.disable();
+            tsUnit.disable();
+        }
     });
     document.addEventListener('htmx:afterRequest', function (e) {
         const form = e.target;
-        if (form.tagName === 'FORM') form.querySelectorAll('input,textarea,select,button').forEach(el => el.disabled = false);
+        if (form.tagName === 'FORM') {
+            form.querySelectorAll('input,textarea,button').forEach(el => el.disabled = false);
+            tsObjective.enable();
+            tsUnit.enable();
+        }
     });
 </script>

@@ -1,18 +1,26 @@
+
 <?php /** @var array $perspectives */ ?>
-<link href="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/css/tom-select.bootstrap5.css" rel="stylesheet">
 <div class="modal-backdrop fade show" id="modal-backdrop" style="display:block;"></div>
 <div class="modal fade show d-block" id="modal" tabindex="-1" style="display:block;">
     <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content rounded-4 shadow-lg border-0" style="background-color:#f8f9fa;">
+            <link href="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/css/tom-select.bootstrap5.css" rel="stylesheet">
             <style>
-                #objective_list { max-height:300px; overflow-y:auto; padding-right:8px; }
+                .ts-control { border-radius: 0.75rem !important; border-color: #dee2e6 !important; box-shadow: none !important; padding-top: 0.6rem; min-height: 48px; }
+                .ts-wrapper.focus .ts-control { border-color: #86b7fe !important; box-shadow: 0 0 0 .25rem rgba(13,110,253,.25) !important; }
+                
+                /* Fix modal layout to prevent footer from hiding */
+                #objectiveForm { display: flex; flex-direction: column; flex-grow: 1; min-height: 0; overflow: hidden; }
+                #objectiveForm .modal-body { overflow-y: auto; min-height: 0; flex-grow: 1; }
+                
+                #objective_list { max-height: 40vh; overflow-y: auto; padding-right:8px; }
                 #objective_list::-webkit-scrollbar { width:6px; }
                 #objective_list::-webkit-scrollbar-track { background:#f1f1f1; border-radius:10px; }
                 #objective_list::-webkit-scrollbar-thumb { background:#c1c1c1; border-radius:10px; }
                 #objective_list::-webkit-scrollbar-thumb:hover { background:#a8a8a8; }
             </style>
 
-            <div class="modal-header border-0 px-4 pt-4 pb-2">
+            <div class="modal-header border-0 px-4 pt-4 pb-2 flex-shrink-0">
                 <div class="d-flex align-items-center gap-3">
                     <div class="bg-primary bg-opacity-10 text-primary rounded-circle d-flex align-items-center justify-content-center"
                          style="width:48px;height:48px;">
@@ -25,7 +33,7 @@
                         onclick="closeModal()" aria-label="Close"></button>
             </div>
 
-            <div id="modal-response"></div>
+            <div id="modal-response" class="flex-shrink-0"></div>
 
             <form id="objectiveForm"
                   hx-post="<?= url_to('bsc-objective-store') ?>"
@@ -34,41 +42,57 @@
                   onsubmit="return validateSubmit();">
                 <?= csrf_field() ?>
                 <div class="modal-body px-4">
-                    <!-- Input card -->
                     <div class="card border-0 shadow-sm rounded-4 mb-4 bg-white">
                         <div class="card-body p-4">
                             <div class="row g-3">
-                                <!-- Perspective (Tom Select) + Code on the SAME ROW -->
-                                <div class="col-md-8">
-                                    <label class="form-label small text-muted mb-1">
-                                        <?= lang('Bsc.perspective') ?> *
-                                    </label>
-                                    <select id="o_perspective" class="form-select rounded-3 shadow-none">
-                                        <option value=""><?= lang('Bsc.selectPerspective') ?></option>
-                                        <?php foreach ($perspectives as $p): ?>
-                                            <option value="<?= esc($p->id) ?>"
+                                <div class="row g-3">
+                                    <div class="col-md-8">
+                                        <label class="form-label small text-muted mb-1" for="o_perspective">
+                                            <?= lang('Bsc.perspective') ?> *
+                                        </label>
+
+                                        <select
+                                            id="o_perspective"
+                                            class="form-select"
+                                            >
+
+                                            <option value=""><?= lang('Bsc.selectPerspective') ?></option>
+
+                                            <?php foreach ($perspectives as $p): ?>
+                                                <option
+                                                    value="<?= esc($p->id) ?>"
                                                     data-weight="<?= esc($p->weight ?? 0) ?>"
                                                     data-color="<?= esc($p->color ?? '#4f46e5') ?>"
                                                     data-icon="<?= esc($p->icon ?? 'layers') ?>">
-                                                <?= esc($p->name) ?> (<?= esc($p->code) ?>) — <?= esc(number_format((float)($p->weight ?? 0), 2)) ?>%
-                                            </option>
-                                        <?php endforeach; ?>
-                                    </select>
-                                </div>
-                                <div class="col-md-4">
-                                    <div class="form-floating">
-                                        <input type="text" id="o_code"
-                                               class="form-control rounded-3 shadow-none text-uppercase"
-                                               placeholder="REV"
-                                               oninput="this.value = this.value.toUpperCase().replace(/\s/g,'')">
-                                        <label class="text-muted"><?= lang('Bsc.code') ?></label>
+
+                                                    <?= esc($p->name) ?>
+                                                    (<?= esc($p->code) ?>)
+                                                    — <?= esc(number_format((float)($p->weight ?? 0), 2)) ?>%
+
+                                                </option>
+                                            <?php endforeach; ?>
+
+                                        </select>
+                                    </div>
+
+                                    <div class="col-md-4">
+                                        <label class="form-label small text-muted mb-1" for="o_code">
+                                            <?= lang('Bsc.code') ?>
+                                        </label>
+
+                                        <input
+                                            type="text"
+                                            id="o_code"
+                                            class="form-control rounded-3 text-uppercase"
+                                            placeholder="REV"
+                                            maxlength="30"
+                                            oninput="this.value=this.value.toUpperCase().replace(/\s/g,'')">
                                     </div>
                                 </div>
 
-                                <!-- Objective Name — LONG / full width -->
                                 <div class="col-md-12">
                                     <div class="form-floating">
-                                        <input type="text" id="o_name" class="form-control rounded-3 shadow-none"
+                                        <input type="text" id="o_name" class="form-control rounded-3"
                                                placeholder="Increase revenue">
                                         <label class="text-muted"><?= lang('Bsc.objectiveName') ?> *</label>
                                     </div>
@@ -77,7 +101,7 @@
                                 <div class="col-md-4">
                                     <div class="form-floating">
                                         <input type="number" step="0.01" min="0" max="100" id="o_weight"
-                                               class="form-control rounded-3 shadow-none"
+                                               class="form-control rounded-3"
                                                placeholder="25.00" value="25.00"
                                                oninput="checkAddWeight();">
                                         <label class="text-muted"><?= lang('Bsc.weightPercent') ?> *</label>
@@ -86,7 +110,7 @@
                                 </div>
                                 <div class="col-md-8">
                                     <div class="form-floating">
-                                        <textarea id="o_description" class="form-control rounded-3 shadow-none"
+                                        <textarea id="o_description" class="form-control rounded-3"
                                                   style="height:48px" placeholder="Short description..."></textarea>
                                         <label class="text-muted"><?= lang('Bsc.description') ?></label>
                                     </div>
@@ -116,7 +140,6 @@
                         </div>
                     </div>
 
-                    <!-- Added list -->
                     <div>
                         <h6 class="fw-bold text-secondary mb-3 px-1"><?= lang('Bsc.addedObjectives') ?></h6>
                         <div class="accordion" id="objective_list"></div>
@@ -125,7 +148,7 @@
 
                 <div id="obj_hidden_inputs"></div>
 
-                <div class="modal-footer border-0 px-4 pb-4 pt-2">
+                <div class="modal-footer border-0 px-4 pb-4 pt-2 flex-shrink-0">
                     <button type="submit" id="saveObjBtn"
                             class="btn btn-primary rounded-pill px-4 py-2 fw-semibold">
                         <span id="obj-loading-spinner"
@@ -148,7 +171,15 @@
 
     let objectives = [];
     let editIndex  = null;
-    let perspectiveSelect = null;
+
+    const tsPerspective = new TomSelect('#o_perspective', {
+        create: false,
+        placeholder: '<?= lang('Bsc.selectPerspective') ?>',
+        allowEmptyOption: true,
+        maxItems: 1,
+        plugins: ['clear_button'],
+        onChange: function () { checkAddWeight(); }
+    });
 
     const perspectives = [
         <?php foreach ($perspectives as $p): ?>
@@ -166,20 +197,6 @@
     function getPerspective(id) {
         return perspectives.find(p => p.id == id);
     }
-
-    document.addEventListener('DOMContentLoaded', function () {
-        const perspEl = document.getElementById('o_perspective');
-        if (perspEl && typeof TomSelect !== 'undefined') {
-            perspectiveSelect = new TomSelect(perspEl, {
-                create: false,
-                maxItems: 1,
-                placeholder: '<?= lang('Bsc.selectPerspective') ?>',
-                sortField: { field: 'text', direction: 'asc' },
-                onChange: function () { checkAddWeight(); }
-            });
-        }
-        renderObjectives();
-    });
 
     function getSelectedPerspectiveWeight() {
         const sel = document.getElementById('o_perspective');
@@ -322,11 +339,7 @@
 
     function editObjective(index) {
         const o = objectives[index];
-        if (perspectiveSelect) {
-            perspectiveSelect.setValue(o.perspective_id);
-        } else {
-            document.getElementById('o_perspective').value = o.perspective_id;
-        }
+        tsPerspective.setValue(o.perspective_id);
         document.getElementById('o_name').value        = o.name;
         document.getElementById('o_code').value        = o.code;
         document.getElementById('o_weight').value      = o.weight;
@@ -339,8 +352,7 @@
     }
 
     function clearObjInputs() {
-        if (perspectiveSelect) perspectiveSelect.clear();
-        else document.getElementById('o_perspective').value = '';
+        tsPerspective.clear();
         document.getElementById('o_name').value        = '';
         document.getElementById('o_code').value        = '';
         document.getElementById('o_weight').value      = '25.00';
@@ -383,8 +395,10 @@
 
     document.addEventListener('htmx:beforeRequest', () => {
         document.getElementById('obj-loading-spinner').style.display = 'inline-block';
+        tsPerspective.disable();
     });
     document.addEventListener('htmx:afterRequest', () => {
         document.getElementById('obj-loading-spinner').style.display = 'none';
+        tsPerspective.enable();
     });
 </script>

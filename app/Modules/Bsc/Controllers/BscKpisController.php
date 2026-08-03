@@ -45,46 +45,77 @@ class BscKpisController extends AdminController
     public function storeKpi()
     {
         $isHtmx = $this->request->getHeaderLine('HX-Request') === 'true';
-        $post   = $this->request->getPost();
+        $kpis   = $this->request->getPost('kpis');
 
-        if (empty($post['name'])) {
-            if ($isHtmx) return $this->response->setBody(alert('danger', 'KPI name is required.'));
-            return redirect()->back()->withInput()->with('error', 'KPI name is required.');
+        if (empty($kpis)) {
+            if ($isHtmx) return $this->response->setBody(alert('danger', 'Please add at least one KPI.'));
+            return redirect()->back()->with('errors', ['kpis' => 'Please add at least one KPI']);
         }
 
-        $objectiveId = (int) ($post['objective_id'] ?? 0);
-        $newWeight = (float) ($post['weight'] ?? 0);
+        $errors = [];
+        $count  = 0;
 
-        $objectiveModel = new \App\Modules\Bsc\Models\BscObjectivesModel();
-        $objective = $objectiveModel->find($objectiveId);
-        
-        if ($objective) {
-            $objWeight = (float)$objective->weight;
-            
-            $usedWeight = (float) ($this->kpiModel->builder()
-                ->selectSum('weight')
-                ->where('objective_id', $objectiveId)
-                ->where('is_active', 1)
-                ->get()
-                ->getRow()
-                ->weight ?? 0);
-            
-            $futureTotalWeight = $usedWeight + (isset($post['is_active']) ? $newWeight : 0);
-            
-            if ($futureTotalWeight > $objWeight) {
-                $available = $objWeight - $usedWeight;
-                $msg = "KPI weight exceeds the available limit for this Objective. Available: {$available}%. You tried to set: {$newWeight}%.";
-                if ($isHtmx) return $this->response->setBody(alert('danger', $msg));
-                return redirect()->back()->withInput()->with('error', $msg);
+        // Group new KPIs by objective to sum their weights accurately
+        $newWeightsByObjective = [];
+        foreach ($kpis as $kpi) {
+            $oid = $kpi['objective_id'] ?? 0;
+            if (!isset($newWeightsByObjective[$oid])) {
+                $newWeightsByObjective[$oid] = 0;
+            }
+            if (isset($kpi['is_active'])) {
+                $newWeightsByObjective[$oid] += (float)($kpi['weight'] ?? 0);
             }
         }
 
-        if (!$this->validate($this->kpiModel->validationRules)) {
-            return $this->failValidation($isHtmx);
+        $objectiveModel = new \App\Modules\Bsc\Models\BscObjectivesModel();
+
+        foreach ($newWeightsByObjective as $oid => $newWeightSum) {
+            $objective = $objectiveModel->find($oid);
+            if ($objective) {
+                $objWeight = (float)$objective->weight;
+                
+                $usedWeight = (float) ($this->kpiModel->builder()
+                    ->selectSum('weight')
+                    ->where('objective_id', $oid)
+                    ->where('is_active', 1)
+                    ->get()
+                    ->getRow()
+                    ->weight ?? 0);
+                
+                if (($usedWeight + $newWeightSum) > $objWeight) {
+                    $available = $objWeight - $usedWeight;
+                    $errors[] = "Total weight for '{$objective->name}' exceeds the available limit. Available: {$available}%. Attempted to add: {$newWeightSum}%.";
+                }
+            }
         }
 
-        $ok = $this->kpiService->store($post, auth()->id() ?? null);
-        return $this->respond($ok, $isHtmx, 'KPI saved successfully.', 'KPI could not be saved.');
+        if (!empty($errors)) {
+            if ($isHtmx) return $this->response->setBody(alert('danger', implode('<br>', $errors)));
+            return redirect()->back()->withInput()->with('errors', $errors);
+        }
+
+        foreach ($kpis as $kpi) {
+            if (!$this->validateData($kpi, $this->kpiModel->validationRules)) {
+                $errors = array_merge($errors, $this->validator->getErrors());
+                continue;
+            }
+            $ok = $this->kpiService->store($kpi, auth()->id() ?? null);
+            if ($ok) $count++;
+        }
+
+        if (!empty($errors)) {
+            $uniqueErrors = array_unique($errors);
+            if ($isHtmx) return $this->response->setBody(alert('danger', implode('<br>', $uniqueErrors)));
+            return redirect()->back()->withInput()->with('errors', $uniqueErrors);
+        }
+
+        if ($isHtmx) {
+            $msg    = $count . ' KPI(s) saved successfully!';
+            $script = '<script>setTimeout(() => { closeModal(); window.location.reload(); }, 1000);</script>';
+            return $this->response->setBody(alert('primary', $msg) . $script);
+        }
+
+        return redirect()->to($this->adminLink)->with('message', 'KPIs saved successfully');
     }
 
     public function showKpi(int $id)
