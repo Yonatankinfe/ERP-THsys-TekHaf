@@ -20,6 +20,7 @@ class StoreIssueItemModel extends Model
         "item_id",
         "item_code",
         "item_description",
+        "vehicle_id",
         "quantity_issued",
         "unit_of_measure",
         "unit_price",

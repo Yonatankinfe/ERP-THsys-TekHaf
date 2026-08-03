@@ -43,6 +43,7 @@ use App\Modules\Hr\Entities\Employee;
 use App\Modules\Company\Models\HolidaysModel;
 use App\Modules\Company\Models\CompanyWorkSettingsModel;
 use App\Modules\Payroll\Models\PayrollSheetsModel;
+use App\Modules\Payroll\Models\WorkEntriesModel;
 use Psr\Log\LoggerInterface;
 use CodeIgniter\I18n\Time;
 use DateTime;
@@ -1868,6 +1869,30 @@ class EmployeesController extends AdminController
 
         if ($employee->id) {
             $this->persistEmployeePosition((int) $employee->id, $postData);
+            
+            // Update future unapproved work entries if the employee is terminated
+            if (strtolower(trim((string) ($employee->employment_status ?? ''))) === 'terminated' && !empty($employee->terminated_date)) {
+                $workEntriesModel = new WorkEntriesModel();
+                $workEntriesModel->where('employee_id', $employee->id)
+                    ->where('date >', $employee->terminated_date)
+                    ->where('status !=', 'Approved')
+                    ->set([
+                        'employment_status' => 'Terminated',
+                        'timetable'         => 'OFF',
+                        'on_duty'           => null,
+                        'off_duty'          => null,
+                        'clock_in'          => null,
+                        'clock_out'         => null,
+                        'normal'            => 0,
+                        'real_time'         => 0,
+                        'work_time'         => 0,
+                        'calculated_hours'  => 0,
+                        'normal_days'       => 0,
+                        'is_weekend'        => 0,
+                        'is_holiday'        => 0
+                    ])
+                    ->update();
+            }
         }
 
         $userID  = auth()->user()->id;
@@ -2047,8 +2072,15 @@ class EmployeesController extends AdminController
         }
 
         $employee = $this->employeesModel
+            ->withDeleted()
             ->where("employees.hash_id", $hashId)
             ->first();
+
+        if (!$employee) {
+            return redirect()
+                ->to($this->adminLink . "/")
+                ->with("error", "Employee not found.");
+        }
 
         $userId = $employee->user_id ?? null;
         $user = $this->users->find($userId);

@@ -1500,7 +1500,8 @@ private function exportPayrollSheet($sheet, $sheets, $period)
         $taxableIncome = (float) ($s->taxable_income ?? 0);
         $incomeTax = (float) ($s->income_tax ?? 0);
         $otherDeductions = (float) ($s->other_deductions ?? 0);
-        $totalDeductions = (float) ($s->total_deductions ?? 0);
+        $totalDeductions = $pensionEmployee + $pensionEmployer + $incomeTax + $otherDeductions;
+        
         $netPay = (float) ($s->net_pay ?? 0);
 
         $sid = (int) ($s->id ?? 0);

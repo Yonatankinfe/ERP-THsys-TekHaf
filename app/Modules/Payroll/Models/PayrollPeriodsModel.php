@@ -110,8 +110,8 @@ class PayrollPeriodsModel extends Model
                 $allowedTransitions = [
                     'Draft' => ['Processing', 'Completed'],
                     'Processing' => ['Completed', 'Draft'],
-                    'Completed' => ['Locked'],
-                    'Locked' => [] 
+                    'Completed' => ['Locked', 'Processing'],
+                    'Locked' => []
                 ];
                 
                 if (!in_array($newStatus, $allowedTransitions[$currentStatus] ?? [])) {

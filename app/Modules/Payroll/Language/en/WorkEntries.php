@@ -18,7 +18,7 @@ return [
     'back' => 'Back',
     'cancel' => 'Cancel',
     'approveAll' => 'Approve all',
-    'saveChanges' => 'Save changes',
+    'saveChanges' => 'Save ',
     'approve' => 'Approve',
     'reject' => 'Reject',
     'edit' => 'Edit',

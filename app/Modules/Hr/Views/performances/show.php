@@ -157,7 +157,7 @@
                                     <div class="col">
                                         <div class="d-flex align-items-center">
                                             <div class="icon-shape bg-soft-primary icon-sm fw-bold">
-                                                <?= substr($assignment->employee_first_name, 0, 1) ?>
+                                                <?= substr($assignment->department_name, 0, 1) ?>
                                             </div>
                                             <div>
                                                 <h6 class="mb-0 fw-bold"><?= esc($assignment->department_name) ?> </h6>

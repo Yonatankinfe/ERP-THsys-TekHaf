@@ -364,18 +364,40 @@ class="back">&larr;
     </div>    
 
 
-
 <!-- ========== SECTION 6: ITEMS TABLE ========== -->
 <x-admin-box>
-    <div class="row pb-2 mb-2 border-bottom align-items-center">
-        <div class="col-md-1"><label class="form-label fw-bold text-uppercase"></label></div>
-        <div class="col-md-2"><label class="form-label fw-bold text-uppercase"><?= lang('Purchasing.labelCode') ?></label></div>        
-        <div class="col-md-3"><label class="form-label fw-bold text-uppercase"><?= lang('Purchasing.labelDescription') ?></label></div>       
-        <div class="col-md-1"><label class="form-label fw-bold text-uppercase"><?= lang('Purchasing.labelUnitOfMeasurementShort2') ?></label></div>           
-        <div class="col-md-1"><label class="form-label fw-bold text-uppercase"><?= lang('Purchasing.labelQuantity') ?></label></div>
-        <div class="col-md-1"><label class="form-label fw-bold text-uppercase">Unit Cost</label></div>
-        <div class="col-md-1"><label class="form-label fw-bold text-uppercase"><?= lang('Purchasing.labelLineTotal') ?></label></div>
-        <div class="col-md-1"><label class="form-label fw-bold text-uppercase"><?= lang('Purchasing.labelWarehouse') ?></label></div>
+    <!-- Header Row - Updated to match flexbox layout -->
+    <div class="d-flex flex-wrap align-items-center gap-2 pb-2 mb-2 border-bottom">
+        <div style="min-width: 40px; flex: 0 0 40px;">
+            <label class="form-label fw-bold text-uppercase mb-0"></label>
+        </div>
+        <div style="min-width: 150px; flex: 2;">
+            <label class="form-label fw-bold text-uppercase mb-0"><?= lang('Purchasing.labelCode') ?></label>
+        </div>        
+        <div style="min-width: 150px; flex: 2;">
+            <label class="form-label fw-bold text-uppercase mb-0"><?= lang('Purchasing.labelDescription') ?></label>
+        </div>
+        <div style="min-width: 80px; flex: 1;">
+            <label class="form-label text-uppercase mb-0"><?= lang('Purchasing.labelPlateNumber') ?></label>
+        </div>
+        <div style="min-width: 80px; flex: 1;">
+            <label class="form-label fw-bold text-uppercase mb-0"><?= lang('Purchasing.labelUnitOfMeasurementShort2') ?></label>
+        </div>           
+        <div style="min-width: 80px; flex: 1;">
+            <label class="form-label fw-bold text-uppercase mb-0"><?= lang('Purchasing.labelQuantity') ?></label>
+        </div>
+        <div style="min-width: 100px; flex: 1;">
+            <label class="form-label fw-bold text-uppercase mb-0">Unit Cost</label>
+        </div>
+        <div style="min-width: 100px; flex: 1;">
+            <label class="form-label fw-bold text-uppercase mb-0"><?= lang('Purchasing.labelLineTotal') ?></label>
+        </div>
+        <div style="min-width: 80px; flex: 1;">
+            <label class="form-label fw-bold text-uppercase mb-0"><?= lang('Purchasing.labelWarehouse') ?></label>
+        </div>
+        <div style="min-width: 40px; flex: 0 0 40px;">
+            <label class="form-label fw-bold text-uppercase mb-0"></label>
+        </div>
     </div>
 
     <div id="voucher_items">
@@ -386,43 +408,65 @@ class="back">&larr;
 
             <?php foreach ($items as $index => $item): ?>
                 <span id="row<?= $index + 1 ?>">
-
-                <div class="row tr_input mb-2 align-items-center">
-
-                <div class="col-md-1">
-                    <span class="cursor-move text-muted d-inline-block text-center" style="cursor: grab;">
-                        <span class="fas fa-grip-vertical fa-lg"></span>
-                    </span>
-                </div>                           
-                    <div class="col-md-2 mb-2">
+                <div class="d-flex flex-wrap align-items-center gap-2 tr_input mb-2" data-row-id="<?= $index + 1 ?>">
                     
-                    <input type="hidden" class="itemid" name="itemid[<?= $index + 1 ?>]" id="itemid_<?= $index + 1 ?>" value="<?= esc($item->item_id ?? '') ?>" placeholder="Item ID" readonly>
-
-                        <input type="text" class="form-control itemcode" name="itemcode[<?= $index + 1 ?>]" id="itemcode_<?= $index + 1 ?>" placeholder="<?= lang('Purchasing.searchCode') ?>" 
+                    <!-- Drag handle -->
+                    <div style="min-width: 40px; flex: 0 0 40px;">
+                        <span class="cursor-move text-muted d-inline-block text-center" style="cursor: grab;">
+                            <span class="fas fa-grip-vertical fa-lg"></span>
+                        </span>
+                    </div>
+                    
+                    <!-- Code -->
+                    <div style="min-width: 150px; flex: 2;">
+                        <input type="hidden" class="itemid" name="itemid[<?= $index + 1 ?>]" id="itemid_<?= $index + 1 ?>" value="<?= esc($item->item_id ?? '') ?>" placeholder="Item ID" readonly>
+                        <input type="text" class="form-control form-control--sm itemcode" name="itemcode[<?= $index + 1 ?>]" id="itemcode_<?= $index + 1 ?>" placeholder="<?= lang('Purchasing.searchCode') ?>" 
                             value="<?= esc($item->item_code ?? '') ?>" required>
                     </div>
-                    <div class="col-md-3 mb-2">                    
-                        <input type="text" class="form-control itemdescription" name="itemdescription[<?= $index + 1 ?>]" id="itemdescription_<?= $index + 1 ?>"   placeholder="<?= lang('Purchasing.labelMaterialDescription') ?>" 
+                    
+                    <!-- Description -->
+                    <div style="min-width: 150px; flex: 2;">                    
+                        <input type="text" class="form-control form-control--sm itemdescription" name="itemdescription[<?= $index + 1 ?>]" id="itemdescription_<?= $index + 1 ?>" placeholder="<?= lang('Purchasing.labelMaterialDescription') ?>" 
                             value="<?= esc($item->item_description ?? '') ?>" required>               
                     </div>
-                    <div class="col-md-1">
-                                        
-                    <?= getUomSelectOptions($item->unit_of_measure, $index + 1, [], true) ?>
 
-                           
+                    <!-- Plate Number -->
+                    <div style="min-width: 80px; flex: 1;">
+                        <select class="form-control form-control--sm vehicleid vehicle-select" name="vehicleid[<?= $index + 1 ?>]" id="vehicleid_<?= $index + 1 ?>">
+                            <option value="">Select...</option>
+                            <?php foreach ($vehicles as $vehicle) : ?>
+                                <option value="<?= $vehicle->id ?>" <?php if (isset($item) && $item->vehicle_id == $vehicle->id) : ?>
+                                    selected <?php endif ?>>
+                                    <?= $vehicle->plate_number ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>                
                     </div>
-                    <div class="col-md-1 mb-2">
-                        <input type="number" step="0.01" class="form-control itemquantity" name="itemquantity[<?= $index + 1 ?>]" id="itemquantity_<?= $index + 1 ?>" 
+
+                    <!-- UOM -->
+                    <div style="min-width: 80px; flex: 1;">                                        
+                        <?= getUomSelectOptions($item->unit_of_measure, $index + 1, [], true) ?>
+                    </div>
+                    
+                    <!-- Quantity -->
+                    <div style="min-width: 80px; flex: 1;">
+                        <input type="number" step="0.01" class="form-control form-control--sm itemquantity" name="itemquantity[<?= $index + 1 ?>]" id="itemquantity_<?= $index + 1 ?>" 
                             placeholder="Qty" value="<?= esc($item->quantity_issued ?? '1') ?>" min="0.01" required>
                     </div>
-                    <div class="col-md-1 mb-2" style="min-width: 120px;">
-                        <input type="number" step="0.01" class="form-control unitcost" name="unitcost[<?= $index + 1 ?>]" id="unitcost_<?= $index + 1 ?>" placeholder="Unit Cost" value="<?= esc($item->unit_cost ?? '0') ?>" min="0">
+                    
+                    <!-- Unit Cost -->
+                    <div style="min-width: 100px; flex: 1;">
+                        <input type="number" step="0.01" class="form-control form-control--sm unitcost" name="unitcost[<?= $index + 1 ?>]" id="unitcost_<?= $index + 1 ?>" placeholder="Unit Cost" value="<?= esc($item->unit_cost ?? '0') ?>" min="0">
                     </div>
-                    <div class="col-md-1 mb-2" style="min-width: 120px;">
-                        <input type="number" step="0.01" class="form-control totalcost" name="totalcost[<?= $index + 1 ?>]" id="totalcost_<?= $index + 1 ?>" placeholder="Total" value="<?= esc($item->total_cost ?? '0') ?>" readonly>
+                    
+                    <!-- Total -->
+                    <div style="min-width: 100px; flex: 1;">
+                        <input type="number" step="0.01" class="form-control form-control--sm totalcost" name="totalcost[<?= $index + 1 ?>]" id="totalcost_<?= $index + 1 ?>" placeholder="Total" value="<?= esc($item->total_cost ?? '0') ?>" readonly>
                     </div>
-                    <div class="col-md-1 mb-2">                    
-                        <select class="form-control warehouselocation" name="warehouselocation[<?= $index + 1 ?>]" id="warehouselocation_[<?= $index + 1 ?>]" required>
+                    
+                    <!-- Warehouse -->
+                    <div style="min-width: 80px; flex: 1;">                    
+                        <select class="form-control form-control--sm warehouselocation" name="warehouselocation[<?= $index + 1 ?>]" id="warehouselocation_[<?= $index + 1 ?>]" required>
                             <option value="">Warehouse</option>
                             <?php foreach ($locations as $location): ?>
                                 <option value="<?= $location->id ?>" 
@@ -432,8 +476,10 @@ class="back">&larr;
                             <?php endforeach; ?>
                         </select>                    
                     </div>
+                    
+                    <!-- Delete button -->
                     <?php if ($isEditable): ?>
-                    <div class="col-md-1 mb-2">
+                    <div style="min-width: 30px; flex: 0 0 40px;">
                         <button type="button" class="btn btn-sm btn-danger remove-row" onclick="this.closest('.tr_input').remove(); updateTotals();">
                             <span class="fas fa-trash-alt"></span>
                         </button>
@@ -444,63 +490,91 @@ class="back">&larr;
             <?php endforeach; ?>
 
         <?php else: ?>
-    <?php $rowIndex = 1; ?>
-    <span id="row<?= $rowIndex ?>">
+            <?php $rowIndex = 1; ?>
+            <span id="row<?= $rowIndex ?>">
+            <div class="d-flex flex-wrap align-items-center gap-2 tr_input mb-2" data-row-id="<?= $rowIndex ?>">
+                
+                <!-- Drag handle -->
+                <div style="min-width: 40px; flex: 0 0 40px;">
+                    <span class="cursor-move text-muted d-inline-block text-center" style="cursor: grab;">
+                        <span class="fas fa-grip-vertical fa-lg"></span>
+                    </span>
+                </div>
+                
+                <!-- Code -->
+                <div style="min-width: 150px; flex: 2;">
+                    <input type="hidden" class="itemid" name="itemid[]">
+                    <input type="text" class="form-control form-control--sm itemcode" name="itemcode[]" 
+                        placeholder="<?= lang('Purchasing.searchCode') ?>" required>
+                </div>
+                
+                <!-- Description -->
+                <div style="min-width: 150px; flex: 2;">                   
+                    <input type="text" class="form-control form-control--sm itemdescription" name="itemdescription[]" 
+                        placeholder="<?= lang('Purchasing.labelMaterialDescription') ?>" required>
+                </div>
 
-        <div class="row tr_input mb-2 align-items-center" data-row-id="<?= $rowIndex ?>">
-            <!-- Drag handle column -->
-            <div class="col-md-1 col-6">
-                <span class="cursor-move text-muted d-inline-block text-center" style="cursor: grab;">
-                    <span class="fas fa-grip-vertical fa-lg"></span>
-                </span>
-            </div>
-            <div class="col-md-2 col-12">
-                <input type="hidden" class="itemid" name="itemid[]">
-                <input type="text" class="form-control form-control--sm itemcode" name="itemcode[]" 
-                    placeholder="<?= lang('Purchasing.searchCode') ?>" required>
-            </div>
-            <div class="col-md-3 col-12">                   
-                <input type="text" class="form-control form-control--sm itemdescription" name="itemdescription[]" 
-                    placeholder="<?= lang('Purchasing.labelMaterialDescription') ?>" required>
-            </div>
-            <div class="col-md-1 col-12">               
-                <?= getUomSelectOptions(null, $rowIndex) ?>
-            </div>
-            <div class="col-md-1 col-12">
-                <input type="number" step="0.01" class="form-control form-control--sm itemquantity" name="itemquantity[]" 
-                    placeholder="Qty" value="1" min="0.01" required>
-            </div>
-            <div class="col-md-1 col-12">
-                <input type="number" step="0.01" class="form-control unitcost" 
-                    name="unitcost[]" placeholder="Unit Cost (ETB)" value="0" min="0">
-            </div>
-            <div class="col-md-1 col-12">
-                <input type="number" step="0.01" class="form-control totalcost" 
-                    name="totalcost[]" placeholder="Total (ETB)" value="0" readonly>
-            </div>
-            <div class="col-md-1 col-12">
-                <select class="form-control warehouselocation" name="warehouselocation[]" required>
-                    <option value=""><?= lang('Purchasing.labelWarehouse') ?></option>
-                    <?php foreach ($locations as $location): ?>
-                        <option value="<?= esc($location->id) ?>"><?= esc($location->name) ?></option>
+                <!-- Plate Number -->
+                <div style="min-width: 80px; flex: 1;">
+                    <select class="form-control form-control--sm vehicleid vehicle-select" name="vehicleid[]" style="width: 100%;">
+                        <option value="">Select...</option>
+                        <?php foreach ($vehicles as $vehicle): ?>
+                        <option value="<?= $vehicle->id ?>">
+                             <?= $vehicle->plate_number ?>
+                        </option>
                     <?php endforeach; ?>
-                </select>
-            </div>
+                    </select>                
+                </div>
+                
+                <!-- UOM -->
+                <div style="min-width: 80px; flex: 1;">               
+                    <?= getUomSelectOptions(null, $rowIndex) ?>
+                </div>
+                
+                <!-- Quantity -->
+                <div style="min-width: 80px; flex: 1;">
+                    <input type="number" step="0.01" class="form-control form-control--sm itemquantity" name="itemquantity[]" 
+                        placeholder="Qty" value="1" min="0.01" required>
+                </div>
+                
+                <!-- Unit Cost -->
+                <div style="min-width: 100px; flex: 1;">
+                    <input type="number" step="0.01" class="form-control form-control--sm unitcost" 
+                        name="unitcost[]" placeholder="Unit Cost (ETB)" value="0" min="0">
+                </div>
+                
+                <!-- Total -->
+                <div style="min-width: 100px; flex: 1;">
+                    <input type="number" step="0.01" class="form-control form-control--sm totalcost" 
+                        name="totalcost[]" placeholder="Total (ETB)" value="0" readonly>
+                </div>
+                
+                <!-- Warehouse -->
+                <div style="min-width: 80px; flex: 1;">
+                    <select class="form-control form-control--sm warehouselocation" name="warehouselocation[]" required>
+                        <option value=""><?= lang('Purchasing.labelWarehouse') ?></option>
+                        <?php foreach ($locations as $location): ?>
+                            <option value="<?= esc($location->id) ?>"><?= esc($location->name) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
 
-            <?php if ($isEditable): ?>
-            <div class="col-md-1">
-                <button type="button" class="btn btn-sm btn-danger remove-row d-none" onclick="removeRow(this)"><span class="fas fa-trash-alt"></span></button>               
+                <!-- Delete button -->
+                <?php if ($isEditable): ?>
+                <div style="min-width: 40px; flex: 0 0 40px;">
+                    <button type="button" class="btn btn-sm btn-danger remove-row d-none" onclick="removeRow(this)"><span class="fas fa-trash-alt"></span></button>               
+                </div>
+                <?php else: ?>
+                <div style="min-width: 40px; flex: 0 0 40px;"></div>
+                <?php endif; ?>
             </div>
-            <?php else: ?>
-            <div class="col-md-1"></div>
-            <?php endif; ?>
-        </div>
-    </span>
-    <input type="hidden" name="next_item_index" id="next_item_index" value="2">
-<?php endif; ?>
+            </span>
+            <input type="hidden" name="next_item_index" id="next_item_index" value="2">
+        <?php endif; ?>
     </div>
-<?php if ($isEditable): ?>
-   <div class="mt-4 text-center">
+
+    <?php if ($isEditable): ?>
+    <div class="mt-4 text-center">
         <button type="button" class="btn btn-light rounded-pill px-4"
             hx-post="<?= $adminLink . 'add-item-row' ?>"
             hx-target="#voucher_items"
@@ -509,15 +583,13 @@ class="back">&larr;
             <span class="fas fa-plus me-2"></span><?= lang('Purchasing.labelAddItem') ?>
         </button>
     </div>
-<?php else: ?> 
-
-   <div class="mt-4 text-center">
+    <?php else: ?> 
+    <div class="mt-4 text-center">
         <button type="button" class="btn btn-secondary rounded-pill px-4" disabled>
             <span class="fas fa-plus me-2"></span><?= lang('Purchasing.labelAddItem') ?> <?= lang('Purchasing.labelLocked') ?>
         </button>
     </div>    
-
-<?php endif; ?>
+    <?php endif; ?>
     
     <!-- ========== SECTION 7: SUMMARY TOTALS ========== -->
     <div class="row mt-4 pt-2 border-top">
@@ -547,7 +619,6 @@ class="back">&larr;
     <input type="hidden" name="total_quantity" id="total_quantity" value="0">
 
     <x-button-container>
-        
         <?php if ($isEditable): ?>
             <x-button><?= lang('Purchasing.save') ?></x-button>
             <a href="<?= $backLink ?>" class="btn btn-outline-secondary btn-lg text-decoration-none rounded-pill px-4"><?= lang('Purchasing.cancel') ?></a>
@@ -560,6 +631,8 @@ class="back">&larr;
     </x-button-container>
 
 </x-admin-box>
+
+
 
 </form>
 
@@ -824,6 +897,51 @@ document.addEventListener("htmx:responseError", function(event) {
         event.target.querySelectorAll("input, textarea, select, button").forEach(el => el.disabled = false);
     }
     alert("Error: " + (event.detail.xhr.statusText || "Something went wrong"));
+});
+
+</script>
+
+<script>
+
+function initTomSelect(el) {
+    if (!el || el.tagName !== 'SELECT') return;
+    if (el.tomselect) return;
+
+    try {
+        const ts = new TomSelect(el, {
+            allowEmptyOption: true,
+            create: false,
+            placeholder: "Select a vehicle...",
+            hideSelected: false,
+            maxOptions: null,
+            // Optional: Keep this if you want to log when user opens it manually
+            onDropdownOpen: function(dropdown) {
+                console.log('Dropdown opened, items count:', dropdown.children.length);
+            }
+        });
+        
+        // REMOVE or COMMENT OUT this entire block:
+        // setTimeout(() => {
+        //     console.log('Trying to open dropdown...');
+        //     ts.open();
+        // }, 1000);
+        
+    } catch (e) {
+        console.warn("TomSelect failed:", e);
+    }
+}
+
+// HTMX Listener
+document.body.addEventListener('htmx:afterProcessNode', function(evt) {
+    const newSelects = evt.detail.elt.querySelectorAll('.vehicle-select');
+    newSelects.forEach(el => {
+        requestAnimationFrame(() => initTomSelect(el));
+    });
+});
+
+// Initialize existing selects on page load (add this if not already present)
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('.vehicle-select').forEach(initTomSelect);
 });
 
 </script>

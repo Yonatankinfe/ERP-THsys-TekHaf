@@ -595,8 +595,7 @@ if (!function_exists("renderStepper")) {
                 "draft" => "Draft",
                 "received" => "Received",
                 "checked" => "Checked",
-                "approved" => "Approved",
-                "cancelled" => "Cancelled"
+                "approved" => "Approved"
             ],
             "store_issues" => [
                 "draft" => "Draft",

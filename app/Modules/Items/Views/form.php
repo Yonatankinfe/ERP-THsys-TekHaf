@@ -12,7 +12,6 @@ class="back">&larr;
 </h2>
 </div>
 
-
 <?php if (isset($item->id)): ?>
 <div class="col-auto">
 <a href="<?= url_to('item-show', $item->id) ?>" class="d-inline-flex align-items-center btn btn-outline-primary text-decoration-none px-3 rounded-pill"><?= lang('Items.show') ?></a>
@@ -37,7 +36,6 @@ href="<?= url_to('recycler-restore', 'items', $item->id) ?>"><?= lang('Items.res
 </div>
 <?php endif; ?>
 
-
 <div id="hx_response"></div>
 
 <form method="post" autocomplete="off" hx-post="<?= $adminLink . 'save' ?>" hx-target="#hx_response" hx-swap="innerHTML">
@@ -46,7 +44,6 @@ href="<?= url_to('recycler-restore', 'items', $item->id) ?>"><?= lang('Items.res
 <?php if (! is_null($item->id)) : ?>
 <input type="hidden" id="id" name="id" value="<?= $item->id ?>">
 <?php endif; ?>
-
 
 <?php if (! is_null($item->id)) : ?>
 <div class="form-group d-none">
@@ -63,8 +60,6 @@ echo error('slug');
 </p>
 </div>
 <?php endif; ?>
-
-
 
 <x-admin-box>
 <div class="mb-3 row">
@@ -98,6 +93,7 @@ echo error('title');
 </div>
 </div>
 </div>
+
 <!-- Item type (stock_item, service) -->
 <div class="mb-3 row d-nnone">
 <label for="type" class="col-sm-2 form-label">Item class</label>
@@ -229,7 +225,7 @@ value="<?= old('manufacturer_name', $item->manufacturer_name ?? '') ?>">
 <div class="form-group mb-3">
 <label for="stocking_unit_measurement"><?= lang('Items.itemStockingUnitMeasurement') ?></label>
 <select class="form-select" id="stocking_unit_measurement" name="stocking_unit_measurement" class="form-select">
-<?php foreach ($itemStockingUnitMeasurements->uoms as $key => $value) : ?>    
+<?php foreach ($itemStockingUnitMeasurements as $key => $value) : ?>    
 <option value="<?= $key ?>" <?php if (isset($item) && $item->stocking_unit_measurement == $key) : ?>
 selected <?php endif ?>><?= $value ?></option>
 <?php endforeach ?>
@@ -376,7 +372,10 @@ autocomplete="notes"><?= old('notes', $item->notes ?? '') ?></textarea>
 </span>
 <?= view_cell('\App\Modules\Items\Libraries\ItemCells::metaFormFields', ['item' => $item]) ?>
 <x-button-container>
-<x-button><?= lang('Items.saveItem') ?></x-button>
+
+<x-button><?= lang('Items.save') ?></x-button>
+
+<a href="<?= $backLink ?>" class="btn btn-outline-secondary btn-lg text-decoration-none rounded-pill px-4"><?= lang('Items.cancel') ?></a>
 </x-button-container>
 
 </x-admin-box>

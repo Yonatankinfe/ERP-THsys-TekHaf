@@ -9,11 +9,11 @@
 
   </div>
   <div class="col-md-6 text-end">
-    <p class="mb-1"><?= lang('Purchasing.labelSRNumber') ?><?= lang('Purchasing.colon') ?> <?= $requisition->reference_number ?></p>
-    <p class="mb-1"><?= lang('Purchasing.labelDate') ?><?= lang('Purchasing.colon') ?> <?= date('F d, Y', strtotime($requisition->request_date)) ?></p>
-    <p class="mb-1"><?= lang('Purchasing.labelRequestedBy') ?><?= lang('Purchasing.colon') ?> <?= $requisition->requestor_first_name ?> <?= $requisition->requestor_last_name ?></p>
-    <p class="mb-1"><?= lang('Purchasing.labelRequestedAt') ?><?= lang('Purchasing.colon') ?> <?= format_timestamp(esc($requisition->created_at)) ?></p>
-    <p class="mb-1"><?= lang('Purchasing.labelSupervisorName') ?><?= lang('Purchasing.colon') ?> <?= $supervisor->first_name ?? '' ?> <?= $supervisor->last_name ?? '' ?></p>   
+    <p class="mb-1"><strong><?= lang('Purchasing.labelSRNumber') ?><?= lang('Purchasing.colon') ?></strong> SR-<?= $requisition->reference_number ?></p>
+    <p class="mb-1"><strong><?= lang('Purchasing.labelDate') ?><?= lang('Purchasing.colon') ?></strong> <?= date('F d, Y', strtotime($requisition->request_date)) ?></p>
+    <p class="mb-1"><strong><?= lang('Purchasing.labelRequestedBy') ?><?= lang('Purchasing.colon') ?></strong> <?= $requisition->requestor_first_name ?> <?= $requisition->requestor_last_name ?></p>
+    <p class="mb-1"><strong><?= lang('Purchasing.labelRequestedAt') ?><?= lang('Purchasing.colon') ?></strong> <?= format_timestamp(esc($requisition->created_at)) ?></p>
+    <p class="mb-1"><strong><?= lang('Purchasing.labelSupervisorName') ?><?= lang('Purchasing.colon') ?></strong> <?= $supervisor->first_name ?? '' ?> <?= $supervisor->last_name ?? '' ?></p>   
 
     <?php 
       //print_r($supervisor)

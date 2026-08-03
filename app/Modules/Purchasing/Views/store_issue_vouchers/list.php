@@ -1,6 +1,29 @@
 <?php $this->extend('master') ?>
 <?php $this->section('main') ?>
 
+<style>
+    .filter-toggle-btn {
+        transition: all 0.3s ease;
+    }
+    .filter-toggle-btn.collapsed {
+        border-color: #dee2e6;
+    }
+    .filter-container {
+        background: #f8f9fa;
+        padding: 1.5rem;
+        border-radius: 0.5rem;
+        margin-bottom: 1rem;
+    }
+    .ts-control {
+        border-color: #dee2e6;
+    }
+    .ts-control:focus {
+        border-color: #86b7fe;
+        box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+    }
+</style>
+
+
     <x-page-head>
         <div class="row">
             <div class="col">
@@ -149,14 +172,14 @@
                     </div>
                 </div>
 
-                <div class="row mb-3">
+                <div class="row mb-4 border-bottom pb-4">
                     <div class="col-md-2">
                         <label for="startDate" class="form-label"><?= lang('Purchasing.labelStartDate') ?></label>
-                        <input type="text" class="form-control" id="startDate" autocomplete="off">
+                        <input type="text" class="form-control" id="startDate" autocomplete="off" placeholder="From">
                     </div>
                     <div class="col-md-2">
                         <label for="endDate" class="form-label"><?= lang('Purchasing.labelEndDate') ?></label>
-                        <input type="text" class="form-control" id="endDate" autocomplete="off">
+                        <input type="text" class="form-control" id="endDate" autocomplete="off" placeholder="To">
                     </div>
                     <div class="col-md-2">
                         <label for="transactionType" class="form-label"><?= lang('Purchasing.filterTransactionType') ?></label>
@@ -254,12 +277,12 @@
                 <table id="storeIssueVouchersTable" class="table table-hover align-middle" style="width:100%">
                     <thead>
                         <tr>
-                            <th><?= lang('Purchasing.labelSIVNumber') ?></th>
+                            <th><?= lang('Purchasing.labelVoucherNumber') ?></th>
                             <th><?= lang('Purchasing.labelIssueDate') ?></th>
                             <th><?= lang('Purchasing.tableIssuedType') ?></th>
                             <th><?= lang('Purchasing.tableIssuedTo') ?></th>
+                            <th><?= lang('Purchasing.tableAmounts') ?></th>
                             <th><?= lang('Purchasing.labelStatus') ?></th>
-                            <th><?= lang('Purchasing.tableAmount') ?></th>
                             <th><?= lang('Purchasing.labelAction') ?></th>
                         </tr>
                     </thead>
@@ -305,6 +328,15 @@
                 }
             },
             order: [[1, 'desc']],
+            columns: [
+                { data: 0, orderable: true },
+                { data: 1, orderable: true },
+                { data: 2, orderable: true },
+                { data: 3, orderable: true },
+                { data: 4, orderable: true },
+                { data: 5, orderable: true },
+                { data: 6, orderable: false, className: 'text-end' }
+            ],            
             layout: {
                 topStart: {
                     search: {
@@ -330,14 +362,6 @@
                     text: '<i class="fa fa-file-pdf"></i> Export to PDF',
                     title: 'Store Issue Vouchers List',
                     className: 'btn btn-danger btn-sm me-1',
-                    exportOptions: {
-                        columns: [0, 1, 2, 3, 4, 5, 6]
-                    }
-                },
-                {
-                    extend: 'print',
-                    text: '<i class="fa fa-print"></i> Print',
-                    className: 'btn btn-info btn-sm',
                     exportOptions: {
                         columns: [0, 1, 2, 3, 4, 5, 6]
                     }
@@ -510,31 +534,6 @@ $(document).on('click', '.dropdown-menu', function(e) {
     });
 </script>
 
-<style>
-    .badge {
-        font-size: 0.75rem;
-        padding: 0.25rem 0.5rem;
-        margin: 0.125rem 0;
-        display: inline-block;
-    }
-    
-    .table td {
-        vertical-align: middle;
-    }
-    
-    .btn-3-dots {
-        background: transparent;
-        border: none;
-        font-size: 1.2rem;
-        padding: 0.25rem 0.5rem;
-    }
-    
-    .filter-container {
-        background: #f8f9fa;
-        padding: 1rem;
-        border-radius: 0.5rem;
-        margin-bottom: 1rem;
-    }
-</style>
+
 
 <?php $this->endSection() ?>

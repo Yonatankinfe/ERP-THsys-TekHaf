@@ -159,22 +159,53 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Purchasing\Controllers']
     $routes->group('purchasing/goods-receiving', static function ($routes) {
 
         $routes->match(['GET', 'POST'], '/', 'GoodsReceivingController::list', ['as' => 'grv-list']);
+        $routes->get('get-table-data', 'GoodsReceivingController::getTableData');
         $routes->get('get-goods-receiving-data', 'GoodsReceivingController::getGoodsReceivingTableData');
-        $routes->get('show/(:any)', 'GoodsReceivingController::show/$1', ['as' => 'grv-show']);
+        
+        // Quick view modal
+        $routes->get('quick-view/(:any)', 'GoodsReceivingController::quickView/$1', ['as' => 'grv-quick-view']);
+
+        $routes->get('show/(:any)', 'GoodsReceivingController::show/$1', ['as' => 'grv-show']);       
+        $routes->get('new', 'GoodsReceivingController::create', ['as' => 'grv-new']);
+        $routes->post('save', 'GoodsReceivingController::save');
         $routes->get('edit/(:any)', 'GoodsReceivingController::edit/$1', ['as' => 'grv-edit']);
         $routes->get('print/(:any)', 'GoodsReceivingController::print/$1', ['as' => 'grv-print']);
-        $routes->get('new', 'GoodsReceivingController::create', ['as' => 'grv-new']);
-        $routes->post('get-po-items', 'GoodsReceivingController::getPOItems');
-        $routes->post('save', 'GoodsReceivingController::save');
+        $routes->post('delete/(:num)', 'GoodsReceivingController::delete/$1');
+        $routes->post('get-po-items', 'GoodsReceivingController::getPOItems');        
         $routes->post('add-item-row', 'GoodsReceivingController::addItemRow');        
         $routes->get('searchSupplier', 'GoodsReceivingController::searchSupplier');
         $routes->get('searchItems', 'GoodsReceivingController::searchItems');
         $routes->get('getItemDetails', 'GoodsReceivingController::getItemDetails');
-        $routes->post('approve/(:num)', 'GoodsReceivingController::approveGRV/$1', ['as' => 'grv-approve']);
+        
+        $routes->post('approve/(:num)', 'GoodsReceivingController::approve/$1', ['as' => 'grv-approve']);
 
         // Route to convert a Purchase Order to a Goods Receiving Voucher
         $routes->get('grv-convert-modal/(:num)', 'GoodsReceivingController::showGrvConvertModal/$1', ['as' => 'grv-convert-modal']);
-        $routes->post('create-from-po', 'GoodsReceivingController::createFromPO', ['as' => 'grv-create-from-po']);        
+        $routes->post('create-from-po', 'GoodsReceivingController::createFromPO', ['as' => 'grv-create-from-po']);
+
+        /*
+
+        $routes->get('get-table-data', 'GoodsReceivingController::getTableData');
+        $routes->get('new', 'GoodsReceivingController::create');
+        $routes->post('save', 'GoodsReceivingController::save');
+        $routes->get('show/(:segment)', 'GoodsReceivingController::show/$1');
+        $routes->get('edit/(:segment)', 'GoodsReceivingController::edit/$1');
+        $routes->get('print/(:segment)', 'GoodsReceivingController::print/$1');
+        $routes->post('delete/(:num)', 'GoodsReceivingController::delete/$1');
+        $routes->post('approve/(:num)', 'GoodsReceivingController::approve/$1');
+        
+        // HTMX routes
+        $routes->post('get-po-items', 'GoodsReceivingController::getPOItems');
+        $routes->post('add-item-row', 'GoodsReceivingController::addItemRow');
+        $routes->get('convert-modal/(:num)', 'GoodsReceivingController::showConvertModal/$1');
+        $routes->post('create-from-po', 'GoodsReceivingController::createFromPO');
+        
+        // Autocomplete
+        $routes->get('search-supplier', 'GoodsReceivingController::searchSupplier');
+        $routes->get('search-items', 'GoodsReceivingController::searchItems');
+
+        */
+
 
     });
 
