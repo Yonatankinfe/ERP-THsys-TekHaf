@@ -36,42 +36,14 @@ class ObjectiveService
         return $this->perspectiveModel->getActivePerspectives();
     }
 
-    public function store(array $post, ?int $userId = null): bool
+    public function storeBatch(array $objectives, ?int $userId = null): array
     {
-        $perspectiveId = (int) ($post['perspective_id'] ?? 0);
-
-        $data = [
-            'perspective_id' => $perspectiveId,
-            'name'           => trim($post['name'] ?? ''),
-            'code'           => strtoupper(trim($post['code'] ?? '')) ?: null,
-            'description'    => trim($post['description'] ?? '') ?: null,
-            'weight'         => (float) ($post['weight'] ?? 0),
-            'sort_order'     => (int) ($post['sort_order'] ?? $this->model->getNextSortOrder($perspectiveId)),
-            'is_active'      => isset($post['is_active']) ? 1 : 0,
-            'created_by'     => $userId,
-            'updated_by'     => $userId,
-        ];
-
-        return $this->model->save($data);
+        return $this->model->saveBatchWithWeightCheck($objectives, $userId);
     }
 
-    public function update(int $id, array $post, ?int $userId = null): bool
+    public function update(int $id, array $post, ?int $userId = null): array
     {
-        $objective = $this->model->find($id);
-        if (!$objective) return false;
-
-        $data = [
-            'perspective_id' => (int) ($post['perspective_id'] ?? $objective->perspective_id),
-            'name'           => trim($post['name'] ?? ''),
-            'code'           => strtoupper(trim($post['code'] ?? '')) ?: null,
-            'description'    => trim($post['description'] ?? '') ?: null,
-            'weight'         => (float) ($post['weight'] ?? 0),
-            'sort_order'     => (int) ($post['sort_order'] ?? $objective->sort_order),
-            'is_active'      => isset($post['is_active']) ? 1 : 0,
-            'updated_by'     => $userId,
-        ];
-
-        return $this->model->update($id, $data);
+        return $this->model->updateWithWeightCheck($id, $post, $userId);
     }
 
     public function delete(int $id): bool

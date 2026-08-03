@@ -31,24 +31,13 @@ class KpiService
         return $this->model->getKpiWithDetails($id);
     }
 
-    /**
-     * Return objectives grouped by perspective.
-     * Each objective carries:
-     *   - weight      : the objective's own weight (cap for KPI sum)
-     *   - used_weight : sum of active KPI weights under this objective
-     *                   (excluding $excludeKpiId when editing)
-     */
     public function objectivesGrouped(?int $excludeKpiId = null)
     {
-        $objectives = $this->objectiveModel
-            ->select('bsc_objectives.id, bsc_objectives.name, bsc_objectives.weight, bsc_perspectives.name as perspective_name, bsc_perspectives.id as perspective_id')
-            ->join('bsc_perspectives', 'bsc_perspectives.id = bsc_objectives.perspective_id', 'left')
-            ->where('bsc_objectives.is_active', 1)
-            ->orderBy('bsc_perspectives.sort_order', 'ASC')
-            ->orderBy('bsc_objectives.sort_order', 'ASC')
-            ->findAll();
+       
 
-        // Sum KPI weights per objective (optionally excluding one KPI)
+        $objectives = $this->objectiveModel->gettingObjectivesWithPerspecti();
+         
+
         $builder = $this->model->select('objective_id, SUM(weight) as used_weight')
                                ->where('is_active', 1);
         if ($excludeKpiId) {
@@ -76,46 +65,14 @@ class KpiService
         return $grouped;
     }
 
-    public function store(array $post, ?int $userId = null): bool
+    public function storeBatch(array $kpis, ?int $userId = null): array
     {
-        $objectiveId = (int) ($post['objective_id'] ?? 0);
-
-        $data = [
-            'objective_id' => $objectiveId,
-            'name'         => trim($post['name'] ?? ''),
-            'code'         => strtoupper(trim($post['code'] ?? '')) ?: null,
-            'description'  => trim($post['description'] ?? '') ?: null,
-            'unit'         => trim($post['unit'] ?? '') ?: null,
-            'polarity'     => $post['polarity'] ?? 'higher_better',
-            'weight'       => (float) ($post['weight'] ?? 0),
-            'sort_order'   => (int) ($post['sort_order'] ?? $this->model->getNextSortOrder($objectiveId)),
-            'is_active'    => isset($post['is_active']) ? 1 : 0,
-            'created_by'   => $userId,
-            'updated_by'   => $userId,
-        ];
-
-        return $this->model->save($data);
+        return $this->model->saveBatchWithWeightCheck($kpis, $userId);
     }
 
-    public function update(int $id, array $post, ?int $userId = null): bool
+    public function update(int $id, array $post, ?int $userId = null): array
     {
-        $kpi = $this->model->find($id);
-        if (!$kpi) return false;
-
-        $data = [
-            'objective_id' => (int) ($post['objective_id'] ?? $kpi->objective_id),
-            'name'         => trim($post['name'] ?? ''),
-            'code'         => strtoupper(trim($post['code'] ?? '')) ?: null,
-            'description'  => trim($post['description'] ?? '') ?: null,
-            'unit'         => trim($post['unit'] ?? '') ?: null,
-            'polarity'     => $post['polarity'] ?? 'higher_better',
-            'weight'       => (float) ($post['weight'] ?? 0),
-            'sort_order'   => (int) ($post['sort_order'] ?? $kpi->sort_order),
-            'is_active'    => isset($post['is_active']) ? 1 : 0,
-            'updated_by'   => $userId,
-        ];
-
-        return $this->model->update($id, $data);
+        return $this->model->updateWithWeightCheck($id, $post, $userId);
     }
 
     public function delete(int $id): bool

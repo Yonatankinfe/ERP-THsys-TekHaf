@@ -27,7 +27,7 @@
                     <div class="bg-primary bg-opacity-10 text-primary rounded-circle d-flex align-items-center justify-content-center" style="width:48px;height:48px;">
                         <i data-lucide="plus-circle" style="width:24px;height:24px;"></i>
                     </div>
-                    <div><h5 class="modal-title fw-bold mb-0">Add</h5></div>
+                    <div><h5 class="modal-title fw-bold mb-0"><?= lang('Bsc.add') ?></h5></div>
                 </div>
                 <button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" onclick="closeModal()" aria-label="Close"></button>
             </div>
@@ -47,15 +47,15 @@
                                 <div class="row g-3">
                                     <div class="col-md-8">
                                         <label class="form-label small text-muted mb-1" for="k_objective_id">
-                                            Objective *
+                                            <?= lang('Bsc.objective') ?> *
                                         </label>
 
                                         <select
                                             id="k_objective_id"
                                             class="form-select"
-                                            required>
+                                            >
 
-                                            <option value="">-- Select Objective --</option>
+                                            <option value=""><?= lang('Bsc.selectObjective') ?></option>
 
                                             <?php foreach ($groupedObjectives as $group): ?>
                                                 <optgroup label="<?= esc($group['perspective_name']) ?>">
@@ -80,7 +80,7 @@
 
                                     <div class="col-md-4">
                                         <label class="form-label small text-muted mb-1" for="k_code">
-                                            Code
+                                            <?= lang('Bsc.code') ?>
                                         </label>
 
                                         <input
@@ -94,24 +94,24 @@
                                 </div>
                                 <div class="col-md-12">
                                     <div class="form-floating">
-                                        <input type="text" id="k_name" class="form-control rounded-3" placeholder="KPI Name">
-                                        <label class="text-muted" for="k_name">KPI Name *</label>
+                                        <input type="text" id="k_name" class="form-control rounded-3" placeholder="<?= lang('Bsc.kpiName') ?>">
+                                        <label class="text-muted" for="k_name"><?= lang('Bsc.kpiName') ?> *</label>
                                     </div>
                                 </div>
 
                                 <div class="col-md-6">
-                                    <label class="form-label small text-muted mb-1" for="k_unit">Unit *</label>
+                                    <label class="form-label small text-muted mb-1" for="k_unit"><?= lang('Bsc.unit') ?> *</label>
                                     <select id="k_unit">
-                                        <option value="">-- Select Unit --</option>
+                                        <option value=""><?= lang('Bsc.selectUnit') ?></option>
                                         <?php
                                         $units = [
-                                            'birr'       => 'Birr (ETB)',
-                                            'percentage' => 'Percentage (%)',
-                                            'usd'        => 'USD',
-                                            'count'      => 'Count',
-                                            'hours'      => 'Hours',
-                                            'days'       => 'Days',
-                                            'ratio'      => 'Ratio',
+                                            'birr'       => lang('Bsc.unitBirr'),
+                                            'percentage' => lang('Bsc.unitPercentage'),
+                                            'usd'        => lang('Bsc.unitUsd'),
+                                            'count'      => lang('Bsc.unitCount'),
+                                            'hours'      => lang('Bsc.unitHours'),
+                                            'days'       => lang('Bsc.unitDays'),
+                                            'ratio'      => lang('Bsc.unitRatio'),
                                         ];
                                         foreach ($units as $key => $label): ?>
                                             <option value="<?= esc($key) ?>"><?= esc($label) ?></option>
@@ -119,10 +119,10 @@
                                     </select>
                                 </div>
                                 <div class="col-md-6">
-                                    <label class="form-label small text-muted mb-1" for="k_polarity">Polarity *</label>
+                                    <label class="form-label small text-muted mb-1" for="k_polarity"><?= lang('Bsc.polarity') ?> *</label>
                                     <select id="k_polarity" class="form-select rounded-3 shadow-none">
-                                        <option value="higher_better">Higher is Better</option>
-                                        <option value="lower_better">Lower is Better</option>
+                                        <option value="higher_better"><?= lang('Bsc.higherBetter') ?></option>
+                                        <option value="lower_better"><?= lang('Bsc.lowerBetter') ?></option>
                                     </select>
                                 </div>
 
@@ -132,21 +132,21 @@
                                                class="form-control rounded-3"
                                                placeholder="25.00" value="25.00"
                                                oninput="checkKpiWeight();">
-                                        <label class="text-muted" for="k_weight">Weight (%) *</label>
+                                        <label class="text-muted" for="k_weight"><?= lang('Bsc.weightPercent') ?> *</label>
                                     </div>
                                     <div id="kpi_weight_error" class="text-danger small mt-1 d-none"></div>
                                 </div>
                                 <div class="col-md-6">
                                     <div class="form-floating">
                                         <textarea id="k_description" class="form-control rounded-3"
-                                                  style="height:48px" placeholder="Short description..."></textarea>
-                                        <label class="text-muted" for="k_description">Description</label>
+                                                  style="height:48px" placeholder="<?= lang('Bsc.description') ?>"></textarea>
+                                        <label class="text-muted" for="k_description"><?= lang('Bsc.description') ?></label>
                                     </div>
                                 </div>
                                 <div class="col-md-12 d-flex align-items-center">
                                     <div class="form-check form-switch">
                                         <input class="form-check-input" type="checkbox" role="switch" id="k_is_active" checked>
-                                        <label class="form-check-label text-muted" for="k_is_active">Active</label>
+                                        <label class="form-check-label text-muted" for="k_is_active"><?= lang('Bsc.active') ?></label>
                                     </div>
                                 </div>
                             </div>
@@ -158,14 +158,14 @@
                                         class="btn btn-outline-primary rounded-pill px-4 py-2 fw-semibold"
                                         onclick="addKpiToList()">
                                     <i data-lucide="plus" class="icon-sm me-1"></i>
-                                    Add to List
+                                    <?= lang('Bsc.addToList') ?>
                                 </button>
                             </div>
                         </div>
                     </div>
 
                     <div>
-                        <h6 class="fw-bold text-secondary mb-3 px-1">Added KPIs</h6>
+                        <h6 class="fw-bold text-secondary mb-3 px-1"><?= lang('Bsc.addedKpis') ?></h6>
                         <div class="accordion" id="kpi_list"></div>
                     </div>
                 </div>
@@ -175,9 +175,9 @@
                 <div class="modal-footer border-0 px-4 pb-4 pt-2 flex-shrink-0">
                     <button type="submit" id="saveKpiBtn" class="btn btn-primary rounded-pill px-4 py-2 fw-semibold">
                         <span id="kpi-loading-spinner" class="spinner-border spinner-border-sm me-2" style="display:none;"></span>
-                        Save KPIs
+                        <?= lang('Bsc.saveKpis') ?>
                     </button>
-                    <button type="button" class="btn btn-light rounded-pill px-4 py-2 fw-semibold text-secondary" onclick="closeModal()">Cancel</button>
+                    <button type="button" class="btn btn-light rounded-pill px-4 py-2 fw-semibold text-secondary" onclick="closeModal()"><?= lang('Bsc.cancel') ?></button>
                 </div>
             </form>
         </div>
@@ -194,7 +194,7 @@
 
     const tsObjective = new TomSelect('#k_objective_id', {
         create: false,
-        placeholder: '-- Select Objective --',
+        placeholder: '<?= lang('Bsc.selectObjective') ?>',
         allowEmptyOption: true,
         maxItems: 1,
         plugins: ['clear_button'],
@@ -204,7 +204,7 @@
 
     const tsUnit = new TomSelect('#k_unit', {
         create: true,
-        placeholder: '-- Select Unit --',
+        placeholder: '<?= lang('Bsc.selectUnit') ?>',
         allowEmptyOption: true,
         maxItems: 1,
         plugins: ['clear_button']
@@ -260,9 +260,16 @@
 
         if (data.weight > 0 && total > data.weight) {
             errorBox.classList.remove('d-none');
-            errorBox.innerHTML = '<i data-lucide="alert-triangle" style="width:14px;height:14px;vertical-align:-2px;"></i> ' +
-                'KPI weight (' + w.toFixed(2) + '%) + existing KPIs (' + data.used.toFixed(2) + '%) + list KPIs (' + listWeight.toFixed(2) + '%) = ' +
-                total.toFixed(2) + '% exceeds the Objective weight (' + data.weight.toFixed(2) + '%).';
+            
+            const langStr = '<?= str_replace("'", "\\'", lang('Bsc.kpiWeightExceeds')) ?>';
+            const msg = langStr
+                .replace('{w}', w.toFixed(2))
+                .replace('{used}', data.used.toFixed(2))
+                .replace('{list}', listWeight.toFixed(2))
+                .replace('{total}', total.toFixed(2))
+                .replace('{objWeight}', data.weight.toFixed(2));
+                
+            errorBox.innerHTML = '<i data-lucide="alert-triangle" style="width:14px;height:14px;vertical-align:-2px;"></i> ' + msg;
             lucide.createIcons();
             return false;
         }
@@ -285,13 +292,13 @@
 
         if (!objective_id || !name || !weight || !unit) {
             errorBox.classList.remove('d-none');
-            errorBox.innerHTML = '<strong>Oops!</strong> Objective, Name, Unit, and Weight are required.';
+            errorBox.innerHTML = '<strong><?= lang('Bsc.oops') ?></strong> <?= lang('Bsc.kpiRequiredFields') ?>';
             return;
         }
 
         if (!checkKpiWeight()) {
             errorBox.classList.remove('d-none');
-            errorBox.innerHTML = '<strong>Oops!</strong> Please fix the weight error before adding.';
+            errorBox.innerHTML = '<strong><?= lang('Bsc.oops') ?></strong> <?= lang('Bsc.fixWeightError') ?>';
             return;
         }
         errorBox.classList.add('d-none');
@@ -319,7 +326,7 @@
 
         if (kpis.length === 0) {
             list.innerHTML = `<div class="text-center p-4 border border-dashed rounded-4 text-muted bg-white">
-                <p class="mb-0">No KPIs added yet.</p></div>`;
+                <p class="mb-0"><?= lang('Bsc.noKpisAdded') ?></p></div>`;
             hidden.innerHTML = '';
             return;
         }
@@ -329,7 +336,7 @@
 
         kpis.forEach((k, index) => {
             const o = getObjective(k.objective_id);
-            const oName = o ? o.name : 'Unknown';
+            const oName = o ? o.name : '<?= lang('Bsc.unknown') ?>';
 
             list.innerHTML += `
                 <div class="accordion-item border-0 shadow-sm rounded-4 mb-3 overflow-hidden">
@@ -349,23 +356,23 @@
                          data-bs-parent="#kpi_list">
                         <div class="accordion-body px-4 py-3">
                             <p class="text-secondary mb-2 small">
-                                <strong>Code:</strong> ${k.code ? escapeHtml(k.code) : 'N/A'} | 
-                                <strong>Unit:</strong> ${escapeHtml(k.unit)} | 
-                                <strong>Polarity:</strong> ${escapeHtml(k.polarity)}
+                                <strong><?= lang('Bsc.code') ?>:</strong> ${k.code ? escapeHtml(k.code) : 'N/A'} | 
+                                <strong><?= lang('Bsc.unit') ?>:</strong> ${escapeHtml(k.unit)} | 
+                                <strong><?= lang('Bsc.polarity') ?>:</strong> ${escapeHtml(k.polarity)}
                             </p>
                             <p class="text-secondary mb-3 small">
-                                ${k.description ? escapeHtml(k.description) : '<em>No description</em>'}
+                                ${k.description ? escapeHtml(k.description) : '<em><?= lang('Bsc.listKpisNoDescription') ?></em>'}
                             </p>
                             <div class="d-flex gap-2">
                                 <button type="button"
                                         class="btn btn-sm btn-outline-primary rounded-pill px-3"
                                         onclick="editKpi(${index})">
-                                    Edit
+                                    <?= lang('Bsc.edit') ?>
                                 </button>
                                 <button type="button"
                                         class="btn btn-sm btn-outline-danger rounded-pill px-3"
                                         onclick="removeKpi(${index})">
-                                    Delete
+                                    <?= lang('Bsc.delete') ?>
                                 </button>
                             </div>
                         </div>
@@ -422,10 +429,10 @@
     function updateKpiButton() {
         const btn = document.getElementById('addKpiBtn');
         if (editIndex !== null) {
-            btn.innerHTML = '<i data-lucide="check" class="icon-sm me-1"></i> Update Item';
+            btn.innerHTML = '<i data-lucide="check" class="icon-sm me-1"></i> <?= lang('Bsc.updateItem') ?>';
             btn.classList.replace('btn-outline-primary', 'btn-warning');
         } else {
-            btn.innerHTML = '<i data-lucide="plus" class="icon-sm me-1"></i> Add to List';
+            btn.innerHTML = '<i data-lucide="plus" class="icon-sm me-1"></i> <?= lang('Bsc.addToList') ?>';
             btn.classList.replace('btn-warning', 'btn-outline-primary');
         }
         lucide.createIcons();
@@ -435,7 +442,7 @@
         if (kpis.length === 0) {
             const errorBox = document.getElementById('kpi_form_error');
             errorBox.classList.remove('d-none');
-            errorBox.innerHTML = 'Please add at least one KPI to the list before saving.';
+            errorBox.innerHTML = '<?= lang('Bsc.addKpiToListError') ?>';
             return false;
         }
         return true;
