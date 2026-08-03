@@ -3,11 +3,16 @@
 /** @var array $perspectives */
 /** @var string $objectivesLink */
 ?>
-<link href="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/css/tom-select.bootstrap5.css" rel="stylesheet">
 <div class="modal-backdrop fade show" id="modal-backdrop" style="display:block;"></div>
 <div class="modal fade show d-block" id="modal" tabindex="-1" style="display:block;">
     <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content rounded-4 shadow-lg border-0" style="background-color:#f8f9fa;">
+            <link href="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/css/tom-select.bootstrap5.css" rel="stylesheet">
+            <style>
+                .ts-control { border-radius: 0.75rem !important; border-color: #dee2e6 !important; box-shadow: none !important; padding-top: 0.6rem; min-height: 48px; }
+                .ts-wrapper.focus .ts-control { border-color: #86b7fe !important; box-shadow: 0 0 0 .25rem rgba(13,110,253,.25) !important; }
+            </style>
+
             <div class="modal-header border-0 px-4 pt-4 pb-2">
                 <div class="d-flex align-items-center gap-3">
                     <div class="bg-primary bg-opacity-10 text-primary rounded-circle d-flex align-items-center justify-content-center"
@@ -36,42 +41,47 @@
                     <div class="card border-0 shadow-sm rounded-4 mb-3 bg-white">
                         <div class="card-body p-4">
                             <div class="row g-3">
-                                <!-- Perspective (Tom Select) + Code on the SAME ROW -->
-                                <div class="col-md-8">
-                                    <label class="form-label fw-semibold text-muted mb-2">
-                                        <?= lang('Bsc.perspective') ?> *
-                                    </label>
-                                    <select name="perspective_id" id="perspective_id"
-                                            class="form-select rounded-3" required>
-                                        <option value=""><?= lang('Bsc.selectPerspective') ?></option>
-                                        <?php foreach ($perspectives as $p): ?>
-                                            <option value="<?= esc($p->id) ?>"
-                                                <?= $objective->perspective_id == $p->id ? 'selected' : '' ?>
-                                                data-weight="<?= esc($p->weight ?? 0) ?>">
-                                                <?= esc($p->name) ?> (<?= esc($p->code) ?>) — <?= esc(number_format((float)($p->weight ?? 0), 2)) ?>%
-                                            </option>
-                                        <?php endforeach; ?>
-                                    </select>
-                                </div>
-                                <div class="col-md-4">
-                                    <div class="form-floating">
-                                        <input type="text" id="code" name="code"
-                                               class="form-control rounded-3 text-uppercase"
-                                               value="<?= esc($objective->code ?? '') ?>"
-                                               maxlength="30"
-                                               oninput="this.value = this.value.toUpperCase().replace(/\s/g,'')">
-                                        <label class="text-muted"><?= lang('Bsc.code') ?></label>
+                               <div class="row g-3">
+                                    <div class="col-md-8">
+                                        <label class="form-label small text-muted mb-1" for="perspective_id">
+                                            <?= lang('Bsc.perspective') ?> *
+                                        </label>
+
+                                        <select name="perspective_id" id="perspective_id" class="form-select" required>
+                                            <option value=""><?= lang('Bsc.selectPerspective') ?></option>
+                                            <?php foreach ($perspectives as $p): ?>
+                                                <option value="<?= esc($p->id) ?>"
+                                                    <?= $objective->perspective_id == $p->id ? 'selected' : '' ?>
+                                                    data-weight="<?= esc($p->weight ?? 0) ?>">
+                                                    <?= esc($p->name) ?> (<?= esc($p->code) ?>) — <?= esc(number_format((float)($p->weight ?? 0), 2)) ?>%
+                                                </option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                    </div>
+
+                                    <div class="col-md-4">
+                                        <label class="form-label small text-muted mb-1" for="code">
+                                            <?= lang('Bsc.code') ?>
+                                        </label>
+
+                                        <input
+                                            type="text"
+                                            id="code"
+                                            name="code"
+                                            class="form-control rounded-3 text-uppercase"
+                                            value="<?= esc($objective->code ?? '') ?>"
+                                            maxlength="30"
+                                            oninput="this.value = this.value.toUpperCase().replace(/\s/g,'')">
                                     </div>
                                 </div>
 
-                                <!-- Objective Name — LONG / full width -->
                                 <div class="col-md-12">
                                     <div class="form-floating">
                                         <input type="text" id="name" name="name"
                                                class="form-control rounded-3"
                                                value="<?= esc($objective->name) ?>"
                                                maxlength="150" required>
-                                        <label class="text-muted"><?= lang('Bsc.objectiveName') ?> *</label>
+                                        <label class="text-muted" for="name"><?= lang('Bsc.objectiveName') ?> *</label>
                                     </div>
                                 </div>
 
@@ -82,7 +92,7 @@
                                                class="form-control rounded-3"
                                                value="<?= esc(number_format((float)$objective->weight, 2, '.', '')) ?>"
                                                required oninput="checkEditWeight();">
-                                        <label class="text-muted"><?= lang('Bsc.weightPercent') ?> *</label>
+                                        <label class="text-muted" for="weight"><?= lang('Bsc.weightPercent') ?> *</label>
                                     </div>
                                     <div id="weight_error" class="text-danger small mt-1 d-none"></div>
                                 </div>
@@ -92,7 +102,7 @@
                                                id="sort_order" name="sort_order"
                                                class="form-control rounded-3"
                                                value="<?= esc($objective->sort_order) ?>">
-                                        <label class="text-muted"><?= lang('Bsc.sortOrder') ?></label>
+                                        <label class="text-muted" for="sort_order"><?= lang('Bsc.sortOrder') ?></label>
                                     </div>
                                 </div>
                                 <div class="col-12">
@@ -100,7 +110,7 @@
                                         <textarea id="description" name="description"
                                                   class="form-control rounded-3"
                                                   style="height:80px"><?= esc($objective->description ?? '') ?></textarea>
-                                        <label class="text-muted"><?= lang('Bsc.description') ?></label>
+                                        <label class="text-muted" for="description"><?= lang('Bsc.description') ?></label>
                                     </div>
                                 </div>
                             </div>
@@ -136,25 +146,13 @@
 <script>
     lucide.createIcons();
 
-    let editPerspectiveSelect = null;
-
-    document.addEventListener('DOMContentLoaded', function () {
-        const perspEl = document.getElementById('perspective_id');
-        if (perspEl && typeof TomSelect !== 'undefined') {
-            editPerspectiveSelect = new TomSelect(perspEl, {
-                create: false,
-                maxItems: 1,
-                placeholder: '<?= lang('Bsc.selectPerspective') ?>',
-                sortField: { field: 'text', direction: 'asc' },
-                render: {
-                    option: function (data, escape) {
-                        return '<div>' + escape(data.text) + '</div>';
-                    }
-                },
-                onChange: function () { checkEditWeight(); }
-            });
-        }
-        checkEditWeight();
+    const tsPerspective = new TomSelect('#perspective_id', {
+        create: false,
+        placeholder: '<?= lang('Bsc.selectPerspective') ?>',
+        allowEmptyOption: true,
+        maxItems: 1,
+        plugins: ['clear_button'],
+        onChange: function () { checkEditWeight(); }
     });
 
     function getEditPerspectiveWeight() {
@@ -194,12 +192,16 @@
 
     document.addEventListener('htmx:beforeRequest', function (e) {
         const form = e.target;
-        if (form.tagName === 'FORM')
-            form.querySelectorAll('input,textarea,select,button').forEach(el => el.disabled = true);
+        if (form.tagName === 'FORM') {
+            form.querySelectorAll('input,textarea,button').forEach(el => el.disabled = true);
+            tsPerspective.disable();
+        }
     });
     document.addEventListener('htmx:afterRequest', function (e) {
         const form = e.target;
-        if (form.tagName === 'FORM')
-            form.querySelectorAll('input,textarea,select,button').forEach(el => el.disabled = false);
+        if (form.tagName === 'FORM') {
+            form.querySelectorAll('input,textarea,button').forEach(el => el.disabled = false);
+            tsPerspective.enable();
+        }
     });
 </script>

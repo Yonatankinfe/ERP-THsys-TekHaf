@@ -2,70 +2,106 @@
 /** @var array $groupedObjectives */
 /** @var string|null $objectiveId */
 ?>
-<link href="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/css/tom-select.bootstrap5.css" rel="stylesheet">
 <div class="modal-backdrop fade show" id="modal-backdrop" style="display:block;"></div>
 <div class="modal fade show d-block" id="modal" tabindex="-1" style="display:block;">
     <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content rounded-4 shadow-lg border-0" style="background-color:#f8f9fa;">
-            <div class="modal-header border-0 px-4 pt-4 pb-2">
+            <link href="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/css/tom-select.bootstrap5.css" rel="stylesheet">
+            <style>
+                .ts-control { border-radius: 0.75rem !important; border-color: #dee2e6 !important; box-shadow: none !important; padding-top: 0.6rem; min-height: 48px; }
+                .ts-wrapper.focus .ts-control { border-color: #86b7fe !important; box-shadow: 0 0 0 .25rem rgba(13,110,253,.25) !important; }
+                
+                /* Fix modal layout to prevent footer from hiding */
+                #kpiForm { display: flex; flex-direction: column; flex-grow: 1; min-height: 0; overflow: hidden; }
+                #kpiForm .modal-body { overflow-y: auto; min-height: 0; flex-grow: 1; }
+                
+                #kpi_list { max-height: 40vh; overflow-y: auto; padding-right:8px; }
+                #kpi_list::-webkit-scrollbar { width:6px; }
+                #kpi_list::-webkit-scrollbar-track { background:#f1f1f1; border-radius:10px; }
+                #kpi_list::-webkit-scrollbar-thumb { background:#c1c1c1; border-radius:10px; }
+                #kpi_list::-webkit-scrollbar-thumb:hover { background:#a8a8a8; }
+            </style>
+
+            <div class="modal-header border-0 px-4 pt-4 pb-2 flex-shrink-0">
                 <div class="d-flex align-items-center gap-3">
                     <div class="bg-primary bg-opacity-10 text-primary rounded-circle d-flex align-items-center justify-content-center" style="width:48px;height:48px;">
                         <i data-lucide="plus-circle" style="width:24px;height:24px;"></i>
                     </div>
-                    <div>
-                        <h5 class="modal-title fw-bold mb-0">Add New KPI</h5>
-                        <small class="text-muted">Define a measurable indicator</small>
-                    </div>
+                    <div><h5 class="modal-title fw-bold mb-0">Add</h5></div>
                 </div>
-                <button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" onclick="closeModal()"></button>
+                <button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" onclick="closeModal()" aria-label="Close"></button>
             </div>
 
-            <div id="modal-response"></div>
+            <div id="modal-response" class="flex-shrink-0"></div>
 
-            <form hx-post="<?= url_to('bsc-kpi-store') ?>" hx-target="#modal-response" hx-swap="innerHTML" hx-disabled-elt="#saveKpiBtn" hx-indicator="#kpi-add-spinner" onsubmit="return validateAddKpi();">
+            <form id="kpiForm"
+                  hx-post="<?= url_to('bsc-kpi-store') ?>"
+                  hx-target="#modal-response" hx-swap="innerHTML"
+                  hx-disabled-elt="#saveKpiBtn" hx-indicator="#kpi-loading-spinner"
+                  onsubmit="return validateSubmit();">
                 <?= csrf_field() ?>
                 <div class="modal-body px-4">
-                    <div class="card border-0 shadow-sm rounded-4 mb-3 bg-white">
+                    <div class="card border-0 shadow-sm rounded-4 mb-4 bg-white">
                         <div class="card-body p-4">
                             <div class="row g-3">
-                                <!-- Objective (Tom Select) + Code same row -->
-                                <div class="col-md-8">
-                                    <label class="form-label fw-semibold text-muted mb-2">Objective *</label>
-                                    <select name="objective_id" id="objective_id" class="form-select rounded-3 shadow-none" required>
-                                        <option value="">-- Select Objective --</option>
-                                        <?php foreach ($groupedObjectives as $group): ?>
-                                            <optgroup label="<?= esc($group['perspective_name']) ?>">
-                                                <?php foreach ($group['objectives'] as $obj): ?>
-                                                    <option value="<?= esc($obj->id) ?>"
-                                                        <?= ($objectiveId ?? '') == $obj->id ? 'selected' : '' ?>
-                                                        data-weight="<?= esc($obj->weight ?? 0) ?>"
-                                                        data-used="<?= esc($obj->used_weight ?? 0) ?>">
-                                                        <?= esc($obj->name) ?> — <?= esc(number_format((float)$obj->weight, 2)) ?>% (used <?= esc(number_format((float)($obj->used_weight ?? 0), 2)) ?>%)
-                                                    </option>
-                                                <?php endforeach; ?>
-                                            </optgroup>
-                                        <?php endforeach; ?>
-                                    </select>
-                                </div>
-                                <div class="col-md-4">
-                                    <div class="form-floating">
-                                        <input type="text" name="code" id="code" class="form-control rounded-3 text-uppercase" placeholder="Code" oninput="this.value = this.value.toUpperCase().replace(/\s/g,'')">
-                                        <label class="text-muted">Code</label>
+                                <div class="row g-3">
+                                    <div class="col-md-8">
+                                        <label class="form-label small text-muted mb-1" for="k_objective_id">
+                                            Objective *
+                                        </label>
+
+                                        <select
+                                            id="k_objective_id"
+                                            class="form-select"
+                                            required>
+
+                                            <option value="">-- Select Objective --</option>
+
+                                            <?php foreach ($groupedObjectives as $group): ?>
+                                                <optgroup label="<?= esc($group['perspective_name']) ?>">
+                                                    <?php foreach ($group['objectives'] as $obj): ?>
+                                                        <option
+                                                            value="<?= esc($obj->id) ?>"
+                                                            <?= ($objectiveId ?? '') == $obj->id ? 'selected' : '' ?>
+                                                            data-weight="<?= esc($obj->weight ?? 0) ?>"
+                                                            data-used="<?= esc($obj->used_weight ?? 0) ?>">
+
+                                                            <?= esc($obj->name) ?>
+                                                            — <?= esc(number_format((float)$obj->weight, 2)) ?>%
+                                                            (used <?= esc(number_format((float)($obj->used_weight ?? 0), 2)) ?>%)
+
+                                                        </option>
+                                                    <?php endforeach; ?>
+                                                </optgroup>
+                                            <?php endforeach; ?>
+
+                                        </select>
+                                    </div>
+
+                                    <div class="col-md-4">
+                                        <label class="form-label small text-muted mb-1" for="k_code">
+                                            Code
+                                        </label>
+
+                                        <input
+                                            type="text"
+                                            id="k_code"
+                                            class="form-control rounded-3 text-uppercase"
+                                            placeholder="KPI CODE"
+                                            maxlength="30"
+                                            oninput="this.value=this.value.toUpperCase().replace(/\s/g,'')">
                                     </div>
                                 </div>
-
-                                <!-- KPI Name — LONG -->
                                 <div class="col-md-12">
                                     <div class="form-floating">
-                                        <input type="text" name="name" id="name" class="form-control rounded-3" placeholder="KPI Name" required>
-                                        <label class="text-muted">KPI Name *</label>
+                                        <input type="text" id="k_name" class="form-control rounded-3" placeholder="KPI Name">
+                                        <label class="text-muted" for="k_name">KPI Name *</label>
                                     </div>
                                 </div>
 
-                                <!-- Unit (Tom Select) -->
                                 <div class="col-md-6">
-                                    <label class="form-label fw-semibold text-muted mb-2">Unit *</label>
-                                    <select name="unit" id="unit" class="form-select rounded-3 shadow-none" required>
+                                    <label class="form-label small text-muted mb-1" for="k_unit">Unit *</label>
+                                    <select id="k_unit">
                                         <option value="">-- Select Unit --</option>
                                         <?php
                                         $units = [
@@ -83,47 +119,63 @@
                                     </select>
                                 </div>
                                 <div class="col-md-6">
-                                    <div class="form-floating">
-                                        <select name="polarity" class="form-select rounded-3 shadow-none" required>
-                                            <option value="higher_better">Higher is Better</option>
-                                            <option value="lower_better">Lower is Better</option>
-                                        </select>
-                                        <label class="text-muted">Polarity *</label>
-                                    </div>
+                                    <label class="form-label small text-muted mb-1" for="k_polarity">Polarity *</label>
+                                    <select id="k_polarity" class="form-select rounded-3 shadow-none">
+                                        <option value="higher_better">Higher is Better</option>
+                                        <option value="lower_better">Lower is Better</option>
+                                    </select>
                                 </div>
 
                                 <div class="col-md-6">
                                     <div class="form-floating">
-                                        <input type="number" step="0.01" min="0" max="100" name="weight" id="weight" class="form-control rounded-3" value="0.00" required oninput="checkKpiWeight();">
-                                        <label class="text-muted">Weight (%) *</label>
+                                        <input type="number" step="0.01" min="0" max="100" id="k_weight"
+                                               class="form-control rounded-3"
+                                               placeholder="25.00" value="25.00"
+                                               oninput="checkKpiWeight();">
+                                        <label class="text-muted" for="k_weight">Weight (%) *</label>
                                     </div>
                                     <div id="kpi_weight_error" class="text-danger small mt-1 d-none"></div>
                                 </div>
                                 <div class="col-md-6">
                                     <div class="form-floating">
-                                        <input type="number" min="0" name="sort_order" class="form-control rounded-3" placeholder="Sort Order">
-                                        <label class="text-muted">Sort Order</label>
+                                        <textarea id="k_description" class="form-control rounded-3"
+                                                  style="height:48px" placeholder="Short description..."></textarea>
+                                        <label class="text-muted" for="k_description">Description</label>
                                     </div>
                                 </div>
-
-                                <div class="col-12">
-                                    <div class="form-floating">
-                                        <textarea name="description" class="form-control rounded-3" placeholder="Description" style="height:80px"></textarea>
-                                        <label class="text-muted">Description</label>
+                                <div class="col-md-12 d-flex align-items-center">
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" type="checkbox" role="switch" id="k_is_active" checked>
+                                        <label class="form-check-label text-muted" for="k_is_active">Active</label>
                                     </div>
                                 </div>
                             </div>
-                            <div class="form-check form-switch mt-4">
-                                <input class="form-check-input" type="checkbox" role="switch" id="is_active" name="is_active" value="1" checked>
-                                <label class="form-check-label text-muted" for="is_active">Active</label>
+
+                            <div id="kpi_form_error" class="alert alert-danger rounded-3 small mt-3 py-2 px-3 d-none border-0"></div>
+
+                            <div class="mt-3 text-end">
+                                <button type="button" id="addKpiBtn"
+                                        class="btn btn-outline-primary rounded-pill px-4 py-2 fw-semibold"
+                                        onclick="addKpiToList()">
+                                    <i data-lucide="plus" class="icon-sm me-1"></i>
+                                    Add to List
+                                </button>
                             </div>
                         </div>
                     </div>
+
+                    <div>
+                        <h6 class="fw-bold text-secondary mb-3 px-1">Added KPIs</h6>
+                        <div class="accordion" id="kpi_list"></div>
+                    </div>
                 </div>
-                <div class="modal-footer border-0 px-4 pb-4 pt-2">
+
+                <div id="kpi_hidden_inputs"></div>
+
+                <div class="modal-footer border-0 px-4 pb-4 pt-2 flex-shrink-0">
                     <button type="submit" id="saveKpiBtn" class="btn btn-primary rounded-pill px-4 py-2 fw-semibold">
-                        <span id="kpi-add-spinner" class="spinner-border spinner-border-sm me-2" style="display:none;"></span>
-                        Save KPI
+                        <span id="kpi-loading-spinner" class="spinner-border spinner-border-sm me-2" style="display:none;"></span>
+                        Save KPIs
                     </button>
                     <button type="button" class="btn btn-light rounded-pill px-4 py-2 fw-semibold text-secondary" onclick="closeModal()">Cancel</button>
                 </div>
@@ -137,59 +189,79 @@
 <script>
     lucide.createIcons();
 
-    let objectiveSelect = null;
-    let unitSelect      = null;
+    let kpis = [];
+    let editIndex = null;
 
-    document.addEventListener('DOMContentLoaded', function () {
-        const objEl = document.getElementById('objective_id');
-        if (objEl && typeof TomSelect !== 'undefined') {
-            objectiveSelect = new TomSelect(objEl, {
-                create: false,
-                maxItems: 1,
-                placeholder: '-- Select Objective --',
-                optgroupField: 'optgroup',
-                onChange: function () { checkKpiWeight(); }
-            });
-        }
-
-        const unitEl = document.getElementById('unit');
-        if (unitEl && typeof TomSelect !== 'undefined') {
-            unitSelect = new TomSelect(unitEl, {
-                create: true,
-                maxItems: 1,
-                placeholder: '-- Select Unit --',
-                persist: false
-            });
-        }
-
-        checkKpiWeight();
+    const tsObjective = new TomSelect('#k_objective_id', {
+        create: false,
+        placeholder: '-- Select Objective --',
+        allowEmptyOption: true,
+        maxItems: 1,
+        plugins: ['clear_button'],
+        optgroupField: 'optgroup',
+        onChange: function () { checkKpiWeight(); }
     });
 
+    const tsUnit = new TomSelect('#k_unit', {
+        create: true,
+        placeholder: '-- Select Unit --',
+        allowEmptyOption: true,
+        maxItems: 1,
+        plugins: ['clear_button']
+    });
+
+    const objectives = [
+        <?php foreach ($groupedObjectives as $group): ?>
+            <?php foreach ($group['objectives'] as $obj): ?>
+            {
+                id: <?= (int)$obj->id ?>,
+                name: '<?= esc(addslashes($obj->name)) ?>',
+                weight: <?= (float)($obj->weight ?? 0) ?>,
+                used: <?= (float)($obj->used_weight ?? 0) ?>
+            },
+            <?php endforeach; ?>
+        <?php endforeach; ?>
+    ];
+
+    function getObjective(id) {
+        return objectives.find(o => o.id == id);
+    }
+
     function getSelectedObjectiveData() {
-        const sel = document.getElementById('objective_id');
+        const sel = document.getElementById('k_objective_id');
         if (!sel || !sel.options[sel.selectedIndex]) return null;
         const opt = sel.options[sel.selectedIndex];
         return {
+            id: parseFloat(opt.value || 0),
             weight: parseFloat(opt.getAttribute('data-weight') || 0),
             used:   parseFloat(opt.getAttribute('data-used')   || 0)
         };
     }
 
     function checkKpiWeight() {
-        const weightInput = document.getElementById('weight');
+        const weightInput = document.getElementById('k_weight');
         const errorBox    = document.getElementById('kpi_weight_error');
         if (!weightInput || !errorBox) return true;
 
         const data = getSelectedObjectiveData();
         if (!data) { errorBox.classList.add('d-none'); return true; }
 
-        const w     = parseFloat(weightInput.value || 0);
-        const total = data.used + w;
+        const w = parseFloat(weightInput.value || 0);
+        
+        // Sum weights of other KPIs in the list for this same objective
+        let listWeight = 0;
+        kpis.forEach((k, i) => {
+            if (k.objective_id == data.id && i !== editIndex) {
+                listWeight += parseFloat(k.weight || 0);
+            }
+        });
+
+        const total = data.used + listWeight + w;
 
         if (data.weight > 0 && total > data.weight) {
             errorBox.classList.remove('d-none');
             errorBox.innerHTML = '<i data-lucide="alert-triangle" style="width:14px;height:14px;vertical-align:-2px;"></i> ' +
-                'KPI weight (' + w.toFixed(2) + '%) + existing KPIs (' + data.used.toFixed(2) + '%) = ' +
+                'KPI weight (' + w.toFixed(2) + '%) + existing KPIs (' + data.used.toFixed(2) + '%) + list KPIs (' + listWeight.toFixed(2) + '%) = ' +
                 total.toFixed(2) + '% exceeds the Objective weight (' + data.weight.toFixed(2) + '%).';
             lucide.createIcons();
             return false;
@@ -199,21 +271,194 @@
         return true;
     }
 
-    function validateAddKpi() {
-        const ok = checkKpiWeight();
-        if (!ok) {
-            document.getElementById('kpi_weight_error')
-                .scrollIntoView({ behavior: 'smooth', block: 'center' });
+    function addKpiToList() {
+        const objData = getSelectedObjectiveData();
+        const objective_id = document.getElementById('k_objective_id').value;
+        const name        = document.getElementById('k_name').value.trim();
+        const code        = document.getElementById('k_code').value.trim().toUpperCase();
+        const unit        = document.getElementById('k_unit').value;
+        const polarity    = document.getElementById('k_polarity').value;
+        const weight      = document.getElementById('k_weight').value;
+        const description = document.getElementById('k_description').value.trim();
+        const is_active   = document.getElementById('k_is_active').checked ? 1 : 0;
+        const errorBox    = document.getElementById('kpi_form_error');
+
+        if (!objective_id || !name || !weight || !unit) {
+            errorBox.classList.remove('d-none');
+            errorBox.innerHTML = '<strong>Oops!</strong> Objective, Name, Unit, and Weight are required.';
+            return;
         }
-        return ok;
+
+        if (!checkKpiWeight()) {
+            errorBox.classList.remove('d-none');
+            errorBox.innerHTML = '<strong>Oops!</strong> Please fix the weight error before adding.';
+            return;
+        }
+        errorBox.classList.add('d-none');
+
+        const kpi = { objective_id, name, code, unit, polarity, weight, description, is_active };
+
+        if (editIndex !== null) {
+            kpis[editIndex] = kpi;
+            editIndex = null;
+        } else {
+            kpis.push(kpi);
+        }
+
+        renderKpis();
+        clearKpiInputs();
+        updateKpiButton();
+
+        const listContainer = document.getElementById('kpi_list');
+        listContainer.scrollTop = listContainer.scrollHeight;
     }
 
-    document.addEventListener('htmx:beforeRequest', function (e) {
-        const form = e.target;
-        if (form.tagName === 'FORM') form.querySelectorAll('input,textarea,select,button').forEach(el => el.disabled = true);
+    function renderKpis() {
+        const list  = document.getElementById('kpi_list');
+        const hidden = document.getElementById('kpi_hidden_inputs');
+
+        if (kpis.length === 0) {
+            list.innerHTML = `<div class="text-center p-4 border border-dashed rounded-4 text-muted bg-white">
+                <p class="mb-0">No KPIs added yet.</p></div>`;
+            hidden.innerHTML = '';
+            return;
+        }
+
+        list.innerHTML  = '';
+        hidden.innerHTML = '';
+
+        kpis.forEach((k, index) => {
+            const o = getObjective(k.objective_id);
+            const oName = o ? o.name : 'Unknown';
+
+            list.innerHTML += `
+                <div class="accordion-item border-0 shadow-sm rounded-4 mb-3 overflow-hidden">
+                    <h2 class="accordion-header">
+                        <button class="accordion-button collapsed bg-white text-dark fw-bold px-4 py-3 shadow-none"
+                                type="button" data-bs-toggle="collapse"
+                                data-bs-target="#k-collapse${index}">
+                            <i data-lucide="git-branch" class="icon-sm me-2 text-primary"></i>
+                            ${escapeHtml(k.name)}
+                            <span class="badge bg-light text-secondary ms-auto fw-normal rounded-pill px-3 py-2 border">
+                                ${escapeHtml(oName)} — ${k.weight}%
+                            </span>
+                        </button>
+                    </h2>
+                    <div id="k-collapse${index}"
+                         class="accordion-collapse collapse bg-white border-top"
+                         data-bs-parent="#kpi_list">
+                        <div class="accordion-body px-4 py-3">
+                            <p class="text-secondary mb-2 small">
+                                <strong>Code:</strong> ${k.code ? escapeHtml(k.code) : 'N/A'} | 
+                                <strong>Unit:</strong> ${escapeHtml(k.unit)} | 
+                                <strong>Polarity:</strong> ${escapeHtml(k.polarity)}
+                            </p>
+                            <p class="text-secondary mb-3 small">
+                                ${k.description ? escapeHtml(k.description) : '<em>No description</em>'}
+                            </p>
+                            <div class="d-flex gap-2">
+                                <button type="button"
+                                        class="btn btn-sm btn-outline-primary rounded-pill px-3"
+                                        onclick="editKpi(${index})">
+                                    Edit
+                                </button>
+                                <button type="button"
+                                        class="btn btn-sm btn-outline-danger rounded-pill px-3"
+                                        onclick="removeKpi(${index})">
+                                    Delete
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>`;
+
+            hidden.innerHTML += `
+                <input type="hidden" name="kpis[${index}][objective_id]" value="${k.objective_id}">
+                <input type="hidden" name="kpis[${index}][name]" value="${escapeHtml(k.name)}">
+                <input type="hidden" name="kpis[${index}][code]" value="${escapeHtml(k.code)}">
+                <input type="hidden" name="kpis[${index}][unit]" value="${escapeHtml(k.unit)}">
+                <input type="hidden" name="kpis[${index}][polarity]" value="${escapeHtml(k.polarity)}">
+                <input type="hidden" name="kpis[${index}][weight]" value="${k.weight}">
+                <input type="hidden" name="kpis[${index}][description]" value="${escapeHtml(k.description)}">
+                <input type="hidden" name="kpis[${index}][is_active]" value="${k.is_active}">`;
+        });
+
+        lucide.createIcons();
+    }
+
+    function removeKpi(index) {
+        kpis.splice(index, 1);
+        renderKpis();
+    }
+
+    function editKpi(index) {
+        const k = kpis[index];
+        tsObjective.setValue(k.objective_id);
+        tsUnit.setValue(k.unit);
+        document.getElementById('k_name').value        = k.name;
+        document.getElementById('k_code').value        = k.code;
+        document.getElementById('k_polarity').value    = k.polarity;
+        document.getElementById('k_weight').value      = k.weight;
+        document.getElementById('k_description').value = k.description;
+        document.getElementById('k_is_active').checked = k.is_active == 1;
+        editIndex = index;
+        updateKpiButton();
+        checkKpiWeight();
+        document.querySelector('.modal-body').scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function clearKpiInputs() {
+        tsObjective.clear();
+        tsUnit.clear();
+        document.getElementById('k_name').value        = '';
+        document.getElementById('k_code').value        = '';
+        document.getElementById('k_polarity').value    = 'higher_better';
+        document.getElementById('k_weight').value      = '25.00';
+        document.getElementById('k_description').value = '';
+        document.getElementById('k_is_active').checked = true;
+        checkKpiWeight();
+    }
+
+    function updateKpiButton() {
+        const btn = document.getElementById('addKpiBtn');
+        if (editIndex !== null) {
+            btn.innerHTML = '<i data-lucide="check" class="icon-sm me-1"></i> Update Item';
+            btn.classList.replace('btn-outline-primary', 'btn-warning');
+        } else {
+            btn.innerHTML = '<i data-lucide="plus" class="icon-sm me-1"></i> Add to List';
+            btn.classList.replace('btn-warning', 'btn-outline-primary');
+        }
+        lucide.createIcons();
+    }
+
+    function validateSubmit() {
+        if (kpis.length === 0) {
+            const errorBox = document.getElementById('kpi_form_error');
+            errorBox.classList.remove('d-none');
+            errorBox.innerHTML = 'Please add at least one KPI to the list before saving.';
+            return false;
+        }
+        return true;
+    }
+
+    function escapeHtml(text) {
+        if (!text) return '';
+        return String(text)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+    }
+
+    document.addEventListener('htmx:beforeRequest', () => {
+        document.getElementById('kpi-loading-spinner').style.display = 'inline-block';
+        tsObjective.disable();
+        tsUnit.disable();
     });
-    document.addEventListener('htmx:afterRequest', function (e) {
-        const form = e.target;
-        if (form.tagName === 'FORM') form.querySelectorAll('input,textarea,select,button').forEach(el => el.disabled = false);
+    document.addEventListener('htmx:afterRequest', () => {
+        document.getElementById('kpi-loading-spinner').style.display = 'none';
+        tsObjective.enable();
+        tsUnit.enable();
     });
 </script>

@@ -207,11 +207,11 @@
                             <i class="fas fa-ellipsis-v"></i>
                         </button>
                         <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">
-                            <li><a class="dropdown-item" href="#" hx-get="<?= url_to('bsc-perspective-show', $p->id) ?>" hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML" _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"><i data-lucide="eye" class="icon-sm me-2"></i><?= lang('Bsc.show') ?></a></li>
+                            <li><a class="dropdown-item" href="#" hx-get="<?= url_to('bsc-perspective-show', $p->id) ?>" hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML" _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"><?= lang('Bsc.show') ?></a></li>
                             <li><hr class="dropdown-divider"></li>
-                            <li><a class="dropdown-item" href="#" hx-get="<?= url_to('bsc-perspective-edit', $p->id) ?>" hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML" _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"><i data-lucide="pencil" class="icon-sm me-2"></i><?= lang('Bsc.edit') ?></a></li>
+                            <li><a class="dropdown-item" href="#" hx-get="<?= url_to('bsc-perspective-edit', $p->id) ?>" hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML" _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"><?= lang('Bsc.edit') ?></a></li>
                             <li><hr class="dropdown-divider"></li>
-                            <li><a class="dropdown-item text-danger" href="#" hx-get="<?= url_to('bsc-perspective-delete', $p->id) ?>" hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML" _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"><i data-lucide="trash-2" class="icon-sm me-2"></i><?= lang('Bsc.delete') ?></a></li>
+                            <li><a class="dropdown-item text-danger" href="#" hx-get="<?= url_to('bsc-perspective-delete', $p->id) ?>" hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML" _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"><?= lang('Bsc.delete') ?></a></li>
                         </ul>
                     </div>
                 </h2>
@@ -284,11 +284,11 @@
                                                     <i class="fas fa-ellipsis-v" style="font-size: 12px;"></i>
                                                 </button>
                                                 <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">
-                                                    <li><a class="dropdown-item" href="#" hx-get="<?= url_to('bsc-objective-show', $obj->id) ?>" hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML" _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"><i data-lucide="eye" class="icon-sm me-2"></i><?= lang('Bsc.show') ?></a></li>
+                                                    <li><a class="dropdown-item" href="#" hx-get="<?= url_to('bsc-objective-show', $obj->id) ?>" hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML" _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"><?= lang('Bsc.show') ?></a></li>
                                                     <li><hr class="dropdown-divider"></li>
-                                                    <li><a class="dropdown-item" href="#" hx-get="<?= url_to('bsc-objective-edit', $obj->id) ?>" hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML" _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"><i data-lucide="pencil" class="icon-sm me-2"></i><?= lang('Bsc.edit') ?></a></li>
+                                                    <li><a class="dropdown-item" href="#" hx-get="<?= url_to('bsc-objective-edit', $obj->id) ?>" hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML" _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"><?= lang('Bsc.edit') ?></a></li>
                                                     <li><hr class="dropdown-divider"></li>
-                                                    <li><a class="dropdown-item text-danger" href="#" hx-get="<?= url_to('bsc-objective-delete', $obj->id) ?>" hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML" _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"><i data-lucide="trash-2" class="icon-sm me-2"></i><?= lang('Bsc.delete') ?></a></li>
+                                                    <li><a class="dropdown-item text-danger" href="#" hx-get="<?= url_to('bsc-objective-delete', $obj->id) ?>" hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML" _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"><?= lang('Bsc.delete') ?></a></li>
                                                 </ul>
                                             </div>
                                         </h2>
@@ -354,11 +354,11 @@
                                                                             <i class="fas fa-ellipsis-v" style="font-size: 11px;"></i>
                                                                         </button>
                                                                         <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">
-                                                                            <li><a class="dropdown-item" href="#" hx-get="<?= url_to('bsc-kpi-show', $kpi->id) ?>" hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML" _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"><i data-lucide="eye" class="icon-sm me-2"></i><?= lang('Bsc.show') ?></a></li>
+                                                                            <li><a class="dropdown-item" href="#" hx-get="<?= url_to('bsc-kpi-show', $kpi->id) ?>" hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML" _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"><?= lang('Bsc.show') ?></a></li>
                                                                             <li><hr class="dropdown-divider"></li>
-                                                                            <li><a class="dropdown-item" href="#" hx-get="<?= url_to('bsc-kpi-edit', $kpi->id) ?>" hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML" _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"><i data-lucide="pencil" class="icon-sm me-2"></i><?= lang('Bsc.edit') ?></a></li>
+                                                                            <li><a class="dropdown-item" href="#" hx-get="<?= url_to('bsc-kpi-edit', $kpi->id) ?>" hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML" _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"><?= lang('Bsc.edit') ?></a></li>
                                                                             <li><hr class="dropdown-divider"></li>
-                                                                            <li><a class="dropdown-item text-danger" href="#" hx-get="<?= url_to('bsc-kpi-delete', $kpi->id) ?>" hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML" _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"><i data-lucide="trash-2" class="icon-sm me-2"></i><?= lang('Bsc.delete') ?></a></li>
+                                                                            <li><a class="dropdown-item text-danger" href="#" hx-get="<?= url_to('bsc-kpi-delete', $kpi->id) ?>" hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML" _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"><?= lang('Bsc.delete') ?></a></li>
                                                                         </ul>
                                                                     </div>
                                                                 </h2>
