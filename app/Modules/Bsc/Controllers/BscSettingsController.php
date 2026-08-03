@@ -9,6 +9,8 @@ use Psr\Log\LoggerInterface;
 use Bonfire\Core\AdminController;
 use App\Modules\Bsc\Models\BscPerspectivesModel;
 use App\Modules\Bsc\Services\PerspectiveService;
+use App\Modules\Bsc\Services\ObjectiveService;
+use App\Modules\Bsc\Services\KpiService;
 
 class BscSettingsController extends AdminController
 {
@@ -18,6 +20,8 @@ class BscSettingsController extends AdminController
     protected $perspectivesLink;
     protected $perspectiveModel;
     protected $perspectiveService;
+    protected $objectiveService;
+    protected $kpiService;
 
     public function initController(
         RequestInterface $request,
@@ -30,6 +34,8 @@ class BscSettingsController extends AdminController
         $this->perspectivesLink    = site_url(ADMIN_AREA . '/settings/bsc/perspectives/');
         $this->perspectiveModel    = new BscPerspectivesModel();
         $this->perspectiveService  = new PerspectiveService();
+        $this->objectiveService    = new ObjectiveService();
+        $this->kpiService          = new KpiService();
     }
 
     public function list()
@@ -37,12 +43,10 @@ class BscSettingsController extends AdminController
         $perspectives = $this->perspectiveService->all();
         $totalWeight  = $this->perspectiveService->totalActiveWeight();
 
-        $objectiveService   = new \App\Modules\Bsc\Services\ObjectiveService();
-        $objectives         = $objectiveService->all();
+        $objectives         = $this->objectiveService->all();
         $activePerspectives = $this->perspectiveService->active();
 
-        $kpiService = new \App\Modules\Bsc\Services\KpiService();
-        $kpis       = $kpiService->all();
+        $kpis = $this->kpiService->all();
 
         // Group ALL perspectives so empty ones appear too
         $groupedObjectives = [];

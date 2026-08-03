@@ -120,13 +120,13 @@
                 <span class="input-group-text bg-white border-end-0">
                     <i class="fas fa-search text-muted"></i>
                 </span>
-                <input type="search" id="bsc-search" class="form-control border-start-0 bg-white" placeholder="Search perspectives, objectives & KPIs...">
+                <input type="search" id="bsc-search" class="form-control border-start-0 bg-white" placeholder="<?= lang('Bsc.searchBsc') ?>">
             </div>
         </div>
         <div class="d-flex align-items-center gap-3 ms-auto">
             <?php if (isset($totalWeight)): ?>
                 <div class="text-end d-none d-md-block">
-                    <small class="text-muted text-uppercase fw-bold d-block" style="font-size: 10px; letter-spacing: 0.5px;">Total Weight</small>
+                    <small class="text-muted text-uppercase fw-bold d-block" style="font-size: 10px; letter-spacing: 0.5px;"><?= lang('Bsc.totalWeight') ?></small>
                     <span class="badge <?= $totalWeight >= 100 ? 'bg-success-subtle text-success-emphasis' : 'bg-warning-subtle text-warning-emphasis' ?> rounded-pill px-3 py-2 fw-bold fs-6">
                         <?= number_format($totalWeight, 1) ?>%
                     </span>
@@ -137,7 +137,7 @@
                 hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML"
                 _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
                 <i data-lucide="plus" class="icon-sm me-2"></i>
-                <span>Add Perspective</span>
+                <span><?= lang('Bsc.addPerspective') ?></span>
             </button>
         </div>
     </div>
@@ -149,12 +149,12 @@
                 <i data-lucide="layers" style="width:36px;height:36px;color:#ced4da;"></i>
             </div>
             <h4 class="fw-bold mb-2"><?= lang('Bsc.noPerspectives') ?></h4>
-            <p class="text-muted mb-4">Start by creating your first BSC perspective to build your strategy map.</p>
+            <p class="text-muted mb-4"><?= lang('Bsc.startFirstPerspective') ?></p>
             <button class="btn btn-primary rounded-pill px-4 py-2 fw-semibold"
                 hx-get="<?= url_to('bsc-perspective-add') ?>"
                 hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML"
                 _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                <i data-lucide="plus" class="icon-sm me-2"></i> <?= lang('Bsc.add') ?> Perspective
+                <i data-lucide="plus" class="icon-sm me-2"></i> <?= lang('Bsc.addPerspective') ?>
             </button>
         </div>
     <?php else: ?>
@@ -197,7 +197,7 @@
                                 </span>
                             </div>
                             <span class="badge bg-primary bg-opacity-10 text-primary rounded-pill px-3 py-2 fw-semibold">
-                                <?= $objCount ?> Objectives
+                                <?= $objCount ?> <?= lang('Bsc.tabObjectives') ?>
                             </span>
                         </div>
                     </button>
@@ -222,13 +222,13 @@
                         <?php if (empty($objs)): ?>
                             <div class="empty-state-box py-4">
                                 <i data-lucide="target" style="width:28px;height:28px;color:#ced4da;"></i>
-                                <h6 class="fw-bold mt-2">No objectives yet</h6>
-                                <p class="text-muted small mb-3">Add strategic objectives to this perspective.</p>
+                                <h6 class="fw-bold mt-2"><?= lang('Bsc.noObjectives') ?></h6>
+                                <p class="text-muted small mb-3"><?= lang('Bsc.addStrategicObjectives') ?></p>
                                 <button class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold" 
                                     hx-get="<?= url_to('bsc-objective-add') ?>?perspective_id=<?= esc($pid) ?>" 
                                     hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML" 
                                     _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                    <i data-lucide="plus" class="icon-sm me-1"></i> Add Objective
+                                    <i data-lucide="plus" class="icon-sm me-1"></i> <?= lang('Bsc.addObjective') ?>
                                 </button>
                             </div>
                         <?php else: ?>
@@ -238,7 +238,7 @@
                                     hx-get="<?= url_to('bsc-objective-add') ?>?perspective_id=<?= esc($pid) ?>" 
                                     hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML" 
                                     _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                    <i data-lucide="plus" class="icon-sm me-1"></i> Add Objective
+                                    <i data-lucide="plus" class="icon-sm me-1"></i> <?= lang('Bsc.addObjective') ?>
                                 </button>
                             </div>
 
@@ -296,15 +296,15 @@
                                             <div class="accordion-body">
                                                 <div class="row mb-4">
                                                     <div class="col-md-8">
-                                                        <small class="text-uppercase text-muted fw-bold d-block mb-1" style="font-size: 11px; letter-spacing: 0.5px;">Description</small>
-                                                        <p class="text-muted small mb-0"><?= esc($obj->description ?: 'No description provided.') ?></p>
+                                                        <small class="text-uppercase text-muted fw-bold d-block mb-1" style="font-size: 11px; letter-spacing: 0.5px;"><?= lang('Bsc.description') ?></small>
+                                                        <p class="text-muted small mb-0"><?= esc($obj->description ?: lang('Bsc.noDescription')) ?></p>
                                                     </div>
                                                     <div class="col-md-4 text-md-end mt-3 mt-md-0">
                                                         <button class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold" 
                                                             hx-get="<?= url_to('bsc-kpi-add') ?>?objective_id=<?= esc($obj->id) ?>" 
                                                             hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML" 
                                                             _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                            <i data-lucide="plus" class="icon-sm me-1"></i> Add KPI
+                                                            <i data-lucide="plus" class="icon-sm me-1"></i> <?= lang('Bsc.addKpi') ?>
                                                         </button>
                                                     </div>
                                                 </div>
@@ -312,7 +312,7 @@
                                                 <?php if (empty($kpis)): ?>
                                                     <div class="empty-state-box py-3">
                                                         <i data-lucide="trending-up" style="width:24px;height:24px;color:#ced4da;"></i>
-                                                        <p class="text-muted small mt-2 mb-0">No KPIs defined for this objective yet.</p>
+                                                        <p class="text-muted small mt-2 mb-0"><?= lang('Bsc.noKpis') ?></p>
                                                     </div>
                                                 <?php else: ?>
                                                     <!-- ════════════════════════════════════════════════════════ -->
@@ -337,11 +337,11 @@
                                                                         <div class="d-flex align-items-center gap-3 flex-shrink-0">
                                                                             <?php if ($kpi->polarity == 'higher_better'): ?>
                                                                                 <span class="badge bg-success-subtle text-success-emphasis rounded-pill d-none d-sm-inline" style="font-size: 11px;">
-                                                                                    <i data-lucide="trending-up" style="width:12px;height:12px;"></i> Higher
+                                                                                    <i data-lucide="trending-up" style="width:12px;height:12px;"></i> <?= lang('Bsc.higherBetter') ?>
                                                                                 </span>
                                                                             <?php else: ?>
                                                                                 <span class="badge bg-warning-subtle text-warning-emphasis rounded-pill d-none d-sm-inline" style="font-size: 11px;">
-                                                                                    <i data-lucide="trending-down" style="width:12px;height:12px;"></i> Lower
+                                                                                    <i data-lucide="trending-down" style="width:12px;height:12px;"></i> <?= lang('Bsc.lowerBetter') ?>
                                                                                 </span>
                                                                             <?php endif; ?>
                                                                             <span class="fw-bold small text-muted" style="width: 40px; text-align: right;">
@@ -366,12 +366,12 @@
                                                                     <div class="accordion-body">
                                                                         <div class="row g-4 align-items-center">
                                                                             <div class="col-md-4">
-                                                                                <small class="text-uppercase text-muted fw-bold d-block mb-1" style="font-size: 11px; letter-spacing: 0.5px;">Unit of Measure</small>
+                                                                                <small class="text-uppercase text-muted fw-bold d-block mb-1" style="font-size: 11px; letter-spacing: 0.5px;"><?= lang('Bsc.unitOfMeasure') ?></small>
                                                                                 <span class="fw-semibold"><?= esc($kpi->unit ?: '—') ?></span>
                                                                             </div>
                                                                             <div class="col-md-8">
-                                                                                <small class="text-uppercase text-muted fw-bold d-block mb-1" style="font-size: 11px; letter-spacing: 0.5px;">Description</small>
-                                                                                <p class="text-muted mb-0 small"><?= esc($kpi->description ?: 'No description provided.') ?></p>
+                                                                                <small class="text-uppercase text-muted fw-bold d-block mb-1" style="font-size: 11px; letter-spacing: 0.5px;"><?= lang('Bsc.description') ?></small>
+                                                                                <p class="text-muted mb-0 small"><?= esc($kpi->description ?: lang('Bsc.noDescription')) ?></p>
                                                                             </div>
                                                                         </div>
                                                                     </div>

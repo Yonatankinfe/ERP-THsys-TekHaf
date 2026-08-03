@@ -29,8 +29,8 @@
                     <div class="col-md-6">
                         <div class="card border-0 shadow-sm rounded-4 bg-white h-100">
                             <div class="card-body p-4">
-                                <div class="text-muted small mb-1">Objective</div>
-                                <div class="fw-semibold mt-2"><?= esc($kpi->objective_name ?? 'Unknown') ?></div>
+                                <div class="text-muted small mb-1"><?= lang('Bsc.objective') ?></div>
+                                <div class="fw-semibold mt-2"><?= esc($kpi->objective_name ?? lang('Bsc.unknown')) ?></div>
                             </div>
                         </div>
                     </div>
@@ -39,7 +39,7 @@
                     <div class="col-md-6">
                         <div class="card border-0 shadow-sm rounded-4 bg-white h-100">
                             <div class="card-body p-4">
-                                <div class="text-muted small mb-1">Weight inside Objective</div>
+                                <div class="text-muted small mb-1"><?= lang('Bsc.weightWithinObjective') ?></div>
                                 <div class="h3 fw-bold mb-2" style="color:<?= esc($color) ?>;">
                                     <?= number_format((float)$kpi->weight, 2) ?>%
                                 </div>
@@ -54,12 +54,12 @@
                     <div class="col-md-6">
                         <div class="card border-0 shadow-sm rounded-4 bg-white h-100">
                             <div class="card-body p-4">
-                                <div class="text-muted small mb-1">Polarity</div>
+                                <div class="text-muted small mb-1"><?= lang('Bsc.polarity') ?></div>
                                 <div class="h5 mb-0 mt-2">
                                     <?php if ($kpi->polarity == 'higher_better'): ?>
-                                        <span class="badge bg-success rounded-pill px-3 py-2">Higher is Better</span>
+                                        <span class="badge bg-success rounded-pill px-3 py-2"><?= lang('Bsc.higherBetter') ?></span>
                                     <?php else: ?>
-                                        <span class="badge bg-warning rounded-pill px-3 py-2">Lower is Better</span>
+                                        <span class="badge bg-warning rounded-pill px-3 py-2"><?= lang('Bsc.lowerBetter') ?></span>
                                     <?php endif; ?>
                                 </div>
                             </div>
@@ -70,7 +70,7 @@
                     <div class="col-md-6">
                         <div class="card border-0 shadow-sm rounded-4 bg-white h-100">
                             <div class="card-body p-4">
-                                <div class="text-muted small mb-1">Unit of Measure</div>
+                                <div class="text-muted small mb-1"><?= lang('Bsc.unitOfMeasure') ?></div>
                                 <div class="h5 fw-bold mb-0 mt-2"><?= esc($kpi->unit ?: '—') ?></div>
                             </div>
                         </div>
@@ -80,12 +80,12 @@
                     <div class="col-md-6">
                         <div class="card border-0 shadow-sm rounded-4 bg-white h-100">
                             <div class="card-body p-4">
-                                <div class="text-muted small mb-1">Status</div>
+                                <div class="text-muted small mb-1"><?= lang('Bsc.status') ?></div>
                                 <div class="h5 mb-0 mt-2">
                                     <?php if ($kpi->is_active): ?>
-                                        <span class="badge bg-success rounded-pill px-3 py-2">Active</span>
+                                        <span class="badge bg-success rounded-pill px-3 py-2"><?= lang('Bsc.active') ?></span>
                                     <?php else: ?>
-                                        <span class="badge bg-secondary rounded-pill px-3 py-2">Inactive</span>
+                                        <span class="badge bg-secondary rounded-pill px-3 py-2"><?= lang('Bsc.inactive') ?></span>
                                     <?php endif; ?>
                                 </div>
                             </div>
@@ -96,8 +96,8 @@
                     <div class="col-12">
                         <div class="card border-0 shadow-sm rounded-4 bg-white">
                             <div class="card-body p-4">
-                                <div class="text-muted small mb-2">Description</div>
-                                <p class="mb-0"><?= esc($kpi->description ?: 'No description provided.') ?></p>
+                                <div class="text-muted small mb-2"><?= lang('Bsc.description') ?></div>
+                                <p class="mb-0"><?= esc($kpi->description ?: lang('Bsc.noDescription')) ?></p>
                             </div>
                         </div>
                     </div>
@@ -105,7 +105,7 @@
             </div>
 
             <div class="modal-footer border-0 px-4 pb-4 pt-2">
-                <button type="button" class="btn btn-light rounded-pill px-4 py-2 fw-semibold text-secondary" onclick="closeModal()">Close</button>
+                <button type="button" class="btn btn-light rounded-pill px-4 py-2 fw-semibold text-secondary" onclick="closeModal()"><?= lang('Bsc.close') ?></button>
             </div>
         </div>
     </div>

@@ -9,11 +9,11 @@
             <?= csrf_field() ?>
             <div class="modal-content rounded-4 shadow-lg border-0">
                 <div class="modal-header border-0">
-                    <h5 class="modal-title fw-bold">Delete KPI</h5>
+                    <h5 class="modal-title fw-bold"><?= lang('Bsc.kpiDeleteTitle') ?></h5>
                     <button type="button" class="btn-close bg-secondary bg-opacity-10 rounded-circle p-2 m-3 position-absolute top-0 end-0" onclick="closeModal()"></button>
                 </div>
                 <div class="modal-body">
-                    Are you sure you want to delete this KPI?<br>
+                    <?= lang('Bsc.kpiDeleteConf') ?><br>
                     <strong class="text-danger"><?= esc($kpi->name) ?></strong>
                     <?php if ($kpi->code): ?>
                         <span class="text-muted">(<?= esc($kpi->code) ?>)</span>
@@ -22,9 +22,9 @@
                 <div class="modal-footer border-0">
                     <button type="submit" id="deleteKpiBtn" class="btn btn-danger rounded-pill px-4 py-2 fw-semibold">
                         <span id="kpi-del-spinner" class="spinner-border spinner-border-sm me-2" style="display:none;"></span>
-                        Delete
+                        <?= lang('Bsc.delete') ?>
                     </button>
-                    <button type="button" class="btn btn-light rounded-pill px-4 py-2 fw-semibold text-secondary" onclick="closeModal()">Cancel</button>
+                    <button type="button" class="btn btn-light rounded-pill px-4 py-2 fw-semibold text-secondary" onclick="closeModal()"><?= lang('Bsc.cancel') ?></button>
                 </div>
             </div>
         </form>

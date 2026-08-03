@@ -21,7 +21,7 @@ use CodeIgniter\Router\RouteCollection;
             $routes->post('remove/(:num)', 'BscSettingsController::removePerspective/$1', ['as' => 'bsc-perspective-remove']);
             $routes->post('toggle/(:num)', 'BscSettingsController::togglePerspective/$1', ['as' => 'bsc-perspective-toggle']);
 
-            // ── Objective routes ────────────────────────────────
+        // ── Objective routes ────────────────────────────────
         $routes->group('objectives', static function ($routes) {
             $routes->post('reorder', 'BscObjectivesController::updateObjectiveOrder', ['as' => 'bsc-objective-reorder']);
             $routes->get('add', 'BscObjectivesController::addObjective', ['as' => 'bsc-objective-add']);
@@ -34,7 +34,7 @@ use CodeIgniter\Router\RouteCollection;
             $routes->post('toggle/(:num)', 'BscObjectivesController::toggleObjective/$1', ['as' => 'bsc-objective-toggle']);
         });
 
-                 // ── KPI Routes ────────────────────────────────────
+        // ── KPI Routes ────────────────────────────────────
         $routes->group('kpis', static function ($routes) {
             $routes->post('reorder', 'BscKpisController::updateKpiOrder', ['as' => 'bsc-kpi-reorder']); // <-- ADD THIS LINE
             $routes->get('add', 'BscKpisController::addKpi', ['as' => 'bsc-kpi-add']);

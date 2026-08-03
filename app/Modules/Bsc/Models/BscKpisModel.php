@@ -22,7 +22,7 @@ class BscKpisModel extends Model
     protected $updatedField  = 'updated_at';
     protected $deletedField  = 'deleted_at';
 
-    public $validationRules   = [];
+    public $validationRules = [];
     protected $allowCallbacks = true;
 
     public function __construct()
@@ -59,6 +59,24 @@ class BscKpisModel extends Model
             ->join('bsc_perspectives', 'bsc_perspectives.id = bsc_objectives.perspective_id', 'left')
             ->where('bsc_kpis.id', $id)
             ->first();
+    }
+
+    /**
+     * Get the total active weight for a specific objective.
+     * Optionally exclude a KPI ID (useful for updates).
+     */
+    public function getTotalWeightByObjective(int $objectiveId, ?int $excludeId = null): float
+    {
+        $builder = $this->selectSum('weight')
+            ->where('objective_id', $objectiveId)
+            ->where('is_active', 1);
+
+        if ($excludeId) {
+            $builder->where('id !=', $excludeId);
+        }
+
+        $result = $builder->first();
+        return (float) ($result->weight ?? 0);
     }
 
     public function getNextSortOrder(?int $objectiveId = null): int
