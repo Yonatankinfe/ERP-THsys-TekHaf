@@ -160,7 +160,7 @@
                                                 <?= substr($assignment->department_name, 0, 1) ?>
                                             </div>
                                             <div>
-                                                <h6 class="mb-0 fw-bold"><?= esc(mb_strtoupper($assignment->department_name)) ?></h6>
+                                                <h6 class="mb-0 fw-bold"><?= esc($assignment->department_name) ?> </h6>
                                                 <div class="small text-muted">
                                                     <i data-lucide="briefcase" class="me-1" style="width:12px"></i> <?= esc($assignment->employee_first_name . ' ' . $assignment->employee_last_name) ?> 
                                                     <!-- <span class="mx-2">|</span> -->

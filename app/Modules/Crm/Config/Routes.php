@@ -38,6 +38,7 @@ use CodeIgniter\Router\RouteCollection;
         $routes->post('followup/update/(:any)','AftersalesController::updateFollowup/$1');
         $routes->post('followup/delete/(:any)','AftersalesController::deleteFollowup/$1');
         $routes->get('followup/list/(:any)',  'AftersalesController::followupList/$1',  ['as' => 'aftersales-followup-list']);
+        $routes->get('followup/confirm-delete/(:any)', 'AftersalesController::confirmDeleteFollowup/$1');
 
         // Delete (fixed path)
         $routes->get('delete/(:num)', 'AftersalesController::delete/$1', ['as' => 'aftersales-delete']);

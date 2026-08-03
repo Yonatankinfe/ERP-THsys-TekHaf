@@ -55,13 +55,13 @@ $departmentModel = new DepartmentsModel();
                                 </a>
                             </li>
                             <hr/>
-                            <li>
+                            <!--<li>
                                 <button class="dropdown-item cursor-pointer" 
-                                        hx-get="<?= url_to('employee-employeeListDownload') ?>" 
+                                        hx-get=" //url_to('employee-employeeListDownload') ?>" 
                                         hx-target="#modals-container" 
                                         hx-swap="innerHTML">
-                                    <?= lang('Hr.emplyeeExport') ?>
-                                </button>
+                                     //lang('Hr.emplyeeExport') ?>
+                                </button> -->
                             </li>
                             <hr/>
                             <li>

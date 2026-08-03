@@ -12,7 +12,7 @@ $hr_links = [
     lang('Hr.leavesTitle') => 'hr/leaves',
     lang('Hr.jobsTitle') => 'hr/jobs',
     lang('Hr.recruitmentsTitle') => 'hr/recruitments',
-    lang('Hr.performancesTitle') => 'hr/performances',
+    //lang('Hr.performancesTitle') => 'hr/performances',
     lang('Hr.trainingTitle') => 'hr/trainings',
     lang('Hr.transfersTitle') => 'hr/transfers',
     lang('Hr.personnelsTitle') => 'hr/personnels',
@@ -115,13 +115,18 @@ $settings_links = [
     'Consent' => 'settings/consent',
     'Widgets' => 'settings/widgets', 
     'Users' => 'settings/users',
-    'User groups' => 'settings/groups',     
+    'User groups' => 'settings/groups',
+    
+    //Bsc settings
+    'BSC' => 'settings/bsc',
 ];
 
 $documents_links = [
     'Documents' => 'documents',
 ];
-
+$bsc_links = [
+    'Bsc' => 'Bsc',
+];
 
 // Define the array once at the top
 $settings_urls = [
@@ -358,6 +363,12 @@ $settings_urls = [
     <a class="nav-link <?= is_active_url(['documents']) ?>" href="<?= site_url(ADMIN_AREA . '/documents') ?>">
         <i class="fas fa-folder-open"></i><span>Documents</span>
     </a>
+    </li>
+    <!-- BSC Group -->
+    <li class="nav-item">
+        <a class="nav-link <?= is_active_url(['bsc']) ?>" href="<?= site_url(ADMIN_AREA . '/hr/performances') ?>">
+            <i class="fas fa-chart-line"></i><span>BSC</span>
+        </a>
     </li>
 
         <!-- Qpmmetrics Group -->

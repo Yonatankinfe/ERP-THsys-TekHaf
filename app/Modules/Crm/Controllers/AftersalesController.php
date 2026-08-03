@@ -217,9 +217,7 @@ class AftersalesController extends AdminController
 
         $case = $this->aftersalesService->getCaseByHash($caseHash);
         if (!$case) {
-            if ($isHtmx) {
-                return $this->response->setBody(alert('danger', 'Case not found.'));
-            }
+            if ($isHtmx) return $this->response->setBody(alert('danger', 'Case not found.'));
             return redirect()->back()->with('error', 'Case not found.');
         }
 
@@ -246,7 +244,7 @@ class AftersalesController extends AdminController
         if (!$model->insert($data)) {
             $errors = $model->errors();
             if ($isHtmx) {
-                return $this->response->setBody(
+                return $this->response->setStatusCode(422)->setBody(
                     alert('danger', implode(' | ', $errors ?: ['Could not save follow-up.']))
                 );
             }
@@ -254,11 +252,10 @@ class AftersalesController extends AdminController
         }
 
         if ($isHtmx) {
-            $alert      = alert('primary', 'Follow-up added successfully.');
-            $closeModal = '<div _="on load remove .show from #modal then remove .show from #modal-backdrop"></div>';
-            $oobList    = $this->renderFollowupListFragment($caseHash);
-
-            return $this->response->setBody($alert . $closeModal . $oobList);
+            // Return an empty div that closes the modal, and trigger the timeline refresh via header
+            return $this->response
+                ->setHeader('HX-Trigger', 'followup:changed')
+                ->setBody('<div _="on load call closeModal()"></div>');
         }
 
         return redirect()->to($this->adminLink . 'show/' . $caseHash)
@@ -306,64 +303,6 @@ class AftersalesController extends AdminController
         ]);
     }
 
-    public function updateFollowup(string $followupHash)
-    {
-        $isHtmx = $this->request->getHeaderLine('HX-Request') === 'true';
-
-        if (!auth()->user()->can('aftersales.create')) {
-            return $this->jsonDeny();
-        }
-
-        $model    = model('App\Modules\Crm\Models\AftersalesFollowupModel');
-        $existing = $model->getByHash($followupHash);
-
-        if (!$existing) {
-            if ($isHtmx) {
-                return $this->response->setBody(alert('danger', 'Follow-up not found.'));
-            }
-            return redirect()->back()->with('error', 'Follow-up not found.');
-        }
-
-        $data = [
-            'followup_date'       => $this->request->getPost('followup_date'),
-            'followup_time'       => $this->request->getPost('followup_time') ?: null,
-            'followup_by'         => $this->request->getPost('followup_by'),
-            'method'              => $this->request->getPost('method'),
-            'status'              => $this->request->getPost('status'),
-            'notes'               => $this->request->getPost('notes'),
-            'duration'            => $this->request->getPost('duration') ?: null,
-            'satisfaction_rating' => $this->request->getPost('satisfaction_rating') ?: null,
-            'next_action'         => $this->request->getPost('next_action') ?: null,
-            'next_followup_date'  => $this->request->getPost('next_followup_date')
-                ? date('Y-m-d H:i:s', strtotime($this->request->getPost('next_followup_date')))
-                : null,
-        ];
-
-        if (!$model->update($existing->followup_id, $data)) {
-            $errors = $model->errors();
-            if ($isHtmx) {
-                return $this->response->setBody(
-                    alert('danger', implode(' | ', $errors ?: ['Could not update follow-up.']))
-                );
-            }
-            return redirect()->back()->withInput()->with('errors', $errors);
-        }
-
-        if ($isHtmx) {
-            $alert      = alert('primary', 'Follow-up updated successfully.');
-            $closeModal = '<div _="on load remove .show from #modal then remove .show from #modal-backdrop"></div>';
-
-            // Find the parent case hash for the OOB list refresh
-            $case = $this->aftersalesService->getCaseById((int) $existing->request_id);
-            $oobList = $case
-                ? $this->renderFollowupListFragment($case['hash_id'])
-                : '';
-
-            return $this->response->setBody($alert . $closeModal . $oobList);
-        }
-
-        return redirect()->back()->with('message', 'Follow-up updated successfully.');
-    }
 
     public function deleteFollowup(string $followupHash)
     {
@@ -390,6 +329,76 @@ class AftersalesController extends AdminController
         }
 
         return redirect()->back()->with('message', 'Follow-up deleted.');
+    }
+
+    public function confirmDeleteFollowup(string $followupHash)
+{
+    if (!auth()->user()->can('aftersales.create')) {
+        return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
+    }
+
+    $model    = model('App\Modules\Crm\Models\AftersalesFollowupModel');
+    $followup = $model->getByHash($followupHash);
+
+    if (!$followup) {
+        return $this->response->setBody(alert('danger', 'Follow-up not found.'));
+    }
+
+    helper('form');
+
+    return $this->render($this->viewPrefix . 'aftersales/_delete_followup', [
+        'adminLink' => $this->adminLink,
+        'followup'  => $followup,
+    ]);
+}
+ public function updateFollowup(string $followupHash)
+    {
+        $isHtmx = $this->request->getHeaderLine('HX-Request') === 'true';
+
+        if (!auth()->user()->can('aftersales.create')) {
+            return $this->jsonDeny();
+        }
+
+        $model    = model('App\Modules\Crm\Models\AftersalesFollowupModel');
+        $existing = $model->getByHash($followupHash);
+
+        if (!$existing) {
+            if ($isHtmx) return $this->response->setBody(alert('danger', 'Follow-up not found.'));
+            return redirect()->back()->with('error', 'Follow-up not found.');
+        }
+
+        $data = [
+            'followup_date'       => $this->request->getPost('followup_date'),
+            'followup_time'       => $this->request->getPost('followup_time') ?: null,
+            'followup_by'         => $this->request->getPost('followup_by'),
+            'method'              => $this->request->getPost('method'),
+            'status'              => $this->request->getPost('status'),
+            'notes'               => $this->request->getPost('notes'),
+            'duration'            => $this->request->getPost('duration') ?: null,
+            'satisfaction_rating' => $this->request->getPost('satisfaction_rating') ?: null,
+            'next_action'         => $this->request->getPost('next_action') ?: null,
+            'next_followup_date'  => $this->request->getPost('next_followup_date')
+                ? date('Y-m-d H:i:s', strtotime($this->request->getPost('next_followup_date')))
+                : null,
+        ];
+
+        if (!$model->update($existing->followup_id, $data)) {
+            $errors = $model->errors();
+            if ($isHtmx) {
+                return $this->response->setStatusCode(422)->setBody(
+                    alert('danger', implode(' | ', $errors ?: ['Could not update follow-up.']))
+                );
+            }
+            return redirect()->back()->withInput()->with('errors', $errors);
+        }
+
+        if ($isHtmx) {
+            return $this->response
+                ->setHeader('HX-Trigger', 'followup:changed')
+                ->setBody('<div _="on load call closeModal()"></div>');
+        }
+
+        return redirect()->back()->with('message', 'Follow-up updated successfully.');
     }
 
     public function followupList(string $caseHash)
