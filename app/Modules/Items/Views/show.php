@@ -142,61 +142,78 @@
         <div class="tab-content" id="itemTabsContent">
             <!-- General Tab -->
             <div class="tab-pane fade show active" id="tabs-general" role="tabpanel">
+                <?php
+                    $code        = old('code', $item->code ?? '');
+                    $name        = old('title', $item->title ?? '');
+                    $class       = esc($itemTypes[$item->type] ?? '');
+                    $categoryNm  = esc($category->name ?? '');
+                    $description = old('description', esc($item->description ?? ''));
+                    $stockUnit   = old('stocking_unit_measurement', $item->stocking_unit_measurement ?? '');
+                    $location    = old('location', $item->location ?? '');
+                    $taxRate     = esc($taxRates[$item->default_tax_rate_id] ?? '');
+                    $partNumber  = old('part_number', $item->part_number ?? '');
+                    $modelNumber = old('model_number', $item->model_number ?? '');
+                    $openingBal  = old('opening_balance', $item->opening_balance ?? '');
+                    $reorderQty  = old('reorder_quantity', $item->reorder_quantity ?? '');
+                    $inStock     = ($item->current_quantity ?? 0) > ($item->minimum_stock ?? 0);
+                    $empty       = '<span class="text-muted-value">—</span>';
+                ?>
                 <div class="row g-4">
                     <!-- Left Column -->
                     <div class="col-lg-6">
-                        <div class="card bg-light border-0">
+                        <div class="card bg-light border-0 h-100">
                             <div class="card-body">
-                                <h6 class="card-title mb-3">
+                                <h6 class="card-title mb-4">
                                     <i class="fas fa-box-open me-2 text-primary"></i>Basic Information
                                 </h6>
-                                
-                                <div class="mb-3">
-                                    <label class="form-label text-muted small fw-semibold"><?= lang('Items.itemCode') ?></label>
-                                    <div class="input-group">
-                                        <span class="input-group-text bg-white"><i class="fas fa-hashtag text-muted"></i></span>
-                                        <input type="text" class="form-control bg-white" disabled value="<?= old('code', $item->code ?? '') ?>">
-                                    </div>
-                                </div>
-                                
-                                <div class="mb-3">
-                                    <label class="form-label text-muted small fw-semibold"><?= lang('Items.labelName') ?></label>
-                                    <div class="input-group">
-                                        <span class="input-group-text bg-white"><i class="fas fa-tag text-muted"></i></span>
-                                        <input type="text" class="form-control bg-white" disabled value="<?= old('title', $item->title ?? '') ?>">
-                                    </div>
-                                </div>
-                                
+
                                 <div class="row">
-                                    <div class="col-md-6 mb-3">
-                                        <label class="form-label text-muted small fw-semibold">Class</label>
-                                        <div class="input-group">
-                                            <span class="input-group-text bg-white"><i class="fas fa-layer-group text-muted"></i></span>
-                                            <input type="text" class="form-control bg-white" disabled value="<?= $itemTypes[$item->type] ?? '' ?>">
+                                    <div class="col-sm-6">
+                                        <div class="detail-item">
+                                            <div class="detail-label"><i class="fas fa-hashtag"></i><?= lang('Items.itemCode') ?></div>
+                                            <div class="detail-value"><?= $code !== '' ? esc($code) : $empty ?></div>
                                         </div>
                                     </div>
-                                    <div class="col-md-6 mb-3">
-                                        <label class="form-label text-muted small fw-semibold">Category</label>
-                                        <div class="input-group">
-                                            <span class="input-group-text bg-white"><i class="fas fa-folder text-muted"></i></span>
-                                            <input type="text" class="form-control bg-white" disabled value="<?= old('category_type', esc(ucfirst(mb_strtolower($item->category_type))) ?? '') ?>">
+                                    <div class="col-sm-6">
+                                        <div class="detail-item">
+                                            <div class="detail-label"><i class="fas fa-tag"></i><?= lang('Items.labelName') ?></div>
+                                            <div class="detail-value"><?= $name !== '' ? esc($name) : $empty ?></div>
                                         </div>
                                     </div>
                                 </div>
-                                
-                                <div class="mb-3">
-                                    <label class="form-label text-muted small fw-semibold"><?= lang('Items.itemDescription') ?></label>
-                                    <textarea class="form-control bg-white" rows="3" disabled><?= old('description', esc($item->description) ?? '') ?></textarea>
-                                </div>
-                                
+
                                 <div class="row">
-                                    <div class="col-md-6 mb-3">
-                                        <label class="form-label text-muted small fw-semibold"><?= lang('Items.itemStockingUnitMeasurement') ?></label>
-                                        <input type="text" class="form-control bg-white" disabled value="<?= old('stocking_unit_measurement', $item->stocking_unit_measurement ?? '') ?>">
+                                    <div class="col-sm-6">
+                                        <div class="detail-item">
+                                            <div class="detail-label"><i class="fas fa-layer-group"></i>Class</div>
+                                            <div class="detail-value"><?= $class !== '' ? $class : $empty ?></div>
+                                        </div>
                                     </div>
-                                    <div class="col-md-6 mb-3">
-                                        <label class="form-label text-muted small fw-semibold"><?= lang('Items.itemLocation') ?></label>
-                                        <input type="text" class="form-control bg-white" disabled value="<?= old('location', $item->location ?? '') ?>">
+                                    <div class="col-sm-6">
+                                        <div class="detail-item">
+                                            <div class="detail-label"><i class="fas fa-folder"></i>Category</div>
+                                            <div class="detail-value"><?= $categoryNm !== '' ? $categoryNm : $empty ?></div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="detail-item">
+                                    <div class="detail-label"><i class="fas fa-align-left"></i><?= lang('Items.itemDescription') ?></div>
+                                    <div class="detail-value detail-block"><?= $description !== '' ? $description : '<span class="text-muted-value">No description provided</span>' ?></div>
+                                </div>
+
+                                <div class="row">
+                                    <div class="col-sm-6">
+                                        <div class="detail-item mb-0">
+                                            <div class="detail-label"><i class="fas fa-ruler"></i><?= lang('Items.itemStockingUnitMeasurement') ?></div>
+                                            <div class="detail-value"><?= $stockUnit !== '' ? esc($stockUnit) : $empty ?></div>
+                                        </div>
+                                    </div>
+                                    <div class="col-sm-6">
+                                        <div class="detail-item mb-0">
+                                            <div class="detail-label"><i class="fas fa-map-marker-alt"></i><?= lang('Items.itemLocation') ?></div>
+                                            <div class="detail-value"><?= $location !== '' ? esc($location) : $empty ?></div>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -205,49 +222,54 @@
                     
                     <!-- Right Column -->
                     <div class="col-lg-6">
-                        <div class="card bg-light border-0">
+                        <div class="card bg-light border-0 h-100">
                             <div class="card-body">
-                                <h6 class="card-title mb-3">
+                                <h6 class="card-title mb-4">
                                     <i class="fas fa-chart-line me-2 text-primary"></i>Financial & Stock Details
                                 </h6>
-                                
-                                <div class="mb-3">
-                                    <label class="form-label text-muted small fw-semibold">Tax Rates</label>
-                                    <div class="input-group">
-                                        <span class="input-group-text bg-white"><i class="fas fa-percent text-muted"></i></span>
-                                        <input type="text" class="form-control bg-white" disabled value="<?= $taxRates[$item->default_tax_rate_id] ?? '' ?>">
-                                    </div>
+
+                                <div class="detail-item">
+                                    <div class="detail-label"><i class="fas fa-percent"></i>Tax Rate</div>
+                                    <div class="detail-value"><?= $taxRate !== '' ? $taxRate : $empty ?></div>
                                 </div>
-                                
+
                                 <div class="row">
-                                    <div class="col-md-6 mb-3">
-                                        <label class="form-label text-muted small fw-semibold"><?= lang('Items.itemPartNumber') ?></label>
-                                        <input type="text" class="form-control bg-white" disabled value="<?= old('part_number', $item->part_number ?? '') ?>">
+                                    <div class="col-sm-6">
+                                        <div class="detail-item">
+                                            <div class="detail-label"><i class="fas fa-barcode"></i><?= lang('Items.itemPartNumber') ?></div>
+                                            <div class="detail-value"><?= $partNumber !== '' ? esc($partNumber) : $empty ?></div>
+                                        </div>
                                     </div>
-                                    <div class="col-md-6 mb-3">
-                                        <label class="form-label text-muted small fw-semibold"><?= lang('Items.labelModelNumber') ?></label>
-                                        <input type="text" class="form-control bg-white" disabled value="<?= old('model_number', $item->model_number ?? '') ?>">
+                                    <div class="col-sm-6">
+                                        <div class="detail-item">
+                                            <div class="detail-label"><i class="fas fa-cube"></i><?= lang('Items.labelModelNumber') ?></div>
+                                            <div class="detail-value"><?= $modelNumber !== '' ? esc($modelNumber) : $empty ?></div>
+                                        </div>
                                     </div>
                                 </div>
-                                
+
                                 <div class="row">
-                                    <div class="col-md-6 mb-3">
-                                        <label class="form-label text-muted small fw-semibold"><?= lang('Items.openingBalance') ?></label>
-                                        <input type="text" class="form-control bg-white" disabled value="<?= old('opening_balance', $item->opening_balance ?? '') ?>">
+                                    <div class="col-sm-6">
+                                        <div class="detail-item">
+                                            <div class="detail-label"><i class="fas fa-boxes"></i><?= lang('Items.openingBalance') ?></div>
+                                            <div class="detail-value"><?= $openingBal !== '' ? esc($openingBal) : $empty ?></div>
+                                        </div>
                                     </div>
-                                    <div class="col-md-6 mb-3">
-                                        <label class="form-label text-muted small fw-semibold"><?= lang('Items.reorderQuantity') ?></label>
-                                        <input type="text" class="form-control bg-white" disabled value="<?= old('reorder_quantity', $item->reorder_quantity ?? '') ?>">
+                                    <div class="col-sm-6">
+                                        <div class="detail-item">
+                                            <div class="detail-label"><i class="fas fa-redo"></i><?= lang('Items.reorderQuantity') ?></div>
+                                            <div class="detail-value"><?= $reorderQty !== '' ? esc($reorderQty) : $empty ?></div>
+                                        </div>
                                     </div>
                                 </div>
-                                
-                                <div class="alert alert-info bg-white border-0 shadow-sm mt-3">
+
+                                <div class="alert alert-info bg-white border-0 shadow-sm mt-3 mb-0">
                                     <div class="d-flex">
                                         <i class="fas fa-info-circle mt-1 me-2"></i>
                                         <div>
                                             <small class="fw-semibold d-block">Stock Status</small>
-                                            <span class="badge bg-<?= ($item->current_quantity ?? 0) > ($item->minimum_stock ?? 0) ? 'success' : 'warning' ?>-soft text-<?= ($item->current_quantity ?? 0) > ($item->minimum_stock ?? 0) ? 'success' : 'warning' ?> px-3 py-2 mt-1">
-                                                <?= ($item->current_quantity ?? 0) > ($item->minimum_stock ?? 0) ? 'In Stock' : 'Low Stock' ?>
+                                            <span class="badge bg-<?= $inStock ? 'success' : 'warning' ?>-soft text-<?= $inStock ? 'success' : 'warning' ?> px-3 py-2 mt-1">
+                                                <?= $inStock ? 'In Stock' : 'Low Stock' ?>
                                             </span>
                                         </div>
                                     </div>
@@ -362,7 +384,10 @@
                         <h6 class="card-title mb-3">
                             <i class="fas fa-sticky-note me-2 text-primary"></i>Additional Notes
                         </h6>
-                        <textarea class="form-control bg-white" rows="10" disabled><?= old('notes', $item->notes ?? '') ?></textarea>
+                        <?php $notes = old('notes', esc($item->notes ?? '')); ?>
+                        <div class="detail-value detail-block" style="min-height: 180px;">
+                            <?= $notes !== '' ? nl2br($notes) : '<span class="text-muted-value">No notes have been added for this item.</span>' ?>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -430,6 +455,50 @@
 }
 .input-group .form-control:focus {
     border-left: none;
+}
+
+/* Read-only detail view (show page) */
+.detail-item {
+    margin-bottom: 1.35rem;
+}
+.detail-label {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #8a94a6;
+    margin-bottom: 0.35rem;
+}
+.detail-label i {
+    font-size: 0.75rem;
+    color: #0d6efd;
+    opacity: 0.65;
+    width: 14px;
+    text-align: center;
+}
+.detail-value {
+    font-size: 0.95rem;
+    font-weight: 500;
+    color: #212529;
+    padding-left: 1.35rem;
+    word-break: break-word;
+    line-height: 1.4;
+}
+.detail-value.detail-block {
+    padding: 0.85rem 1rem;
+    background-color: #fff;
+    border-radius: 0.5rem;
+    border: 1px solid rgba(0, 0, 0, 0.06);
+    line-height: 1.6;
+    white-space: pre-wrap;
+}
+.text-muted-value {
+    color: #adb5bd;
+    font-style: italic;
+    font-weight: 400;
 }
 </style>
 

@@ -320,6 +320,7 @@ $(document).ready(function() {
     const itemsTable = $('#itemsDatatable').DataTable({
         processing: true,
         serverSide: false,
+        pageLength: 25,
         ajax: {
             url: '<?= $routeTableData ?>',
             dataSrc: 'data',
@@ -330,8 +331,7 @@ $(document).ready(function() {
                 d.stock_status = $('#stockStatusFilter').val();
             }
         },
-        order: [[0, 'asc']],
-        pageLength: 25,
+        order: [[0, 'asc']],        
         language: {
             search: "<?= lang('Items.search') ?>:",
             lengthMenu: "<?= lang('Items.show') ?> _MENU_ <?= lang('Items.entries') ?>",
@@ -477,16 +477,9 @@ $(document).ready(function() {
                     columns: ':visible:not(:last-child)'
                 }
             },
-            // {
-            //     text: '<i class="fa fa-print"></i> <?= lang('Items.print') ?>',
-            //     className: 'btn btn-secondary btn-sm me-1',
-            //     action: function(e, dt, node, config) {
-            //         window.print();
-            //     }
-            // }
         ],
         autoWidth: false,
-        responsive: true
+        responsive: false
     });
 
     // ========== FILTER HANDLING ==========
