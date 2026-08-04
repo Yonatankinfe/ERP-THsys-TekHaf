@@ -50,13 +50,12 @@ $financialDocumentModel = new FinancialDocumentModel();
 
 
 <script>
-	$(document).ready(function() { 
-
-		
+	$(document).ready(function() {		
 
 new DataTable('#itemHistoryData', {
     
    order: [[3, 'desc']],
+   pageLength: 25,
    layout: {
             topEnd: 'pageLength',
         topStart: {

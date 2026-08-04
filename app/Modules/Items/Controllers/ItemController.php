@@ -80,7 +80,6 @@ class ItemController extends AdminController
             'stock_status' => $stockStatus,
         ];
         
-        $items = $this->itemService->getItems($filters);
         $statistics = $this->itemService->getStatistics();
         
         $view = $this->request->is('post')
@@ -90,7 +89,6 @@ class ItemController extends AdminController
         return $this->render(
             $view,
             array_merge($this->commonData, [
-                'items' => $items,
                 'statistics' => $statistics,
                 'search' => $search,
                 'categories' => $categories,
