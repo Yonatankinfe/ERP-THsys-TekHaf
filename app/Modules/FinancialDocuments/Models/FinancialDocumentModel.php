@@ -1094,85 +1094,116 @@ public function getQuotesByUser2($userId)
         return $builder->get()->getResultArray();
     }
 
-    /**
-     * Get the top-performing products or services by user-selected categories
-     * from financial documents within a specified date range.
-     *
-     * @param array $documentTypes The financial document types to filter (e.g., 'quote', 'sales_invoice').
-     * @param array $categories The categories to filter (e.g., ['spareparts', 'tractors']).
-     * @param string|null $startDate The start date for filtering financial documents (format: 'Y-m-d').
-     * @param string|null $endDate The end date for filtering financial documents (format: 'Y-m-d').
-     * @param int $limit The number of top-performing products/services per category to return (default: 10).
-     * @return array An array containing the top-performing products/services grouped by category.
-     */
-    public function getTopPerformingProductsByCategory(
-        array $documentTypes,
-        array $categories,
-        $startDate = null,
-        $endDate = null,
-        $limit = 10,
-    ) {
-        $db = \Config\Database::connect();
-        $builder = $db->table('financial_document_items');
-
-        $builder
-            ->select(
-                '
-                items.category_type, 
-                financial_document_items.item_id, 
-                items.title, 
-                SUM(financial_document_items.quantity * financial_document_items.unit_price) / SUM(financial_document_items.quantity) AS avg_selling_price,
-                SUM(financial_document_items.quantity) AS total_quantity,
-                SUM(financial_document_items.quantity * financial_document_items.unit_price) AS revenue_potential',
-            )
-
-            ->join(
-                'financial_documents',
-                'financial_documents.id = financial_document_items.financial_document_id',
-            )
-            ->join('items', 'items.id = financial_document_items.item_id')
-            ->whereIn('financial_documents.type', $documentTypes)
-            ->where('financial_documents.approval_status', 'approved');
-
-        // Apply user-selected categories filter
-        if (!empty($categories)) {
-            $builder->whereIn('items.category_type', $categories);
-        }
-
-        // If no date range is provided, default to the last 90 days
-        if (!$startDate || !$endDate) {
-            $startDate = date('Y-m-d', strtotime('-90 days'));
-            $endDate = date('Y-m-d');
-        }
-
-        // Apply date filter
-        $builder->where('financial_documents.issue_date >=', $startDate);
-        $builder->where('financial_documents.issue_date <=', $endDate);
-
-        // Group by category and item
-        $builder
-            ->groupBy('items.category_type, financial_document_items.item_id')
-            ->orderBy('items.category_type', 'ASC') // Ensures categories are grouped
-            ->orderBy('revenue_potential', 'DESC');
-
-        $results = $builder->get()->getResultArray();
-
-        // Organize results by category with a limit per category
-        $topPerformingByCategory = [];
-        foreach ($results as $row) {
-            $category = $row['category_type'];
-            if (!isset($topPerformingByCategory[$category])) {
-                $topPerformingByCategory[$category] = [];
-            }
-
-            // Add item to the category if it hasn't reached the limit
-            if (count($topPerformingByCategory[$category]) < $limit) {
-                $topPerformingByCategory[$category][] = $row;
-            }
-        }
-
-        return $topPerformingByCategory;
+  /**
+ * Get the top-performing products or services by user-selected categories
+ * from financial documents within a specified date range.
+ *
+ * @param array $documentTypes The financial document types to filter
+ * @param array $categoryIds The category IDs to filter (dynamic from database)
+ * @param string|null $startDate The start date for filtering
+ * @param string|null $endDate The end date for filtering
+ * @param int $limit The number of top-performing products/services per category
+ * @return array An array containing the top-performing products/services grouped by category
+ */
+public function getTopPerformingProductsByCategory(
+    array $documentTypes,
+    array $categoryIds,
+    $startDate = null,
+    $endDate = null,
+    $limit = 10
+): array {
+    // If no categories provided, return empty array
+    if (empty($categoryIds)) {
+        return [];
     }
+
+    $db = \Config\Database::connect();
+    $builder = $db->table('financial_document_items');
+
+    // Join with item_categories to get category details
+    $builder
+        ->select('
+            items.category_id,
+            items.category_type,
+            item_categories.name AS category_name,
+            item_categories.description AS category_description,
+            financial_document_items.item_id, 
+            items.title, 
+            items.code,
+            items.part_number,
+            items.manufacturer_name,
+            items.model_number,
+            SUM(financial_document_items.quantity * financial_document_items.unit_price) / SUM(financial_document_items.quantity) AS avg_selling_price,
+            SUM(financial_document_items.quantity) AS total_quantity,
+            SUM(financial_document_items.quantity * financial_document_items.unit_price) AS revenue_potential,
+            COUNT(DISTINCT financial_documents.id) AS document_count,
+            MAX(financial_documents.issue_date) AS last_sale_date
+        ')
+        ->join('financial_documents', 'financial_documents.id = financial_document_items.financial_document_id')
+        ->join('items', 'items.id = financial_document_items.item_id')
+        ->join('item_categories', 'item_categories.id = items.category_id', 'left')
+        ->whereIn('financial_documents.type', $documentTypes)
+        ->where('financial_documents.approval_status', 'approved')
+        ->where('financial_documents.deleted_at', null);
+
+    // Apply user-selected categories filter using category_id (numeric)
+    if (!empty($categoryIds)) {
+        $builder->whereIn('items.category_id', $categoryIds);
+    }
+
+    // If no date range is provided, default to the last 90 days
+    if (!$startDate || !$endDate) {
+        $startDate = date('Y-m-d', strtotime('-90 days'));
+        $endDate = date('Y-m-d');
+    }
+
+    // Apply date filter
+    $builder->where('financial_documents.issue_date >=', $startDate);
+    $builder->where('financial_documents.issue_date <=', $endDate);
+
+    // Group by category_id and item
+    $builder
+        ->groupBy('items.category_id, items.category_type, item_categories.name, financial_document_items.item_id')
+        ->orderBy('item_categories.name', 'ASC')
+        ->orderBy('revenue_potential', 'DESC');
+
+    $results = $builder->get()->getResultArray();
+
+    // Organize results by category_id with a limit per category
+    $topPerformingByCategory = [];
+    foreach ($results as $row) {
+        $categoryId = $row['category_id'];
+        $categoryName = $row['category_name'] ?? $row['category_type']; // Fallback to category_type if name is null
+        
+        // Use category_id as the key
+        if (!isset($topPerformingByCategory[$categoryId])) {
+            $topPerformingByCategory[$categoryId] = [
+                'category_id' => $categoryId,
+                'category_type' => $row['category_type'],
+                'category_name' => $categoryName,
+                'category_description' => $row['category_description'] ?? '',
+                'items' => []
+            ];
+        }
+
+        // Add item to the category if it hasn't reached the limit
+        if (count($topPerformingByCategory[$categoryId]['items']) < $limit) {
+            $topPerformingByCategory[$categoryId]['items'][] = $row;
+        }
+    }
+
+    // Optional: Convert to simple array with category_name as key for backward compatibility
+    $simpleResult = [];
+    foreach ($topPerformingByCategory as $categoryData) {
+        $key = $categoryData['category_name']; // Use category_name as key
+        $simpleResult[$key] = $categoryData['items'];
+    }
+
+    // If you want to keep the full data structure with category_id, return this instead:
+    // return $topPerformingByCategory;
+    
+    return $simpleResult;
+}
 
     /**
      * Get Customer Segmentation for Quotes.
