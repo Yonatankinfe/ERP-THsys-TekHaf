@@ -14,12 +14,8 @@
                         <i data-lucide="target" style="width:28px;height:28px;"></i>
                     </div>
                     <div>
-                        <h4 class="modal-title fw-bold mb-0"><?= esc($objective->name) ?></h4>
-                        <?php if ($objective->code): ?>
-                            <span class="badge bg-light text-secondary border rounded-pill px-3 py-1 mt-1">
-                                <?= esc($objective->code) ?>
-                            </span>
-                        <?php endif; ?>
+                        <h4 class="modal-title fw-bold mb-0"><?= lang('Bsc.showObjective') ?><?= esc($objective->name) ?></h4>
+                        
                     </div>
                 </div>
                 <button type="button"

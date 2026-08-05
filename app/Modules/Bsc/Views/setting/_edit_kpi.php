@@ -18,8 +18,7 @@
                         <i data-lucide="pencil" style="width:24px;height:24px;"></i>
                     </div>
                     <div>
-                        <h5 class="modal-title fw-bold mb-0"><?= lang('Bsc.kpiEditTitle') ?></h5>
-                        <small class="text-muted"><?= esc($kpi->name) ?></small>
+                        <h5 class="modal-title fw-bold mb-0"><?= lang('Bsc.kpiEditTitle') ?><?= esc($kpi->name) ?></h5>
                     </div>
                 </div>
                 <button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" onclick="closeModal()"></button>

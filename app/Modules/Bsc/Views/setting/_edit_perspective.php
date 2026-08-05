@@ -7,15 +7,15 @@
 <div class="modal-backdrop fade show" id="modal-backdrop" style="display:block;"></div>
 <div class="modal fade show d-block" id="modal" tabindex="-1" style="display:block;">
     <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content rounded-4 shadow-lg border-0" style="background-color: #f8f9fa;">
+        <div class="modal-content rounded-4 shadow-lg border-0">
             <div class="modal-header border-0 px-4 pt-4 pb-2">
                 <div class="d-flex align-items-center gap-3">
                     <div class="rounded-circle d-flex align-items-center justify-content-center" style="width:48px;height:48px;background:<?= esc($currentColor) ?>20;color:<?= esc($currentColor) ?>;">
                         <i data-lucide="<?= esc($currentIcon) ?>" style="width:24px;height:24px;"></i>
                     </div>
                     <div>
-                        <h5 class="modal-title fw-bold mb-0"><?= lang('Bsc.edit') ?></h5>
-                        <small class="text-muted"><?= esc($perspective->name) ?> (<?= esc($perspective->code) ?>)</small>
+                        <h5 class="modal-title fw-bold mb-0"><?= lang('Bsc.editPerspective') ?><?= esc($perspective->name) ?></h5>
+                        <small class="text-muted"><?= esc($perspective->code) ?></small>
                     </div>
                 </div>
                 <button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" onclick="closeModal()"></button>
@@ -89,7 +89,7 @@
                 </div>
                 <div class="modal-footer border-0 px-4 pb-4 pt-2">
                     <button type="submit" id="updateBtn" class="btn btn-primary rounded-pill px-4 py-2 fw-semibold">
-                        <span id="loading-spinner" class="spinner-border spinner-border-sm me-2" style="display:none;"></span>
+                        
                         <?= lang('Bsc.update') ?>
                     </button>
                     <button type="button" class="btn btn-light rounded-pill px-4 py-2 fw-semibold text-secondary" onclick="closeModal()"><?= lang('Bsc.cancel') ?></button>

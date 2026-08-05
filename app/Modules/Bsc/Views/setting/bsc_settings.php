@@ -273,9 +273,9 @@
                                                         </span>
                                                     </div>
                                                     <?php if ($obj->is_active): ?>
-                                                        <span class="badge bg-success-subtle text-success-emphasis rounded-pill px-2 py-1 d-none d-md-inline" style="font-size: 11px;"><?= lang('Bsc.active') ?></span>
+                                                        <span class="badge bg-success  rounded-pill px-2 py-1 d-none d-md-inline" style="font-size: 11px;"><?= lang('Bsc.active') ?></span>
                                                     <?php else: ?>
-                                                        <span class="badge bg-secondary-subtle text-secondary-emphasis rounded-pill px-2 py-1 d-none d-md-inline" style="font-size: 11px;"><?= lang('Bsc.inactive') ?></span>
+                                                        <span class="badge bg-secondary rounded-pill px-2 py-1 d-none d-md-inline" style="font-size: 11px;"><?= lang('Bsc.inactive') ?></span>
                                                     <?php endif; ?>
                                                 </div>
                                             </button>

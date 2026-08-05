@@ -15,7 +15,6 @@
         </div>
         <div class="modal-footer border-0">
           <button type="submit" id="deleteBtn" class="btn btn-danger rounded-pill">
-              <span id="loading-spinner" class="spinner-border spinner-border-sm me-2" style="display:none;"></span>
               <?= lang('Bsc.delete') ?>
           </button>
           <button type="button" class="btn btn-light rounded-pill" onclick="closeModal()"><?= lang('Bsc.cancel') ?></button>

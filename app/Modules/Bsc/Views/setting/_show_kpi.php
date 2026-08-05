@@ -105,7 +105,7 @@
             </div>
 
             <div class="modal-footer border-0 px-4 pb-4 pt-2">
-                <button type="button" class="btn btn-light rounded-pill px-4 py-2 fw-semibold text-secondary" onclick="closeModal()"><?= lang('Bsc.close') ?></button>
+                <button type="button" class="btn btn-light rounded-pill px-4 py-2" onclick="closeModal()"><?= lang('Bsc.close') ?></button>
             </div>
         </div>
     </div>

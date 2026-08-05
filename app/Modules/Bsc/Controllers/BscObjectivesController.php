@@ -13,10 +13,16 @@ class BscObjectivesController extends AdminController
 {
     protected $theme      = 'Admin';
     protected $viewPrefix = 'App\Modules\Bsc\Views\setting\\';
+
     protected $adminLink;
     protected $objectivesLink;
-    protected $objectiveModel;
-    protected $objectiveService;
+
+    private ObjectiveService $objectiveService;
+    
+    // Models for direct access (legacy support)
+    private $objectiveModel;
+
+    protected $commonData = [];
 
     public function initController(
         RequestInterface $request,
@@ -25,19 +31,30 @@ class BscObjectivesController extends AdminController
     ) {
         parent::initController($request, $response, $logger);
 
-        $this->adminLink         = site_url(ADMIN_AREA . '/settings/bsc/');
-        $this->objectivesLink    = site_url(ADMIN_AREA . '/settings/bsc/objectives/');
-        $this->objectiveModel    = new BscObjectivesModel();
-        $this->objectiveService  = new ObjectiveService();
+        $this->adminLink      = site_url(ADMIN_AREA . '/settings/bsc/');
+        $this->objectivesLink = site_url(ADMIN_AREA . '/settings/bsc/objectives/');
+
+        $this->objectiveService = service('objectiveService');
+
+        // Load models for direct access
+        $this->objectiveModel = new BscObjectivesModel();
+
+        $this->commonData = [
+            'adminLink'      => $this->adminLink,
+            'objectivesLink' => $this->objectivesLink,
+        ];
     }
 
     public function addObjective()
     {
         helper('form');
-        return $this->render($this->viewPrefix . '_add_objective', [
-            'objectivesLink' => $this->objectivesLink,
-            'perspectives'   => $this->objectiveService->perspectives(),
-        ]);
+
+        return $this->render(
+            $this->viewPrefix . '_add_objective',
+            array_merge($this->commonData, [
+                'perspectives' => $this->objectiveService->perspectives(),
+            ])
+        );
     }
 
     public function storeObjective()
@@ -46,41 +63,105 @@ class BscObjectivesController extends AdminController
         $objectives = $this->request->getPost('objectives');
 
         if (empty($objectives)) {
-            if ($isHtmx) return $this->response->setBody(alert('danger', 'Please add at least one objective.'));
-            return redirect()->back()->with('errors', ['objectives' => 'Please add at least one objective']);
+            return $this->failResponse($isHtmx, ['objectives' => 'Please add at least one objective.']);
         }
 
-        $result = $this->objectiveService->storeBatch($objectives, auth()->id() ?? null);
+        $result = $this->objectiveService->validateAndSaveBatch($objectives, auth()->id());
 
-        if (!$result['success']) {
-            $errors = $result['errors'];
-            if ($isHtmx) return $this->response->setBody(alert('danger', implode('<br>', $errors)));
-            return redirect()->back()->withInput()->with('errors', $errors);
+        if (! $result['success']) {
+            return $this->failResponse($isHtmx, $result['errors']);
         }
 
-        if ($isHtmx) {
-            $msg    = $result['count'] . ' objective(s) saved successfully!';
-            $script = '<script>setTimeout(() => { closeModal(); window.location.reload(); }, 1000);</script>';
-            return $this->response->setBody(alert('primary', $msg) . $script);
-        }
+        return $this->successResponse(
+            $isHtmx,
+            $result['count'] . ' objective(s) saved successfully!',
+            'Objectives saved successfully'
+        );
+    }
 
-        return redirect()->to($this->adminLink)->with('message', 'Objectives saved successfully');
+    public function showObjective(int $id)
+    {
+        $objective = $this->objectiveService->findWithPerspective($id);
+        if (! $objective) return redirect()->to($this->objectivesLink)->with('error', 'Objective not found.');
+        helper('form');
+
+        return $this->render(
+            $this->viewPrefix . '_show_objective',
+            array_merge($this->commonData, ['objective' => $objective])
+        );
+    }
+
+    public function editObjective(int $id)
+    {
+        $objective = $this->objectiveService->find($id);
+        if (! $objective) return redirect()->to($this->objectivesLink)->with('error', 'Objective not found.');
+        helper('form');
+
+        return $this->render(
+            $this->viewPrefix . '_edit_objective',
+            array_merge($this->commonData, [
+                'objective'    => $objective,
+                'perspectives' => $this->objectiveService->perspectives(),
+            ])
+        );
     }
 
     public function updateObjective(int $id)
     {
         $isHtmx = $this->request->getHeaderLine('HX-Request') === 'true';
-        $post   = $this->request->getPost();
 
-        $result = $this->objectiveService->update($id, $post, auth()->id() ?? null);
+        $result = $this->objectiveService->validateAndUpdate(
+            $id,
+            $this->request->getPost(),
+            auth()->id()
+        );
 
-        if (!$result['success']) {
-            $msg = $result['error'];
-            if ($isHtmx) return $this->response->setBody(alert('danger', $msg));
-            return redirect()->back()->withInput()->with('error', $msg);
+        if (! $result['success']) {
+            if (! empty($result['errors'])) {
+                return $this->failResponse($isHtmx, $result['errors']);
+            }
+            return $this->failResponse($isHtmx, [$result['message'] ?? 'Objective could not be updated.']);
         }
 
-        return $this->respond(true, $isHtmx, 'Objective updated successfully.', '');
+        return $this->successResponse($isHtmx, 'Objective updated successfully.', 'Objective updated successfully.');
+    }
+
+    public function deleteObjective(int $id)
+    {
+        $objective = $this->objectiveService->findWithPerspective($id);
+        if (! $objective) return redirect()->to($this->objectivesLink)->with('error', 'Objective not found.');
+        helper('form');
+
+        return $this->render(
+            $this->viewPrefix . '_remove_objective',
+            array_merge($this->commonData, ['objective' => $objective])
+        );
+    }
+
+    public function removeObjective(int $id)
+    {
+        $isHtmx = $this->request->getHeaderLine('HX-Request') === 'true';
+        $ok     = $this->objectiveService->delete($id);
+
+        return $this->booleanResponse(
+            $ok,
+            $isHtmx,
+            'Objective removed successfully.',
+            'Objective could not be removed.'
+        );
+    }
+
+    public function toggleObjective(int $id)
+    {
+        $isHtmx = $this->request->getHeaderLine('HX-Request') === 'true';
+        $ok     = $this->objectiveService->toggleActive($id, auth()->id());
+
+        return $this->booleanResponse(
+            $ok,
+            $isHtmx,
+            'Objective status updated.',
+            'Could not change objective status.'
+        );
     }
 
     public function updateObjectiveOrder()
@@ -88,68 +169,40 @@ class BscObjectivesController extends AdminController
         $data       = $this->request->getJSON(true);
         $orderedIds = $data['ids'] ?? [];
 
-        if (!empty($orderedIds)) {
-            $this->objectiveModel->reorder($orderedIds);
+        if (! empty($orderedIds) && $this->objectiveService->reorder($orderedIds)) {
             return $this->response->setJSON(['success' => true]);
         }
         return $this->response->setJSON(['success' => false])->setStatusCode(400);
     }
 
-    public function showObjective(int $id)
+    // ==================== Helpers ====================
+
+    private function failResponse(bool $isHtmx, array $errors)
     {
-        $objective = $this->objectiveService->findWithPerspective($id);
-        if (!$objective) return redirect()->to($this->objectivesLink)->with('error', 'Objective not found.');
-        helper('form');
-        return $this->render($this->viewPrefix . '_show_objective', ['objective' => $objective]);
+        if ($isHtmx) {
+            $html = '';
+            foreach ($errors as $msg) {
+                $html .= alert('danger', $msg);
+            }
+            return $this->response->setBody($html);
+        }
+        return redirect()->back()->withInput()->with('errors', $errors);
     }
 
-    public function editObjective(int $id)
+    private function successResponse(bool $isHtmx, string $htmxMsg, string $redirectMsg)
     {
-        $objective = $this->objectiveService->find($id);
-        if (!$objective) return redirect()->to($this->objectivesLink)->with('error', 'Objective not found.');
-        helper('form');
-        return $this->render($this->viewPrefix . '_edit_objective', [
-            'objective'      => $objective,
-            'objectivesLink' => $this->objectivesLink,
-            'perspectives'   => $this->objectiveService->perspectives(),
-        ]);
+        if ($isHtmx) {
+            $script = '<script>setTimeout(() => { closeModal(); window.location.reload(); }, 900);</script>';
+            return $this->response->setBody(alert('primary', $htmxMsg) . $script);
+        }
+        return redirect()->to($this->adminLink)->with('message', $redirectMsg);
     }
 
-    public function deleteObjective(int $id)
-    {
-        $objective = $this->objectiveService->findWithPerspective($id);
-        if (!$objective) return redirect()->to($this->objectivesLink)->with('error', 'Objective not found.');
-        helper('form');
-        return $this->render($this->viewPrefix . '_remove_objective', [
-            'objective'      => $objective,
-            'objectivesLink' => $this->objectivesLink,
-        ]);
-    }
-
-    public function removeObjective(int $id)
-    {
-        $isHtmx = $this->request->getHeaderLine('HX-Request') === 'true';
-        $ok     = $this->objectiveService->delete($id);
-        return $this->respond($ok, $isHtmx, 'Objective removed successfully.', 'Objective could not be removed.');
-    }
-
-    public function toggleObjective(int $id)
-    {
-        $isHtmx = $this->request->getHeaderLine('HX-Request') === 'true';
-        $ok     = $this->objectiveService->toggleActive($id, auth()->id() ?? null);
-        return $this->respond($ok, $isHtmx, 'Objective status updated.', 'Could not change objective status.');
-    }
-
-    private function respond(bool $ok, bool $isHtmx, string $successMsg, string $failMsg)
+    private function booleanResponse(bool $ok, bool $isHtmx, string $successMsg, string $failMsg)
     {
         if ($ok) {
-            if ($isHtmx) {
-                $script = '<script>setTimeout(() => { closeModal(); window.location.reload(); }, 900);</script>';
-                return $this->response->setBody(alert('primary', $successMsg) . $script);
-            }
-            return redirect()->to($this->adminLink)->with('message', $successMsg);
+            return $this->successResponse($isHtmx, $successMsg, $successMsg);
         }
-        if ($isHtmx) return $this->response->setBody(alert('danger', $failMsg));
-        return redirect()->back()->withInput()->with('error', $failMsg);
+        return $this->failResponse($isHtmx, [$failMsg]);
     }
 }

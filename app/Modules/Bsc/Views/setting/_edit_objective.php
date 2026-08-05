@@ -20,8 +20,8 @@
                         <i data-lucide="target" style="width:24px;height:24px;"></i>
                     </div>
                     <div>
-                        <h5 class="modal-title fw-bold mb-0"><?= lang('Bsc.edit') ?></h5>
-                        <small class="text-muted"><?= esc($objective->name) ?></small>
+                        <h5 class="modal-title fw-bold mb-0"><?= lang('Bsc.editObjective') ?><?= esc($objective->name) ?></h5>
+
                     </div>
                 </div>
                 <button type="button"
@@ -128,12 +128,11 @@
                 <div class="modal-footer border-0 px-4 pb-4 pt-2">
                     <button type="submit" id="updateObjBtn"
                             class="btn btn-primary rounded-pill px-4 py-2 fw-semibold">
-                        <span id="obj-edit-spinner"
-                              class="spinner-border spinner-border-sm me-2" style="display:none;"></span>
+                        
                         <?= lang('Bsc.update') ?>
                     </button>
                     <button type="button"
-                            class="btn btn-light rounded-pill px-4 py-2 fw-semibold text-secondary"
+                            class="btn btn-light rounded-pill px-4 py-2 fw-semibold"
                             onclick="closeModal()"><?= lang('Bsc.cancel') ?></button>
                 </div>
             </form>

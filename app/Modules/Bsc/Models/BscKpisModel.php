@@ -22,25 +22,6 @@ class BscKpisModel extends Model
     protected $updatedField  = 'updated_at';
     protected $deletedField  = 'deleted_at';
 
-    public $validationRules = [];
-    protected $allowCallbacks = true;
-
-    public function __construct()
-    {
-        parent::__construct();
-
-        $this->validationRules = [
-            'objective_id' => ['rules' => 'required|integer|greater_than[0]'],
-            'name'         => ['rules' => 'required|max_length[150]'],
-            'code'         => ['rules' => 'permit_empty|max_length[30]'],
-            'unit'         => ['rules' => 'permit_empty|max_length[30]'],
-            'polarity'     => ['rules' => 'required|in_list[higher_better,lower_better]'],
-            'weight'       => ['rules' => 'required|decimal|greater_than_equal_to[0]|less_than_equal_to[100]'],
-            'sort_order'   => ['rules' => 'permit_empty|integer'],
-            'is_active'    => ['rules' => 'permit_empty|in_list[0,1]'],
-        ];
-    }
-
     public function getKpisWithDetails()
     {
         return $this->select('bsc_kpis.*, bsc_objectives.name as objective_name, bsc_perspectives.name as perspective_name, bsc_perspectives.color as perspective_color')
@@ -61,10 +42,6 @@ class BscKpisModel extends Model
             ->first();
     }
 
-    /**
-     * Get the total active weight for a specific objective.
-     * Optionally exclude a KPI ID (useful for updates).
-     */
     public function getTotalWeightByObjective(int $objectiveId, ?int $excludeId = null): float
     {
         $builder = $this->selectSum('weight')
@@ -79,14 +56,22 @@ class BscKpisModel extends Model
         return (float) ($result->weight ?? 0);
     }
 
-    public function getNextSortOrder(?int $objectiveId = null): int
+    public function getUsedWeightsMap(?int $excludeKpiId = null): array
     {
-        $builder = $this->selectMax('sort_order');
-        if ($objectiveId) {
-            $builder->where('objective_id', $objectiveId);
+        $builder = $this->select('objective_id, SUM(weight) as used_weight')
+            ->where('is_active', 1);
+
+        if ($excludeKpiId) {
+            $builder->where('id !=', $excludeKpiId);
         }
-        $max = $builder->first();
-        return ($max && isset($max->sort_order)) ? (int) $max->sort_order + 1 : 1;
+
+        $rows = $builder->groupBy('objective_id')->findAll();
+
+        $map = [];
+        foreach ($rows as $row) {
+            $map[$row->objective_id] = (float) $row->used_weight;
+        }
+        return $map;
     }
 
     public function toggleActive($id, $userId = null)

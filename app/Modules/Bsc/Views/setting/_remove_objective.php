@@ -25,8 +25,7 @@
                 <div class="modal-footer border-0">
                     <button type="submit" id="deleteObjBtn"
                             class="btn btn-danger rounded-pill">
-                        <span id="obj-del-spinner"
-                              class="spinner-border spinner-border-sm me-2" style="display:none;"></span>
+                        
                         <?= lang('Bsc.delete') ?>
                     </button>
                     <button type="button" class="btn btn-light rounded-pill"
@@ -43,5 +42,23 @@
     });
     document.addEventListener('htmx:afterRequest', function () {
         document.getElementById('obj-del-spinner').style.display = 'none';
+    });
+</script>
+<script>
+    document.addEventListener("htmx:beforeRequest", function (event) {
+        const form = event.target; 
+        if (form.tagName === "FORM") { form.querySelectorAll("input, textarea, select, button").forEach(el => el.disabled = true); }
+    });
+    document.addEventListener("htmx:afterRequest", function (event) {
+        const form = event.target; 
+        if (form.tagName === "FORM") {
+            form.querySelectorAll("input, textarea, select, button").forEach(el => el.disabled = false);
+            if (typeof closeModal === 'function') { closeModal(); }
+        }
+    });
+    document.addEventListener("htmx:responseError", function (event) {
+        const form = event.target; 
+        if (form.tagName === "FORM") { form.querySelectorAll("input, textarea, select, button").forEach(el => el.disabled = false); }
+        alert("An error occurred: " + event.detail.xhr.statusText);
     });
 </script>
