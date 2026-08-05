@@ -27,7 +27,7 @@
                     <div class="bg-primary bg-opacity-10 text-primary rounded-circle d-flex align-items-center justify-content-center" style="width:48px;height:48px;">
                         <i data-lucide="plus-circle" style="width:24px;height:24px;"></i>
                     </div>
-                    <div><h5 class="modal-title fw-bold mb-0"><?= lang('Bsc.add') ?></h5></div>
+                    <div><h5 class="modal-title fw-bold mb-0"><?= lang('Bsc.addKPI') ?></h5></div>
                 </div>
                 <button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" onclick="closeModal()" aria-label="Close"></button>
             </div>
@@ -80,14 +80,14 @@
 
                                     <div class="col-md-4">
                                         <label class="form-label small text-muted mb-1" for="k_code">
-                                            <?= lang('Bsc.code') ?>
+                                            <?= lang('Bsc.kpiCode') ?>
                                         </label>
 
                                         <input
                                             type="text"
                                             id="k_code"
                                             class="form-control rounded-3 text-uppercase"
-                                            placeholder="KPI CODE"
+                                            placeholder=""
                                             maxlength="30"
                                             oninput="this.value=this.value.toUpperCase().replace(/\s/g,'')">
                                     </div>
@@ -174,10 +174,9 @@
 
                 <div class="modal-footer border-0 px-4 pb-4 pt-2 flex-shrink-0">
                     <button type="submit" id="saveKpiBtn" class="btn btn-primary rounded-pill px-4 py-2 fw-semibold">
-                        <span id="kpi-loading-spinner" class="spinner-border spinner-border-sm me-2" style="display:none;"></span>
-                        <?= lang('Bsc.saveKpis') ?>
+                        <?= lang('Bsc.save') ?>
                     </button>
-                    <button type="button" class="btn btn-light rounded-pill px-4 py-2 fw-semibold text-secondary" onclick="closeModal()"><?= lang('Bsc.cancel') ?></button>
+                    <button type="button" class="btn btn-light rounded-pill px-4 py-2" onclick="closeModal()"><?= lang('Bsc.cancel') ?></button>
                 </div>
             </form>
         </div>
@@ -429,11 +428,11 @@
     function updateKpiButton() {
         const btn = document.getElementById('addKpiBtn');
         if (editIndex !== null) {
-            btn.innerHTML = '<i data-lucide="check" class="icon-sm me-1"></i> <?= lang('Bsc.updateItem') ?>';
-            btn.classList.replace('btn-outline-primary', 'btn-warning');
+            btn.innerHTML = ' <?= lang('Bsc.edit') ?>';
+            btn.classList.replace('btn-outline-primary', 'btn-primary');
         } else {
             btn.innerHTML = '<i data-lucide="plus" class="icon-sm me-1"></i> <?= lang('Bsc.addToList') ?>';
-            btn.classList.replace('btn-warning', 'btn-outline-primary');
+            btn.classList.replace('btn-primary', 'btn-outline-primary');
         }
         lucide.createIcons();
     }

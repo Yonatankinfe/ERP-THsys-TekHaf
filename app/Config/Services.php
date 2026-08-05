@@ -30,7 +30,6 @@ class Services extends BaseService
      * }
      */
 
-
     public static function goodsReceivingService($getShared = true)
     {
         if ($getShared) {
@@ -84,6 +83,47 @@ class Services extends BaseService
         
         return new \App\Modules\Items\Services\ItemPermissionService(
             model('Bonfire\Users\Models\UserModel')
+        );
+    }
+
+    // ===================================================================
+    // BSC Module Services
+    // ===================================================================
+
+    public static function perspectiveService($getShared = true)
+    {
+        if ($getShared) {
+            return static::getSharedInstance('perspectiveService');
+        }
+        
+        return new \App\Modules\Bsc\Services\PerspectiveService(
+            model('App\Modules\Bsc\Models\BscPerspectivesModel'),
+            model('App\Modules\Bsc\Models\BscObjectivesModel'),
+            model('App\Modules\Bsc\Models\BscKpisModel')
+        );
+    }
+
+    public static function objectiveService($getShared = true)
+    {
+        if ($getShared) {
+            return static::getSharedInstance('objectiveService');
+        }
+        
+        return new \App\Modules\Bsc\Services\ObjectiveService(
+            model('App\Modules\Bsc\Models\BscObjectivesModel'),
+            model('App\Modules\Bsc\Models\BscPerspectivesModel')
+        );
+    }
+
+    public static function kpiService($getShared = true)
+    {
+        if ($getShared) {
+            return static::getSharedInstance('kpiService');
+        }
+        
+        return new \App\Modules\Bsc\Services\KpiService(
+            model('App\Modules\Bsc\Models\BscKpisModel'),
+            model('App\Modules\Bsc\Models\BscObjectivesModel')
         );
     }    
     

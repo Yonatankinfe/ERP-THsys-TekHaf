@@ -2,26 +2,29 @@
 
 namespace App\Modules\Bsc\Controllers;
 
-use CodeIgniter\HTTP\RedirectResponse;
 use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
 use Psr\Log\LoggerInterface;
 use Bonfire\Core\AdminController;
 use App\Modules\Bsc\Models\BscPerspectivesModel;
 use App\Modules\Bsc\Services\PerspectiveService;
-use App\Modules\Bsc\Services\ObjectiveService;
-use App\Modules\Bsc\Services\KpiService;
 
 class BscSettingsController extends AdminController
 {
     protected $theme      = 'Admin';
-    protected $viewPrefix = 'App\Modules\Bsc\Views\setting\\'; // Updated to setting folder
+    protected $viewPrefix = 'App\Modules\Bsc\Views\setting\\';
+
     protected $adminLink;
     protected $perspectivesLink;
-    protected $perspectiveModel;
-    protected $perspectiveService;
-    protected $objectiveService;
-    protected $kpiService;
+    protected $objectivesLink;
+    protected $kpisLink;
+
+    private PerspectiveService $perspectiveService;
+    
+    // Models for direct access (legacy support)
+    private $perspectiveModel;
+
+    protected $commonData = [];
 
     public function initController(
         RequestInterface $request,
@@ -30,214 +33,166 @@ class BscSettingsController extends AdminController
     ) {
         parent::initController($request, $response, $logger);
 
-        $this->adminLink           = site_url(ADMIN_AREA . '/settings/bsc/');
-        $this->perspectivesLink    = site_url(ADMIN_AREA . '/settings/bsc/perspectives/');
-        $this->perspectiveModel    = new BscPerspectivesModel();
-        $this->perspectiveService  = new PerspectiveService();
-        $this->objectiveService    = new ObjectiveService();
-        $this->kpiService          = new KpiService();
+        $this->adminLink        = site_url(ADMIN_AREA . '/settings/bsc/');
+        $this->perspectivesLink = site_url(ADMIN_AREA . '/settings/bsc/perspectives/');
+        $this->objectivesLink   = site_url(ADMIN_AREA . '/settings/bsc/objectives/');
+        $this->kpisLink         = site_url(ADMIN_AREA . '/settings/bsc/kpis/');
+
+        $this->perspectiveService = service('perspectiveService');
+
+        // Load models for direct access
+        $this->perspectiveModel = new BscPerspectivesModel();
+
+        $this->commonData = [
+            'adminLink'        => $this->adminLink,
+            'perspectivesLink' => $this->perspectivesLink,
+            'objectivesLink'   => $this->objectivesLink,
+            'kpisLink'         => $this->kpisLink,
+        ];
     }
 
     public function list()
     {
-        $perspectives = $this->perspectiveService->all();
-        $totalWeight  = $this->perspectiveService->totalActiveWeight();
+        // Hierarchy building moved to service
+        $data = $this->perspectiveService->getBscHierarchy();
 
-        $objectives         = $this->objectiveService->all();
-        $activePerspectives = $this->perspectiveService->active();
-
-        $kpis = $this->kpiService->all();
-
-        // Group ALL perspectives so empty ones appear too
-        $groupedObjectives = [];
-        foreach ($perspectives as $p) {
-            $groupedObjectives[$p->id] = [
-                'perspective' => $p,
-                'objectives'  => [],
-            ];
-        }
-
-        // Attach objectives to their perspective
-        foreach ($objectives as $obj) {
-            $pid = $obj->perspective_id;
-            if (isset($groupedObjectives[$pid])) {
-                $groupedObjectives[$pid]['objectives'][$obj->id] = [
-                    'data' => $obj,
-                    'kpis' => []
-                ];
-            }
-        }
-
-        // Attach KPIs to their objective
-        foreach ($kpis as $kpi) {
-            $oid = $kpi->objective_id;
-            foreach ($groupedObjectives as &$group) {
-                if (isset($group['objectives'][$oid])) {
-                    $group['objectives'][$oid]['kpis'][] = $kpi;
-                    break;
-                }
-            }
-        }
-
-        $data = [
-            'perspectives'       => $perspectives,
-            'totalWeight'        => $totalWeight,
-            'adminLink'          => $this->adminLink,
-            'perspectivesLink'   => $this->perspectivesLink,
-            'objectives'         => $objectives,
-            'groupedObjectives'  => $groupedObjectives,
-            'activePerspectives' => $activePerspectives,
-            'objectivesLink'     => site_url(ADMIN_AREA . '/settings/bsc/objectives/'),
-        ];
-
-        return $this->render($this->viewPrefix . 'bsc_settings', $data);
+        return $this->render(
+            $this->viewPrefix . 'bsc_settings',
+            array_merge($this->commonData, $data)
+        );
     }
+
     public function addPerspective()
     {
         helper('form');
 
-        $data = [
-            'perspectivesLink' => $this->perspectivesLink,
-            'nextSortOrder'    => $this->perspectiveModel->getNextSortOrder(),
-        ];
-
-        return $this->render($this->viewPrefix . '_add_perspective', $data);
+        return $this->render(
+            $this->viewPrefix . '_add_perspective',
+            array_merge($this->commonData, [
+                'nextSortOrder' => $this->perspectiveModel->getNextSortOrder(),
+            ])
+        );
     }
 
     public function storePerspective()
     {
-        $isHtmx = $this->request->getHeaderLine('HX-Request') === 'true';
+        $isHtmx       = $this->request->getHeaderLine('HX-Request') === 'true';
         $perspectives = $this->request->getPost('perspectives');
 
         if (empty($perspectives)) {
-            if ($isHtmx) return $this->response->setBody(alert('danger', 'Please add at least one perspective.'));
-            return redirect()->back()->with('errors', ['perspectives' => 'Please add at least one perspective']);
+            return $this->failResponse($isHtmx, ['perspectives' => 'Please add at least one perspective.']);
         }
 
-        $errors = [];
-        $count = 0;
+        $result = $this->perspectiveService->validateAndSaveBatch($perspectives, auth()->id());
 
-        foreach ($perspectives as $p) {
-            if (!$this->validateData($p, $this->perspectiveModel->validationRules)) {
-                $errors = array_merge($errors, $this->validator->getErrors());
-                continue;
-            }
-
-            $ok = $this->perspectiveService->store($p, auth()->id() ?? null);
-            if ($ok) $count++;
+        if (! $result['success']) {
+            return $this->failResponse($isHtmx, $result['errors']);
         }
 
-        if (!empty($errors)) {
-            $uniqueErrors = array_unique($errors);
-            if ($isHtmx) return $this->response->setBody(alert('danger', implode('<br>', $uniqueErrors)));
-            return redirect()->back()->withInput()->with('errors', $uniqueErrors);
-        }
-
-        if ($isHtmx) {
-            $msg = $count . ' perspective(s) saved successfully!';
-            $script = '<script>setTimeout(() => { closeModal(); window.location.reload(); }, 1000);</script>';
-            return $this->response->setBody(alert('primary', $msg) . $script);
-        }
-
-        return redirect()->to($this->adminLink)->with('message', 'Perspectives saved successfully');
-    }
-
-    public function updatePerspectiveOrder()
-    {
-        $data = $this->request->getJSON(true);
-        $orderedIds = $data['ids'] ?? [];
-
-        if (! empty($orderedIds)) {
-            $this->perspectiveModel->reorder($orderedIds);
-            return $this->response->setJSON(['success' => true]);
-        }
-
-        return $this->response->setJSON(['success' => false])->setStatusCode(400);
+        return $this->successResponse(
+            $isHtmx,
+            $result['count'] . ' perspective(s) saved successfully!',
+            'Perspectives saved successfully'
+        );
     }
 
     public function showPerspective(int $id)
     {
         $perspective = $this->perspectiveService->find($id);
-        if (! $perspective) {
-            return redirect()->to($this->perspectivesLink)->with('error', 'Perspective not found.');
-        }
-
+        if (! $perspective) return redirect()->to($this->perspectivesLink)->with('error', 'Perspective not found.');
         helper('form');
 
-        return $this->render($this->viewPrefix . '_show_perspective', [
-            'perspective' => $perspective,
-        ]);
+        return $this->render(
+            $this->viewPrefix . '_show_perspective',
+            array_merge($this->commonData, ['perspective' => $perspective])
+        );
     }
 
     public function editPerspective(int $id)
     {
         $perspective = $this->perspectiveService->find($id);
-        if (! $perspective) {
-            return redirect()->to($this->perspectivesLink)->with('error', 'Perspective not found.');
-        }
-
+        if (! $perspective) return redirect()->to($this->perspectivesLink)->with('error', 'Perspective not found.');
         helper('form');
 
-        return $this->render($this->viewPrefix . '_edit_perspective', [
-            'perspective'       => $perspective,
-            'perspectivesLink'  => $this->perspectivesLink,
-        ]);
+        return $this->render(
+            $this->viewPrefix . '_edit_perspective',
+            array_merge($this->commonData, ['perspective' => $perspective])
+        );
     }
 
     public function updatePerspective(int $id)
     {
         $isHtmx = $this->request->getHeaderLine('HX-Request') === 'true';
 
-        $perspective = $this->perspectiveService->find($id);
-        if (! $perspective) {
-            return $this->respond(false, $isHtmx, '', 'Perspective not found.');
-        }
-
-        if (! $this->validate($this->perspectiveModel->validationRules)) {
-            return $this->failValidation($isHtmx);
-        }
-
-        $ok = $this->perspectiveService->update(
+        $result = $this->perspectiveService->validateAndUpdate(
             $id,
             $this->request->getPost(),
-            auth()->id() ?? null
+            auth()->id()
         );
 
-        return $this->respond($ok, $isHtmx, 'Perspective updated successfully.', 'Perspective could not be updated.');
+        if (! $result['success']) {
+            if (! empty($result['errors'])) {
+                return $this->failResponse($isHtmx, $result['errors']);
+            }
+            return $this->failResponse($isHtmx, [$result['message'] ?? 'Perspective could not be updated.']);
+        }
+
+        return $this->successResponse($isHtmx, 'Perspective updated successfully.', 'Perspective updated successfully.');
     }
 
     public function deletePerspective(int $id)
     {
         $perspective = $this->perspectiveService->find($id);
-        if (! $perspective) {
-            return redirect()->to($this->perspectivesLink)->with('error', 'Perspective not found.');
-        }
-
+        if (! $perspective) return redirect()->to($this->perspectivesLink)->with('error', 'Perspective not found.');
         helper('form');
 
-        return $this->render($this->viewPrefix . '_remove_perspective', [
-            'perspective'       => $perspective,
-            'perspectivesLink'  => $this->perspectivesLink,
-        ]);
+        return $this->render(
+            $this->viewPrefix . '_remove_perspective',
+            array_merge($this->commonData, ['perspective' => $perspective])
+        );
     }
 
     public function removePerspective(int $id)
     {
         $isHtmx = $this->request->getHeaderLine('HX-Request') === 'true';
-        $ok = $this->perspectiveService->delete($id);
-        return $this->respond($ok, $isHtmx, 'Perspective removed successfully.', 'Perspective could not be removed.');
+        $ok     = $this->perspectiveService->delete($id);
+
+        return $this->booleanResponse(
+            $ok,
+            $isHtmx,
+            'Perspective removed successfully.',
+            'Perspective could not be removed.'
+        );
     }
 
     public function togglePerspective(int $id)
     {
         $isHtmx = $this->request->getHeaderLine('HX-Request') === 'true';
-        $ok = $this->perspectiveService->toggleActive($id, auth()->id() ?? null);
-        return $this->respond($ok, $isHtmx, 'Perspective status updated.', 'Could not change perspective status.');
+        $ok     = $this->perspectiveService->toggleActive($id, auth()->id());
+
+        return $this->booleanResponse(
+            $ok,
+            $isHtmx,
+            'Perspective status updated.',
+            'Could not change perspective status.'
+        );
     }
 
-    private function failValidation(bool $isHtmx)
+    public function updatePerspectiveOrder()
     {
-        $errors = $this->validator->getErrors();
+        $data       = $this->request->getJSON(true);
+        $orderedIds = $data['ids'] ?? [];
+
+        if (! empty($orderedIds) && $this->perspectiveService->reorder($orderedIds)) {
+            return $this->response->setJSON(['success' => true]);
+        }
+        return $this->response->setJSON(['success' => false])->setStatusCode(400);
+    }
+
+    // ==================== Helpers ====================
+
+    private function failResponse(bool $isHtmx, array $errors)
+    {
         if ($isHtmx) {
             $html = '';
             foreach ($errors as $msg) {
@@ -248,19 +203,20 @@ class BscSettingsController extends AdminController
         return redirect()->back()->withInput()->with('errors', $errors);
     }
 
-    private function respond(bool $ok, bool $isHtmx, string $successMsg, string $failMsg)
+    private function successResponse(bool $isHtmx, string $htmxMsg, string $redirectMsg)
+    {
+        if ($isHtmx) {
+            $script = '<script>setTimeout(() => { closeModal(); window.location.reload(); }, 900);</script>';
+            return $this->response->setBody(alert('primary', $htmxMsg) . $script);
+        }
+        return redirect()->to($this->adminLink)->with('message', $redirectMsg);
+    }
+
+    private function booleanResponse(bool $ok, bool $isHtmx, string $successMsg, string $failMsg)
     {
         if ($ok) {
-            if ($isHtmx) {
-                $script = '<script>setTimeout(() => { closeModal(); window.location.reload(); }, 900);</script>';
-                return $this->response->setBody(alert('primary', $successMsg) . $script);
-            }
-            return redirect()->to($this->adminLink)->with('message', $successMsg);
+            return $this->successResponse($isHtmx, $successMsg, $successMsg);
         }
-
-        if ($isHtmx) {
-            return $this->response->setBody(alert('danger', $failMsg));
-        }
-        return redirect()->back()->withInput()->with('error', $failMsg);
+        return $this->failResponse($isHtmx, [$failMsg]);
     }
 }

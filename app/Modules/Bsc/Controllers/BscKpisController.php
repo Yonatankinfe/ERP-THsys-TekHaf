@@ -13,10 +13,16 @@ class BscKpisController extends AdminController
 {
     protected $theme      = 'Admin';
     protected $viewPrefix = 'App\Modules\Bsc\Views\setting\\';
+
     protected $adminLink;
     protected $kpisLink;
-    protected $kpiModel;
-    protected $kpiService;
+
+    private KpiService $kpiService;
+    
+    // Models for direct access (legacy support)
+    private $kpiModel;
+
+    protected $commonData = [];
 
     public function initController(
         RequestInterface $request,
@@ -25,10 +31,18 @@ class BscKpisController extends AdminController
     ) {
         parent::initController($request, $response, $logger);
 
-        $this->adminLink   = site_url(ADMIN_AREA . '/settings/bsc/');
-        $this->kpisLink    = site_url(ADMIN_AREA . '/settings/bsc/kpis/');
-        $this->kpiModel    = new BscKpisModel();
-        $this->kpiService  = new KpiService();
+        $this->adminLink = site_url(ADMIN_AREA . '/settings/bsc/');
+        $this->kpisLink  = site_url(ADMIN_AREA . '/settings/bsc/kpis/');
+
+        $this->kpiService = service('kpiService');
+
+        // Load models for direct access
+        $this->kpiModel = new BscKpisModel();
+
+        $this->commonData = [
+            'adminLink' => $this->adminLink,
+            'kpisLink'  => $this->kpisLink,
+        ];
     }
 
     public function addKpi()
@@ -36,10 +50,13 @@ class BscKpisController extends AdminController
         helper('form');
         $objectiveId = $this->request->getGet('objective_id');
 
-        return $this->render($this->viewPrefix . '_add_kpi', [
-            'groupedObjectives' => $this->kpiService->objectivesGrouped(),
-            'objectiveId'       => $objectiveId,
-        ]);
+        return $this->render(
+            $this->viewPrefix . '_add_kpi',
+            array_merge($this->commonData, [
+                'groupedObjectives' => $this->kpiService->objectivesGrouped(),
+                'objectiveId'       => $objectiveId,
+            ])
+        );
     }
 
     public function storeKpi()
@@ -48,75 +65,92 @@ class BscKpisController extends AdminController
         $kpis   = $this->request->getPost('kpis');
 
         if (empty($kpis)) {
-            if ($isHtmx) return $this->response->setBody(alert('danger', 'Please add at least one KPI.'));
-            return redirect()->back()->with('errors', ['kpis' => 'Please add at least one KPI']);
+            return $this->failResponse($isHtmx, ['kpis' => 'Please add at least one KPI.']);
         }
 
-        $result = $this->kpiService->storeBatch($kpis, auth()->id() ?? null);
+        $result = $this->kpiService->validateAndSaveBatch($kpis, auth()->id());
 
-        if (!$result['success']) {
-            $errors = $result['errors'];
-            if ($isHtmx) return $this->response->setBody(alert('danger', implode('<br>', $errors)));
-            return redirect()->back()->withInput()->with('errors', $errors);
+        if (! $result['success']) {
+            return $this->failResponse($isHtmx, $result['errors']);
         }
 
-        if ($isHtmx) {
-            $msg    = $result['count'] . ' KPI(s) saved successfully!';
-            $script = '<script>setTimeout(() => { closeModal(); window.location.reload(); }, 1000);</script>';
-            return $this->response->setBody(alert('primary', $msg) . $script);
-        }
-
-        return redirect()->to($this->adminLink)->with('message', 'KPIs saved successfully');
+        return $this->successResponse(
+            $isHtmx,
+            $result['count'] . ' KPI(s) saved successfully!',
+            'KPIs saved successfully'
+        );
     }
 
     public function showKpi(int $id)
     {
         $kpi = $this->kpiService->findWithDetails($id);
-        if (!$kpi) return redirect()->to($this->kpisLink)->with('error', 'KPI not found.');
+        if (! $kpi) return redirect()->to($this->kpisLink)->with('error', 'KPI not found.');
         helper('form');
-        return $this->render($this->viewPrefix . '_show_kpi', ['kpi' => $kpi]);
+
+        return $this->render(
+            $this->viewPrefix . '_show_kpi',
+            array_merge($this->commonData, ['kpi' => $kpi])
+        );
     }
 
     public function editKpi(int $id)
     {
         $kpi = $this->kpiService->find($id);
-        if (!$kpi) return redirect()->to($this->kpisLink)->with('error', 'KPI not found.');
+        if (! $kpi) return redirect()->to($this->kpisLink)->with('error', 'KPI not found.');
         helper('form');
-        return $this->render($this->viewPrefix . '_edit_kpi', [
-            'kpi'               => $kpi,
-            'groupedObjectives' => $this->kpiService->objectivesGrouped($id),
-        ]);
+
+        return $this->render(
+            $this->viewPrefix . '_edit_kpi',
+            array_merge($this->commonData, [
+                'kpi'               => $kpi,
+                'groupedObjectives' => $this->kpiService->objectivesGrouped($id),
+            ])
+        );
     }
 
     public function updateKpi(int $id)
     {
         $isHtmx = $this->request->getHeaderLine('HX-Request') === 'true';
-        $post   = $this->request->getPost();
 
-        $result = $this->kpiService->update($id, $post, auth()->id() ?? null);
+        $result = $this->kpiService->validateAndUpdate(
+            $id,
+            $this->request->getPost(),
+            auth()->id()
+        );
 
-        if (!$result['success']) {
-            $msg = $result['error'];
-            if ($isHtmx) return $this->response->setBody(alert('danger', $msg));
-            return redirect()->back()->withInput()->with('error', $msg);
+        if (! $result['success']) {
+            if (! empty($result['errors'])) {
+                return $this->failResponse($isHtmx, $result['errors']);
+            }
+            return $this->failResponse($isHtmx, [$result['message'] ?? 'KPI could not be updated.']);
         }
 
-        return $this->respond(true, $isHtmx, 'KPI updated successfully.', '');
+        return $this->successResponse($isHtmx, 'KPI updated successfully.', 'KPI updated successfully.');
     }
 
     public function deleteKpi(int $id)
     {
         $kpi = $this->kpiService->findWithDetails($id);
-        if (!$kpi) return redirect()->to($this->kpisLink)->with('error', 'KPI not found.');
+        if (! $kpi) return redirect()->to($this->kpisLink)->with('error', 'KPI not found.');
         helper('form');
-        return $this->render($this->viewPrefix . '_remove_kpi', ['kpi' => $kpi]);
+
+        return $this->render(
+            $this->viewPrefix . '_remove_kpi',
+            array_merge($this->commonData, ['kpi' => $kpi])
+        );
     }
 
     public function removeKpi(int $id)
     {
         $isHtmx = $this->request->getHeaderLine('HX-Request') === 'true';
         $ok     = $this->kpiService->delete($id);
-        return $this->respond($ok, $isHtmx, 'KPI removed successfully.', 'KPI could not be removed.');
+
+        return $this->booleanResponse(
+            $ok,
+            $isHtmx,
+            'KPI removed successfully.',
+            'KPI could not be removed.'
+        );
     }
 
     public function updateKpiOrder()
@@ -124,23 +158,40 @@ class BscKpisController extends AdminController
         $data       = $this->request->getJSON(true);
         $orderedIds = $data['ids'] ?? [];
 
-        if (!empty($orderedIds)) {
-            $this->kpiModel->reorder($orderedIds);
+        if (! empty($orderedIds) && $this->kpiService->reorder($orderedIds)) {
             return $this->response->setJSON(['success' => true]);
         }
         return $this->response->setJSON(['success' => false])->setStatusCode(400);
     }
 
-    private function respond(bool $ok, bool $isHtmx, string $successMsg, string $failMsg)
+    // ==================== Helpers ====================
+
+    private function failResponse(bool $isHtmx, array $errors)
+    {
+        if ($isHtmx) {
+            $html = '';
+            foreach ($errors as $msg) {
+                $html .= alert('danger', $msg);
+            }
+            return $this->response->setBody($html);
+        }
+        return redirect()->back()->withInput()->with('errors', $errors);
+    }
+
+    private function successResponse(bool $isHtmx, string $htmxMsg, string $redirectMsg)
+    {
+        if ($isHtmx) {
+            $script = '<script>setTimeout(() => { closeModal(); window.location.reload(); }, 900);</script>';
+            return $this->response->setBody(alert('primary', $htmxMsg) . $script);
+        }
+        return redirect()->to($this->adminLink)->with('message', $redirectMsg);
+    }
+
+    private function booleanResponse(bool $ok, bool $isHtmx, string $successMsg, string $failMsg)
     {
         if ($ok) {
-            if ($isHtmx) {
-                $script = '<script>setTimeout(() => { closeModal(); window.location.reload(); }, 900);</script>';
-                return $this->response->setBody(alert('primary', $successMsg) . $script);
-            }
-            return redirect()->to($this->adminLink)->with('message', $successMsg);
+            return $this->successResponse($isHtmx, $successMsg, $successMsg);
         }
-        if ($isHtmx) return $this->response->setBody(alert('danger', $failMsg));
-        return redirect()->back()->withInput()->with('error', $failMsg);
+        return $this->failResponse($isHtmx, [$failMsg]);
     }
 }

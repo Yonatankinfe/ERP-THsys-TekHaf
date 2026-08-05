@@ -26,7 +26,7 @@
                          style="width:48px;height:48px;">
                         <i data-lucide="target" style="width:24px;height:24px;"></i>
                     </div>
-                    <div><h5 class="modal-title fw-bold mb-0"><?= lang('Bsc.add') ?> — <?= lang('Bsc.tabObjectives') ?></h5></div>
+                    <div><h5 class="modal-title fw-bold mb-0"><?= lang('Bsc.addObjective') ?> </h5></div>
                 </div>
                 <button type="button"
                         class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill"
@@ -151,12 +151,10 @@
                 <div class="modal-footer border-0 px-4 pb-4 pt-2 flex-shrink-0">
                     <button type="submit" id="saveObjBtn"
                             class="btn btn-primary rounded-pill px-4 py-2 fw-semibold">
-                        <span id="obj-loading-spinner"
-                              class="spinner-border spinner-border-sm me-2" style="display:none;"></span>
                         <?= lang('Bsc.save') ?>
                     </button>
                     <button type="button"
-                            class="btn btn-light rounded-pill px-4 py-2 fw-semibold text-secondary"
+                            class="btn btn-light rounded-pill px-4 py-2"
                             onclick="closeModal()"><?= lang('Bsc.cancel') ?></button>
                 </div>
             </form>
@@ -364,11 +362,11 @@
     function updateObjButton() {
         const btn = document.getElementById('addObjBtn');
         if (editIndex !== null) {
-            btn.innerHTML = '<i data-lucide="check" class="icon-sm me-1"></i> <?= lang('Bsc.updateItem') ?>';
-            btn.classList.replace('btn-outline-primary', 'btn-warning');
+            btn.innerHTML = '<?= lang('Bsc.updateItem') ?>';
+            btn.classList.replace('btn-outline-primary', 'btn-primary');
         } else {
-            btn.innerHTML = '<i data-lucide="plus" class="icon-sm me-1"></i> <?= lang('Bsc.addToList') ?>';
-            btn.classList.replace('btn-warning', 'btn-outline-primary');
+            btn.innerHTML = '<?= lang('Bsc.addToList') ?>';
+            btn.classList.replace('btn-primary', 'btn-outline-primary');
         }
         lucide.createIcons();
     }
@@ -400,5 +398,21 @@
     document.addEventListener('htmx:afterRequest', () => {
         document.getElementById('obj-loading-spinner').style.display = 'none';
         tsPerspective.enable();
+    });
+
+
+        // HTMX Listeners
+    document.addEventListener("htmx:beforeRequest", function (e) { 
+        const form = e.target; 
+        if (form.tagName === "FORM") form.querySelectorAll("input, textarea, select, button").forEach(el => el.disabled = true); 
+    });
+    document.addEventListener("htmx:afterRequest", function (e) { 
+        const form = e.target; 
+        if (form.tagName === "FORM") form.querySelectorAll("input, textarea, select, button").forEach(el => el.disabled = false); 
+    });
+    document.addEventListener("htmx:responseError", function (e) { 
+        const form = e.target; 
+        if (form.tagName === "FORM") form.querySelectorAll("input, textarea, select, button").forEach(el => el.disabled = false); 
+        alert("An error occurred: " + e.detail.xhr.statusText); 
     });
 </script>
