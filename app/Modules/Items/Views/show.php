@@ -18,8 +18,12 @@
                     </span>
                 </div>
                 <p class="text-muted mb-0 mt-1">
+                    <?php 
+                        $categoryNm  = esc($category->name ?? '');
+                        $notAvailable       = 'N/A';
+                    ?>
                     <i class="fas fa-tag me-1"></i> <?= lang('Items.itemTitle') ?> • 
-                    <?= old('category_type', esc(ucfirst(mb_strtolower($item->category_type))) ?? '') ?>
+                    <?= $categoryNm !== '' ? $categoryNm : $notAvailable ?>
                 </p>
             </div>
         </div>
