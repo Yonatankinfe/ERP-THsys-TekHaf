@@ -182,9 +182,15 @@ class ItemController extends AdminController
                 ->back()
                 ->with('error', 'Item not found.');
         }
+
+        $specStructure = null;
+        if (!empty($item->category_id)) {
+            $specStructure = $this->itemService->getCategorySpecStructure($item->category_id);
+        }
+        // Handle the case when $specStructure is null        
         
         // Get specifications with structure
-        $specStructure = $this->itemService->getCategorySpecStructure($item->category_id);
+        //$specStructure = $this->itemService->getCategorySpecStructure($item->category_id);
         $specs = $this->itemService->getItemSpecifications($itemId);
         
         return $this->render(
