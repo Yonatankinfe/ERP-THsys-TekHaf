@@ -261,10 +261,9 @@ class GoodsReceivingController extends AdminController
     {
         $userId = auth()->id();
 
-        if (!$this->permissionService->canView($userId, 0)) {
-            return redirect()
-                ->back()
-                ->with("error", lang("Bonfire.notAuthorized"));
+       if (!$this->permissionService->canView($userId, 0)) {
+
+            return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));                
         }
 
         $details = $this->grvService->getGRVDetails($hashId);
@@ -768,9 +767,19 @@ class GoodsReceivingController extends AdminController
             $weightedAverageCost = $item->weighted_average_cost;
 
             $taxRate = null;
+            $taxRateAmount = 0;
+
             // Retrieve the tax rate from the tax_rates table
             if (!empty($item->default_tax_rate_id)) {
                 $taxRate = $taxRateModel->find($item->default_tax_rate_id);
+                
+            }
+
+            if($taxRate->rate > 0) {
+
+                $taxRateAmount = $taxRate->rate / 100;
+            } else {
+                $taxRateAmount = 0;
             }
 
             //$defaultTaxRateId = esc($item->default_tax_rate_id);
@@ -784,7 +793,7 @@ class GoodsReceivingController extends AdminController
                 "itemdescription" => $itemName,
                 "itemunitofmeasure" => $itemUom,
                 "weightedaveragecost" => $weightedAverageCost,
-                "itemtaxrateamount" => $taxRate ? $taxRate->rate : 0
+                "itemtaxrateamount" => $taxRate ? $taxRateAmount : 0
             ];
         }
 

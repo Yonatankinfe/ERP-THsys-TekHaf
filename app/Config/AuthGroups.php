@@ -693,6 +693,7 @@ class AuthGroups extends BonfireAuthGroups
         "pages.edit" => "Can edit existing pages",
         "pages.delete" => "Can delete existing pages",
         "pages.settings" => "Can manage pages settings in admin area",
+        
         /*
         |--------------------------------------------------------------------------
         | Store Requisitions (SR) Permissions
@@ -780,11 +781,16 @@ class AuthGroups extends BonfireAuthGroups
             "Can view all goods receiving vouchers across the entire system (Super View)",
         "goodsreceiving.view" =>
             "Can view details of a goods receiving voucher",
+        "goodsreceiving.view_all" => "Can view goods receiving voucher details (bypass ownership check)",
         "goodsreceiving.create" => "Can create a new goods receiving voucher",
         "goodsreceiving.edit" => "Can edit an existing goods receiving voucher",
+        "goodsreceiving.edit_all" => "Can edit all goods receiving voucher (bypass ownership check)",
         "goodsreceiving.delete" => "Can delete a goods receiving voucher",
+        "goodsreceiving.delete_all" => "Can delete all goods receiving voucher (bypass ownership check)",
         "goodsreceiving.approve" => "Can approve a goods receiving voucher",
+        "goodsreceiving.print" => "Can print goods receiving voucher",
         "goodsreceiving.reject" => "Can reject a goods receiving voucher",
+        "goodsreceiving.export" => "Can export a goods receiving voucher",
         "goodsreceiving.settings" =>
             "Can manage goods receiving voucher settings in admin area",
         /*
@@ -805,6 +811,7 @@ class AuthGroups extends BonfireAuthGroups
         "storeissuevouchers.reject"     => "Can reject a store issue voucher (Returns to Draft/Cancelled)",
         "storeissuevouchers.issue"      => "Can issue items and finalize the voucher (Moves to Issued)",
         "storeissuevouchers.settings"   => "Can manage store issue voucher settings in admin area",
+
         /*
         |--------------------------------------------------------------------------
         | Suppliers Permissions
