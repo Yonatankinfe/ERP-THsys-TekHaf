@@ -1023,6 +1023,7 @@ class ItemModel extends Model
             ->distinct()
             ->select("i.category_id, ic.name as category_name")
             ->join("item_categories ic", "ic.id = i.category_id", "left")
+            ->where("i.category_id >= 1")
             ->where("i.category_id IS NOT NULL")
             ->orderBy("ic.name", "ASC")
             ->get()
