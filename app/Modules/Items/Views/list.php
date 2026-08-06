@@ -1,11 +1,6 @@
 <?php
-// app/Modules/Items/Views/list.php
-
 use App\Modules\Items\Constants\ItemStatus;
 
-$this->extend('master') ?>
-
-<?php
 // Define route URLs for JavaScript
 $routeShow = site_url(ADMIN_AREA . '/items/show');
 $routeEdit = site_url(ADMIN_AREA . '/items/edit');
@@ -13,6 +8,7 @@ $routeDelete = site_url(ADMIN_AREA . '/items/delete');
 $routeTableData = route_to('items-table-data');
 ?>
 
+<?php $this->extend('master') ?>
 <?php $this->section('main') ?>
 
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
@@ -495,7 +491,7 @@ $(document).ready(function() {
         $('#categoryFilter').val('');
         $('#itemClassFilter').val('');
         $('#stockStatusFilter').val('');
-        itemsTable.ajax.reload();
+        itemsTable.search('').columns().search('').ajax.reload();
     });
 
     // Quick filters
@@ -505,7 +501,7 @@ $(document).ready(function() {
         $('#categoryFilter').val('');
         $('#itemClassFilter').val('');
         $('#stockStatusFilter').val(filter === 'all' ? '' : filter);
-        itemsTable.ajax.reload();
+        itemsTable.search('').columns().search('').ajax.reload();
     });
 
     // Enter key triggers search
