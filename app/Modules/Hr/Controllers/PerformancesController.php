@@ -600,7 +600,7 @@ class PerformancesController extends AdminController
     * list's all department head form department table
     * craetes starter goal for the performance's 
     */
-   public function newGoal($hashId)
+       public function newGoal($hashId)
     {
         $performance = $this->performancesModel->getPerformancesByHashId($hashId);
         if (!$performance) {
@@ -623,7 +623,7 @@ class PerformancesController extends AdminController
         }
         unset($head);
 
-        // === Fetch attached documents ===
+        // Fetch attached documents
         $performanceDocument = [];
         if (!empty($performance->attachment)) {
             $attachmentIds = json_decode($performance->attachment, true);
@@ -632,11 +632,16 @@ class PerformancesController extends AdminController
             }
         }
 
+        // FETCH BSC HIERARCHY (Perspectives -> Objectives -> KPIs)
+        $perspectiveService = service('perspectiveService');
+        $bscHierarchy = $perspectiveService->getBscHierarchy();
+
         helper('form');
         $data = [
             'performance' => $performance,
             'performanceDocument' => $performanceDocument, 
             'departmentHeads' => $departmentHeads,
+            'bscHierarchy' => $bscHierarchy, // Pass to view
             'adminLink' => $this->adminLink,
             'backLink' => $this->backLink
         ];
