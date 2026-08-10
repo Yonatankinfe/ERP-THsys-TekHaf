@@ -253,6 +253,7 @@ class AuthGroups extends BonfireAuthGroups
         "logs.manage" => "Can manage the logs",
         "me.edit" => "Can edit user's own settings",
         "me.security" => "Can change user's own password",
+
         /*
         |--------------------------------------------------------------------------
         | Employees Permissions
@@ -419,8 +420,10 @@ class AuthGroups extends BonfireAuthGroups
         "clients.all_access" =>
             "Can view all clients across the entire system (Super View)",
         "clients.view" => "Can view client details",
+        "clients.view_all" => "Can view client details (bypass ownership check)", 
         "clients.create" => "Can create new client",
         "clients.edit" => "Can edit existing client",
+        "clients.edit_all" => "Can edit all client (bypass ownership check)",
         "clients.delete" => "Can delete existing clients",
         "clients.settings" => "Can manage clients settings in admin area",
         // Departments module related permissions:
@@ -477,6 +480,7 @@ class AuthGroups extends BonfireAuthGroups
             "Can delete existing quality performance measurement (QPM) measurements",
         "qpmmeasurements.settings" =>
             "Can manage quality performance measurement (QPM) measurements settings in admin area",
+
         // Inventory (items) module related permissions:
         "items.list" => "Can view list of inventory items",
         "items.view" => "Can view inventory items details",
@@ -492,6 +496,7 @@ class AuthGroups extends BonfireAuthGroups
         "parts.edit" => "Can edit existing parts",
         "parts.delete" => "Can delete existing parts",
         "parts.settings" => "Can manage parts settings in admin area",
+        
         // Sales representatives module related permissions:
         "salesrepresentatives.list" => "Can view list of sales representatives",
         "salesrepresentatives.view" => "Can view sales representatives details",
@@ -502,6 +507,7 @@ class AuthGroups extends BonfireAuthGroups
             "Can delete existing sales representatives",
         "salesrepresentatives.settings" =>
             "Can manage sales representatives settings in admin area",
+        
         // Regions module related permissions:
         "regions.list" => "Can view list of regions",
         "regions.view" => "Can view regions details",
@@ -557,27 +563,36 @@ class AuthGroups extends BonfireAuthGroups
             "Can view all status reports across the entire system (Super View)",
         "statusreports.settings" =>
             "Can manage status reports settings in admin area",
+        
         // Quotes module related permissions:
         "quotes.list" => "Can view list of quotes",
         "quotes.all_access" =>
             "Can view all quotes across the entire system (Super View)",
         "quotes.view" => "Can view quote details",
+        "quotes.view_all" => "Can view quote details (bypass ownership check)",         
         "quotes.create" => "Can create new quote",
         "quotes.edit" => "Can edit existing quote",
+        "quotes.edit_all" => "Can edit all quote (bypass ownership check)",
         "quotes.delete" => "Can delete existing quote",
         "quotes.settings" => "Can manage quotes settings in admin area",
         "quotes.approve" => "Can approve the quote",
+        "quotes.print" => "Can print quote",
+        
         // Sales invoices module related permissions:
         "salesinvoices.list" => "Can view list of sales invoices",
         "salesinvoices.all_access" =>
             "Can view all sales invoices across the entire system (Super View)",
         "salesinvoices.view" => "Can view sales invoice details",
+        "salesinvoices.view_all" => "Can view sales invoice details (bypass ownership check)",        
         "salesinvoices.create" => "Can create new sales invoice",
         "salesinvoices.edit" => "Can edit existing sales invoice",
+        "salesinvoices.edit_all" => "Can edit all sales invoice (bypass ownership check)",        
         "salesinvoices.delete" => "Can delete existing sales invoice",
         "salesinvoices.settings" =>
             "Can manage sales invoices settings in admin area",
         "salesinvoices.approve" => "Can approve the sales invoice",
+        "salesinvoices.print" => "Can print sales invoice",
+
         // Banks module related permissions:
         "banks.list" => "Can view list of banks",
         "banks.view" => "Can view banks details",
