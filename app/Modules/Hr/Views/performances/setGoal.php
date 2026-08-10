@@ -7,86 +7,114 @@
     /* Level 1: Perspectives */
     .persp-accordion .accordion-item { 
         border: 1px solid #e9ecef; 
-        border-radius: 12px !important; 
-        margin-bottom: 1.25rem; 
+        border-radius: 16px !important; 
+        margin-bottom: 1.5rem; 
         background: #fff;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.02);
     }
     .persp-accordion .accordion-button { 
-        font-weight: 600; 
-        padding: 1.25rem 1.5rem; 
+        font-weight: 700; 
+        padding: 1.5rem; 
         background: #fff; 
-        transition: background 0.2s ease;
-        border-radius: 12px;
+        transition: all 0.2s ease;
+        border-radius: 16px;
     }
     .persp-accordion .accordion-button:hover { background: #fcfcfd; }
     .persp-accordion .accordion-button:not(.collapsed) { 
         background: #fff; color: var(--bs-body-color); box-shadow: none; 
-        border-radius: 12px 12px 0 0;
+        border-radius: 16px 16px 0 0;
     }
     .persp-accordion .accordion-button:focus { box-shadow: none; }
     .persp-accordion .accordion-body { 
         padding: 1.5rem; 
-        background: #fafbfc; 
-        border-radius: 0 0 12px 12px; 
+        background: #f8f9fa; 
+        border-radius: 0 0 16px 16px; 
     }
 
     /* Level 2: Objectives */
     .obj-accordion .accordion-item { 
-        border: 1px solid #f1f3f5; 
-        border-radius: 10px !important; 
-        margin-bottom: 1rem; 
+        border: 1px solid #e9ecef; 
+        border-radius: 12px !important; 
+        margin-bottom: 1.25rem; 
         background: #fff;
+        overflow: hidden;
     }
     .obj-accordion .accordion-button { 
-        padding: 1rem 1.25rem; 
+        padding: 1.25rem 1.5rem; 
         background: #fff; 
         font-weight: 600; 
-        font-size: 15px;
-        border-radius: 10px;
+        font-size: 16px;
+        border-radius: 12px;
     }
-    .obj-accordion .accordion-button:hover { background: #fcfcfd; }
+    .obj-accordion .accordion-button:hover { background: #fdfdff; }
     .obj-accordion .accordion-button:not(.collapsed) { 
         background: #fdfdff; color: var(--bs-body-color); 
-        border-radius: 10px 10px 0 0;
+        border-radius: 12px 12px 0 0;
     }
     .obj-accordion .accordion-body { 
-        padding: 1.25rem; 
+        padding: 1.5rem; 
         background: #fff; 
         border-top: 1px solid #f1f3f5; 
-        border-radius: 0 0 10px 10px; 
     }
 
     /* Level 3: KPIs */
     .kpi-accordion .accordion-item { 
         border: 1px solid #f1f3f5;
         border-left: 3px solid #e0e6ed; 
-        border-radius: 0 8px 8px 0 !important; 
+        border-radius: 8px !important; 
         margin-bottom: 0.75rem; 
-        background: #fdfdff; 
+        background: #fff; 
     }
-    .kpi-accordion .accordion-item:hover { border-left-color: #adb5bd; }
+    .kpi-accordion .accordion-item:hover { border-left-color: #6366f1; }
     .kpi-accordion .accordion-button { 
         padding: 0.75rem 1.25rem; 
         background: transparent; 
         font-weight: 500; 
         font-size: 14px;
-        border-radius: 0 8px 0 0;
     }
     .kpi-accordion .accordion-button:not(.collapsed) { 
         background: #fff; color: var(--bs-body-color); 
     }
     .kpi-accordion .accordion-body { 
-        padding: 1.5rem; 
-        background: #fff; 
+        padding: 1.25rem; 
+        background: #f8f9fa; 
         border-top: 1px solid #f1f3f5; 
-        border-radius: 0 0 0 8px; 
     }
 
-    /* Custom subtle progress bar for weights */
-    .mini-progress { height: 4px; border-radius: 2px; background: #e9ecef; overflow: hidden; min-width: 60px; }
-    .mini-progress .bar { height: 100%; border-radius: 2px; }
+    /* Custom subtle progress bar */
+    .mini-progress { height: 6px; border-radius: 3px; background: #e9ecef; overflow: hidden; min-width: 60px; }
+    .mini-progress .bar { height: 100%; border-radius: 3px; }
 
-    /* Document Card Hover */
+    /* Objective & KPI Input Wrappers */
+    .obj-inputs-wrapper {
+        background: #f8f9fa;
+        border: 1px dashed #e0e6ed;
+        border-radius: 12px;
+        padding: 1.25rem;
+        margin-bottom: 1.5rem;
+    }
+    .kpi-inputs-wrapper {
+        background: #fff;
+        border: 1px solid #f1f3f5;
+        border-radius: 8px;
+        padding: 1rem;
+    }
+
+    /* Document & Strategic Map Upload */
+    .strategic-map-upload {
+        background: #f8f9fa;
+        border: 2px dashed #ced4da;
+        border-radius: 12px;
+        padding: 1.5rem;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        color: #6c757d;
+    }
+    .strategic-map-upload:hover {
+        border-color: #0d6efd;
+        background: #f0f6ff;
+        color: #0d6efd;
+    }
     .doc-link {
         text-decoration: none;
         display: block;
@@ -112,8 +140,6 @@
     }
 
     /* ── View Toggle & Search Styles ── */
-    
-    /* Accordion Search Highlight */
     .persp-accordion .accordion-item.search-highlight > .accordion-button,
     .persp-accordion .accordion-item.search-highlight > .accordion-button:not(.collapsed) {
         background-color: #fff3cd !important;
@@ -122,7 +148,7 @@
         background-color: #fffbeb !important;
     }
 
-    /* Table View: Hierarchy Grid (Matching Reference Image) ── */
+    /* Table View: Hierarchy Grid */
     .bsc-table-view {
         border: 1px solid #e9ecef;
         border-radius: 12px;
@@ -154,21 +180,14 @@
         font-size: 14px;
     }
     .bsc-hierarchy-table tbody tr:last-child td { border-bottom: none; }
-
-    /* Column-specific cell treatment, echoing the accordion's level colors */
     .bsc-hierarchy-table .persp-cell { background: #fbfbfd; }
     .bsc-hierarchy-table .obj-cell { background: #fdfdff; }
     .bsc-hierarchy-table .kpi-cell { background: #fff; }
     .bsc-hierarchy-table tr.table-data-row:hover td { background-color: #f8fafc; }
-    
-    /* Table Search Highlight - Applied directly to TD to bypass rowspan issues */
-    .bsc-hierarchy-table td.search-highlight { 
-        background-color: #fff3cd !important; 
-    }
+    .bsc-hierarchy-table td.search-highlight { background-color: #fff3cd !important; }
 
     .persp-name-block, .obj-name-block { line-height: 1.3; }
 
-    /* Weight badges (read display, mirrors accordion progress %) */
     .weight-badge {
         display: inline-block;
         padding: 4px 12px;
@@ -178,7 +197,6 @@
         white-space: nowrap;
     }
 
-    /* Editable KPI weight, styled as a compact pill input rather than a bare number field */
     .weight-input-wrap { position: relative; width: 108px; flex-shrink: 0; }
     .weight-input-wrap .weight-input {
         border-radius: 8px;
@@ -196,11 +214,30 @@
         font-weight: 600;
         pointer-events: none;
     }
-    /* Field labels only make sense in the roomy accordion body; hide once moved into a table cell */
-    .bsc-table-view .kpi-inputs-wrapper .field-label { display: none; }
-    .bsc-table-view .kpi-inputs-wrapper { min-width: 320px; }
+    
+    /* Hide labels and styling when moved into table view to keep it compact */
+    .bsc-table-view .obj-inputs-wrapper,
+    .bsc-table-view .kpi-inputs-wrapper {
+        background: transparent !important;
+        border: none !important;
+        padding: 0 !important;
+        margin-bottom: 0 !important;
+    }
+    .bsc-table-view .field-label { display: none; }
 
-    /* Perspective-group collapse control inside the table */
+    /* Make the table inputs fill the width and hide redundant weight inputs (since weight is shown as a badge) */
+    .bsc-table-view .obj-inputs-wrapper .col-md-3,
+    .bsc-table-view .kpi-inputs-wrapper .weight-input-wrap,
+    .bsc-table-view .kpi-inputs-wrapper .flex-grow-1 {
+        display: none !important;
+    }
+    .bsc-table-view .obj-inputs-wrapper .col-md-9 {
+        flex: 0 0 100%;
+        max-width: 100%;
+    }
+    /* Hide baseline section inside the moved KPI wrapper in table view, since it's rendered as actual table columns */
+    .bsc-table-view .kpi-inputs-wrapper .baseline-section { display: none !important; }
+
     .row-collapse-btn {
         border: none;
         background: transparent;
@@ -213,8 +250,6 @@
         transition: background 0.15s ease;
     }
     .row-collapse-btn:hover { background: #eef0f3; color: #475569; }
-    
-    /* FIX: Target both <i> and <svg> to ensure rotation works after Lucide initializes */
     .row-collapse-btn i, .row-collapse-btn svg { display: block; transition: transform 0.2s ease; }
     .row-collapse-btn.collapsed i, .row-collapse-btn.collapsed svg { transform: rotate(-90deg); }
 
@@ -223,6 +258,139 @@
     .ts-control { border-radius: 8px !important; border-color: #ced4da !important; min-height: 48px; }
     .ts-wrapper.focus .ts-control { border-color: #86b7fe !important; box-shadow: 0 0 0 .25rem rgba(13,110,253,.25) !important; }
     .ts-control .item { background: #eef2ff !important; color: #4f46e5 !important; border: none !important; border-radius: 30px !important; padding: 2px 10px !important; font-weight: 500; }
+    
+    /* Ensure Tom Select dropdown appears above everything (like sticky footer) when attached to body */
+    .ts-dropdown {
+        z-index: 1055 !important; 
+    }
+
+    /* Tom Select: Select All / Remove All header */
+    .ts-dropdown-header {
+        display: flex;
+        gap: 8px;
+        padding: 8px 10px;
+        border-bottom: 1px solid #e9ecef;
+        background: #f8f9fa;
+        position: sticky;
+        top: 0;
+        z-index: 10;
+    }
+    .ts-dropdown-header .ts-action-btn {
+        flex: 1;
+        border: 1px solid #ced4da;
+        background: #fff;
+        border-radius: 6px;
+        padding: 4px 8px;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.15s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+    }
+    .ts-dropdown-header .ts-action-btn:hover { background: #f1f3f5; }
+    .ts-dropdown-header .ts-select-all { color: #0d6efd; border-color: #b6d4fe; }
+    .ts-dropdown-header .ts-select-all:hover { background: #e7f1ff; }
+    .ts-dropdown-header .ts-remove-all { color: #dc3545; border-color: #f1aeb5; }
+    .ts-dropdown-header .ts-remove-all:hover { background: #fde8e8; }
+
+    /* ── Baseline Section (Accordion View) ── */
+    .baseline-section {
+        border-top: 1px dashed #e0e6ed;
+        padding-top: 0.75rem;
+        margin-top: 0.75rem;
+    }
+    .baseline-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 0.5rem;
+    }
+    .baseline-header-label {
+        font-size: 13px;
+        font-weight: 700;
+        color: #6c757d;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .baseline-columns-container {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+    .baseline-column-item {
+        background: #f8f9fa;
+        border: 1px solid #e9ecef;
+        border-radius: 8px;
+        padding: 8px 10px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 300px;
+        flex: 1;
+        max-width: 450px;
+    }
+    .baseline-column-item .baseline-label-input {
+        flex: 1;
+        min-width: 100px;
+    }
+    .baseline-column-item .baseline-value-input {
+        width: 90px;
+        flex-shrink: 0;
+    }
+    .baseline-empty-state {
+        font-size: 12px;
+        color: #94a3b8;
+        font-style: italic;
+        padding: 4px 0;
+    }
+    .add-baseline-btn {
+        font-size: 12px;
+        font-weight: 600;
+        padding: 4px 12px;
+    }
+    .remove-baseline-col {
+        padding: 4px 8px;
+        flex-shrink: 0;
+    }
+
+    /* ── Baseline Columns (Table View) ── */
+    .bsc-hierarchy-table .baseline-th {
+        background: #f8f9fa;
+        border-bottom: 2px solid #e9ecef;
+        text-align: center;
+        min-width: 120px;
+        padding: 0.5rem;
+    }
+    .bsc-hierarchy-table .baseline-th .baseline-label-input {
+        font-size: 11px;
+        text-align: center;
+        font-weight: 700;
+        text-transform: uppercase;
+        background: transparent;
+        border: none;
+        border-bottom: 1px dashed #ced4da;
+        border-radius: 0;
+        padding: 2px 4px;
+    }
+    .bsc-hierarchy-table .baseline-th .baseline-label-input:focus {
+        outline: none;
+        border-bottom-color: #0d6efd;
+        background: #f0f6ff;
+    }
+    .bsc-hierarchy-table .baseline-td {
+        text-align: center;
+        vertical-align: middle;
+        background: #fff;
+    }
+    .bsc-hierarchy-table .baseline-td .baseline-value-input {
+        max-width: 100px;
+        margin: 0 auto;
+        text-align: center;
+    }
 </style>
 
 <!-- Tom Select CSS -->
@@ -232,9 +400,9 @@
 <?php $this->section('main') ?>
 
 <?php
-// Define $uniqueDepartments here so it is available in the HTML below
- $uniqueDepartments = array_unique(array_map(function($head) { return $head->department_name ?? ''; }, $departmentHeads));
-sort($uniqueDepartments);
+ // Filter out empty values to ensure Tom Select handles items correctly
+ $uniqueDepartments = array_filter(array_unique(array_map(function($head) { return $head->department_name ?? ''; }, $departmentHeads)));
+ sort($uniqueDepartments);
 ?>
 
 <x-page-head>
@@ -243,7 +411,14 @@ sort($uniqueDepartments);
             <a href="<?= $backLink ?? site_url(ADMIN_AREA . '/performances') ?>" class="text-decoration-none text-secondary small mb-2 d-inline-block">
                 <i data-lucide="arrow-left" class="me-1" style="width: 16px; height: 16px; vertical-align: text-bottom;"></i> Back
             </a>
-            <h2 class="fw-bold mb-0">Set new BSC</h2>
+            <h2 class="fw-bold mb-1">Set new BSC</h2>
+            <small class="text-muted">Assign departments directly to objectives and set KPI weights.</small>
+        </div>
+        <div class="col-auto">
+            <!-- Create Child Performance Button -->
+            <a href="<?= site_url(ADMIN_AREA . '/hr/performances/newChildBsc/' . esc($performance->hash_id)) ?>" class="btn btn-outline-primary rounded-pill px-4 d-flex align-items-center gap-2">
+                <i data-lucide="git-branch" style="width:16px;height:16px;"></i> Create child BSC
+            </a>
         </div>
     </div>
 </x-page-head>
@@ -255,29 +430,39 @@ sort($uniqueDepartments);
             <div class="col-md-8">
                 <small class="text-muted text-uppercase fw-bold d-block mb-1" style="font-size: 11px; letter-spacing: 0.5px;">Plan Title</small>
                 <div class="d-flex align-items-center">
-                    <i data-lucide="file-text" class="text-primary me-2" style="width: 20px; height: 20px;"></i>
-                    <span class="fs-5 fw-medium text-dark"><?= esc($performance->title ?? 'Untitled Plan') ?></span>
+                    <i data-lucide="file-text" class="text-primary me-2" style="width: 22px; height: 22px;"></i>
+                    <span class="fs-4 fw-bold text-dark"><?= esc($performance->title ?? 'Untitled Plan') ?></span>
                 </div>
             </div>
             <div class="col-md-4 border-start">
                 <div class="ps-md-4">
                     <small class="text-muted text-uppercase fw-bold d-block mb-1" style="font-size: 11px; letter-spacing: 0.5px;">Target Weight</small>
                     <div class="d-flex align-items-center">
-                        <i data-lucide="scale" class="text-primary me-2" style="width: 20px; height: 20px;"></i>
-                        <span class="fs-4 fw-bolder text-primary"><?= esc($performance->total_weight ?? '0') ?>%</span>
+                        <i data-lucide="scale" class="text-primary me-2" style="width: 22px; height: 22px;"></i>
+                        <span class="fs-3 fw-bolder text-primary"><?= esc($performance->total_weight ?? '0') ?>%</span>
                     </div>
                 </div>
             </div>
             <div class="col-12 border-top pt-3 mt-3">
-                <small class="text-muted text-uppercase fw-bold d-block mb-1" style="font-size: 11px; letter-spacing: 0.5px;">Description</small>
+                <small class="text-muted text-uppercase fw-bold d-block mb-2" style="font-size: 11px; letter-spacing: 0.5px;">Description</small>
                 <p class="text-muted mb-0 small"><?= nl2br(esc($performance->description ?? 'No description provided.')) ?></p>
+            </div>
+
+            <!-- Attach Strategic Map -->
+            <div class="col-12 border-top pt-3 mt-3">
+                <small class="text-muted text-uppercase fw-bold d-block mb-2" style="font-size: 11px; letter-spacing: 0.5px;">Strategic Map</small>
+                <label class="strategic-map-upload d-flex align-items-center justify-content-center gap-2">
+                    <i data-lucide="upload-cloud" style="width:20px;height:20px;"></i>
+                    <span class="fw-medium">Attach Strategic Map (Image/PDF)</span>
+                    <input type="file" name="strategic_map" class="d-none" accept=".pdf,.png,.jpg,.jpeg">
+                </label>
             </div>
 
             <!-- Attached Documents Section -->
             <div class="col-12 border-top pt-3 mt-3">
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <small class="text-muted text-uppercase fw-bold d-block mb-0" style="font-size: 11px; letter-spacing: 0.5px;">
-                        <i data-lucide="paperclip" class="me-1" style="width:14px;height:14px; vertical-align: text-bottom;"></i> Attached Documents
+                        <i data-lucide="paperclip" class="me-1" style="width:14px;height:14px; vertical-align: text-bottom;"></i> Reference Documents
                     </small>
                     <?php if (!empty($performanceDocument)): ?>
                         <span class="badge bg-primary bg-opacity-10 text-primary rounded-pill px-2 py-1"><?= count($performanceDocument) ?> Files</span>
@@ -326,8 +511,8 @@ sort($uniqueDepartments);
         <div class="p-4">
             <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
                 <div>
-                    <h5 class="fw-bold mb-0 text-dark">Assign Goals (BSC Hierarchy)</h5>
-                    <small class="text-muted">Set weights and assign departments to KPIs</small>
+                    <h5 class="fw-bold mb-0 text-dark">Assign</h5>
+                    <small class="text-muted">Set weights and assign departments to Objectives</small>
                 </div>
                 
                 <!-- Toolbar for Search and View Toggle -->
@@ -364,7 +549,6 @@ sort($uniqueDepartments);
                     <?php foreach ($bscHierarchy['groupedObjectives'] as $pid => $group): ?>
                         <?php 
                             $p = $group['perspective']; 
-                            // Use DB values for color and icon, fallback to defaults
                             $pColor = $p->color ?? '#4f46e5'; 
                             $pIcon = $p->icon ?? 'layers';
                             $objs = $group['objectives']; 
@@ -428,6 +612,39 @@ sort($uniqueDepartments);
                                                     </h2>
                                                     <div id="obj-collapse-<?= esc($obj->id) ?>" class="accordion-collapse collapse <?= $oIndex === 0 ? 'show' : '' ?>" data-bs-parent="#obj-acc-<?= esc($pid) ?>">
                                                         <div class="accordion-body">
+                                                            
+                                                            <!-- OBJECTIVE INPUTS WRAPPER (Moved dynamically by JS) -->
+                                                            <div id="obj-inputs-container-<?= esc($obj->id) ?>" class="obj-inputs-wrapper">
+                                                                <div class="row g-3 align-items-end">
+                                                                    <div class="col-md-3">
+                                                                        <label class="form-label small fw-bold text-muted field-label mb-1">
+                                                                            Objective Weight (%)
+                                                                            <i data-lucide="lock" class="ms-1" style="width:12px;height:12px;color:#94a3b8;" title="Read only"></i>
+                                                                        </label>
+                                                                        <div class="input-group">
+                                                                            <input type="number" name="objectives[<?= $obj->id ?>][weight]" class="form-control" value="<?= esc($obj->weight) ?>" min="0" max="100" readonly tabindex="-1" style="background-color:#f1f3f5;cursor:not-allowed;" required>
+                                                                            <span class="input-group-text bg-white">%</span>
+                                                                        </div>
+                                                                    </div>
+                                                                    <div class="col-md-9">
+                                                                        <label class="form-label small fw-bold text-muted field-label mb-1">Assign Departments to Objective</label>
+                                                                        <!-- Tom Select Multiple Input -->
+                                                                        <select name="objectives[<?= $obj->id ?>][departments][]" class="department-select form-control" multiple placeholder="Search and add departments...">
+                                                                            <?php foreach ($uniqueDepartments as $dept): ?>
+                                                                                <option value="<?= esc($dept) ?>"><?= esc($dept) ?></option>
+                                                                            <?php endforeach; ?>
+                                                                        </select>
+                                                                    </div>
+                                                                </div>
+                                                                <input type="hidden" name="objectives[<?= $obj->id ?>][name]" value="<?= esc($obj->name) ?>">
+                                                                <input type="hidden" name="objectives[<?= $obj->id ?>][perspective_id]" value="<?= esc($obj->perspective_id) ?>">
+                                                            </div>
+
+                                                            <div class="d-flex align-items-center mb-3">
+                                                                <i data-lucide="list-checks" class="me-2 text-muted" style="width:18px;height:18px;"></i>
+                                                                <span class="fw-bold small text-uppercase text-muted">Key Performance Indicators (KPIs)</span>
+                                                            </div>
+
                                                             <?php if (empty($kpis)): ?>
                                                                 <div class="text-center py-3 text-muted small">
                                                                     <i data-lucide="info" class="me-1"></i> No KPIs defined for this objective.
@@ -446,31 +663,63 @@ sort($uniqueDepartments);
                                                                                             <span class="badge bg-light text-secondary border rounded-pill ms-2 flex-shrink-0" style="font-size: 10px;"><?= esc($kpi->code) ?></span>
                                                                                         <?php endif; ?>
                                                                                     </div>
+                                                                                    <span class="badge bg-success bg-opacity-10 text-success rounded-pill px-2 py-1 flex-shrink-0" style="font-size: 11px;"><?= esc($kpi->weight) ?>%</span>
                                                                                 </button>
                                                                             </h2>
                                                                             <div id="kpi-collapse-<?= esc($kpi->id) ?>" class="accordion-collapse collapse" data-bs-parent="#kpi-acc-<?= esc($obj->id) ?>">
                                                                                 <div class="accordion-body">
-                                                                                    <!-- KPI INPUTS WRAPPER (Moved dynamically by JS between accordion and table) -->
+                                                                                    <!-- KPI INPUTS WRAPPER (Moved dynamically by JS) -->
                                                                                     <div id="kpi-inputs-container-<?= esc($kpi->id) ?>" class="kpi-inputs-wrapper">
-                                                                                        <div class="d-flex flex-column flex-lg-row gap-3 align-items-lg-center">
+                                                                                        <div class="d-flex align-items-center gap-3">
                                                                                             <div class="weight-input-wrap">
-                                                                                                <label class="form-label small fw-bold text-muted field-label mb-1">Weight (%)</label>
-                                                                                                <input type="number" name="kpis[<?= $kpi->id ?>][weight]" class="form-control weight-input" value="<?= esc($kpi->weight) ?>" min="0" max="100" required>
+                                                                                                <label class="form-label small fw-bold text-muted field-label mb-1">
+                                                                                                    Weight (%)
+                                                                                                    <i data-lucide="lock" class="ms-1" style="width:12px;height:12px;color:#94a3b8;" title="Read only"></i>
+                                                                                                </label>
+                                                                                                <input type="number" name="kpis[<?= $kpi->id ?>][weight]" class="form-control weight-input" value="<?= esc($kpi->weight) ?>" min="0" max="100" readonly tabindex="-1" style="background-color:#f1f3f5;cursor:not-allowed;" required>
                                                                                                 <span class="weight-suffix">%</span>
                                                                                             </div>
-                                                                                            <div class="flex-grow-1 min-w-0">
-                                                                                                <label class="form-label small fw-bold text-muted field-label mb-1">Assign Departments</label>
-                                                                                                <!-- Tom Select Multiple Input -->
-                                                                                                <select name="kpis[<?= $kpi->id ?>][departments][]" class="department-select form-control" multiple placeholder="Search and add departments...">
-                                                                                                    <?php foreach ($uniqueDepartments as $dept): ?>
-                                                                                                        <option value="<?= esc($dept) ?>"><?= esc($dept) ?></option>
-                                                                                                    <?php endforeach; ?>
-                                                                                                </select>
+                                                                                            <div class="flex-grow-1 text-muted small fst-italic field-label">
+                                                                                                <i data-lucide="info" class="me-1" style="width:14px;height:14px;"></i>
+                                                                                                KPI inherits departments from its parent objective.
                                                                                             </div>
                                                                                         </div>
                                                                                         <input type="hidden" name="kpis[<?= $kpi->id ?>][name]" value="<?= esc($kpi->name) ?>">
                                                                                         <input type="hidden" name="kpis[<?= $kpi->id ?>][objective_id]" value="<?= esc($kpi->objective_id) ?>">
                                                                                         <input type="hidden" name="kpis[<?= $kpi->id ?>][perspective_id]" value="<?= esc($obj->perspective_id) ?>">
+                                                                                        
+                                                                                        <!-- ── BASELINE SECTION ── -->
+                                                                                        <div class="baseline-section">
+                                                                                            <div class="baseline-header">
+                                                                                                <span class="baseline-header-label">
+                                                                                                    <i data-lucide="bar-chart-3" style="width:14px;height:14px;"></i>
+                                                                                                    Baseline
+                                                                                                    <small class="text-muted fw-normal ms-1">(Columns apply to all KPIs)</small>
+                                                                                                </span>
+                                                                                                <button type="button" class="btn btn-sm btn-outline-primary rounded-pill add-baseline-btn" data-kpi-id="<?= esc($kpi->id) ?>">
+                                                                                                    <i data-lucide="plus" style="width:14px;height:14px;vertical-align:middle;"></i>
+                                                                                                    Add Column
+                                                                                                </button>
+                                                                                            </div>
+                                                                                            <div class="baseline-columns-container" id="baseline-columns-<?= esc($kpi->id) ?>" data-kpi-id="<?= esc($kpi->id) ?>">
+                                                                                                <?php if (!empty($kpi->baselines)): ?>
+                                                                                                    <?php $blIndex = 0; ?>
+                                                                                                    <?php foreach ($kpi->baselines as $bl): ?>
+                                                                                                        <div class="baseline-column-item" data-col-index="<?= $blIndex ?>">
+                                                                                                            <input type="text" name="kpis[<?= esc($kpi->id) ?>][baselines][<?= $blIndex ?>][label]" data-col-index="<?= $blIndex ?>" value="<?= esc($bl->label ?? '') ?>" class="form-control form-control-sm baseline-label-input" placeholder="e.g. First Month">
+                                                                                                            <input type="number" step="0.01" name="kpis[<?= esc($kpi->id) ?>][baselines][<?= $blIndex ?>][value]" data-kpi-id="<?= esc($kpi->id) ?>" data-col-index="<?= $blIndex ?>" value="<?= esc($bl->value ?? '') ?>" class="form-control form-control-sm baseline-value-input" placeholder="e.g. 3.4">
+                                                                                                            <button type="button" class="btn btn-sm btn-outline-danger remove-baseline-col" data-col-index="<?= $blIndex ?>" title="Remove column">
+                                                                                                                <i data-lucide="x" style="width:14px;height:14px;"></i>
+                                                                                                            </button>
+                                                                                                        </div>
+                                                                                                        <?php $blIndex++; ?>
+                                                                                                    <?php endforeach; ?>
+                                                                                                <?php else: ?>
+                                                                                                    <div class="baseline-empty-state">No baseline columns. Click "Add Column" to set baseline values for past months.</div>
+                                                                                                <?php endif; ?>
+                                                                                            </div>
+                                                                                        </div>
+
                                                                                     </div>
                                                                                 </div>
                                                                             </div>
@@ -494,11 +743,9 @@ sort($uniqueDepartments);
             </div>
 
             <!-- ========================================== -->
-            <!-- VIEW 2: TABLE HTML CONTAINER (hierarchy grid, styled after the reference report) -->
+            <!-- VIEW 2: TABLE HTML CONTAINER -->
             <!-- ========================================== -->
             <?php
-                // Pre-compute rowspans so Perspective / Objective cells can merge across
-                // every KPI row beneath them, the way the reference table does.
                 $tableData = [];
                 foreach ($bscHierarchy['groupedObjectives'] as $pid => $group) {
                     $p = $group['perspective'];
@@ -519,7 +766,6 @@ sort($uniqueDepartments);
                             $perspRowSpan += $rowspan;
                         }
                     }
-
                     $tableData[] = ['pid' => $pid, 'persp' => $p, 'rowspan' => $perspRowSpan, 'objectives' => $objBlocks];
                 }
             ?>
@@ -529,11 +775,9 @@ sort($uniqueDepartments);
                         <thead>
                             <tr>
                                 <th style="width: 20%;">Perspective</th>
-                                <th style="width: 7%;">%</th>
-                                <th style="width: 20%;">Strategic Objective</th>
-                                <th style="width: 7%;">%</th>
-                                <th style="width: 20%;">KPI / Measure</th>
-                                <th style="width: 26%;">Weight &amp; Assigned Departments</th>
+                                <th style="width: 35%;">Strategic Objective & Departments</th>
+                                <th style="width: 45%;">KPI / Measure & Weights</th>
+                                <!-- Baseline THs will be injected here by JS -->
                             </tr>
                         </thead>
                         <tbody>
@@ -570,30 +814,25 @@ sort($uniqueDepartments);
                                                         </div>
                                                     </div>
                                                 </td>
-                                                <td class="persp-cell text-center" rowspan="<?= (int)$pBlock['rowspan'] ?>" data-full-rowspan="<?= (int)$pBlock['rowspan'] ?>">
-                                                    <span class="weight-badge" style="background:<?= esc($pColor) ?>15; color:<?= esc($pColor) ?>;"><?= number_format((float)$p->weight, 1) ?>%</span>
-                                                </td>
                                                 <?php $firstPerspRow = false; ?>
                                             <?php endif; ?>
 
                                             <?php if ($firstObjRow): ?>
                                                 <?php if ($obj): ?>
                                                     <td class="obj-cell" rowspan="<?= (int)$oBlock['rowspan'] ?>" data-full-rowspan="<?= (int)$oBlock['rowspan'] ?>">
-                                                        <div class="d-flex align-items-center">
-                                                            <i data-lucide="target" class="me-2 text-primary flex-shrink-0" style="width:15px;height:15px;"></i>
-                                                            <div class="obj-name-block min-w-0">
-                                                                <span class="fw-semibold text-dark d-block"><?= esc($obj->name) ?></span>
-                                                                <?php if ($obj->code): ?>
-                                                                    <span class="badge bg-light text-secondary border rounded-pill mt-1" style="font-size:10px;"><?= esc($obj->code) ?></span>
-                                                                <?php endif; ?>
-                                                            </div>
+                                                        <div class="d-flex align-items-center flex-wrap gap-2 mb-2">
+                                                            <i data-lucide="target" class="text-primary flex-shrink-0" style="width:15px;height:15px;"></i>
+                                                            <span class="fw-semibold text-dark"><?= esc($obj->name) ?></span>
+                                                            <?php if ($obj->code): ?>
+                                                                <span class="badge bg-light text-secondary border rounded-pill" style="font-size:10px;"><?= esc($obj->code) ?></span>
+                                                            <?php endif; ?>
+                                                            <span class="badge bg-primary bg-opacity-10 text-primary rounded-pill ms-auto" style="font-size: 11px;"><?= esc($obj->weight) ?>%</span>
                                                         </div>
-                                                    </td>
-                                                    <td class="obj-cell text-center" rowspan="<?= (int)$oBlock['rowspan'] ?>" data-full-rowspan="<?= (int)$oBlock['rowspan'] ?>">
-                                                        <span class="weight-badge" style="background:#0d6efd15; color:#0d6efd;"><?= number_format((float)$obj->weight, 1) ?>%</span>
+                                                        <!-- Objective Inputs Placeholder -->
+                                                        <div id="table-obj-inputs-container-<?= esc($obj->id) ?>"></div>
                                                     </td>
                                                 <?php else: ?>
-                                                    <td colspan="2" class="obj-cell text-center text-muted small">
+                                                    <td class="obj-cell text-center text-muted small">
                                                         <i data-lucide="alert-circle" class="me-1" style="width:14px;height:14px;"></i> No objectives defined
                                                     </td>
                                                 <?php endif; ?>
@@ -602,23 +841,23 @@ sort($uniqueDepartments);
 
                                             <?php if ($kpi): ?>
                                                 <td class="kpi-cell">
-                                                    <div class="d-flex align-items-center">
-                                                        <i data-lucide="activity" class="me-2 text-success flex-shrink-0" style="width:14px;height:14px;"></i>
+                                                    <div class="d-flex align-items-center flex-wrap gap-2 mb-2">
+                                                        <i data-lucide="activity" class="text-success flex-shrink-0" style="width:14px;height:14px;"></i>
                                                         <span class="fw-medium text-dark"><?= esc($kpi->name) ?></span>
                                                         <?php if ($kpi->code): ?>
-                                                            <span class="badge bg-light text-secondary border rounded-pill ms-2" style="font-size:10px;"><?= esc($kpi->code) ?></span>
+                                                            <span class="badge bg-light text-secondary border rounded-pill" style="font-size:10px;"><?= esc($kpi->code) ?></span>
                                                         <?php endif; ?>
+                                                        <span class="badge bg-success bg-opacity-10 text-success rounded-pill ms-auto" style="font-size: 11px;"><?= esc($kpi->weight) ?>%</span>
                                                     </div>
-                                                </td>
-                                                <td class="kpi-cell">
-                                                    <!-- KPI INPUTS PLACEHOLDER (the real inputs are moved here by JS) -->
+                                                    <!-- KPI Inputs Placeholder -->
                                                     <div id="table-kpi-inputs-container-<?= esc($kpi->id) ?>"></div>
                                                 </td>
                                             <?php else: ?>
-                                                <td colspan="2" class="kpi-cell text-center text-muted small">
+                                                <td class="kpi-cell text-center text-muted small">
                                                     <i data-lucide="info" class="me-1" style="width:14px;height:14px;"></i> No KPIs defined
                                                 </td>
                                             <?php endif; ?>
+                                            <!-- Baseline TDs will be injected here by JS -->
                                         </tr>
                                     <?php endforeach; ?>
                                 <?php endforeach; ?>
@@ -634,11 +873,11 @@ sort($uniqueDepartments);
     <!-- Sticky Save Bar -->
     <div id="stickyFooter" class="sticky-save-bar">
         <div class="d-flex align-items-center">
-            <i data-lucide="save" style="width: 20px; height: 20px;"></i>
+            <i data-lucide="check-circle" style="width: 20px; height: 20px; color: #4ade80;"></i>
             <span class="fw-bold ms-2">Ready to save?</span>
         </div>
         <button type="submit" class="btn btn-primary rounded-pill px-4 btn-sm fw-bold shadow-sm">
-            Save Goals
+            Save Goal Settings
         </button>
     </div>
 </form>
@@ -661,7 +900,8 @@ sort($uniqueDepartments);
 
         function hasDepartments() {
             let hasDept = false;
-            document.querySelectorAll('.department-select').forEach(sel => {
+            // Checks for assigned departments at the OBJECTIVE level now
+            document.querySelectorAll('.obj-inputs-wrapper .department-select').forEach(sel => {
                 if (sel.tomselect && sel.tomselect.getValue().length > 0) hasDept = true;
             });
             return hasDept;
@@ -673,22 +913,83 @@ sort($uniqueDepartments);
             footer.style.pointerEvents = hasDept ? 'all' : 'none';
         }
 
-        // Initialize Tom Select on all department dropdowns
+        // Initialize Tom Select on all Objective department dropdowns
         document.querySelectorAll('.department-select').forEach(selectEl => {
-            new TomSelect(selectEl, {
+            const ts = new TomSelect(selectEl, {
                 maxItems: null,
-                plugins: ['remove_button', 'clear_button'],
-                create: false,
-                onItemAdd: function() { this.setText(''); updateFooterUI(); },
+                plugins: ['remove_button'],
+                create: true,
+                hideSelected: true, // Built-in feature: hides selected options from the dropdown list
+                dropdownParent: 'body', // Appends dropdown to body to prevent z-index/overflow issues
+                closeAfterSelect: false, // Keep open for easier multiple selections
+                onItemAdd:function(){
+                    this.setTextboxValue('');
+                    this.refreshOptions();
+                    updateFooterUI();
+                },
                 onItemRemove: function() { updateFooterUI(); },
-                onClear: function() { updateFooterUI(); }
+                onClear: function() { updateFooterUI(); },
+                render:{
+                    option:function(data,escape){
+                        return '<div class="d-flex"><span>' + escape(data.value) + '</span><span class="ms-auto text-muted">' + escape(data.date || '') + '</span></div>';
+                    },
+                    item:function(data,escape){
+                        return '<div>' + escape(data.value) + '</div>';
+                    }
+                },
+                onInitialize: function() {
+                    const self = this;
+                    const dropdownContent = self.dropdown_content;
+
+                    // Build header with Select All / Remove All buttons
+                    const header = document.createElement('div');
+                    header.className = 'ts-dropdown-header';
+
+                    const selectAllBtn = document.createElement('button');
+                    selectAllBtn.type = 'button';
+                    selectAllBtn.className = 'ts-action-btn ts-select-all';
+                    selectAllBtn.innerHTML = '<i data-lucide="check-check" style="width:12px;height:12px;vertical-align:middle;margin-right:3px;"></i> Select All';
+
+                    const removeAllBtn = document.createElement('button');
+                    removeAllBtn.type = 'button';
+                    removeAllBtn.className = 'ts-action-btn ts-remove-all';
+                    removeAllBtn.innerHTML = '<i data-lucide="trash-2" style="width:12px;height:12px;vertical-align:middle;margin-right:3px;"></i> Remove All';
+
+                    // Select All: pick every available option value
+                    selectAllBtn.addEventListener('click', function(e) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        // Safely pull all loaded option values from Tom Select's internal options
+                        const allValues = Object.keys(self.options);
+                        self.setValue(allValues);
+                        updateFooterUI();
+                        self.close(); // close so user sees the result
+                    });
+
+                    // Remove All: clear all selected items
+                    removeAllBtn.addEventListener('click', function(e) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        self.clear();
+                        updateFooterUI();
+                        self.close();
+                    });
+
+                    header.appendChild(selectAllBtn);
+                    header.appendChild(removeAllBtn);
+
+                    // Insert header above the scrollable option list
+                    dropdownContent.parentNode.insertBefore(header, dropdownContent);
+
+                    // Re-render lucide icons inside the header
+                    if (window.lucide) lucide.createIcons();
+                }
             });
         });
 
         // ── View Switching Logic ──
         const viewAccordion = document.getElementById('view-accordion');
         const viewTable = document.getElementById('view-table');
-        const perspAccordion = document.getElementById('perspectivesAccordion');
         
         const btnAccordion = document.getElementById('btnAccordionView');
         const btnTable = document.getElementById('btnTableView');
@@ -704,7 +1005,17 @@ sort($uniqueDepartments);
                 viewTable.classList.add('d-none');
                 setActiveBtn(btnAccordion);
 
-                // Move inputs back to accordion
+                // Move Objective inputs back to accordion
+                document.querySelectorAll('[id^="table-obj-inputs-container-"]').forEach(emptyContainer => {
+                    const objId = emptyContainer.id.replace('table-obj-inputs-container-', '');
+                    const inputs = document.getElementById(`obj-inputs-container-${objId}`);
+                    if (inputs && inputs.closest('#view-table')) {
+                        const body = document.getElementById(`obj-collapse-${objId}`).querySelector('.accordion-body');
+                        body.insertBefore(inputs, body.firstChild);
+                    }
+                });
+
+                // Move KPI inputs back to accordion
                 document.querySelectorAll('[id^="table-kpi-inputs-container-"]').forEach(emptyContainer => {
                     const kpiId = emptyContainer.id.replace('table-kpi-inputs-container-', '');
                     const inputs = document.getElementById(`kpi-inputs-container-${kpiId}`);
@@ -713,12 +1024,23 @@ sort($uniqueDepartments);
                     }
                 });
 
+                renderBaselines(); // Render baselines for accordion view
+
             } else if (viewType === 'table') {
                 viewAccordion.classList.add('d-none');
                 viewTable.classList.remove('d-none');
                 setActiveBtn(btnTable);
 
-                // Move inputs to table view
+                // Move Objective inputs to table view
+                document.querySelectorAll('.obj-inputs-wrapper').forEach(inputs => {
+                    const objId = inputs.id.replace('obj-inputs-container-', '');
+                    const tableContainer = document.getElementById(`table-obj-inputs-container-${objId}`);
+                    if (tableContainer) {
+                        tableContainer.appendChild(inputs);
+                    }
+                });
+
+                // Move KPI inputs to table view
                 document.querySelectorAll('.kpi-inputs-wrapper').forEach(inputs => {
                     const kpiId = inputs.id.replace('kpi-inputs-container-', '');
                     const tableContainer = document.getElementById(`table-kpi-inputs-container-${kpiId}`);
@@ -726,6 +1048,8 @@ sort($uniqueDepartments);
                         tableContainer.appendChild(inputs);
                     }
                 });
+
+                renderBaselines(); // Render baselines for table view (separate columns)
             }
             
             // Close any open Tom Select dropdowns when switching
@@ -755,8 +1079,6 @@ sort($uniqueDepartments);
                 rows[0].querySelectorAll('td[data-full-rowspan]').forEach(td => {
                     td.rowSpan = collapsing ? 1 : parseInt(td.dataset.fullRowspan, 10);
                 });
-                
-                // CSS handles the rotation now, no need to manually swap icons
             });
         });
 
@@ -772,7 +1094,7 @@ sort($uniqueDepartments);
                 if (term !== '' && perspName.includes(term)) perspHasMatch = true;
 
                 persp.querySelectorAll('.bsc-objective').forEach(obj => {
-                    let objHasMatch = perspHasMatch; // Inherit visibility if parent matched
+                    let objHasMatch = perspHasMatch;
                     const objName = obj.dataset.searchName.toLowerCase();
 
                     if (term !== '' && objName.includes(term)) objHasMatch = true;
@@ -781,15 +1103,13 @@ sort($uniqueDepartments);
                         const kpiName = kpi.dataset.searchName.toLowerCase();
                         let kpiMatch = term !== '' && kpiName.includes(term);
                         
-                        // Show KPI if it matches, or if its parent Obj/Persp matched
                         let showKpi = term === '' || kpiMatch || objHasMatch || perspHasMatch;
                         
                         if (showKpi) {
                             kpi.style.display = '';
-                            // Highlight KPI if it matches, or if parent matched
                             if (term !== '' && (kpiMatch || objHasMatch || perspHasMatch)) {
                                 kpi.classList.add('search-highlight');
-                                objHasMatch = true; // Ensure parent stays highlighted
+                                objHasMatch = true;
                                 perspHasMatch = true;
                             } else {
                                 kpi.classList.remove('search-highlight');
@@ -819,9 +1139,7 @@ sort($uniqueDepartments);
         }
 
         function filterTable(term) {
-            // Clear previous highlights
             document.querySelectorAll('#view-table .search-highlight').forEach(el => el.classList.remove('search-highlight'));
-            
             if (term === '') return;
             
             const rows = document.querySelectorAll('#view-table tr.table-data-row');
@@ -836,18 +1154,14 @@ sort($uniqueDepartments);
                 
                 if (match) {
                     if (!firstMatch) firstMatch = row;
-                    
-                    // Highlight current row's cells
                     row.querySelectorAll('td').forEach(td => td.classList.add('search-highlight'));
                     
-                    // Highlight parent Perspective cell
                     const pid = row.dataset.perspGroup;
                     const firstPerspRow = document.querySelector(`#view-table tr.table-data-row[data-persp-group="${CSS.escape(pid)}"]`);
                     if (firstPerspRow) {
                         firstPerspRow.querySelectorAll('.persp-cell').forEach(td => td.classList.add('search-highlight'));
                     }
                     
-                    // Highlight parent Objective cell
                     const firstObjRow = Array.from(document.querySelectorAll(`#view-table tr.table-data-row[data-persp-group="${CSS.escape(pid)}"]`)).find(r => r.dataset.objName === row.dataset.objName);
                     if (firstObjRow) {
                         firstObjRow.querySelectorAll('.obj-cell').forEach(td => td.classList.add('search-highlight'));
@@ -872,6 +1186,210 @@ sort($uniqueDepartments);
             searchInput.dispatchEvent(new Event('input'));
             searchInput.focus();
         });
+
+        // ── Global Baseline Column Management ──
+        let globalBaselineLabels = [];
+        let globalBaselineValues = {}; 
+
+        function escapeHtml(text) {
+            const map = { '"': '&quot;', '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#039;' };
+            return String(text).replace(/["&<>'"]/g, m => map[m]);
+        }
+
+        function renderAccordionBaselines() {
+            document.querySelectorAll('.baseline-columns-container').forEach(container => {
+                const kpiId = container.dataset.kpiId;
+                container.innerHTML = '';
+                if (globalBaselineLabels.length === 0) {
+                    container.innerHTML = '<div class="baseline-empty-state">No baseline columns. Click "Add Column" to set baseline values for past months.</div>';
+                } else {
+                    globalBaselineLabels.forEach((label, index) => {
+                        const val = globalBaselineValues[kpiId]?.[index] || '';
+                        container.insertAdjacentHTML('beforeend', `
+                            <div class="baseline-column-item" data-col-index="${index}">
+                                <input type="text" name="kpis[${kpiId}][baselines][${index}][label]" data-col-index="${index}" value="${escapeHtml(label)}" class="form-control form-control-sm baseline-label-input" placeholder="e.g. Month">
+                                <input type="number" step="0.01" name="kpis[${kpiId}][baselines][${index}][value]" data-kpi-id="${kpiId}" data-col-index="${index}" value="${escapeHtml(val)}" class="form-control form-control-sm baseline-value-input" placeholder="e.g. 3.4">
+                                <button type="button" class="btn btn-sm btn-outline-danger remove-baseline-col" data-col-index="${index}" title="Remove column">
+                                    <i data-lucide="x" style="width:14px;height:14px;"></i>
+                                </button>
+                            </div>
+                        `);
+                    });
+                }
+            });
+            
+            // Clear table view baselines to prevent duplicate form submissions
+            clearTableBaselines();
+            lucide.createIcons();
+        }
+
+        function renderTableBaselines() {
+            const table = document.querySelector('#view-table table.bsc-hierarchy-table');
+            
+            // 1. Update Headers
+            const headerRow = table.querySelector('thead tr');
+            headerRow.querySelectorAll('.baseline-th').forEach(th => th.remove());
+            
+            globalBaselineLabels.forEach((label, index) => {
+                const th = document.createElement('th');
+                th.className = 'baseline-th';
+                th.innerHTML = `<input type="text" data-col-index="${index}" value="${escapeHtml(label)}" class="form-control form-control-sm baseline-label-input" placeholder="e.g. Month">`;
+                headerRow.appendChild(th);
+            });
+
+            // 2. Update Body Rows
+            table.querySelectorAll('tbody tr').forEach(row => {
+                row.querySelectorAll('.baseline-td').forEach(td => td.remove());
+                
+                const kpiContainer = row.querySelector('[id^="table-kpi-inputs-container-"]');
+                
+                if (!kpiContainer) {
+                    // This row doesn't have KPI inputs (it's an empty row)
+                    // Add empty TDs to fill the space
+                    for(let i=0; i<globalBaselineLabels.length; i++) {
+                        const td = document.createElement('td');
+                        td.className = 'baseline-td kpi-cell';
+                        row.appendChild(td);
+                    }
+                    return;
+                }
+
+                const kpiId = kpiContainer.id.replace('table-kpi-inputs-container-', '');
+                globalBaselineLabels.forEach((label, index) => {
+                    const val = globalBaselineValues[kpiId]?.[index] || '';
+                    const td = document.createElement('td');
+                    td.className = 'baseline-td kpi-cell'; 
+                    td.innerHTML = `
+                        <input type="hidden" data-col-index="${index}" name="kpis[${kpiId}][baselines][${index}][label]" value="${escapeHtml(label)}" class="baseline-label-hidden">
+                        <input type="number" step="0.01" name="kpis[${kpiId}][baselines][${index}][value]" data-kpi-id="${kpiId}" data-col-index="${index}" value="${escapeHtml(val)}" class="form-control form-control-sm baseline-value-input" placeholder="e.g. 3.4">
+                    `;
+                    row.appendChild(td);
+                });
+            });
+
+            // Clear accordion view baselines to prevent duplicate form submissions
+            document.querySelectorAll('.baseline-columns-container').forEach(container => {
+                container.innerHTML = '';
+            });
+            lucide.createIcons();
+        }
+
+        function clearTableBaselines() {
+            const table = document.querySelector('#view-table table.bsc-hierarchy-table');
+            table.querySelectorAll('thead .baseline-th').forEach(th => th.remove());
+            table.querySelectorAll('tbody .baseline-td').forEach(td => td.remove());
+        }
+
+        function renderBaselines() {
+            const isTable = !document.getElementById('view-table').classList.contains('d-none');
+            if (isTable) {
+                renderTableBaselines();
+            } else {
+                renderAccordionBaselines();
+            }
+        }
+
+        function initGlobalBaselines() {
+            const firstContainer = document.querySelector('.baseline-columns-container');
+            if (firstContainer) {
+                firstContainer.querySelectorAll('.baseline-column-item').forEach((item, index) => {
+                    const labelInput = item.querySelector('.baseline-label-input');
+                    globalBaselineLabels.push(labelInput ? labelInput.value : '');
+                });
+            }
+            
+            // Read values for all KPIs
+            document.querySelectorAll('.baseline-columns-container').forEach(container => {
+                const kpiId = container.dataset.kpiId;
+                globalBaselineValues[kpiId] = [];
+                container.querySelectorAll('.baseline-column-item').forEach((item, index) => {
+                    const valInput = item.querySelector('.baseline-value-input');
+                    globalBaselineValues[kpiId][index] = valInput ? valInput.value : '';
+                });
+            });
+            
+            renderBaselines(); // Render based on current view (default accordion)
+        }
+
+        // Initialize on load
+        initGlobalBaselines();
+
+        // Event delegation: Add baseline column globally
+        document.addEventListener('click', function(e) {
+            const addBtn = e.target.closest('.add-baseline-btn');
+            if (addBtn) {
+                e.preventDefault();
+                const count = globalBaselineLabels.length;
+                const suggestedLabel = count === 0 ? 'Past Month' : `Month ${count + 1}`;
+                globalBaselineLabels.push(suggestedLabel);
+                renderBaselines();
+                
+                // Focus the newly added label
+                setTimeout(() => {
+                    const isTable = !document.getElementById('view-table').classList.contains('d-none');
+                    let newLabel;
+                    if (isTable) {
+                        newLabel = document.querySelector(`#view-table thead .baseline-th:last-child .baseline-label-input`);
+                    } else {
+                        const kpiId = addBtn.dataset.kpiId;
+                        newLabel = document.querySelector(`#baseline-columns-${kpiId} .baseline-column-item[data-col-index="${count}"] .baseline-label-input`);
+                    }
+                    if (newLabel) {
+                        newLabel.focus();
+                        newLabel.select();
+                    }
+                }, 50);
+            }
+        });
+
+        // Event delegation: Remove baseline column globally
+        document.addEventListener('click', function(e) {
+            const removeBtn = e.target.closest('.remove-baseline-col');
+            if (removeBtn) {
+                e.preventDefault();
+                const col = removeBtn.closest('.baseline-column-item');
+                if (col) {
+                    const colIndex = parseInt(col.dataset.colIndex, 10);
+                    globalBaselineLabels.splice(colIndex, 1);
+                    
+                    // Shift values down
+                    Object.keys(globalBaselineValues).forEach(kpiId => {
+                        globalBaselineValues[kpiId].splice(colIndex, 1);
+                    });
+                    
+                    renderBaselines();
+                }
+            }
+        });
+
+        // Event delegation: Sync label inputs globally and update values
+        document.addEventListener('input', function(e) {
+            const labelInput = e.target.closest('.baseline-label-input');
+            if (labelInput) {
+                const colIndex = parseInt(labelInput.dataset.colIndex, 10);
+                globalBaselineLabels[colIndex] = labelInput.value;
+                
+                // Sync other visible label inputs
+                document.querySelectorAll(`.baseline-label-input[data-col-index="${colIndex}"]`).forEach(input => {
+                    if (input !== labelInput) input.value = labelInput.value;
+                });
+                
+                // Update hidden inputs in table view
+                document.querySelectorAll(`.baseline-label-hidden[data-col-index="${colIndex}"]`).forEach(input => {
+                    input.value = labelInput.value;
+                });
+                return;
+            }
+
+            const valueInput = e.target.closest('.baseline-value-input');
+            if (valueInput) {
+                const kpiId = valueInput.dataset.kpiId;
+                const colIndex = parseInt(valueInput.dataset.colIndex, 10);
+                if (!globalBaselineValues[kpiId]) globalBaselineValues[kpiId] = [];
+                globalBaselineValues[kpiId][colIndex] = valueInput.value;
+            }
+        });
+
     });
 </script>
 <?php $this->endSection() ?>

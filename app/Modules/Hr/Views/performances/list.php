@@ -296,10 +296,10 @@
                                 </td>
                                 <td class="text-end px-4 py-2">
                                     <div class="dropdown">
-                                        <button class="btn btn-sm btn-light dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                                            <i class="fas fa-ellipsis-v"></i>
-                                        </button>
-                                        <ul class="dropdown-menu">
+                                        <button class="btn btn-default btn-sm dropdown-toggle btn-3-dots" data-bs-toggle="dropdown"></button>
+                                            <ul class="dropdown-menu dropdown-menu-end">
+
+                    
                                              <?php if (auth()->user()->inGroup('ceo') || auth()->user()->inGroup('superadmin') || auth()->user()->inGroup('admin') && !(auth()->user()->inGroup('employee_user'))): ?>
                                                
                                                 <li>
@@ -616,7 +616,7 @@
         const allTable = $('#all-performances-table').DataTable({
             "searching": true,
             "dom": 'lrtip',
-            "responsive": true,
+            "responsive": false,
             "autoWidth": false,
             "pageLength": 25,
             "order": [[3, 'desc']],
@@ -625,7 +625,7 @@
         const completedTable = $('#completed-performances-table').DataTable({
             "searching": true,
             "dom": 'lrtip',
-            "responsive": true,
+            "responsive": false,
             "autoWidth": false,
             "pageLength": 25,
             "order": [[3, 'desc']],
@@ -634,7 +634,7 @@
         const draftTable = $('#draft-performances-table').DataTable({
             "searching": true,
             "dom": 'lrtip',
-            "responsive": true,
+            "responsive": false,
             "autoWidth": false,
             "pageLength": 25,
             "order": [[3, 'desc']],
