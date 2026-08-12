@@ -125,6 +125,17 @@ class Services extends BaseService
             model('App\Modules\Bsc\Models\BscKpisModel'),
             model('App\Modules\Bsc\Models\BscObjectivesModel')
         );
-    }    
+    }  
+    
+     public static function thresholdService($getShared = true)
+    {
+        if ($getShared) {
+            return static::getSharedInstance('thresholdService');
+        }
+
+        return new \App\Modules\Bsc\Services\ThresholdService(
+            model('App\Modules\Bsc\Models\BscThresholdsModel')
+        );
+    }
     
 }

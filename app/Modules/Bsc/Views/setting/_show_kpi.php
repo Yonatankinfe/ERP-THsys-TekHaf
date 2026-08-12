@@ -12,7 +12,7 @@
                         <i data-lucide="trending-up" style="width:28px;height:28px;"></i>
                     </div>
                     <div>
-                        <h4 class="modal-title fw-bold mb-0"><?= esc($kpi->name) ?></h4>
+                        <h4 class="modal-title fw-bold mb-0"><?= lang('Bsc.kpiTitle') ?><?= esc($kpi->name) ?></h4>
                         <?php if ($kpi->code): ?>
                             <span class="badge bg-light text-secondary border rounded-pill px-3 py-1 mt-1">
                                 <?= esc($kpi->code) ?>
