@@ -326,7 +326,14 @@ class StoreRequisitionModel extends Model
                 ->groupEnd();
         }
 
-        $builder->groupBy("sr.id");
+        $builder->groupBy([
+        'sr.id',
+        'u.first_name',
+        'u.last_name',
+        'd.title',
+        'v.plate_number',
+        'sri.description'
+    ]);
         $builder->orderBy("sr.request_date", "DESC");
 
         return $builder->get()->getResult();

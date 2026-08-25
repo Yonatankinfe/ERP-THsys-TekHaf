@@ -44,9 +44,11 @@ class ItemCategoryController extends AdminController
 
         $categoryModel = model($this->modelPrefix . 'ItemCategoryModel');
 
-        $categories = $categoryModel
+     $categories = $categoryModel
             ->orderBy('name', 'ASC')
             ->paginate(setting('Site.perPage'));
+
+        //$categories = $categoryModel->orderBy('name', 'ASC');         
 
         $view = $this->request->is('post')
             ? $this->viewPrefix . 'item_categories/_table'
