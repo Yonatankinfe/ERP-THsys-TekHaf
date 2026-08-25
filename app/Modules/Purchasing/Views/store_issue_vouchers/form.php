@@ -480,7 +480,7 @@ class="back">&larr;
                     <!-- Delete button -->
                     <?php if ($isEditable): ?>
                     <div style="min-width: 30px; flex: 0 0 40px;">
-                        <button type="button" class="btn btn-sm btn-danger remove-row" onclick="this.closest('.tr_input').remove(); updateTotals();">
+                        <button type="button" class="btn btn-sm btn-outline-danger remove-row" onclick="this.closest('.tr_input').remove(); updateTotals();">
                             <span class="fas fa-trash-alt"></span>
                         </button>
                     </div>
@@ -562,7 +562,7 @@ class="back">&larr;
                 <!-- Delete button -->
                 <?php if ($isEditable): ?>
                 <div style="min-width: 40px; flex: 0 0 40px;">
-                    <button type="button" class="btn btn-sm btn-danger remove-row d-none" onclick="removeRow(this)"><span class="fas fa-trash-alt"></span></button>               
+                    <button type="button" class="btn btn-sm btn-outline-danger remove-row d-none" onclick="removeRow(this)"><span class="fas fa-trash-alt"></span></button>               
                 </div>
                 <?php else: ?>
                 <div style="min-width: 40px; flex: 0 0 40px;"></div>

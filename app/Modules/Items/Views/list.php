@@ -294,7 +294,7 @@ $(document).ready(function() {
     const routeDelete = '<?= $routeDelete ?>';
     
     // Get language strings
-    const langView = '<?= lang('Items.view') ?>';
+    const langView = '<?= lang('Items.show') ?>';
     const langEdit = '<?= lang('Items.edit') ?>';
     const langDelete = '<?= lang('Items.delete') ?>';
     const langInStock = '<?= lang('Items.inStock') ?>';
@@ -447,7 +447,7 @@ $(document).ready(function() {
         layout: {
             topStart: {
                 search: {
-                    placeholder: '<?= lang('Items.searchPlaceholder') ?>'
+                    placeholder: '<?= lang('Items.search') ?>'
                 }
             },
             topEnd: ['pageLength', 'buttons'],

@@ -69,7 +69,7 @@ $nextIndex = $_POST['next_item_index'] ?? 1;
         
         <!-- Delete button -->
         <div style="min-width: 30px; flex: 0 0 40px;">
-            <button type="button" class="btn btn-sm btn-danger remove-row" onclick="removeRow(this)">
+            <button type="button" class="btn btn-sm btn-outline-danger remove-row" onclick="removeRow(this)">
                 <span class="fas fa-trash-alt"></span>
             </button>
         </div>
