@@ -216,52 +216,48 @@ class PurchaseRequisitionModel extends Model
                     ->where('purchase_requisitions.hash_id', $hashId)
                     ->first();
     }  
-
     /**
-     * Fetches purchase requisitions with role-based visibility and optional filters.
-     * Uses supervisor hierarchy from employees table for approval workflow.
+     * Fetches purchase requisitions with permission-based visibility and optional filters.
+     * Uses supervisor hierarchy from employees table for subordinate-based visibility,
+     * and permission-driven status scopes (see Config\PurchaseRequisitionVisibility) for
+     * workflow-stage-based visibility (GM, procurement, etc).
      *
      * @param array $filters An associative array of filters.
      * @return array Of objects representing transaction records.
      */
     public function getRequisitionsByFilters(array $filters = [])
     {
-        $builder = $this->db
-            ->table('purchase_requisitions as pr')
-            ->select(
-                '
-                pr.*,
-                requester.first_name as requester_first_name,
-                requester.last_name as requester_last_name,
-                CONCAT(requester.first_name, " ", requester.last_name) AS requester_full_name,
-                creator.first_name as creator_first_name,
-                creator.last_name as creator_last_name,
-                CONCAT(creator.first_name, " ", creator.last_name) AS creator_full_name,
-                d.title as dept_name,
-                emp.employee_code,
-                emp.department_id as requester_department_id,
-                emp.supervisor_id as requester_supervisor_id,
+$builder = $this->db
+    ->table('purchase_requisitions as pr')
+    ->select(
+        '
+        pr.*,
+        requester.first_name as requester_first_name,
+        requester.last_name as requester_last_name,
+        CONCAT(requester.first_name, " ", requester.last_name) AS requester_full_name,
+        creator.first_name as creator_first_name,
+        creator.last_name as creator_last_name,
+        CONCAT(creator.first_name, " ", creator.last_name) AS creator_full_name,
+        d.title as dept_name,
+        emp.employee_code,
+        emp.department_id as requester_department_id,
+        emp.supervisor_id as requester_supervisor_id,
 
-            ',
-            )
-            ->join(
-                'purchase_requisition_items as pri',
-                'pri.purchase_requisition_id = pr.id',
-                'left',
-            )
-            ->join(
-                'users as requester',
-                'requester.id = pr.requested_by',
-                'left',
-            )
-            ->join('users as creator', 'creator.id = pr.created_by', 'left')
-            ->join('employees as emp', 'emp.user_id = pr.requested_by', 'left')
-            ->join('departments as d', 'd.id = pr.department_id', 'left');
+    ',
+    )
+    ->join(
+        'users as requester',
+        'requester.id = pr.requested_by',
+        'left',
+    )
+    ->join('users as creator', 'creator.id = pr.created_by', 'left')
+    ->join('employees as emp', 'emp.user_id = pr.requested_by', 'left')
+    ->join('departments as d', 'd.id = pr.department_id', 'left');
 
         // --- START ROLE-BASED VISIBILITY LOGIC ---
         $userId = auth()->id();
         $user = auth()->user();
-        
+
         $currentUser = auth()->user();
         $currentUserId = intval(auth()->id());
 
@@ -287,45 +283,45 @@ class PurchaseRequisitionModel extends Model
                 'info',
                 "Superadmin {$currentUserId} accessing all requisitions",
             );
-        } elseif ($currentUser->inGroup('general_manager')) {
-            // GM: Only sees PRs awaiting their approval or already approved
-            $builder->whereIn('pr.approval_status', ['pending_gm', 'approved', 'converted_to_po']);
-            log_message(
-                'info',
-                "GM {$currentUserId} accessing pending_gm/approved requisitions",
-            );
-        } elseif ($currentUser->inGroup('procurement_manager', 'procurement_officer')) {
-            // Procurement Manager: Sees PRs from their stage onwards
-            $builder->whereIn('pr.approval_status', [
-                'draft',
-                'pending',
-                'pending_procurement',
-                'pending_gm',
-                'approved',
-                'converted_to_po',
-            ]);
-            log_message(
-                'info',
-                "Procurement Manager {$currentUserId} accessing workflow requisitions",
-            );
-        } elseif ($currentEmployee && $currentEmployee->supervisor == 'Yes') {
-            // SUPERVISOR ROLE: User is marked as supervisor in employees table
-            // Sees PRs from their subordinates + their own PRs
+        } else {
+            // Union every status-scope permission this user holds. This
+            // replaces the old GM / procurement_manager / procurement_officer
+            // inGroup() elseif branches — entirely config + permission driven,
+            // see Config\PurchaseRequisitionVisibility::$statusScopes.
+            $visibleStatuses = [];
+            foreach (
+                config('PurchaseRequisitionVisibility')->statusScopes
+                as $permission => $statuses
+            ) {
+                if ($currentUser->can($permission)) {
+                    $visibleStatuses = array_merge($visibleStatuses, $statuses);
+                }
+            }
+            $visibleStatuses = array_unique($visibleStatuses);
 
-            // Get all subordinate user IDs
-            $subordinates = $this->db
-                ->table('employees')
-                ->select('user_id')
-                //->where('supervisor_id', $currentEmployee->id)
-                ->where('supervisor_id', $currentUserId)
-                ->where('user_id IS NOT NULL')
-                ->get()
-                ->getResult();
+            if (!empty($visibleStatuses)) {
+                $builder->whereIn('pr.approval_status', $visibleStatuses);
+                log_message(
+                    'info',
+                    "User {$currentUserId} accessing requisitions via status scopes: " .
+                        implode(',', $visibleStatuses),
+                );
+            } elseif ($currentEmployee && $currentEmployee->supervisor == 'Yes') {
+                // SUPERVISOR ROLE: User is marked as supervisor in employees table
+                // Sees PRs from their subordinates + their own PRs.
+                // Driven by org hierarchy data rather than a hardcoded group
+                // name, so this already scales when new supervisors are added.
+                $subordinates = $this->db
+                    ->table('employees')
+                    ->select('user_id')
+                    ->where('supervisor_id', $currentUserId)
+                    ->where('user_id IS NOT NULL')
+                    ->get()
+                    ->getResult();
 
-            $subordinateUserIds = array_column($subordinates, 'user_id');
-            $subordinateUserIds[] = $currentUserId; // Include supervisor's own records
+                $subordinateUserIds = array_column($subordinates, 'user_id');
+                $subordinateUserIds[] = $currentUserId; // Include supervisor's own records
 
-            if (!empty($subordinateUserIds)) {
                 $builder
                     ->groupStart()
                     // PRs from subordinates (exclude their drafts)
@@ -346,38 +342,26 @@ class PurchaseRequisitionModel extends Model
                         ' subordinate requisitions',
                 );
             } else {
-                // Supervisor with no subordinates - see only their own
+                // DEFAULT: Regular employees (storekeepers, requesters, etc.)
+                // Can only see their own PRs
                 $builder
                     ->groupStart()
+                    // Own drafts (created by them)
+                    ->groupStart()
                     ->where('pr.created_by', $currentUserId)
-                    ->orWhere('pr.requested_by', $currentUserId)
+                    ->groupEnd()
+                    // OR their submitted requests (but not drafts from others)
+                    ->orGroupStart()
+                    ->where('pr.requested_by', $currentUserId)
+                    ->where('pr.approval_status !=', 'draft')
+                    ->groupEnd()
                     ->groupEnd();
 
                 log_message(
-                    'warning',
-                    "Supervisor {$currentUserId} has no subordinates assigned",
+                    'info',
+                    "User {$currentUserId} accessing own requisitions only",
                 );
             }
-        } else {
-            // DEFAULT: Regular employees (storekeepers, requesters, etc.)
-            // Can only see their own PRs
-            $builder
-                ->groupStart()
-                // Own drafts (created by them)
-                ->groupStart()
-                ->where('pr.created_by', $currentUserId)
-                ->groupEnd()
-                // OR their submitted requests (but not drafts from others)
-                ->orGroupStart()
-                ->where('pr.requested_by', $currentUserId)
-                ->where('pr.approval_status !=', 'draft')
-                ->groupEnd()
-                ->groupEnd();
-
-            log_message(
-                'info',
-                "User {$currentUserId} accessing own requisitions only",
-            );
         }
         // --- END ROLE-BASED VISIBILITY LOGIC ---
 
@@ -478,7 +462,7 @@ class PurchaseRequisitionModel extends Model
         // --- END FILTER APPLICATION ---
 
         // Group by PR ID to avoid duplicates from LEFT JOIN
-        $builder->groupBy('pr.id');
+        //$builder->groupBy('pr.id');
 
         // Default sorting: Most recent first
         $sortField = $filters['sort_by'] ?? 'pr.request_date';
@@ -504,6 +488,7 @@ class PurchaseRequisitionModel extends Model
             return [];
         }
     }
+
 
     /**
      * Helper method: Check if current user is a supervisor
