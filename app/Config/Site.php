@@ -13,7 +13,7 @@ class Site extends BonfireSite
      *
      * The number of items that should be displayed in content lists.
      */
-    public $perPage = 15;
+    public $perPage = 25;
 
     /**
      * --------------------------------------------------------------------------

@@ -171,8 +171,7 @@ class StockTransferController extends AdminController
             }
 
 
-            // Calculate the grand total
-            
+            // Calculate the grand total            
             $grandTotal = 0;
 
             if ($createdById > 0 && !empty($user)) {
@@ -181,9 +180,6 @@ class StockTransferController extends AdminController
             } else {
                 $createdByFullName = 'Undefined';
             }
-
-
-
 
 
             $transfersTotalQuantity = $this->transferItemModel->getTotalQuantityByTransferId($id);

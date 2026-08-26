@@ -332,7 +332,7 @@ class StatusReportModel extends Model
         SUM(CASE WHEN id > 0 THEN 1 ELSE 0 END) AS general
         FROM status_follow_up
         WHERE DATE(follow_up_date) >= '$startDate' AND DATE(follow_up_date) < NOW() 
-        GROUP BY DATE(follow_up_date)   
+        GROUP BY UNIX_TIMESTAMP(CONCAT_WS(' ', DATE(follow_up_date))), DATE(follow_up_date)
         ORDER BY DATE(follow_up_date) ASC
     ");
 

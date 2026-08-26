@@ -13,17 +13,17 @@ class="back">&larr;
 </div>
 
 <?php if (isset($item->id)): ?>
-<div class="col-auto">
-<a href="<?= url_to('item-show', $item->id) ?>" class="d-inline-flex align-items-center btn btn-outline-primary text-decoration-none px-3 rounded-pill"><?= lang('Items.show') ?></a>
-</div>
-<?php endif ?>
 
 <div class="col-auto">
-<a href="<?= site_url(ADMIN_AREA . '/items/categories') ?>" class="d-inline-flex align-items-center btn btn-outline-secondary text-decoration-none px-3 rounded-pill" title="Item categories settings">
+
+<a href="<?= site_url(ADMIN_AREA . '/items/categories') ?>" class="d-inline-flex align-items-center btn btn-outline-secondary text-decoration-none px-3 rounded-pill me-1" title="Item categories settings">
 <i class="fas fa-cogs me-2"></i>
 <span><?= lang('Items.specsSettings') ?></span>
 </a>
+
+<a href="<?= url_to('item-show', $item->id) ?>" class="d-inline-flex align-items-center btn btn-outline-primary text-decoration-none px-3 rounded-pill"><?= lang('Items.show') ?></a>
 </div>
+<?php endif ?>
 
 </div>
 

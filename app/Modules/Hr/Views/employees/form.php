@@ -3277,18 +3277,19 @@ document.addEventListener('DOMContentLoaded', function() {
  
 </div>
 
-    <x-button-container>
-        
+    <x-button-container>       
 
-<?php if ($isTerminatedEmployee && !$hasAccess): ?>
+        <?php if ($isTerminatedEmployee && !$hasAccess): ?>
+        <button type="disabled" class="btn btn-primary btn-lg text-decoration-none px-4 rounded-pill" disabled>
+            Save (Locked)</button>
+        <?php else: ?>
+        <x-button><?= lang('Hr.save') ?></x-button>     
+        <?php endif; ?>
 
-<button type="disabled" class="btn btn-primary btn-lg text-decoration-none px-4 rounded-pill" disabled>
-    Save (Locked)</button>
-<?php else: ?>
-<x-button><?= lang('Hr.save') ?></x-button>     
-
-<?php endif; ?>
-
+    <a href="<?= site_url(ADMIN_AREA . '/hr/employees') ?>" class="btn btn-outline-secondary btn-lg text-decoration-none px-4 rounded-pill">
+    <?= lang('Hr.cancel') ?>
+    </a>
+    
     </x-button-container>
 
 </x-admin-box>

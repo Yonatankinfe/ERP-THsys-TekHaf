@@ -387,14 +387,7 @@ class MaintenanceReportsModel extends Model
         $builder->where('mr.end_date <=', $endDate);
         $builder->having('total_cost IS NOT NULL AND total_cost > 0');
         $builder->groupBy('age_group');
-        $builder->orderBy("
-            CASE
-                WHEN ({$currentYear} - v.year) <= 2 THEN 1
-                WHEN ({$currentYear} - v.year) BETWEEN 3 AND 5 THEN 2
-                WHEN ({$currentYear} - v.year) BETWEEN 6 AND 9 THEN 3
-                ELSE 4
-            END
-        ");
+        $builder->orderBy('age_group');
 
         $query = $builder->get();
         return $query->getResultArray();
