@@ -54,7 +54,6 @@ $departmentModel = new DepartmentsModel();
                                     <?= lang('Hr.employeePrint') ?>
                                 </a>
                             </li>
-                            <hr/>
                             <!--<li>
                                 <button class="dropdown-item cursor-pointer" 
                                         hx-get=" //url_to('employee-employeeListDownload') ?>" 

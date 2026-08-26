@@ -468,6 +468,7 @@ class EmployeesController extends AdminController
             'terminated_date' => 'Terminated Date',
             'terminated_reason' => 'Terminated Reason',
             'grade' => 'Grade',
+            'pension_id_number' => 'Pension ID Number',
             'contract_working_days' => 'Contract Working Days',
             'benefits' => 'Benefits',                   
         ];
