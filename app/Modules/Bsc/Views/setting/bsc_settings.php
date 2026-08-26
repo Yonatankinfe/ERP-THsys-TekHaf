@@ -3,297 +3,7 @@
 <?php $this->section('main') ?>
 
 <style>
-    @import url('https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css');
-
-    /* ── Minimalist UI/UX: Flat, Clean, Soft Hierarchy ── */
-
-    .persp-accordion .accordion-item {
-        border: 1px solid #e9ecef;
-        border-radius: 12px !important;
-        margin-bottom: 1.25rem;
-        background: #fff;
-    }
-    .persp-accordion .accordion-button {
-        font-weight: 600;
-        padding: 1.25rem 1.5rem;
-        background: #fff;
-        transition: background 0.2s ease;
-        border-radius: 12px;
-    }
-    .persp-accordion .accordion-button:hover { background: #fcfcfd; }
-    .persp-accordion .accordion-button:not(.collapsed) {
-        background: #fff; color: var(--bs-body-color); box-shadow: none;
-        border-radius: 12px 12px 0 0;
-    }
-    .persp-accordion .accordion-button:focus { box-shadow: none; }
-    .persp-accordion .accordion-body {
-        padding: 1.5rem;
-        background: #fafbfc;
-        border-radius: 0 0 12px 12px;
-    }
-
-    .obj-accordion .accordion-item {
-        border: 1px solid #f1f3f5;
-        border-radius: 10px !important;
-        margin-bottom: 1rem;
-        background: #fff;
-    }
-    .obj-accordion .accordion-button {
-        padding: 1rem 1.25rem;
-        background: #fff;
-        font-weight: 600;
-        font-size: 15px;
-        border-radius: 10px;
-    }
-    .obj-accordion .accordion-button:hover { background: #fcfcfd; }
-    .obj-accordion .accordion-button:not(.collapsed) {
-        background: #fdfdff; color: var(--bs-body-color);
-        border-radius: 10px 10px 0 0;
-    }
-    .obj-accordion .accordion-body {
-        padding: 1.25rem;
-        background: #fff;
-        border-top: 1px solid #f1f3f5;
-        border-radius: 0 0 10px 10px;
-    }
-
-    .kpi-accordion .accordion-item {
-        border: 1px solid #f1f3f5;
-        border-left: 3px solid #e0e6ed;
-        border-radius: 0 8px 8px 0 !important;
-        margin-bottom: 0.75rem;
-        background: #fdfdff;
-    }
-    .kpi-accordion .accordion-item:hover { border-left-color: #adb5bd; }
-    .kpi-accordion .accordion-button {
-        padding: 0.75rem 1.25rem;
-        background: transparent;
-        font-weight: 500;
-        font-size: 14px;
-        border-radius: 0 8px 0 0;
-    }
-    .kpi-accordion .accordion-button:not(.collapsed) {
-        background: #fff; color: var(--bs-body-color);
-    }
-    .kpi-accordion .accordion-body {
-        padding: 1.25rem;
-        background: #fff;
-        border-top: 1px solid #f1f3f5;
-        border-radius: 0 0 0 8px;
-    }
-
-    .drag-handle { color: #dee2e6; cursor: grab; width: 32px; text-align: center; transition: color 0.2s; }
-    .drag-handle:hover { color: #adb5bd; }
-    .drag-handle:active { cursor: grabbing; }
-    .sort-ghost { opacity: 0.4; background: #f8f9fa !important; border-radius: 8px; }
-
-    .mini-progress { height: 4px; border-radius: 2px; background: #e9ecef; overflow: hidden; min-width: 60px; }
-    .mini-progress .bar { height: 100%; border-radius: 2px; }
-
-    .empty-state-box {
-        border: 2px dashed #e9ecef;
-        border-radius: 12px;
-        padding: 2rem 1rem;
-        text-align: center;
-        background: #fafbfc;
-    }
-
-    .dropdown-menu { z-index: 1050; box-shadow: 0 4px 12px rgba(0,0,0,0.05); border: 1px solid #e9ecef; }
-
-    /* ── Threshold cards ── */
-    .threshold-card {
-        border: 1px solid #e9ecef;
-        border-radius: 14px;
-        background: #fff;
-        overflow: hidden;
-        position: relative;
-    }
-    .threshold-card:hover {
-        transform: translateY(-2px);
-       
-    }
-    .threshold-card .threshold-bar {
-        height: 6px;
-        width: 100%;
-    }
-    .threshold-card .threshold-body {
-        padding: 1.25rem 1.5rem;
-    }
-
-    /* ── DataTables custom tweaks ── */
-    .dataTables_wrapper .dataTables_filter input {
-        border: 1px solid #e9ecef;
-        border-radius: 8px;
-        padding: 0.375rem 0.75rem;
-        font-size: 14px;
-    }
-    .dataTables_wrapper .dataTables_filter input:focus {
-        border-color: var(--bs-primary);
-        box-shadow: 0 0 0 0.2rem rgba(var(--bs-primary-rgb), 0.15);
-    }
-    
-    /* ── Threshold Table (refined) ── */
-    .threshold-table-wrap {
-        overflow: hidden;
-        background: #fff;
-    }
-
-    #thresholdsTable {
-        margin-bottom: 0;
-        border-collapse: separate;
-        border-spacing: 0;
-    }
-
-    #thresholdsTable thead th {
-        background: #fafbfc;
-        border-bottom: 1px solid #e9ecef;
-        padding: 0.95rem 1.25rem;
-        font-size: 11px;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.7px;
-        color: #6c757d;
-        white-space: nowrap;
-    }
-
-    #thresholdsTable tbody td {
-        padding: 1rem 1.25rem;
-        border-bottom: 1px solid #f1f3f5;
-        vertical-align: middle;
-    }
-
-    #thresholdsTable tbody tr:last-child td {
-        border-bottom: none;
-    }
-
-    #thresholdsTable tbody tr {
-        transition: background 0.15s ease, box-shadow 0.15s ease;
-        position: relative;
-    }
-
-    #thresholdsTable tbody tr:hover {
-        background: #fcfcfd;
-    }
-
-    #thresholdsTable tbody tr:hover .drag-handle {
-        color: #adb5bd;
-    }
-
-    .td-drag {
-        border-left: 3px solid transparent;
-        transition: border-color 0.15s ease;
-    }
-
-    #thresholdsTable tbody tr:hover .td-drag {
-        border-left-color: var(--thr-color, #adb5bd);
-    }
-
-    .td-drag .drag-handle {
-        color: #dee2e6;
-        cursor: grab;
-        transition: color 0.2s;
-        font-size: 13px;
-    }
-
-    .td-drag .drag-handle:active { cursor: grabbing; }
-
-    .color-dot {
-        width: 11px;
-        height: 11px;
-        border-radius: 50%;
-        flex-shrink: 0;
-        box-shadow: 0 0 0 3px rgba(255,255,255,0.6), 0 0 0 4px rgba(0,0,0,0.06);
-    }
-
-    .threshold-code {
-        background: #f8f9fa;
-        color: #495057;
-        padding: 0.3rem 0.65rem;
-        border-radius: 6px;
-        font-size: 12.5px;
-        font-weight: 500;
-        border: 1px solid #e9ecef;
-        font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
-    }
-
-    .operator-pill {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        min-width: 44px;
-        padding: 0.3rem 0.85rem;
-        border-radius: 8px;
-        font-weight: 700;
-        font-size: 13px;
-        background: var(--thr-bg, rgba(107,114,128,0.12));
-        color: var(--thr-color, #6b7280);
-        border: 1px solid var(--thr-border, rgba(107,114,128,0.25));
-    }
-
-    .color-swatch {
-        width: 24px;
-        height: 24px;
-        border-radius: 7px;
-        border: 1px solid rgba(0,0,0,0.08);
-        flex-shrink: 0;
-        box-shadow: inset 0 0 0 2px rgba(255,255,255,0.5);
-    }
-
-    .color-hex {
-        font-size: 12px;
-        color: #6c757d;
-        font-weight: 500;
-        text-transform: lowercase;
-        font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
-    }
-
-    .order-badge {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 30px;
-        height: 30px;
-        border-radius: 50%;
-        background: #f8f9fa;
-        color: #495057;
-        font-size: 12px;
-        font-weight: 700;
-        border: 1px solid #e9ecef;
-    }
-
-    .btn-icon {
-        width: 32px;
-        height: 32px;
-        border-radius: 50%;
-        border: none;
-        background: transparent;
-        color: #6c757d;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        transition: all 0.15s;
-        cursor: pointer;
-    }
-
-    .btn-icon:hover {
-        background: #f1f3f5;
-        color: #495057;
-    }
-
-    .thr-dropdown .dropdown-item {
-        font-size: 13.5px;
-        padding: 0.55rem 1rem;
-        display: flex;
-        align-items: center;
-        border-radius: 6px;
-        margin: 0 0.35rem;
-        transition: background 0.12s;
-    }
-
-    .thr-dropdown .dropdown-item i[data-lucide] {
-        margin-right: 0.6rem;
-        flex-shrink: 0;
-    }
+<?= file_get_contents(APPPATH . 'Modules/Bsc/Views/setting/assets/css/list.css') ?>
 </style>
 
 <x-page-head>
@@ -649,16 +359,16 @@
                     <div class="threshold-table-wrap">
                         <div class="table-responsive">
                             <table class="table align-middle" id="thresholdsTable" style="width:100%">
-                                <thead>
-                                    <tr>
-                                        <th style="width: 52px;"></th>
-                                        <th><?= lang('Bsc.label') ?: 'Label' ?></th>
-                                        <th><?= lang('Bsc.condition') ?: 'Condition' ?></th>
-                                        <th><?= lang('Bsc.color') ?: 'Color' ?></th>
-                                        <th><?= lang('Bsc.sortOrder') ?></th>
-                                        <th style="width: 80px; text-align: right;"><?= lang('Bsc.action') ?: 'Action' ?></th>
-                                    </tr>
-                                </thead>
+                            <thead>
+                                <tr>
+                                    <th style="width: 52px;"></th>
+                                    <th style="width: 35%;"><?= lang('Bsc.label') ?: 'Label' ?></th>
+                                    <th><?= lang('Bsc.condition') ?: 'Condition' ?></th>
+                                    <th><?= lang('Bsc.color') ?: 'Color' ?></th>
+                                    <th style="width: 70px; text-align: center;"><?= lang('Bsc.sortOrder') ?: 'Order' ?></th>
+                                    <th style="width: 90px; text-align: right;"><?= lang('Bsc.action') ?: 'Action' ?></th>
+                                </tr>
+                            </thead>
                                 <tbody id="thresholdsTableBody">
                                     <?php foreach ($thresholds as $threshold): ?>
                                         <?php
@@ -672,31 +382,30 @@
                                                 <i class="fas fa-grip-vertical drag-handle"></i>
                                             </td>
                                             <td>
-                                                <div class="d-flex align-items-center gap-3">
-                                                    <span class="color-dot" style="background:<?= esc($color) ?>;"></span>
-                                                    <span class="fw-semibold" style="font-size:14.5px;"><?= esc($lbl) ?></span>
+                                                <div class="d-flex align-items-center gap-2 mb-1">
+                                                    <span class="rounded-circle d-inline-block" style="width:10px;height:10px;background:<?= esc($color) ?>;"></span>
+                                                    <span class="fw-bold fs-6 text-truncate"><?= esc($lbl) ?></span>
                                                 </div>
                                             </td>
                                             <td>
                                                 <code class="threshold-code"><?= esc($cond) ?></code>
                                             </td>
-                                          
                                             <td>
                                                 <div class="d-flex align-items-center gap-2">
                                                     <span class="color-swatch" style="background:<?= esc($color) ?>;"></span>
                                                     <code class="color-hex"><?= esc($color) ?></code>
                                                 </div>
                                             </td>
-                                            <td>
-                                                <span class="order-badge"><?= esc(($threshold->sort_order)+1) ?></span>
+                                            <td class="text-center">
+                                                <span class="order-badge"><?= esc((int)$threshold->sort_order + 1) ?></span>
                                             </td>
                                             <td class="text-end">
                                                 <div class="dropdown">
                                                     <button class="btn btn-default btn-sm dropdown-toggle btn-3-dots" data-bs-toggle="dropdown"></button>
-                                                   <ul class="dropdown-menu dropdown-menu-end">
+                                                    <ul class="dropdown-menu dropdown-menu-end">
                                                         <li>
                                                             <a class="dropdown-item" href="#" hx-get="<?= url_to('bsc-threshold-show', $threshold->id) ?>" hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML" _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                               <?= lang('Bsc.show') ?>
+                                                                <?= lang('Bsc.show') ?>
                                                             </a>
                                                         </li>
                                                         <li><hr class="dropdown-divider mx-2"></li>
@@ -819,21 +528,38 @@
     }
 
     // ── Initialize DataTable ──
+    var thrTable = null;
     if (typeof $.fn.DataTable !== 'undefined' && $('#thresholdsTable').length) {
-        var thrTable = $('#thresholdsTable').DataTable({
+        thrTable = $('#thresholdsTable').DataTable({
             paging: true,
             searching: true,
             info: true,
-            dom: 'lrtip', // Hides the default DataTables search box
-            order: [], // Keep custom sort order
+            dom: 'lrtip',
+            order: [],
+            autoWidth: false,               // ← stop DataTables from overriding your widths
             columnDefs: [
-                { orderable: false} // Disable sorting on drag handle and actions
-            ]
+                { orderable: false, targets: [0, 5] },
+                { width: '52px',  targets: 0 },
+                { width: '70px',  targets: 4 },
+                { width: '90px',  targets: 5 }
+            ],
+            drawCallback: function () {
+                initThresholdTableDrag();
+            }
         });
 
-        // Link the custom scorecard-style search bar to the DataTable
         $('#thr-search').on('keyup', function () {
             thrTable.search(this.value).draw();
+        });
+    }
+
+    // ── Re-calculate widths when the Thresholds tab becomes visible ──
+    var thresholdsTabBtn = document.getElementById('thresholds-tab');
+    if (thresholdsTabBtn) {
+        thresholdsTabBtn.addEventListener('shown.bs.tab', function () {
+            if (thrTable) {
+                thrTable.columns.adjust().draw();
+            }
         });
     }
 
@@ -842,13 +568,13 @@
         var term = this.value.toLowerCase().trim();
 
         document.querySelectorAll('.perspective-item').forEach(function (persp) {
-            var perspNameEl = persp.querySelector('.persp-accordion .accordion-button .fw-bold');
+            var perspNameEl = persp.querySelector('.accordion-button .fw-bold');
             var perspName   = perspNameEl ? perspNameEl.textContent.toLowerCase() : '';
             var perspMatch  = perspName.includes(term);
 
             var hasObjMatch = false;
             persp.querySelectorAll('.objective-item').forEach(function (obj) {
-                var objNameEl = obj.querySelector('.obj-accordion .accordion-button .fw-semibold');
+                var objNameEl = obj.querySelector('.accordion-button .fw-semibold');
                 var objName   = objNameEl ? objNameEl.textContent.toLowerCase() : '';
                 var objMatch  = objName.includes(term);
 
@@ -888,7 +614,7 @@
     var mainAccordion = document.getElementById('perspectivesAccordion');
     if (mainAccordion) {
         Sortable.create(mainAccordion, {
-            handle: '.perspective-item .drag-handle',
+            handle: '.drag-handle',
             animation: 150,
             ghostClass: 'sort-ghost',
             draggable: '.perspective-item',
@@ -899,7 +625,7 @@
     // ── Drag & drop: reorder Objectives ─
     document.querySelectorAll('.obj-accordion').forEach(function (acc) {
         Sortable.create(acc, {
-            handle: '.objective-item .drag-handle',
+            handle: '.drag-handle',
             animation: 150,
             ghostClass: 'sort-ghost',
             draggable: '.objective-item',
@@ -910,7 +636,7 @@
     // ── Drag & drop: reorder KPIs ─
     document.querySelectorAll('.kpi-accordion').forEach(function (acc) {
         Sortable.create(acc, {
-            handle: '.kpi-item .drag-handle',
+            handle: '.drag-handle',
             animation: 150,
             ghostClass: 'sort-ghost',
             draggable: '.kpi-item',
@@ -918,34 +644,33 @@
         });
     });
 
-    // ── Helper to sync view order between Table and Card views ──
-    function syncViewOrder(sourceContainerId, targetContainerId) {
-        var sourceItems = document.querySelectorAll(`#${sourceContainerId} .threshold-item`);
-        var targetContainer = document.getElementById(targetContainerId);
-        if (!targetContainer) return;
-        sourceItems.forEach(function(item) {
-            var id = item.getAttribute('data-id');
-            var targetItem = document.querySelector(`#${targetContainerId} .threshold-item[data-id="${id}"]`);
-            if (targetItem) {
-                targetContainer.appendChild(targetItem);
-            }
-        });
-    }
+    // ── Drag & drop: reorder Thresholds (Table) ──
+    // Wrapped in a function so it can be re-called after DataTables redraws
+    var thresholdTableSortable = null;
 
-    // ── Drag & drop: reorder Thresholds (Table) ─
-    var thresholdsTableBody = document.getElementById('thresholdsTableBody');
-    if (thresholdsTableBody) {
-        Sortable.create(thresholdsTableBody, {
+    function initThresholdTableDrag() {
+        var thresholdsTableBody = document.getElementById('thresholdsTableBody');
+        if (!thresholdsTableBody) return;
+
+        // Destroy previous instance if exists
+        if (thresholdTableSortable) {
+            thresholdTableSortable.destroy();
+        }
+
+        thresholdTableSortable = Sortable.create(thresholdsTableBody, {
             handle: '.drag-handle',
             animation: 150,
             ghostClass: 'sort-ghost',
             draggable: 'tr',
-            onEnd: function () { 
+            onEnd: function () {
                 syncViewOrder('thresholdsTableBody', 'thresholdsGrid');
-                saveThresholdOrder(); 
+                saveThresholdOrder();
             }
         });
     }
+
+    // Initialize on page load
+    initThresholdTableDrag();
 
     // ── Drag & drop: reorder Thresholds (Cards) ─
     var thresholdsGrid = document.getElementById('thresholdsGrid');
@@ -954,10 +679,24 @@
             handle: '.drag-handle',
             animation: 150,
             ghostClass: 'sort-ghost',
-            draggable: '.threshold-item',
-            onEnd: function () { 
+            draggable: '.col-md-6',  // ← FIXED: match the actual card wrapper class
+            onEnd: function () {
                 syncViewOrder('thresholdsGrid', 'thresholdsTableBody');
-                saveThresholdOrder(); 
+                saveThresholdOrder();
+            }
+        });
+    }
+
+    // ── Helper to sync view order between Table and Card views ──
+    function syncViewOrder(sourceContainerId, targetContainerId) {
+        var sourceItems = document.querySelectorAll('#' + sourceContainerId + ' .threshold-item');
+        var targetContainer = document.getElementById(targetContainerId);
+        if (!targetContainer) return;
+        sourceItems.forEach(function(item) {
+            var id = item.getAttribute('data-id');
+            var targetItem = document.querySelector('#' + targetContainerId + ' .threshold-item[data-id="' + id + '"]');
+            if (targetItem) {
+                targetContainer.appendChild(targetItem);
             }
         });
     }
