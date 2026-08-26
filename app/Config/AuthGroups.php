@@ -765,6 +765,13 @@ class AuthGroups extends BonfireAuthGroups
             "Can reject a pending purchase requisition",
         "purchaserequisitions.settings" =>
             "Can manage purchase requisition settings in admin area",
+
+        "purchaserequisitions.view_stage_gm" =>
+            "Can view purchase requisitions from GM approval stage onward",
+        "purchaserequisitions.view_stage_procurement" =>
+            "Can view purchase requisitions from procurement workflow stage onward",
+
+            
         /*
         |--------------------------------------------------------------------------
         | Purchase Orders (PO) Permissions
