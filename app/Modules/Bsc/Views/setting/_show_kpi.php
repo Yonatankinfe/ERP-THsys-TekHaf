@@ -1,6 +1,17 @@
 <?php
 /** @var \App\Modules\Bsc\Entities\Kpi $kpi */
  $color = $kpi->perspective_color ?: '#4f46e5';
+
+// Map frequency keys to their language labels
+ $frequencyOptions = [
+    'daily'     => lang('Bsc.daily'),
+    'weekly'    => lang('Bsc.weekly'),
+    'monthly'   => lang('Bsc.monthly'),
+    'quarterly' => lang('Bsc.quarterly'),
+    'yearly'    => lang('Bsc.yearly'),
+];
+ $currentFrequency = $kpi->frequency ?? 'monthly';
+ $frequencyLabel   = $frequencyOptions[$currentFrequency] ?? ucfirst($currentFrequency);
 ?>
 <div class="modal-backdrop fade show" id="modal-backdrop" style="display:block;"></div>
 <div class="modal fade show d-block" id="modal" tabindex="-1" style="display:block;">
@@ -12,7 +23,7 @@
                         <i data-lucide="trending-up" style="width:28px;height:28px;"></i>
                     </div>
                     <div>
-                        <h4 class="modal-title fw-bold mb-0"><?= esc($kpi->name) ?></h4>
+                        <h4 class="modal-title fw-bold mb-0"><?= lang('Bsc.kpiTitle') ?><?= esc($kpi->name) ?></h4>
                         <?php if ($kpi->code): ?>
                             <span class="badge bg-light text-secondary border rounded-pill px-3 py-1 mt-1">
                                 <?= esc($kpi->code) ?>
@@ -92,6 +103,20 @@
                         </div>
                     </div>
 
+                    <!-- Frequency -->
+                    <div class="col-md-6">
+                        <div class="card border-0 shadow-sm rounded-4 bg-white h-100">
+                            <div class="card-body p-4">
+                                <div class="text-muted small mb-1"><?= lang('Bsc.frequency') ?></div>
+                                <div class="h5 mb-0 mt-2">
+                                    <span class="badge bg-primary bg-opacity-10 text-primary rounded-pill px-3 py-2">
+                                        <?= esc($frequencyLabel) ?>
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
                     <!-- Description -->
                     <div class="col-12">
                         <div class="card border-0 shadow-sm rounded-4 bg-white">
@@ -111,5 +136,4 @@
     </div>
 </div>
 
-<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
 <script>lucide.createIcons();</script>

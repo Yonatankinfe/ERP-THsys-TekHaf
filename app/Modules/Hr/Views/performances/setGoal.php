@@ -227,11 +227,11 @@
 
     /* Make the table inputs fill the width and hide redundant weight inputs (since weight is shown as a badge) */
     .bsc-table-view .obj-inputs-wrapper .col-md-3,
-    .bsc-table-view .kpi-inputs-wrapper .weight-input-wrap,
-    .bsc-table-view .kpi-inputs-wrapper .flex-grow-1 {
+    .bsc-table-view .kpi-inputs-wrapper .col-md-3 {
         display: none !important;
     }
-    .bsc-table-view .obj-inputs-wrapper .col-md-9 {
+    .bsc-table-view .obj-inputs-wrapper .col-md-9,
+    .bsc-table-view .kpi-inputs-wrapper .col-md-9 {
         flex: 0 0 100%;
         max-width: 100%;
     }
@@ -412,7 +412,7 @@
                 <i data-lucide="arrow-left" class="me-1" style="width: 16px; height: 16px; vertical-align: text-bottom;"></i> Back
             </a>
             <h2 class="fw-bold mb-1">Set new BSC</h2>
-            <small class="text-muted">Assign departments directly to objectives and set KPI weights.</small>
+            <small class="text-muted">Assign departments directly to KPIs and set KPI weights.</small>
         </div>
         <div class="col-auto">
             <!-- Create Child Performance Button -->
@@ -512,7 +512,7 @@
             <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
                 <div>
                     <h5 class="fw-bold mb-0 text-dark">Assign</h5>
-                    <small class="text-muted">Set weights and assign departments to Objectives</small>
+                    <small class="text-muted">Set weights and assign departments to KPIs</small>
                 </div>
                 
                 <!-- Toolbar for Search and View Toggle -->
@@ -613,10 +613,10 @@
                                                     <div id="obj-collapse-<?= esc($obj->id) ?>" class="accordion-collapse collapse <?= $oIndex === 0 ? 'show' : '' ?>" data-bs-parent="#obj-acc-<?= esc($pid) ?>">
                                                         <div class="accordion-body">
                                                             
-                                                            <!-- OBJECTIVE INPUTS WRAPPER (Moved dynamically by JS) -->
+                                                            <!-- OBJECTIVE INPUTS WRAPPER -->
                                                             <div id="obj-inputs-container-<?= esc($obj->id) ?>" class="obj-inputs-wrapper">
                                                                 <div class="row g-3 align-items-end">
-                                                                    <div class="col-md-3">
+                                                                    <div class="col-12 col-md-3">
                                                                         <label class="form-label small fw-bold text-muted field-label mb-1">
                                                                             Objective Weight (%)
                                                                             <i data-lucide="lock" class="ms-1" style="width:12px;height:12px;color:#94a3b8;" title="Read only"></i>
@@ -625,15 +625,6 @@
                                                                             <input type="number" name="objectives[<?= $obj->id ?>][weight]" class="form-control" value="<?= esc($obj->weight) ?>" min="0" max="100" readonly tabindex="-1" style="background-color:#f1f3f5;cursor:not-allowed;" required>
                                                                             <span class="input-group-text bg-white">%</span>
                                                                         </div>
-                                                                    </div>
-                                                                    <div class="col-md-9">
-                                                                        <label class="form-label small fw-bold text-muted field-label mb-1">Assign Departments to Objective</label>
-                                                                        <!-- Tom Select Multiple Input -->
-                                                                        <select name="objectives[<?= $obj->id ?>][departments][]" class="department-select form-control" multiple placeholder="Search and add departments...">
-                                                                            <?php foreach ($uniqueDepartments as $dept): ?>
-                                                                                <option value="<?= esc($dept) ?>"><?= esc($dept) ?></option>
-                                                                            <?php endforeach; ?>
-                                                                        </select>
                                                                     </div>
                                                                 </div>
                                                                 <input type="hidden" name="objectives[<?= $obj->id ?>][name]" value="<?= esc($obj->name) ?>">
@@ -670,18 +661,25 @@
                                                                                 <div class="accordion-body">
                                                                                     <!-- KPI INPUTS WRAPPER (Moved dynamically by JS) -->
                                                                                     <div id="kpi-inputs-container-<?= esc($kpi->id) ?>" class="kpi-inputs-wrapper">
-                                                                                        <div class="d-flex align-items-center gap-3">
-                                                                                            <div class="weight-input-wrap">
+                                                                                        <div class="row g-3 align-items-end mb-2">
+                                                                                            <div class="col-md-3">
                                                                                                 <label class="form-label small fw-bold text-muted field-label mb-1">
-                                                                                                    Weight (%)
+                                                                                                    KPI Weight (%)
                                                                                                     <i data-lucide="lock" class="ms-1" style="width:12px;height:12px;color:#94a3b8;" title="Read only"></i>
                                                                                                 </label>
-                                                                                                <input type="number" name="kpis[<?= $kpi->id ?>][weight]" class="form-control weight-input" value="<?= esc($kpi->weight) ?>" min="0" max="100" readonly tabindex="-1" style="background-color:#f1f3f5;cursor:not-allowed;" required>
-                                                                                                <span class="weight-suffix">%</span>
+                                                                                                <div class="input-group">
+                                                                                                    <input type="number" name="kpis[<?= $kpi->id ?>][weight]" class="form-control weight-input" value="<?= esc($kpi->weight) ?>" min="0" max="100" readonly tabindex="-1" style="background-color:#f1f3f5;cursor:not-allowed;" required>
+                                                                                                    <span class="input-group-text bg-white">%</span>
+                                                                                                </div>
                                                                                             </div>
-                                                                                            <div class="flex-grow-1 text-muted small fst-italic field-label">
-                                                                                                <i data-lucide="info" class="me-1" style="width:14px;height:14px;"></i>
-                                                                                                KPI inherits departments from its parent objective.
+                                                                                            <div class="col-md-9">
+                                                                                                <label class="form-label small fw-bold text-muted field-label mb-1">Assign Departments to KPI</label>
+                                                                                                <!-- Tom Select Multiple Input -->
+                                                                                                <select name="kpis[<?= $kpi->id ?>][departments][]" class="department-select form-control" multiple placeholder="Search and add departments...">
+                                                                                                    <?php foreach ($uniqueDepartments as $dept): ?>
+                                                                                                        <option value="<?= esc($dept) ?>"><?= esc($dept) ?></option>
+                                                                                                    <?php endforeach; ?>
+                                                                                                </select>
                                                                                             </div>
                                                                                         </div>
                                                                                         <input type="hidden" name="kpis[<?= $kpi->id ?>][name]" value="<?= esc($kpi->name) ?>">
@@ -775,8 +773,8 @@
                         <thead>
                             <tr>
                                 <th style="width: 20%;">Perspective</th>
-                                <th style="width: 35%;">Strategic Objective & Departments</th>
-                                <th style="width: 45%;">KPI / Measure & Weights</th>
+                                <th style="width: 25%;">Strategic Objective</th>
+                                <th style="width: 55%;">KPI / Measure, Departments & Weights</th>
                                 <!-- Baseline THs will be injected here by JS -->
                             </tr>
                         </thead>
@@ -900,8 +898,8 @@
 
         function hasDepartments() {
             let hasDept = false;
-            // Checks for assigned departments at the OBJECTIVE level now
-            document.querySelectorAll('.obj-inputs-wrapper .department-select').forEach(sel => {
+            // Checks for assigned departments at the KPI level now
+            document.querySelectorAll('.kpi-inputs-wrapper .department-select').forEach(sel => {
                 if (sel.tomselect && sel.tomselect.getValue().length > 0) hasDept = true;
             });
             return hasDept;
@@ -913,7 +911,7 @@
             footer.style.pointerEvents = hasDept ? 'all' : 'none';
         }
 
-        // Initialize Tom Select on all Objective department dropdowns
+        // Initialize Tom Select on all KPI department dropdowns
         document.querySelectorAll('.department-select').forEach(selectEl => {
             const ts = new TomSelect(selectEl, {
                 maxItems: null,

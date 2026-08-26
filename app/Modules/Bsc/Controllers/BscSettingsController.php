@@ -37,6 +37,9 @@ class BscSettingsController extends AdminController
         $this->perspectivesLink = site_url(ADMIN_AREA . '/settings/bsc/perspectives/');
         $this->objectivesLink   = site_url(ADMIN_AREA . '/settings/bsc/objectives/');
         $this->kpisLink         = site_url(ADMIN_AREA . '/settings/bsc/kpis/');
+        $this->thresholdsLink  = site_url(ADMIN_AREA . '/settings/bsc/thresholds/');
+
+        $this->thresholdService = service('thresholdService');
 
         $this->perspectiveService = service('perspectiveService');
 
@@ -48,6 +51,7 @@ class BscSettingsController extends AdminController
             'perspectivesLink' => $this->perspectivesLink,
             'objectivesLink'   => $this->objectivesLink,
             'kpisLink'         => $this->kpisLink,
+            'thresholdsLink'   => $this->thresholdsLink,
         ];
     }
 
@@ -55,6 +59,7 @@ class BscSettingsController extends AdminController
     {
         // Hierarchy building moved to service
         $data = $this->perspectiveService->getBscHierarchy();
+        $data['thresholds'] = $this->thresholdService->all();
 
         return $this->render(
             $this->viewPrefix . 'bsc_settings',

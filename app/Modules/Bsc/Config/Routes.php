@@ -36,7 +36,7 @@ use CodeIgniter\Router\RouteCollection;
 
         // ── KPI Routes ────────────────────────────────────
         $routes->group('kpis', static function ($routes) {
-            $routes->post('reorder', 'BscKpisController::updateKpiOrder', ['as' => 'bsc-kpi-reorder']); // <-- ADD THIS LINE
+            $routes->post('reorder', 'BscKpisController::updateKpiOrder', ['as' => 'bsc-kpi-reorder']); 
             $routes->get('add', 'BscKpisController::addKpi', ['as' => 'bsc-kpi-add']);
             $routes->post('store', 'BscKpisController::storeKpi', ['as' => 'bsc-kpi-store']);
             $routes->get('show/(:num)', 'BscKpisController::showKpi/$1', ['as' => 'bsc-kpi-show']);
@@ -44,6 +44,18 @@ use CodeIgniter\Router\RouteCollection;
             $routes->post('update/(:num)', 'BscKpisController::updateKpi/$1', ['as' => 'bsc-kpi-update']);
             $routes->get('delete/(:num)', 'BscKpisController::deleteKpi/$1', ['as' => 'bsc-kpi-delete']);
             $routes->post('remove/(:num)', 'BscKpisController::removeKpi/$1', ['as' => 'bsc-kpi-remove']);
+        });
+
+          // ── Threshold routes ────────────────────────────────
+        $routes->group('thresholds', static function ($routes) {
+            $routes->post('reorder', 'BscThresholdsController::updateThresholdOrder', ['as' => 'bsc-threshold-reorder']);
+            $routes->get('add', 'BscThresholdsController::addThreshold', ['as' => 'bsc-threshold-add']);
+            $routes->post('store', 'BscThresholdsController::storeThreshold', ['as' => 'bsc-threshold-store']);
+            $routes->get('show/(:num)', 'BscThresholdsController::showThreshold/$1', ['as' => 'bsc-threshold-show']);
+            $routes->get('edit/(:num)', 'BscThresholdsController::editThreshold/$1', ['as' => 'bsc-threshold-edit']);
+            $routes->post('update/(:num)', 'BscThresholdsController::updateThreshold/$1', ['as' => 'bsc-threshold-update']);
+            $routes->get('delete/(:num)', 'BscThresholdsController::deleteThreshold/$1', ['as' => 'bsc-threshold-delete']);
+            $routes->post('remove/(:num)', 'BscThresholdsController::removeThreshold/$1', ['as' => 'bsc-threshold-remove']);
         });
     });
 });

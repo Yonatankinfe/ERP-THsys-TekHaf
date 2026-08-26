@@ -168,7 +168,7 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Hr\Controllers'], static
 
     //performances
 
-    $routes->group('hr/performances', static function ($routes) {
+    $routes->group('hr/bsc', static function ($routes) {
 
         $routes->match(['GET', 'POST'], '/', 'PerformancesController::list', ['as' => 'performances-list']);
         $routes->get('new', 'PerformancesController::create', ['as' => 'performance-new']);

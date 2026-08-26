@@ -14,7 +14,7 @@ class BscKpisModel extends Model
 
     protected $allowedFields = [
         'objective_id', 'name', 'code', 'description', 'unit', 
-        'polarity', 'weight', 'sort_order', 'is_active', 'created_by', 'updated_by',
+        'polarity', 'frequency', 'weight', 'sort_order', 'is_active', 'created_by', 'updated_by',
     ];
 
     protected $useTimestamps = true;

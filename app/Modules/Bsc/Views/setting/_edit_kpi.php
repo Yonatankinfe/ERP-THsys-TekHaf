@@ -95,22 +95,40 @@
                                             <?= lang('Bsc.unit') ?> *
                                         </label>
 
+                                        <?php
+                                        $units = [
+                                            'birr'       => lang('Bsc.unitBirr'),
+                                            'percentage' => lang('Bsc.unitPercentage'),
+                                            'usd'        => lang('Bsc.unitUsd'),
+                                            'count'      => lang('Bsc.unitCount'),
+                                            'hours'      => lang('Bsc.unitHours'),
+                                            'days'       => lang('Bsc.unitDays'),
+                                            'ratio'      => lang('Bsc.unitRatio'),
+                                        ];
+                                        
+                                        // Normalize aliases to canonical keys
+                                        $aliases = [
+                                            '%'        => 'percentage',
+                                            'percent'  => 'percentage',
+                                            'pct'      => 'percentage',
+                                            'birrs'    => 'birr',
+                                            'etb'      => 'birr',
+                                            'hour'     => 'hours',
+                                            'day'      => 'days',
+                                            'counts'   => 'count',
+                                        ];
+                                        
+                                        $currentUnit = $kpi->unit ?? '';
+                                        if (isset($aliases[strtolower($currentUnit)])) {
+                                            $currentUnit = $aliases[strtolower($currentUnit)];
+                                        }
+                                        $existsInList = array_key_exists($currentUnit, $units);
+                                        ?>
+
                                         <select name="unit" id="unit" class="form-select" required>
                                             <option value=""><?= lang('Bsc.selectUnit') ?></option>
-                                            <?php
-                                            $units = [
-                                                'birr'       => lang('Bsc.unitBirr'),
-                                                'percentage' => lang('Bsc.unitPercentage'),
-                                                'usd'        => lang('Bsc.unitUsd'),
-                                                'count'      => lang('Bsc.unitCount'),
-                                                'hours'      => lang('Bsc.unitHours'),
-                                                'days'       => lang('Bsc.unitDays'),
-                                                'ratio'      => lang('Bsc.unitRatio'),
-                                            ];
-                                            $currentUnit = $kpi->unit ?? '';
-                                            $existsInList = array_key_exists($currentUnit, $units);
-
-                                            foreach ($units as $key => $label): ?>
+                                            
+                                            <?php foreach ($units as $key => $label): ?>
                                                 <option value="<?= esc($key) ?>" <?= $currentUnit === $key ? 'selected' : '' ?>>
                                                     <?= esc($label) ?>
                                                 </option>
@@ -142,6 +160,19 @@
                                             </option>
                                         </select>
                                     </div>
+                                </div>
+
+                                <div class="col-md-12">
+                                    <label class="form-label small text-muted mb-1" for="frequency">
+                                        <?= lang('Bsc.frequency') ?> *
+                                    </label>
+                                    <select name="frequency" id="frequency" class="form-select" required>
+                                        <option value="daily" <?= $kpi->frequency == 'daily' ? 'selected' : '' ?>><?= lang('Bsc.daily') ?></option>
+                                        <option value="weekly" <?= $kpi->frequency == 'weekly' ? 'selected' : '' ?>><?= lang('Bsc.weekly') ?></option>
+                                        <option value="monthly" <?= ($kpi->frequency == 'monthly' || empty($kpi->frequency)) ? 'selected' : '' ?>><?= lang('Bsc.monthly') ?></option>
+                                        <option value="quarterly" <?= $kpi->frequency == 'quarterly' ? 'selected' : '' ?>><?= lang('Bsc.quarterly') ?></option>
+                                        <option value="yearly" <?= $kpi->frequency == 'yearly' ? 'selected' : '' ?>><?= lang('Bsc.yearly') ?></option>
+                                    </select>
                                 </div>
 
                                 <div class="col-md-6">
@@ -184,8 +215,6 @@
     </div>
 </div>
 
-<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/js/tom-select.complete.min.js"></script>
 <script>
     lucide.createIcons();
 
@@ -200,7 +229,7 @@
     });
 
     const tsUnit = new TomSelect('#unit', {
-        create: true,
+        create: false, // Set to false to prevent users from typing arbitrary values like "%"
         placeholder: '<?= lang('Bsc.selectUnit') ?>',
         allowEmptyOption: true,
         maxItems: 1,
