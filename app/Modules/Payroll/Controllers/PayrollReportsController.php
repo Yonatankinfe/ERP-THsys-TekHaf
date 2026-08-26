@@ -1558,16 +1558,14 @@ private function exportPayrollSheet($sheet, $sheets, $period)
         $benefitSum = ! empty($benefitParts) ? '+' . implode('+', $benefitParts) : '';
 
         $sheet->setCellValue($grossPayCol . $row,
-            "=H{$row}+L{$row}+J{$row}{$benefitSum}"
+            "=H{$row}+L{$row}+M{$row}+J{$row}{$benefitSum}"
         );
 
         $sheet->setCellValue($totalDeductionCol . $row,
             "=I{$row}+J{$row}+{$incomeTaxCol}{$row}+{$otherDeductCol}{$row}"
         );
 
-        $sheet->setCellValue($netPayCol . $row,
-            "={$grossPayCol}{$row}-{$totalDeductionCol}{$row}"
-        );
+        $sheet->setCellValue($netPayCol . $row, $netPay);
         // ─────────────────────────────────────────────────────────────────────
 
         if (is_array($departmentTotals)) {
@@ -1714,6 +1712,13 @@ private function exportPayrollSheet($sheet, $sheets, $period)
         $colLetter = $this->columnLetterFromIndex(14 + $i);
         $customWidths[$colLetter] = 14;
     }
+
+    $customWidths[$this->columnLetterFromIndex(14 + $n)] = 14; // Gross Pay
+    $customWidths[$this->columnLetterFromIndex(15 + $n)] = 14; // Taxable Gross
+    $customWidths[$this->columnLetterFromIndex(16 + $n)] = 12; // Income Tax
+    $customWidths[$this->columnLetterFromIndex(17 + $n)] = 16; // Advance, Loan, Tele. & Others
+    $customWidths[$this->columnLetterFromIndex(18 + $n)] = 14; // Total Deduction
+    $customWidths[$this->columnLetterFromIndex(19 + $n)] = 14; // Net Pay
 
     foreach ($customWidths as $column => $width) {
         $sheet->getColumnDimension($column)->setWidth($width);
