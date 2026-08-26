@@ -27,6 +27,7 @@ class KpiService
             'name'              => ['label' => 'KPI name',     'rules' => 'required|min_length[2]|max_length[200]'],
             'unit'              => ['label' => 'Unit',         'rules' => 'permit_empty|max_length[30]'],
             'polarity'          => ['label' => 'Polarity',     'rules' => 'required|in_list[higher_better,lower_better]'],
+            'frequency'         => ['label' => 'Frequency',    'rules' => 'required|in_list[daily,weekly,monthly,quarterly,yearly]'],
             'weight'            => ['label' => 'Weight',       'rules' => 'required|numeric|greater_than_equal_to[0]|less_than_equal_to[100]'],
             'sort_order'        => ['label' => 'Sort order',   'rules' => 'permit_empty|integer'],
         ];
@@ -206,6 +207,7 @@ class KpiService
             'description'  => trim($post['description'] ?? '') ?: null,
             'unit'         => trim($post['unit'] ?? '') ?: null,
             'polarity'     => $post['polarity'] ?? ($existing->polarity ?? 'higher_better'),
+            'frequency'    => $post['frequency'] ?? ($existing->frequency ?? 'monthly'),
             'weight'       => (float) ($post['weight'] ?? 0),
             'sort_order'   => $sortOrder,
             'is_active'    => isset($post['is_active']) ? 1 : 0,

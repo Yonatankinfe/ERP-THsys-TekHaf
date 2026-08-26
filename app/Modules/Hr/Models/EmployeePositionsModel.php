@@ -44,7 +44,7 @@ class EmployeePositionsModel extends Model
             ->where('employee_positions.employee_id', $employeeId)
             ->groupStart()
                 ->where('employee_positions.end_date', null)
-                ->orWhere('employee_positions.end_date', '0000-00-00')
+                ->orWhere("YEAR(employee_positions.end_date) = 0")
             ->groupEnd()
             ->orderBy('employee_positions.id', 'DESC')
             ->first();

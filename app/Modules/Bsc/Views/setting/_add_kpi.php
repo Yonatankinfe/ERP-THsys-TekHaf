@@ -92,6 +92,7 @@
                                             oninput="this.value=this.value.toUpperCase().replace(/\s/g,'')">
                                     </div>
                                 </div>
+                                
                                 <div class="col-md-12">
                                     <div class="form-floating">
                                         <input type="text" id="k_name" class="form-control rounded-3" placeholder="<?= lang('Bsc.kpiName') ?>">
@@ -127,22 +128,36 @@
                                 </div>
 
                                 <div class="col-md-6">
-                                    <div class="form-floating">
+                                    <div>
+                                        <label class="form-label small text-muted"><?= lang('Bsc.weightPercent') ?> *</label>
                                         <input type="number" step="0.01" min="0" max="100" id="k_weight"
                                                class="form-control rounded-3"
                                                placeholder="25.00" value="25.00"
                                                oninput="checkKpiWeight();">
-                                        <label class="text-muted" for="k_weight"><?= lang('Bsc.weightPercent') ?> *</label>
                                     </div>
-                                    <div id="kpi_weight_error" class="text-danger small mt-1 d-none"></div>
+                                
                                 </div>
+                                
                                 <div class="col-md-6">
+                                    <label class="form-label small text-muted" for="k_frequency">
+                                        <?= lang('Bsc.frequency') ?> *
+                                    </label>
+                                    <select id="k_frequency" class="form-select rounded-3 shadow-none">
+                                        <option value="daily"><?= lang('Bsc.daily') ?></option>
+                                        <option value="weekly"><?= lang('Bsc.weekly') ?></option>
+                                        <option value="monthly" selected><?= lang('Bsc.monthly') ?></option>
+                                        <option value="quarterly"><?= lang('Bsc.quarterly') ?></option>
+                                        <option value="yearly"><?= lang('Bsc.yearly') ?></option>
+                                    </select>
+                                </div>
+
+                                <div class="col-12">
                                     <div class="form-floating">
-                                        <textarea id="k_description" class="form-control rounded-3"
-                                                  style="height:48px" placeholder="<?= lang('Bsc.description') ?>"></textarea>
-                                        <label class="text-muted" for="k_description"><?= lang('Bsc.description') ?></label>
+                                        <textarea id="k_description" class="form-control rounded-3" style="height:80px" placeholder="<?= lang('Bsc.kpiDescription') ?>"></textarea>
+                                        <label class="text-muted" for="k_description"><?= lang('Bsc.kpiDescription') ?></label>
                                     </div>
                                 </div>
+                                
                                 <div class="col-md-12 d-flex align-items-center">
                                     <div class="form-check form-switch">
                                         <input class="form-check-input" type="checkbox" role="switch" id="k_is_active" checked>
@@ -183,8 +198,7 @@
     </div>
 </div>
 
-<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/js/tom-select.complete.min.js"></script>
+
 <script>
     lucide.createIcons();
 
@@ -284,6 +298,7 @@
         const code        = document.getElementById('k_code').value.trim().toUpperCase();
         const unit        = document.getElementById('k_unit').value;
         const polarity    = document.getElementById('k_polarity').value;
+        const frequency   = document.getElementById('k_frequency').value;
         const weight      = document.getElementById('k_weight').value;
         const description = document.getElementById('k_description').value.trim();
         const is_active   = document.getElementById('k_is_active').checked ? 1 : 0;
@@ -302,7 +317,7 @@
         }
         errorBox.classList.add('d-none');
 
-        const kpi = { objective_id, name, code, unit, polarity, weight, description, is_active };
+        const kpi = { objective_id, name, code, unit, polarity, frequency, weight, description, is_active };
 
         if (editIndex !== null) {
             kpis[editIndex] = kpi;
@@ -357,7 +372,8 @@
                             <p class="text-secondary mb-2 small">
                                 <strong><?= lang('Bsc.code') ?>:</strong> ${k.code ? escapeHtml(k.code) : 'N/A'} | 
                                 <strong><?= lang('Bsc.unit') ?>:</strong> ${escapeHtml(k.unit)} | 
-                                <strong><?= lang('Bsc.polarity') ?>:</strong> ${escapeHtml(k.polarity)}
+                                <strong><?= lang('Bsc.polarity') ?>:</strong> ${escapeHtml(k.polarity)} |
+                                <strong><?= lang('Bsc.frequency') ?>:</strong> ${escapeHtml(k.frequency)}
                             </p>
                             <p class="text-secondary mb-3 small">
                                 ${k.description ? escapeHtml(k.description) : '<em><?= lang('Bsc.listKpisNoDescription') ?></em>'}
@@ -384,6 +400,7 @@
                 <input type="hidden" name="kpis[${index}][code]" value="${escapeHtml(k.code)}">
                 <input type="hidden" name="kpis[${index}][unit]" value="${escapeHtml(k.unit)}">
                 <input type="hidden" name="kpis[${index}][polarity]" value="${escapeHtml(k.polarity)}">
+                <input type="hidden" name="kpis[${index}][frequency]" value="${escapeHtml(k.frequency)}">
                 <input type="hidden" name="kpis[${index}][weight]" value="${k.weight}">
                 <input type="hidden" name="kpis[${index}][description]" value="${escapeHtml(k.description)}">
                 <input type="hidden" name="kpis[${index}][is_active]" value="${k.is_active}">`;
@@ -404,8 +421,9 @@
         document.getElementById('k_name').value        = k.name;
         document.getElementById('k_code').value        = k.code;
         document.getElementById('k_polarity').value    = k.polarity;
+        document.getElementById('k_frequency').value   = k.frequency;
         document.getElementById('k_weight').value      = k.weight;
-        document.getElementById('k_description').value = k.description;
+        document.getElementById('k_description').value  = k.description;
         document.getElementById('k_is_active').checked = k.is_active == 1;
         editIndex = index;
         updateKpiButton();
@@ -419,6 +437,7 @@
         document.getElementById('k_name').value        = '';
         document.getElementById('k_code').value        = '';
         document.getElementById('k_polarity').value    = 'higher_better';
+        document.getElementById('k_frequency').value   = 'monthly';
         document.getElementById('k_weight').value      = '25.00';
         document.getElementById('k_description').value = '';
         document.getElementById('k_is_active').checked = true;

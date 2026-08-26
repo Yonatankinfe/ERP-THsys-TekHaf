@@ -1,13 +1,13 @@
 <?php
 
-$crm_links = [
+ $crm_links = [
     lang("Clients.clientTitle") => "customers",
     lang("Clients.newClient") => "customers/new",
     lang("Crm.afterSales") => "crm/aftersales"
 ];
 
 // HR
-$hr_links = [
+ $hr_links = [
     lang("Hr.employeeTitle") => "hr/employees",
     lang("Hr.leavesTitle") => "hr/leaves",
     lang("Hr.jobsTitle") => "hr/jobs",
@@ -22,14 +22,14 @@ $hr_links = [
     lang("Hr.exitTitle") => "hr/exits"
 ];
 
-$payroll_links = [
+ $payroll_links = [
     lang("PayrollPeriods.payrollPeriodsTitle") => "payroll/periods",
     "Work Entries" => "payroll/work-entries",
     // 'Medical Excess' => 'payroll/medical-excess',
     "Loans" => "loans"
 ];
 
-$purchasing_links = [
+ $purchasing_links = [
     //'Dashboard' => 'purchasing',
     lang(
         "Purchasing.storeRequisitionsTitle"
@@ -45,19 +45,19 @@ $purchasing_links = [
     lang("Purchasing.suppliersTitle") => "purchasing/suppliers"
 ];
 
-$transactions_links = [
+ $transactions_links = [
     lang("FinancialDocuments.quoteTitle") => "proformas",
     lang("FinancialDocuments.newQuote") => "proformas/new"
 ];
 
-$maintenance_links = [
+ $maintenance_links = [
     lang("Maintenance.maintenanceTitle") => "maintenance/requests",
     lang(
         "Maintenance.newMaintenanceRequestSidebarTitle"
     ) => "maintenance/requests/new"
 ];
 
-$inventory_links = [
+ $inventory_links = [
     lang("Items.itemTitle") => "items",
     lang("Parts.partTitle") => "parts",
     lang("VehiclesIdentification.vehicleTitle") => "tractors",
@@ -66,22 +66,22 @@ $inventory_links = [
     lang("Items.adjustmentTitle") => "items/adjustment"
 ];
 
-$vehicle_links = [
+ $vehicle_links = [
     lang("Vehicles.vehicleTitle") => "vehicles",
     lang("Vehicles.newVehicle") => "vehicles/new"
 ];
 
-$qpmmetric_links = [
+ $qpmmetric_links = [
     lang("Qpmmetrics.qpmmetricTitle") => "qpmmetrics",
     "New period" => "qpmmetrics/new"
 ];
 
-$user_links = [
+ $user_links = [
     lang("Users.usersModTitle") => "users",
     "New user" => "users/new"
 ];
 
-$report_links = [
+ $report_links = [
     "Reports snapshot" => "reports/snapshot",
     "Status reports" => "reports/status",
     "Proformas reports" => "reports/proformas",
@@ -97,7 +97,7 @@ $report_links = [
 ];
 
 // Payroll
-$payroll_settings_links = [
+ $payroll_settings_links = [
     "Payroll vehicles" => "payroll/vehicles",
     "Payroll income tax rules" => "payroll/income-tax-rules",
     "Payroll benefit types" => "payroll/benefit-types",
@@ -107,11 +107,11 @@ $payroll_settings_links = [
     "Salary settings" => "settings/job-settings"
 ];
 
-$payroll_settings_paths = array_values($payroll_settings_links);
+ $payroll_settings_paths = array_values($payroll_settings_links);
 
 
 // General
-$general_settings_links = [
+ $general_settings_links = [
     "Tax rates" => "settings/tax-rates",
     "Email" => "settings/email",
     "General" => "settings/general",
@@ -121,11 +121,11 @@ $general_settings_links = [
     "User groups" => "settings/groups"
 ];
 
-$general_settings_paths = array_values($general_settings_links);
+ $general_settings_paths = array_values($general_settings_links);
 
 
 // Settings
-$settings_paths = [
+ $settings_paths = [
     "Company" => "settings/company",
     "BSC" => "settings/bsc",
     "Document" => "settings/documents",
@@ -137,11 +137,11 @@ $settings_paths = [
 
 ];
 
-$settings_paths = array_merge($settings_paths, $payroll_settings_paths, $general_settings_paths);
+ $settings_paths = array_merge($settings_paths, $payroll_settings_paths, $general_settings_paths);
 
 
 
-$settings_links = [
+ $settings_links = [
     "Company" => "settings/company",
     //Bsc settings
     "BSC" => "settings/bsc",
@@ -154,15 +154,15 @@ $settings_links = [
 ];
 
 
-$documents_links = [
+ $documents_links = [
     "Documents" => "documents"
 ];
-$bsc_links = [
+ $bsc_links = [
     "Bsc" => "Bsc"
 ];
 
 // Define the array once at the top (OLD)
-$settings_urls = [
+ $settings_urls = [
     "settings/company",
     "settings/banks",
     "settings/consent",
@@ -482,21 +482,20 @@ $settings_urls = [
         </li>
 
         <!-- Documents Group -->
-    <li class="nav-item">
-    <a class="nav-link <?= is_active_url(["documents"]) ?>" href="<?= site_url(
+        <li class="nav-item">
+            <a class="nav-link <?= is_active_url(["documents"]) ?>" href="<?= site_url(
     ADMIN_AREA . "/documents"
 ) ?>">
-        <i class="fas fa-folder-open"></i><span>Documents</span>
-    </a>
-    </li>
-    <!-- BSC Group -->
-    <li class="nav-item">
-        <a class="nav-link <?= is_active_url(["bsc"]) ?>" href="<?= site_url(
-    ADMIN_AREA . "/hr/performances"
-) ?>">
-            <i class="fas fa-chart-line"></i><span>BSC</span>
-        </a>
-    </li>
+                <i class="fas fa-folder-open"></i><span>Documents</span>
+            </a>
+        </li>
+
+        <!-- BSC Group -->
+        <li class="nav-item">
+            <a class="nav-link <?= is_active_url(["bsc", "hr/bsc"]) ?>" href="<?= site_url(ADMIN_AREA . "/hr/bsc") ?>">
+                <i class="fas fa-chart-line"></i><span>BSC</span>
+            </a>
+        </li>
 
         <!-- Qpmmetrics Group -->
         <li class="nav-item d-none">
