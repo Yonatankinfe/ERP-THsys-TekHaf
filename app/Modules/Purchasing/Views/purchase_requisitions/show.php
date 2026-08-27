@@ -3,6 +3,10 @@
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
 <x-page-head>
+
+
+
+
 <div class="row">
 
 <div class="col">
@@ -11,10 +15,12 @@ class="back">&larr;
 <?= lang('Purchasing.purchaseRequisitionsTitle') ?></a>
 </div>
 
+
+
 <div class="col-auto">
 
 <!-- Click "Convert to Purchase Order (PO)" button -->
-<?php if (auth()->user()->inGroup('procurement', 'procurement_manager', 'procurement_officer') && $requisition->approval_status === 'approved' && !$requisition->is_converted_to_po): ?>
+<?php if (auth()->user()->can('purchaserequisitions.convert_to_po') && $requisition->approval_status === 'approved' && !$requisition->is_converted_to_po): ?>
     <a href="<?= url_to('purchase-requisition-convert-po', intval($requisition->id)) ?>" 
        onclick="convertPO(event, this.href)"
        class="d-inline-flex align-items-center btn btn-outline-danger text-decoration-none px-4 rounded-pill me-1">
@@ -30,19 +36,22 @@ class="back">&larr;
     hx-target='#modals-container' 
     hx-trigger="click" 
     hx-swap='innerHTML' 
-    _='on htmx:afterOnLoad wait 10ms then add .show to #modal then add .show to #modal-backdrop'>
+    _='on htmx:afterOnLoad wait 10ms then add .show to #modal then add .show to #modal-backdrop'
+    hx-indicator='#loading-spinner'>
     <?= lang('Purchasing.requestForApproval') ?>
 </button>
 <?php endif ?>
 
 
-<?php if ($user->inGroup('superadmin', 'procurement_manager') && auth()->user()->can('purchaserequisitions.approve') && $requisition->approval_status === 'pending_procurement'): ?>
+<?php if (auth()->user()->can('purchaserequisitions.approve_stage_procurement') && $requisition->approval_status === 'pending_procurement'): ?>
 
 <a class='btn btn-primary text-decoration-none px-4 rounded-pill mb-1 me-1' 
 hx-get='<?= url_to('show-requisition-form-return-to-draft', $requisition->hash_id) ?>' 
 hx-target='#modals-container' 
 hx-trigger='click' 
-hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'>
+hx-swap='innerHTML' 
+_='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'
+hx-indicator='#loading-spinner'>
 <?= lang('Purchasing.labelReturnToDraft') ?>
 </a>
 
@@ -56,13 +65,10 @@ hx-indicator='#loading-spinner'
 _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'><?= lang('Purchasing.labelVerifyAndForward') ?>
 </a>
 
-<div id="loading-spinner" class="htmx-indicator">
-    Loading...
-</div>
 
 <?php endif ?>
 
-<?php if ($user->inGroup('general_manager') && auth()->user()->can('purchaserequisitions.approve') && $requisition->approval_status === 'pending_gm'): ?>
+<?php if (auth()->user()->can('purchaserequisitions.approve_stage_gm') && $requisition->approval_status === 'pending_gm'): ?>
 
 <a class='btn btn-primary text-decoration-none px-4 rounded-pill mb-1 me-1' 
 hx-get='<?= url_to('show-requisition-form-return-to-draft', $requisition->hash_id) ?>' 
@@ -82,17 +88,18 @@ hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal the
 
 
 <?php if (auth()->user()->can('purchaserequisitions.view')): ?>
-<a class="btn btn-outline-dark text-decoration-none px-4 rounded-pill mb-1 me-2" target="_blank" href="<?= url_to('purchaserequisition-print', $requisition->hash_id) ?>"><i class="fas fa-print me-1"></i> Print</a>
+<a class="d-inline-flex align-items-center btn btn-outline-dark text-decoration-none px-4 rounded-pill mb-1 me-1" target="_blank" href="<?= url_to('purchaserequisition-print', $requisition->hash_id) ?>"><i class="fas fa-print me-1"></i> Print</a>
 <?php endif ?>
 
-
-<div class="d-flex justify-content-end mb-3">
-<!-- Old print area -->
-</div>
 
 </div>
 </div>
 </x-page-head>
+
+
+<div id="loading-spinner" class="htmx-indicator">
+    Loading...
+</div>
 
 <div class="row justify-content-end">
 <div class="col-auto">
