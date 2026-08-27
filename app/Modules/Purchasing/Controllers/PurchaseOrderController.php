@@ -192,8 +192,8 @@ class PurchaseOrderController extends AdminController
 
 
             $dataSet[] = [
+                'PO-' . esc($record->reference_number),
                 $supplierNameLink,
-                esc($record->reference_number),
                 esc($record->order_date),
                 esc(number_format($record->purchase_order_total, 2)),
                 $createdByFullName,

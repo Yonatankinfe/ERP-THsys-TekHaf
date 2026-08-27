@@ -771,7 +771,14 @@ class AuthGroups extends BonfireAuthGroups
         "purchaserequisitions.view_stage_procurement" =>
             "Can view purchase requisitions from procurement workflow stage onward",
 
-            
+        "purchaserequisitions.convert_to_po" =>
+            "Can convert an approved purchase requisition to a purchase order",
+        "purchaserequisitions.approve_stage_procurement" =>
+            "Can return-to-draft or forward a purchase requisition at the procurement approval stage",
+        "purchaserequisitions.approve_stage_gm" =>
+            "Can return-to-draft or give final approval to a purchase requisition at the GM approval stage",            
+
+
         /*
         |--------------------------------------------------------------------------
         | Purchase Orders (PO) Permissions

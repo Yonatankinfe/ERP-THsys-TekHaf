@@ -368,7 +368,7 @@ class StoreRequisitionModel extends Model
                 u.first_name,
                 u.last_name,
                 d.title as dept_name, 
-                sri.description as item_description,
+                GROUP_CONCAT(DISTINCT sri.description SEPARATOR ", ") as item_description,
                 SUM(sri.quantity) AS sr_total
             '
             )
