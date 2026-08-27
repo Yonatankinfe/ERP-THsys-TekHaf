@@ -355,6 +355,7 @@ return [
     "labelSupervisor" => "Supervisor",
     "labelSupervisorName" => "Supervisor name",
     "deletePr" => "Delete PR",
+    "addNotes" => "Add notes",
 
     // filter
     "headingCategory" => "Category",

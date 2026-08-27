@@ -32,7 +32,6 @@ class="back">&larr;
 </div>
 <?php endif ?>
 
-
 </div>
 </x-page-head>
 
@@ -46,16 +45,13 @@ class="back">&larr;
     <input type="hidden" name="id" id="id" value="<?= $requisition->id ?>">
 <?php endif; ?>
 
-
 <?php if (! is_null($requisition->hash_id)) : ?>
     <input type="hidden" name="hash_id" id="hash_id" value="<?= $requisition->hash_id ?>">
 <?php endif; ?>
 
-
 <?php if (! is_null($requisition->requested_by)) : ?>
     <input type="hidden" name="requested_by" id="requested_by" value="<?= $requisition->requested_by ?>">
 <?php endif; ?>
-
 
 <x-admin-box>
 
@@ -79,9 +75,7 @@ class="back">&larr;
 </select>
 </div>
 
-
 </div>
-
 
 <div class="col-sm-4">
 <div class="mb-3">
@@ -146,7 +140,6 @@ class="back">&larr;
 </div>
 </div>
 
-
 <div class="col-sm-3">
 <div class="form-group">
 <label for="sourcing_type" class="form-label"><?= lang('Purchasing.lableSourcingType') ?></label>
@@ -195,11 +188,11 @@ class="back">&larr;
             </div>
 
             <div class="col-md-1 mb-2">
-            <input type="text" class="form-control itemunitofmeasure" name="itemunitofmeasure[<?= esc($index) ?>]" id="itemunitofmeasure_<?= $index + 1 ?>" placeholder="<?= lang('Purchasing.labelUnitOfMeasurementShort2') ?>" value="<?= esc($item->unit_of_measure ?? '') ?>">
+                <?= getUomSelectOptions($item->unit_of_measure, $index, [], true) ?>
             </div>
 
             <div class="col-md-1 mb-2">
-            <input type="text" class="form-control itemquantity" name="itemquantity[<?= esc($index) ?>]" id="itemquantity_<?= $index + 1 ?>" placeholder="<?= lang('Purchasing.labelMaterialQty') ?>" value="<?= esc(intval($item->quantity) ?? '1') ?>" min="1" required>
+            <input type="number" class="form-control itemquantity" name="itemquantity[<?= esc($index) ?>]" id="itemquantity_<?= $index + 1 ?>" placeholder="<?= lang('Purchasing.labelQty') ?>" value="<?= esc(intval($item->quantity) ?? '1') ?>" min="1" required>
             </div>
 
             <div class="col-md-3 mb-2">
@@ -216,13 +209,14 @@ class="back">&larr;
         <?php endforeach; ?>
         <?php else: ?>
 
+        <?php $rowIndex = 1; ?>
+
         <!-- Default row if no items are available -->
         <div class="row tr_input">
 
             <div class="col-md-2 mb-2">
                 <input type="hidden" placeholder="Id" class="form-control itemid" name="itemid[]" id="itemid_1" readonly>
                 <input type="text" class="form-control itemcode" name="itemcode[]" id="itemcode_1" placeholder="<?= lang('Purchasing.searchCode') ?>">
-
             </div>            
 
             <div class="col-md-4 mb-2">                
@@ -230,12 +224,11 @@ class="back">&larr;
             </div>
 
             <div class="col-md-1 mb-2">                    
-                <input type="text" class="form-control itemunitofmeasure" name="itemunitofmeasure[]" id="itemunitofmeasure_1" placeholder="<?= lang('Purchasing.labelUnitOfMeasurementShort2') ?>" value="PCS">
+                <?= getUomSelectOptions(null, $rowIndex) ?>
             </div>
 
-
             <div class="col-md-1 mb-2">
-                <input type="number" class="form-control itemquantity" name="itemquantity[]" id="itemquantity_1" placeholder="<?= lang('Purchasing.labelMaterialQty') ?>" value="1" min="1" required>
+                <input type="number" class="form-control itemquantity" name="itemquantity[]" id="itemquantity_1" placeholder="<?= lang('Purchasing.labelQty') ?>" value="" min="1" required>
             </div>          
 
             <div class="col-md-3 mb-2">
@@ -248,7 +241,6 @@ class="back">&larr;
     <?php endif; ?>
 
 </div>
-
 
 <div class="mt-3 text-center">
 <button
@@ -282,7 +274,6 @@ hx-include="#next_item_index"
 
 <?= asset_link('admin/jqueryui/jquery-ui.min.css', 'css') ?>
 <?= asset_link('admin/jqueryui/jquery-ui.min.js', 'js') ?>
-
 
 <script>
 
