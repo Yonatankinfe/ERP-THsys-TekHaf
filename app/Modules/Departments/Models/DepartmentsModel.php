@@ -177,6 +177,7 @@ class DepartmentsModel extends Model
     {
         return $this->where("status", $status)
             ->where("deleted_at", null)
+            ->orderBy("title", "ASC")
             ->findAll();
     }
 
