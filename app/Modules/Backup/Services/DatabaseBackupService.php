@@ -7,11 +7,12 @@ class DatabaseBackupService
 {
     protected string $backupDir;
     protected int $retentionDays;
+    protected int $batchSize = 1000; // For large tables
 
     public function __construct()
     {
-        $this->backupDir    = WRITEPATH . 'backups/';
-        $this->retentionDays = (int) (env('backup.retentionDays') ?? 7);
+        $this->backupDir = WRITEPATH . "backups/";
+        $this->retentionDays = (int) (env("backup.retentionDays") ?? 7);
 
         if (!is_dir($this->backupDir)) {
             mkdir($this->backupDir, 0755, true);
@@ -20,75 +21,243 @@ class DatabaseBackupService
 
     public function run(): array
     {
-        if (!function_exists('exec')) {
-            $message = 'exec() is disabled on this server — backup cannot run.';
-            log_message('critical', $message);
-            return ['success' => false, 'message' => $message];
+        // Prevent PHP script execution timeout and memory exhaust
+        set_time_limit(300); // Set 5 minutes limit
+        ini_set('memory_limit', '512M');
+        
+        try {
+            $timestamp = date("Y-m-d_H-i-s");
+            $sqlFile = $this->backupDir . "backup-{$timestamp}.sql";
+
+            // Generate SQL backup using pure PHP
+            $this->generateBackup($sqlFile);
+
+            // Try to compress using ZipArchive
+            $finalFile = $this->compressBackup($sqlFile);
+
+            // Clean up the SQL file if compression succeeded
+            if (file_exists($sqlFile) && $finalFile !== $sqlFile) {
+                unlink($sqlFile);
+            }
+
+            return [
+                "success" => true,
+                "file" => basename($finalFile),
+                "deleted" => $this->cleanupOldBackups($this->retentionDays)
+            ];
+        } catch (\Exception $e) {
+            $message = "Backup failed: " . $e->getMessage();
+            log_message("error", $message);
+            return ["success" => false, "message" => $message];
         }
-
-        $db = Database::connect();
-        $optionFile = $this->writeMysqlOptionFile($db);
-
-        $timestamp = date('Y-m-d_H-i-s');
-        $sqlFile   = $this->backupDir . "backup-{$timestamp}.sql";
-        $zipFile   = "{$sqlFile}.zip";
-
-        $dumpCommand = sprintf(
-            'mysqldump --defaults-extra-file=%s %s > %s 2>&1',
-            escapeshellarg($optionFile),
-            escapeshellarg($db->database),
-            escapeshellarg($sqlFile)
-        );
-
-        exec($dumpCommand, $dumpOutput, $dumpStatus);
-        unlink($optionFile); // credentials file is single-use — gone immediately either way
-
-        if ($dumpStatus !== 0) {
-            $message = 'mysqldump failed: ' . implode("\n", $dumpOutput);
-            log_message('error', $message);
-            return ['success' => false, 'message' => $message];
-        }
-
-        $zipCommand = sprintf('zip -j %s %s', escapeshellarg($zipFile), escapeshellarg($sqlFile));
-        exec($zipCommand, $zipOutput, $zipStatus);
-
-        if ($zipStatus !== 0 || !file_exists($zipFile)) {
-            $message = 'Compression failed — leaving .sql file in place: ' . implode("\n", $zipOutput);
-            log_message('error', $message);
-            return ['success' => false, 'message' => $message, 'file' => basename($sqlFile)];
-        }
-
-        unlink($sqlFile); // only delete the raw dump once the zip is confirmed to exist
-
-        return [
-            'success' => true,
-            'file'    => basename($zipFile),
-            'deleted' => $this->cleanupOldBackups($this->retentionDays),
-        ];
     }
 
-    protected function writeMysqlOptionFile($db): string
+    protected function generateBackup(string $sqlFile): void
     {
-        // Written inside our own writable dir (not shared /tmp), 0600, deleted right after use —
-        // avoids the password ever appearing in `ps aux` for other tenants to see.
-        $optionFile = $this->backupDir . '.my_' . bin2hex(random_bytes(8)) . '.cnf';
-        $contents   = "[client]\nhost={$db->hostname}\nuser={$db->username}\npassword=\"{$db->password}\"\n";
+        $db = Database::connect();
+        $handle = fopen($sqlFile, "w");
 
-        file_put_contents($optionFile, $contents);
-        chmod($optionFile, 0600);
+        if (!$handle) {
+            throw new \Exception("Cannot create SQL file: {$sqlFile}");
+        }
 
-        return $optionFile;
+        // Write header
+        fwrite($handle, "-- --------------------------------------------\n");
+        fwrite($handle, "-- Database Backup\n");
+        fwrite($handle, "-- Generated: " . date("Y-m-d H:i:s") . "\n");
+        fwrite($handle, "-- Database: {$db->database}\n");
+        fwrite($handle, "-- --------------------------------------------\n\n");
+
+        // Set foreign key checks off
+        fwrite($handle, "SET FOREIGN_KEY_CHECKS=0;\n\n");
+
+        // Get all tables
+        $tables = $db->query("SHOW TABLES")->getResultArray();
+
+        if (empty($tables)) {
+            fclose($handle);
+            throw new \Exception("No tables found in database.");
+        }
+
+        foreach ($tables as $table) {
+            $tableName = reset($table);
+            $this->dumpTable($db, $handle, $tableName);
+        }
+
+        // Set foreign key checks on
+        fwrite($handle, "\nSET FOREIGN_KEY_CHECKS=1;\n");
+
+        fclose($handle);
+
+        // Verify the backup file has content
+        if (filesize($sqlFile) < 100) {
+            throw new \Exception("Backup file is too small, likely empty.");
+        }
+    }
+
+    protected function dumpTable($db, $handle, string $tableName): void
+    {
+        // Get table structure
+        $createTable = $db
+            ->query("SHOW CREATE TABLE `{$tableName}`")
+            ->getRowArray();
+
+        if (!$createTable) {
+            log_message(
+                "warning",
+                "Could not get structure for table: {$tableName}"
+            );
+            return;
+        }
+
+        // Write DROP TABLE
+        fwrite($handle, "-- --------------------------------------------\n");
+        fwrite($handle, "-- Table: {$tableName}\n");
+        fwrite($handle, "-- --------------------------------------------\n");
+        fwrite($handle, "DROP TABLE IF EXISTS `{$tableName}`;\n");
+        fwrite($handle, $createTable["Create Table"] . ";\n\n");
+
+        // Get table data
+        $countQuery = $db->query(
+            "SELECT COUNT(*) as count FROM `{$tableName}`"
+        );
+        $totalRows = $countQuery->getRow()->count ?? 0;
+
+        if ($totalRows == 0) {
+            fwrite($handle, "-- Table is empty\n\n");
+            return;
+        }
+
+        fwrite($handle, "-- Total rows: {$totalRows}\n");
+
+        // Fetch data in batches
+        $offset = 0;
+        $isFirstBatch = true;
+
+        while ($offset < $totalRows) {
+            $rows = $db
+                ->query(
+                    "SELECT * FROM `{$tableName}` LIMIT {$this->batchSize} OFFSET {$offset}"
+                )
+                ->getResultArray();
+
+            if (empty($rows)) {
+                break;
+            }
+
+            // Get column names
+            $columns = array_keys($rows[0]);
+            $escapedColumns = array_map(function ($col) {
+                return "`{$col}`";
+            }, $columns);
+            $columnsStr = implode(",", $escapedColumns);
+
+            foreach ($rows as $row) {
+                if ($isFirstBatch) {
+                    // Write INSERT for first row
+                    fwrite(
+                        $handle,
+                        "INSERT INTO `{$tableName}` ({$columnsStr}) VALUES \n"
+                    );
+                    $isFirstBatch = false;
+                } else {
+                    // Write comma for subsequent rows
+                    fwrite($handle, ",\n");
+                }
+
+                // Format values
+                $values = array_map(function ($value) use ($db) {
+                    if ($value === null) {
+                        return "NULL";
+                    }
+                    return "'" . $db->escapeString($value) . "'";
+                }, $row);
+
+                fwrite($handle, "(" . implode(",", $values) . ")");
+            }
+
+            $offset += $this->batchSize;
+
+            // Write semicolon after each batch
+            fwrite($handle, ";\n\n");
+
+            // Free memory
+            unset($rows);
+
+            // Reset for next batch
+            $isFirstBatch = true;
+        }
+
+        fwrite($handle, "\n");
+    }
+
+    protected function compressBackup(string $sqlFile): string
+    {
+        // 1. Try ZipArchive
+        if (class_exists("ZipArchive")) {
+            $zipFile = str_replace(".sql", ".zip", $sqlFile);
+            $zip = new \ZipArchive();
+
+            if (
+                $zip->open(
+                    $zipFile,
+                    \ZipArchive::CREATE | \ZipArchive::OVERWRITE
+                ) === true
+            ) {
+                $zip->addFile($sqlFile, basename($sqlFile));
+                $zip->close();
+
+                if (file_exists($zipFile) && filesize($zipFile) > 0) {
+                    return $zipFile;
+                }
+            }
+            log_message(
+                "warning",
+                "ZipArchive failed to create file, trying gzip fallback."
+            );
+        }
+
+        // 2. Try Gzip fallback using streams (memory-safe for large files)
+        if (function_exists("gzopen")) {
+            $gzFile = $sqlFile . ".gz";
+            $srcHandle = fopen($sqlFile, "rb");
+            $gzHandle = gzopen($gzFile, "wb9");
+
+            if ($srcHandle && $gzHandle) {
+                while (!feof($srcHandle)) {
+                    gzwrite($gzHandle, fread($srcHandle, 524288)); // 512KB chunks
+                }
+                fclose($srcHandle);
+                gzclose($gzHandle);
+
+                if (file_exists($gzFile) && filesize($gzFile) > 0) {
+                    return $gzFile;
+                }
+            }
+        }
+
+        // 3. Fallback to SQL if compression is unavailable
+        log_message(
+            "info",
+            "No compression extension available on server. Kept .sql file."
+        );
+        return $sqlFile;
     }
 
     protected function cleanupOldBackups(int $days): array
     {
         $deleted = [];
-        $cutoff  = time() - ($days * 24 * 60 * 60);
+        $cutoff = time() - $days * 24 * 60 * 60;
 
-        foreach (glob($this->backupDir . '*.zip') as $file) {
+        // Clean .zip, .gz, and .sql files
+        foreach (
+            glob($this->backupDir . "*.{zip,gz,sql}", GLOB_BRACE)
+            as $file
+        ) {
             if (is_file($file) && filemtime($file) < $cutoff) {
-                unlink($file);
-                $deleted[] = basename($file);
+                if (unlink($file)) {
+                    $deleted[] = basename($file);
+                }
             }
         }
 
