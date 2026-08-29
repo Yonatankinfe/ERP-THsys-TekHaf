@@ -834,6 +834,7 @@ class GoodsReceivingController extends AdminController
     private function buildSupplierLink($record): string
     {
         $supplierName = esc(mb_strtoupper($record->supp_name ?? "N/A"));
+        $supplierName = shorten_title($supplierName, 30);
         $phone = !empty($record->supp_phone) ? esc($record->supp_phone) : "N/A";
         $tin = !empty($record->supp_tin) ? esc($record->supp_tin) : "N/A";
 
