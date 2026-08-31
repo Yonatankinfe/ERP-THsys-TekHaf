@@ -93,16 +93,6 @@ class QuoteController extends AdminController
         $groups = setting("AuthGroups.groups");
         asort($groups);
 
-        /*  if (
-            !$user->inGroup('admin', 'superadmin', 'marketing', 'manager', 'general_manager', 'general_management') &&
-            !$itsMe
-        ) {
-            return redirect()
-                ->to(ADMIN_AREA)
-                ->with('error', lang('Bonfire.notAuthorized'));
-        }
-        */
-
         if (!$hasListPermission && !$hasAllAccess && !$itsMe) {
             return redirect()
                 ->to(ADMIN_AREA)
@@ -685,13 +675,6 @@ class QuoteController extends AdminController
         }
     }
 
-    /**
-     * Creates new or saves an edited a invoice.
-     *
-     * @return \CodeIgniter\HTTP\RedirectResponse|void
-     *
-     * @throws ReflectionException
-     */
     public function save()
     {
         // Gather invoice data
@@ -726,7 +709,6 @@ class QuoteController extends AdminController
         $bankId = $this->request->getPost("bank_id");
         $bankId = !empty($bankId) ? $bankId : null;
 
-        //$bankId = $this->request->getPost('bank_id') ?: null;
         $subTotal = $this->request->getPost("sub_total_amount");
         $taxAmount = $this->request->getPost("tax_amount");
         $grandTotal = $this->request->getPost("grand_total_amount");
@@ -736,10 +718,11 @@ class QuoteController extends AdminController
         $afterSalesServiceText = $this->request->getPost(
             "after_sales_service_text"
         );
+        $paymentTerms = $this->request->getPost("payment_terms");
 
         // Load input from the request
-        $offerValidity = $this->request->getPost("offer_validity"); // e.g., 10
-        $issueDate = $this->request->getPost("issue_date"); // e.g., "2025-01-08"
+        $offerValidity = $this->request->getPost("offer_validity");
+        $issueDate = $this->request->getPost("issue_date");
 
         // Calculate "Valid Until" date
         if (!empty($offerValidity) && !empty($issueDate)) {
@@ -748,7 +731,7 @@ class QuoteController extends AdminController
                 strtotime("+$offerValidity days", strtotime($issueDate))
             );
         } else {
-            $validUntilDate = null; // Fallback in case input is missing
+            $validUntilDate = null;
         }
 
         $priceCondition = $this->request->getPost("price_condition");
@@ -759,16 +742,12 @@ class QuoteController extends AdminController
         $trainingText = $this->request->getPost("training_text");
 
         $itemIdArray = $this->request->getPost("itemid");
-
-        // 'quote' or 'sales_invoice'
         $type = "quote";
         $approvalStatus = "draft";
 
         $validation = \Config\Services::validation();
 
-        /** add validation rules of meta to the model */
-        /** the itemquantity must be integer, decimal is not working */
-
+        // IMPORTANT: Your validation has issues - itemquantity is required|integer but you're using decimals
         $validationRules = [
             "client_id" => [
                 "label" => lang("FinancialDocuments.labelCompanyOrPersonId"),
@@ -782,7 +761,6 @@ class QuoteController extends AdminController
                 "label" => "Bank ID",
                 "rules" => "permit_empty|integer"
             ],
-
             "issue_date" => [
                 "label" => lang("FinancialDocuments.labelQuoteDate"),
                 "rules" => "required|valid_date[Y-m-d]"
@@ -797,10 +775,9 @@ class QuoteController extends AdminController
                 "label" => lang("FinancialDocuments.labelQuoteValidUntil"),
                 "rules" => "permit_empty|valid_date[Y-m-d]"
             ],
-
             "itemid.*" => [
                 "label" => lang("FinancialDocuments.labelItemId"),
-                "rules" => "required|integer"
+                "rules" => "permit_empty|integer"
             ],
             "itemdescription.*" => [
                 "label" => lang("FinancialDocuments.labelItemDescription"),
@@ -808,13 +785,12 @@ class QuoteController extends AdminController
             ],
             "itemquantity.*" => [
                 "label" => lang("FinancialDocuments.labelItemQuantity"),
-                "rules" => "required|integer|greater_than[0]"
+                "rules" => "required|numeric|greater_than[0]"
             ],
             "itemprice.*" => [
                 "label" => lang("FinancialDocuments.labelItemUnitPrice"),
                 "rules" => "required|decimal|greater_than[0]"
             ],
-
             "line_total.*" => [
                 "label" => lang("FinancialDocuments.labelItemLineTotal"),
                 "rules" => "required|decimal|greater_than[0]"
@@ -857,42 +833,30 @@ class QuoteController extends AdminController
         }
 
         $db = \Config\Database::connect();
-        $db->transStart();
+        $db->transStart(); // Start transaction
 
         try {
-            // Existing code remains the same until the database operations start
-
             // Handle create and update
             if (!empty($requestData["id"])) {
                 // Update existing invoice
                 $financialDocumentId = $requestData["id"];
                 $hash_id = $requestData["hash_id"];
                 $financialDocument->fill($this->request->getPost());
+                $financialDocument->bank_id = $bankId;
                 $financialDocument->grand_total_amount = $subTotal + $taxAmount;
+                $financialDocument->payment_terms = $paymentTerms;
 
-                if (
-                    $financialDocument->hasChanged("client_id") ||
-                    $financialDocument->hasChanged("bank_id") ||
-                    $financialDocument->hasChanged("issue_date") ||
-                    $financialDocument->hasChanged("valid_until") ||
-                    $financialDocument->hasChanged("sub_total_amount") ||
-                    $financialDocument->hasChanged("grand_total_amount") ||
-                    $financialDocument->hasChanged("payment_method") ||
-                    $financialDocument->hasChanged("payment_terms") ||
-                    $financialDocument->hasChanged("offer_validity") ||
-                    $financialDocument->hasChanged("delivery_time") ||
-                    $financialDocument->hasChanged("warranty_period") ||
-                    $financialDocument->hasChanged(
-                        "after_sales_service_text"
-                    ) ||
-                    $financialDocument->hasChanged("training_text") ||
-                    $financialDocument->hasChanged("price_condition") ||
-                    $financialDocument->hasChanged("manufacturer") ||
-                    $financialDocument->hasChanged("country_of_origin") ||
-                    $financialDocument->hasChanged("year_of_manufacture")
-                ) {
-                    $financialDocumentModel->save($financialDocument);
+            // Header update
+            if ($financialDocument->hasChanged()) {
+                if (!$financialDocumentModel->save($financialDocument)) {
+                    throw new \RuntimeException(
+                        "Failed to update invoice header: " . implode(', ', $financialDocumentModel->errors() ?: ['unknown validation error'])
+                    );
                 }
+            }
+
+
+
             } else {
                 $hash_id = $this->generateUniqueHashId();
                 $referenceNumber = $this->generateReferenceNumber($type);
@@ -910,8 +874,10 @@ class QuoteController extends AdminController
                     "reference_number" => $referenceNumber,
                     "sub_total_amount" => $subTotal,
                     "tax_amount" => $taxAmount,
+                    "net_amount"         => $subTotal + $taxAmount,
                     "grand_total_amount" => $grandTotal,
                     "payment_method" => $paymentMethod,
+                    "payment_terms" => $paymentTerms, // ADDED: This was missing!
                     "offer_validity" => $offerValidity,
                     "delivery_time" => $deliveryTime,
                     "warranty_period" => $warrantyPeriod,
@@ -925,47 +891,62 @@ class QuoteController extends AdminController
                     "created_at" => date("Y-m-d H:i:s"),
                     "updated_at" => date("Y-m-d H:i:s")
                 ];
-                // Create new invoice
+
                 $financialDocumentId = $financialDocumentModel->insert(
                     $invoiceData,
                     true
-                ); // Returns insert ID
-            }
+                );
 
-            // Handle item rows
-            if (!empty($requestData["itemdescription"])) {
-                $financialDocumentItemModel
-                    ->where("financial_document_id", $financialDocumentId)
-                    ->delete();
-
-                $itemData = [];
-                foreach (
-                    $requestData["itemdescription"]
-                    as $index => $description
-                ) {
-                    $itemData = [
-                        "financial_document_id" => $financialDocumentId,
-                        "item_id" => $requestData["itemid"][$index],
-                        "item_description" => $description,
-                        "unit_price" => $requestData["itemprice"][$index],
-                        "quantity" => $requestData["itemquantity"][$index],
-                        "line_amount" => $requestData["line_total"][$index],
-                        "tax_rate_id" =>
-                            $requestData["itemdefaulttaxrateid"][$index],
-                        "tax_rate" =>
-                            $requestData["itemdefaulttaxrateamount"][$index],
-                        "line_tax_amount" =>
-                            $requestData["line_tax_amount"][$index]
-                    ];
-
-                    $financialDocumentItemModel->insert($itemData);
+                if (!$financialDocumentId) {
+                    throw new \RuntimeException(
+                        "Failed to save invoice header: " . implode(', ', $financialDocumentModel->errors() ?: ['unknown validation error'])
+                    );
                 }
+
+
             }
 
+                // Inside save() method, update the item processing loop:
+                if (!empty($requestData["itemdescription"])) {
+                    // Delete existing items
+                    $financialDocumentItemModel
+                        ->where("financial_document_id", $financialDocumentId)
+                        ->delete();
+
+                    foreach ($requestData["itemdescription"] as $index => $description) {
+                        // Sanitize item_id: set to NULL if empty to satisfy foreign keys
+                        $itemId = !empty($requestData["itemid"][$index]) ? $requestData["itemid"][$index] : null;
+                        
+                        // Sanitize tax_rate_id
+                        $taxRateId = !empty($requestData["itemdefaulttaxrateid"][$index]) ? $requestData["itemdefaulttaxrateid"][$index] : null;
+
+                        // Item insert
+                        $itemData = [
+                            "financial_document_id" => $financialDocumentId,
+                            "item_id"                => $itemId,
+                            "item_description"       => $description,
+                            "unit_price"             => $requestData["itemprice"][$index],
+                            "quantity"               => $requestData["itemquantity"][$index],
+                            "line_amount"            => $requestData["line_total"][$index],
+                            "tax_rate_id"            => $taxRateId,
+                            "tax_rate"               => $requestData["itemdefaulttaxrateamount"][$index] ?? 0.15,
+                            "tax_amount"             => $requestData["line_tax_amount"][$index] ?? 0.00, // ADD
+                            "line_tax_amount"        => $requestData["line_tax_amount"][$index] ?? 0.00,
+                            "line_total_amount"      => $requestData["line_total"][$index], // ADD — confirm vs. line_amount
+                        ];
+
+                        $financialDocumentItemModel->insert($itemData);
+                    }
+                }
+
+            // Complete the transaction
             $db->transComplete();
 
+            // Check transaction status
             if ($db->transStatus() === false) {
-                throw new \RuntimeException("Transaction failed.");
+                throw new \RuntimeException(
+                    "Transaction failed. Please check your database connection and foreign key constraints."
+                );
             }
 
             session()->setFlashdata(
@@ -981,13 +962,34 @@ class QuoteController extends AdminController
                     $this->adminLink . "edit/" . $hash_id
                 )
                 ->setStatusCode(200);
-        } catch (\Exception $e) {
-            $db->transRollback();
-            echo alert("danger", $e->getMessage());
-            exit();
-        }
+            } catch (\Exception $e) {
+                // Rollback the transaction
+                $db->transRollback();
+                
+                // Get the actual database error if available
+                $dbError = '';
+                if (isset($db)) {
+                    $dbError = $db->error();
+                    log_message('error', 'Database error: ' . print_r($dbError, true));
+                }
+                
+                // Log everything for debugging
+                log_message('error', 'Transaction failed: ' . $e->getMessage());
+                log_message('error', 'Stack trace: ' . $e->getTraceAsString());
+                log_message('error', 'Last query: ' . $db->getLastQuery());
+                
+                // Return a proper error response
+                $errorMsg = "Error: " . $e->getMessage();
+                if (!empty($dbError['message'])) {
+                    $errorMsg .= "\nDB Error: " . $dbError['message'];
+                }
+                
+                echo alert("danger", $errorMsg);
+                exit();
+            }
     }
 
+    
     /**
      * Display the "print quote" form.
      */
@@ -1029,7 +1031,7 @@ class QuoteController extends AdminController
 
         $currentUser = auth()->user();
         $hasListPermission = $currentUser->can("quotes.list");
-        $hasAllAccess = $currentUser->can("quotes.all_access");        
+        $hasAllAccess = $currentUser->can("quotes.all_access");
 
         $itsMe =
             auth()->user()->can("quotes.view") &&
