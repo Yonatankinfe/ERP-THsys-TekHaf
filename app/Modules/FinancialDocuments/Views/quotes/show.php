@@ -19,7 +19,7 @@ $this->extend('master') ?>
 <x-page-head>
 <div class="row">
 <div class="col">
-<a href="<?= site_url(ADMIN_AREA . '/proformas') ?>"
+<a href="<?= $backLink ?>"
 class="back">&larr;
 <?= lang('FinancialDocuments.quoteName') ?></a>
 </div>

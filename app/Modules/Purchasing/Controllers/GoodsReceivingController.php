@@ -157,6 +157,8 @@ class GoodsReceivingController extends AdminController
         return $counts;
     }
 
+    
+
     /**
      * Get GRV table data for DataTables
      */
