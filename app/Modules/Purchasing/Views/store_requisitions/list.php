@@ -43,7 +43,7 @@
     </div>
 </x-page-head>
 
-<div class="row mb-4">
+<div class="row mb-2">
 
         <div class="col-12 col-md-6 col-xl-3 mb-3">
             <div class="card border rounded-3 shadow-sm">

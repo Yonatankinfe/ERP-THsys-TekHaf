@@ -75,6 +75,47 @@ class FinancialDocumentModel extends Model
         "60" => "60 days"
     ];
 
+    // Define the valid options for delivery_time
+    protected $deliveryTimeOptions = [
+        "1_2_days"   => "1-2 days",
+        "2_3_days"   => "2-3 days",
+        "3_5_days"   => "3-5 days",
+        "5_7_days"   => "5-7 days",
+        "7_10_days"  => "7-10 days",
+        "10_14_days" => "10-14 days",
+        "2_4_weeks"  => "2-4 weeks",
+        "1_2_months" => "1-2 months",
+        "2_4_months" => "2-4 months",
+        "from_stock" => "From Stock, but on First Comes First Served basis.",
+        "stock"      => "Stock",
+    ]; 
+
+    // Define the valid options for delivery_location
+    protected $deliveryLocationOptions = [
+        "mekelle_store" => "Mekelle Store",
+        "addis_ababa_store" => "Addis Ababa Store",
+        "on_site" => "On-site"
+    ];
+
+    // Define the valid options for delivery_time
+    protected $paymentMethodOptions = [
+        "bank_transfer" => "Bank transfer",
+        "cash" => "Cash",
+        "cheque" => "Cheque",
+        "online_payment" => "Online payment",
+        "other" => "Other"
+    ];   
+
+    protected $warrantyPeriodOptions = [
+        "none"                                          => "No warranty",
+        "3_months"                                      => "3 months",
+        "6_months"                                      => "6 months",
+        "1_year"                                        => "1 year",
+        "2_years_or_2000_hr"                            => "2 years or 2000Hr (which comes first)",
+        "2_years_or_2000_hr_and_6_months_for_implements" => "2 years or 2000Hr (which comes first) for tractors and 6 months for implements",
+    ];
+
+
     // Define the valid options for type
     protected $salesTypeOptions = [
         "cash_sales_invoice" => "Cash sales",
@@ -331,6 +372,85 @@ class FinancialDocumentModel extends Model
     {
         return array_key_exists($value, $this->offerValidityOptions);
     }
+
+    /**
+     * Get the available options for delivery location.
+     *
+     * @return array
+     */
+    public function getDeliveryLocationOptions(): array
+    {
+        return $this->deliveryLocationOptions;
+    }
+
+
+    /**
+     * Get the available options for delivery time.
+     *
+     * @return array
+     */
+    public function getDeliveryTimeOptions(): array
+    {
+        return $this->deliveryTimeOptions;
+    }
+
+
+    /**
+     * Validate offer validity input.
+     *
+     * @param string|null $value
+     * @return bool
+     */
+    public function validateDeliveryTime(?string $value): bool
+    {
+        return array_key_exists($value, $this->deliveryTimeOptions);
+    }
+
+
+    /**
+     * Get the available options for payment method.
+     *
+     * @return array
+     */
+    public function getPaymentMethodOptions(): array
+    {
+        return $this->paymentMethodOptions;
+    }
+
+    /**
+     * Validate payment method input.
+     *
+     * @param string|null $value
+     * @return bool
+     */
+    public function validatePaymentMethod(?string $value): bool
+    {
+        return array_key_exists($value, $this->paymentMethodOptions);
+    }
+
+
+
+    /**
+     * Get the available options for warranty period.
+     *
+     * @return array
+     */
+    public function getWarrantyPeriodOptions(): array
+    {
+        return $this->warrantyPeriodOptions;
+    }
+
+    /**
+     * Validate warranty period input.
+     *
+     * @param string|null $value
+     * @return bool
+     */
+    public function validateWarrantyPeriod(?string $value): bool
+    {
+        return array_key_exists($value, $this->warrantyPeriodOptions);
+    }
+    
 
     // Get sales type lable
     public function getSalesTypeLabel($type)
@@ -1605,7 +1725,7 @@ class FinancialDocumentModel extends Model
         return $this->db
             ->table("financial_documents fd")
             ->distinct()
-            ->select("fd.created_by, u.first_name, u.last_name")
+            ->select("fd.user_id, fd.created_by, u.first_name, u.last_name")
             ->join("users u", "u.id = fd.created_by", "left")
             ->where("fd.type", "quote")
             ->where("fd.created_by IS NOT NULL")
@@ -2145,4 +2265,88 @@ class FinancialDocumentModel extends Model
 
         return $trends;
     }
+
+    /**
+     * Get the sales invoice that was converted from a proforma invoice.
+     *
+     * @param int $proformaId The ID of the proforma invoice.
+     * @return object|null The sales invoice record.
+     */
+
+    public function getLinkedSalesInvoice($proformaId)
+    {
+        // Look for the record that was "converted from" this ID
+        return $this->where("converted_from_id", $proformaId)
+            ->whereIn("type", [
+                "sales_invoice",
+                "cash_sales_invoice",
+                "credit_sales_invoice"
+            ])
+            ->first();
+    }
+
+/**
+ * Count quotes created today
+ */
+public function countQuotesToday(): int
+{
+    $today = date('Y-m-d');
+    return $this->where('type', 'quote')
+        ->where('DATE(created_at)', $today)
+        ->countAllResults();
+}
+
+/**
+ * Count quotes created in the past 7 days
+ */
+public function countQuotesPast7Days(): int
+{
+    $sevenDaysAgo = date('Y-m-d', strtotime('-7 days'));
+    return $this->where('type', 'quote')
+        ->where('DATE(created_at) >=', $sevenDaysAgo)
+        ->countAllResults();
+}
+
+/**
+ * Count quotes created in the past 30 days
+ */
+public function countQuotesPast30Days(): int
+{
+    $thirtyDaysAgo = date('Y-m-d', strtotime('-30 days'));
+    return $this->where('type', 'quote')
+        ->where('DATE(created_at) >=', $thirtyDaysAgo)
+        ->countAllResults();
+}
+
+/**
+ * Get clients with quote counts for filter dropdown
+ */
+public function getClientsWithQuoteCounts(): array
+{
+    $db = \Config\Database::connect();
+    
+    $results = $db->table('financial_documents fd')
+        ->select('c.id, c.title, COUNT(fd.id) as quote_count')
+        ->join('clients c', 'c.id = fd.client_id')
+        ->where('fd.type', 'quote')
+        ->where('fd.deleted_at', null)
+        ->groupBy('c.id, c.title')
+        ->orderBy('c.title', 'ASC')
+        ->get()
+        ->getResultArray();
+    
+    $clients = [];
+    foreach ($results as $result) {
+        $clients[] = [
+            'id' => $result['id'],
+            'display' => $result['title'] . ' (' . $result['quote_count'] . ' quotes)'
+        ];
+    }
+    
+    return $clients;
+}
+
+    
+
+    
 }

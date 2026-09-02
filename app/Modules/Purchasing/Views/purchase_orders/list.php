@@ -24,24 +24,24 @@
 </style>
 
 
-    <x-page-head>
-        <div class="row">
-            <div class="col">
-                <h2 class="text-2xl font-semibold"><?= lang('Purchasing.purchaseOrdersTitle') ?></h2>
-            </div>
-            <?php if (auth()->user()->can('purchaseorders.create')): ?>
-                <div class="col-auto">          
-
-            <a href="<?= url_to('purchaseorder-new') ?>" class="d-inline-flex align-items-center btn btn-primary px-4 py-2 text-decoration-none rounded-pill"><i class="fas fa-plus me-2"></i><?= lang(
-    'Purchasing.newPurchaseOrderPage',
-) ?></a>
-                </div>
-            <?php endif ?>
+<x-page-head>
+    <div class="row">
+        <div class="col">
+            <h2 class="text-2xl font-semibold"><?= lang('Purchasing.purchaseOrdersTitle') ?></h2>
         </div>
-    </x-page-head>
+        <?php if (auth()->user()->can('purchaseorders.create')): ?>
+            <div class="col-auto">          
+
+        <a href="<?= url_to('purchaseorder-new') ?>" class="d-inline-flex align-items-center btn btn-primary px-4 py-2 text-decoration-none rounded-pill"><i class="fas fa-plus me-2"></i><?= lang(
+'Purchasing.newPurchaseOrderPage',
+) ?></a>
+            </div>
+        <?php endif ?>
+    </div>
+</x-page-head>
 
 
-<div class="row mb-4">
+<div class="row mb-2">
 <div class="col-12 col-md-6 col-xl d-none d-lg-block mb-3">
 <div class="card border rounded-3 shadow-sm">
 <div class="card-body">

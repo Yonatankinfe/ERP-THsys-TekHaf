@@ -1,17 +1,19 @@
 <?php 
 use App\Modules\FinancialDocuments\Models\FinancialDocumentModel;
+use App\Modules\Items\Models\ItemModel;
 use Bonfire\Users\Models\UserModel;
 
-$financialDocumentModel = new FinancialDocumentModel();
+$fdModel = new FinancialDocumentModel();
+$itemModel = new ItemModel();
 $userModel = new UserModel();
 
 $userId = auth()->id();
 $user = $userModel->find($userId);
 
-$offerLabel = $financialDocumentModel->getOfferValidityLabel($financialDocument->offer_validity);
-$deliveryTimeLabel = $financialDocumentModel->getDeliveryTimeLabel($financialDocument->delivery_time);
-$paymentMethodLabel = $financialDocumentModel->getPaymentMethodLabel($financialDocument->payment_method);
-$getWarrantyPeriodLabel = $financialDocumentModel->getWarrantyPeriodLabel($financialDocument->warranty_period);
+$offerLabel = $fdModel->getOfferValidityLabel($financialDocument->offer_validity);
+$deliveryTimeLabel = $fdModel->getDeliveryTimeLabel($financialDocument->delivery_time);
+$paymentMethodLabel = $fdModel->getPaymentMethodLabel($financialDocument->payment_method);
+$getWarrantyPeriodLabel = $fdModel->getWarrantyPeriodLabel($financialDocument->warranty_period);
 ?>
 <html>
 <head>
@@ -118,10 +120,17 @@ $getWarrantyPeriodLabel = $financialDocumentModel->getWarrantyPeriodLabel($finan
             font-weight: bold;
             text-align: center;
         }
+
+        .item-header-option {
+            font-family: 'Arial', sans-serif;
+            font-size: 11.5pt;
+            font-weight: bold;
+            text-align: left;
+        }        
         
         .item-data {
             font-family: 'Arial', sans-serif;
-            font-size: 11.5pt;
+            font-size: 11pt;
         }
         
         .total-row {
@@ -131,7 +140,7 @@ $getWarrantyPeriodLabel = $financialDocumentModel->getWarrantyPeriodLabel($finan
         
         .grand-total {
             font-family: 'Arial', sans-serif;
-            font-size: 12pt;
+            font-size: 11pt;
             background-color: #ffffff;
         }
         
@@ -274,23 +283,31 @@ vjH3+/2kcax5XCWJUNXQ4tfOs9lsJo0pTL7jxqS3zdW/ARQI+i1UDtdNAAAAAElFTkSuQmCC"/></b>
 
         <table class="item-table">
             <tr style="height:21.6pt;">
-                <td width="297" class="item-header">DESCRIPTION</td>
+                <td width="120" class="item-header-option">CODE</td>
+                <td width="297" class="item-header-option">DESCRIPTION</td>
                 <td width="48" class="item-header">QTY</td>
                 <td width="67" class="item-header">CURR.</td>
-                <td width="107" class="item-header">UNIT PRICE</td>
-                <td width="120" class="item-header">TOTAL PRICE</td>
+                <td width="120" class="item-header">UNIT PRICE</td>
+                <td width="120" class="item-header-option">TOTAL PRICE</td>
             </tr>
 
             <tbody>
             <?php if (isset($items) && count($items)) : ?>
             <?php $serialNumber = 1; ?>
             <?php foreach ($items as $item) : ?>
+
+                <?php 
+                $itemId = esc($item['item_id']);
+                $itemData =  $itemModel->getItemById($itemId);
+                 ?>
+
             <tr style="height:25.00000000000001pt;">
-                <td width="297" class="item-data"><?= $item['item_description'] ?></td>
+                <td width="120" class="item-data text-left"><?= $itemData->code ?></td>
+                <td width="297" class="item-data"><?= esc($item['item_description']) ?></td>
                 <td width="48" class="item-data text-center"><?= number_format($item['quantity'], 0) ?></td>
                 <td width="67" class="item-data text-center">BIRR</td>
-                <td width="120" class="item-data"><?= formatDecimal($item['unit_price']) ?></td>
-                <td width="120" class="item-data"><?= formatDecimal($item['line_amount']) ?></td>
+                <td width="120" class="item-data text-right"><?= formatDecimal($item['unit_price']) ?></td>
+                <td width="120" class="item-data text-right"><?= formatDecimal($item['line_amount']) ?></td>
             </tr>
             <?php $serialNumber++; ?>     
             <?php endforeach ?>
@@ -298,16 +315,16 @@ vjH3+/2kcax5XCWJUNXQ4tfOs9lsJo0pTL7jxqS3zdW/ARQI+i1UDtdNAAAAAElFTkSuQmCC"/></b>
             </tbody>
 
             <tr style="height:19.6pt;">
-                <td width="519" colspan="4" class="total-row text-right">SUB TOTAL</td>
-                <td width="120" class="grand-total"><?= formatDecimal($financialDocument->sub_total_amount) ?></td>
+                <td width="519" colspan="5" class="total-row text-right">SUB TOTAL</td>
+                <td width="120" class="grand-total text-right"><?= formatDecimal($financialDocument->sub_total_amount) ?></td>
             </tr>
             <tr style="height:19.6pt;">
-                <td width="519" colspan="4" class="total-row text-right">VAT - 15%</td>
-                <td width="120" class="grand-total"><?= formatDecimal($financialDocument->tax_amount) ?></td>
+                <td width="519" colspan="5" class="total-row text-right">VAT - 15%</td>
+                <td width="120" class="grand-total text-right"><?= formatDecimal($financialDocument->tax_amount) ?></td>
             </tr>
             <tr style="height:19.6pt;">
-                <td width="519" colspan="4" class="total-row text-right">GRAND TOTAL</td>
-                <td width="120" class="grand-total"><?= formatDecimal($financialDocument->grand_total_amount) ?></td>
+                <td width="519" colspan="5" class="total-row text-right">GRAND TOTAL</td>
+                <td width="120" class="grand-total text-right"><?= formatDecimal($financialDocument->grand_total_amount) ?></td>
             </tr>
         </table>
 
@@ -327,7 +344,7 @@ vjH3+/2kcax5XCWJUNXQ4tfOs9lsJo0pTL7jxqS3zdW/ARQI+i1UDtdNAAAAAElFTkSuQmCC"/></b>
             <?php $referenceNumber = $financialDocument->reference_number; ?>
             <?php if($referenceNumber == 'PI-2025-1014'): ?>
             <li>
-                <p class="margin-left-54 text-indent-36 text-justify margin-top-0 margin-bottom-0">DELIVERY PLACE: BENISHANGUL GUMZ AGRICULTURE OFFICE ASOSA CITY</p>
+                <p class="margin-left-0 text-indent-36 text-justify margin-top-0 margin-bottom-0">DELIVERY PLACE: BENISHANGUL GUMZ AGRICULTURE OFFICE ASOSA CITY</p>
             </li>
             <?php endif; ?>
 
@@ -356,28 +373,41 @@ vjH3+/2kcax5XCWJUNXQ4tfOs9lsJo0pTL7jxqS3zdW/ARQI+i1UDtdNAAAAAElFTkSuQmCC"/></b>
             <?php endif ?>
         </ol>
 
-        <p class="margin-left-36 margin-top-0 margin-bottom-0 note-text">
-            <b>NB:</b>&nbsp;<b>1</b>. IF WE CANNOT DELIVER/AVAIL, WE ONLY RETURN THE DEPOSITED AMOUNT WITHOUT ANY LEGAL INTEREST
+
+        <?php $hashId = $financialDocument->hash_id; ?>
+        <?php if($hashId == '77d8e3473d21ff08bf'): ?>
+
+            <p class="margin-left-10 margin-top-0 margin-bottom-0 note-text">
+                <b>NB:</b><br>
+                * AN ADVANCE PAYMENT OF 50% OF THE TOTAL PURCHASE VALUE IS REQUIRED TO INITIATE THE OPENING OF THE LETTER OF CREDIT (L/C) FOR PRODUCT IMPORTATION. THE BALANCE OF 50% WILL BE PAID BASED ON THE AGREED PAYMENT TERMS.
+            </p>
+        
+        <?php endif; ?>            
+
+
+        <p class="margin-left-10 margin-top-0 margin-bottom-0 note-text">
+            * IF WE CANNOT DELIVER/AVAIL, WE ONLY RETURN THE DEPOSITED AMOUNT WITHOUT ANY LEGAL INTEREST.
+        </p>
+
+        
+        <p class="margin-left-10 margin-top-0 margin-bottom-0 note-text">
+            * THIS QUOTATION IS ONLY VALID FOR SEVEN DAYS FROM THE DATE OF PROFORMA INVOICE ISSUED DATE.
         </p>
         
-        <p class="margin-left-36 margin-top-0 margin-bottom-0 note-text">
-            <b>2.</b> THIS QUOTATION IS ONLY VALID FOR SEVEN DAYS FROM THE DATE OF PROFORMA INVOICE ISSUED DATE.
-        </p>
-        
-        <p class="margin-left-36 margin-top-0 margin-bottom-0 note-text">
-            <b>3.</b> SALES IS BASED ON FIRST COME FIRST SERVED BASIS &amp; OUR COMPANY WILL NOT BE LIABLE IF THE TRACTORS ARE SOLD OUT.
+        <p class="margin-left-10 margin-top-0 margin-bottom-0 note-text">
+            * SALES IS BASED ON FIRST COME FIRST SERVED BASIS &amp; OUR COMPANY WILL NOT BE LIABLE IF THE TRACTORS ARE SOLD OUT.
             
             <span style="display: none;"><b>4.</b> WE RECOMMEND 3 BOTTOM PLOW FOR 90HP Particularly IN HEAVY SOILS </span>
         </p>
         
         <br>
-        <p class="margin-left-36 margin-top-5 margin-bottom-0 signature-line">
-            _______________________													
+        <p class="margin-left-0 margin-top-5 margin-bottom-0 signature-line">
+            ___________________________
             &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-            ______________________
+            ____________________________
         </p>
         
-        <p class="margin-left-36 text-justify margin-top-0 margin-bottom-0">
+        <p class="margin-left-0 text-justify margin-top-0 margin-bottom-0">
             Prepared by <?= $agent->first_name ?> <?= $agent->last_name ?>									
             &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
             Approved by <?php if($financialDocument->approval_status === 'approved' && isset($approver)): ?><?= $approver->first_name ?> <?= $approver->last_name ?><?php endif ?>

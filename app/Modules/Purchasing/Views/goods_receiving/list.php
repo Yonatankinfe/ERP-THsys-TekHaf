@@ -40,7 +40,7 @@
 </x-page-head>    
 
     <!-- Enhanced Statistics Cards -->
-    <div class="row mb-4">
+    <div class="row mb-2">
         <div class="col-12 col-md-6 col-xl-3 mb-3">
             <div class="card border rounded-3 shadow-sm">
                 <div class="card-body">
@@ -122,6 +122,7 @@
             </div>
         </div>
     </div>
+    
     </div>
 
     <x-admin-box>
