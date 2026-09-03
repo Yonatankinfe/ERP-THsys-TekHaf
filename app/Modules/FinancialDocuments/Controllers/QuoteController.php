@@ -147,15 +147,6 @@ class QuoteController extends AdminController
         // Get clients with counts for filter dropdown
         $clientsList = $this->getClientsWithCounts();
 
-        // Calculate additional stats
-        /*$todayCount = $this->fdModel->countQuotesToday();
-        $past7DaysCount = $this->fdModel->countQuotesPast7Days();
-        $past30DaysCount = $this->fdModel->countQuotesPast30Days();
-        $pendingCount = $this->fdModel
-            ->where('type', 'quote')
-            ->where('approval_status', QuoteStatus::PENDING)
-            ->countAllResults();*/
-
         // ============================================================
         // CALCULATE STATS FOR CARDS
         // ============================================================
@@ -208,7 +199,7 @@ class QuoteController extends AdminController
                 'COUNT(*) as total_count, COALESCE(SUM(grand_total_amount), 0) as total_amount, COALESCE(AVG(grand_total_amount), 0) as avg_amount',
             )
             ->where('type', 'quote')
-            ->whereIn('approval_status', ['pending', 'approved'])
+            ->whereIn('approval_status', ['approved'])
             ->where('deleted_at', null)
             ->where('DATE(issue_date)', $today)
             ->get()
@@ -221,7 +212,7 @@ class QuoteController extends AdminController
                 'COUNT(*) as total_count, COALESCE(SUM(grand_total_amount), 0) as total_amount, COALESCE(AVG(grand_total_amount), 0) as avg_amount',
             )
             ->where('type', 'quote')
-            ->whereIn('approval_status', ['pending', 'approved'])
+            ->whereIn('approval_status', ['approved'])
             ->where('deleted_at', null)
             ->where('DATE(issue_date) >=', $sevenDaysAgo)
             ->where('DATE(issue_date) <=', $today)
@@ -235,7 +226,7 @@ class QuoteController extends AdminController
                 'COUNT(*) as total_count, COALESCE(SUM(grand_total_amount), 0) as total_amount, COALESCE(AVG(grand_total_amount), 0) as avg_amount',
             )
             ->where('type', 'quote')
-            ->whereIn('approval_status', ['pending', 'approved'])
+            ->whereIn('approval_status', ['approved'])
             ->where('deleted_at', null)
             ->where('DATE(issue_date) >=', $thirtyDaysAgo)
             ->where('DATE(issue_date) <=', $today)
@@ -249,7 +240,7 @@ class QuoteController extends AdminController
                 'COALESCE(SUM(grand_total_amount), 0) as total_amount, COUNT(*) as total_count',
             )
             ->where('type', 'quote')
-            ->whereIn('approval_status', ['pending', 'approved'])
+            ->whereIn('approval_status', ['approved'])
             ->where('deleted_at', null)
             ->where('DATE(issue_date) >=', $firstDayOfMonth)
             ->where('DATE(issue_date) <=', $lastDayOfMonth)
@@ -263,7 +254,7 @@ class QuoteController extends AdminController
                 'COALESCE(SUM(grand_total_amount), 0) as total_amount, COUNT(*) as total_count',
             )
             ->where('type', 'quote')
-            ->whereIn('approval_status', ['pending', 'approved'])
+            ->whereIn('approval_status', ['approved'])
             ->where('deleted_at', null)
             ->where('DATE(issue_date) >=', $firstDayOfLastMonth)
             ->where('DATE(issue_date) <=', $lastDayOfLastMonth)
@@ -275,11 +266,13 @@ class QuoteController extends AdminController
         $lastMonthTotal = (float) ($lastMonthStats['total_amount'] ?? 0);
 
         $monthOverMonthGrowth = 0;
-        if ($lastMonthTotal > 0) {
-            $monthOverMonthGrowth =
-                (($currentMonthTotal - $lastMonthTotal) / $lastMonthTotal) *
-                100;
-        }
+
+        $monthOverMonthGrowth = 
+        $lastMonthTotal > 0 
+            ? (($currentMonthTotal - $lastMonthTotal) / $lastMonthTotal) *
+                100 : ($currentMonthTotal > 0 ? 100 : 0);       
+
+   
 
         // Calculate average amount per day (last 30 days)
         $avgAmountPerDay = 0;
@@ -401,13 +394,6 @@ class QuoteController extends AdminController
         $label = QuoteStatus::getLabel($status);
 
         return sprintf(getApprovalBadge($status));
-
-        /*return sprintf(
-            '<span class="%s rounded-pill">%s</span>',
-            $badgeClass,
-            esc($label),
-        );
-        */
     }
 
     /**
