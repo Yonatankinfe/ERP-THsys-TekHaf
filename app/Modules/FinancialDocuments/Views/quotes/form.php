@@ -1,14 +1,28 @@
 <?php $this->extend('master') ?>
 <?php $this->section('main') ?>
 
+<?php
+$isEditable = !isset($financialDocument) || (isset($financialDocument) && $financialDocument->approval_status !== 'approved');
+?>
+
 <x-page-head>
 <div class="row">
 <div class="col">
-<a href="<?= site_url(ADMIN_AREA . '/proformas') ?>"
+<a href="<?= $backLink ?>"
 class="back">&larr;
 <?= lang('FinancialDocuments.quoteTitle') ?></a>
 <h2><?= ! is_null($financialDocument->id) ? lang('FinancialDocuments.editQuote') : lang('FinancialDocuments.newQuote') ?></h2>
 </div>
+
+<div class="col-auto">
+<?php if (isset($financialDocument->id)): ?>
+<?= renderStepper($financialDocument->approval_status, 'proformas') ?>
+
+<?php else: ?>
+<?= renderStepper('draft', 'proformas') ?>  
+<?php endif ?>
+</div>
+
 <?php if (is_null($financialDocument->id)) : ?>
 <div class="col-auto">
 <a href="<?= url_to('quote-new') ?>" class="btn btn-secondary text-decoration-none px-3 rounded-pill"><?= lang('FinancialDocuments.new') ?></a>
@@ -28,6 +42,35 @@ class="back">&larr;
 <form id="myForm" method="post" autocomplete="off" hx-post="<?= $adminLink . 'save' ?>" hx-target="#hx_response" hx-swap="innerHTML">
 
 <?= csrf_field() ?>
+
+<?php if (!$isEditable): ?>
+    <div class="alert alert-warning border-left-warning shadow-sm" role="alert">
+        <div class="d-flex align-items-start">
+            <!-- Large icon for immediate visual impact -->
+            <i class="fas fa-lock mr-3 mt-1 fa-2x text-warning me-3"></i>
+            <div>
+                <h4 class="alert-heading font-weight-bold">
+                    <?= lang('FinancialDocuments.restrictedAccessTitle') ?>
+                </h4>
+                <p class="mb-2">
+                    <?= lang('FinancialDocuments.restrictedAccessBodyProforma', ['status' => strtoupper($financialDocument->approval_status)]) ?>
+                    <strong><?= strtoupper($financialDocument->approval_status) ?></strong>.
+                </p>
+                <p>
+                    <?= lang('FinancialDocuments.restrictedAccessBody2') ?>
+                </p>
+                <hr>
+                <p class="mb-0 small">
+                    <strong><?= lang('FinancialDocuments.note') ?>:</strong> 
+                    <?= lang('FinancialDocuments.restrictedAccessNote') ?>
+                </p>
+            </div>
+        </div>
+    </div>
+<?php endif; ?>
+
+
+
 
 <?php if (! is_null($financialDocument->id)) : ?>
     <input type="hidden" name="id" value="<?= $financialDocument->id ?>">
@@ -231,11 +274,20 @@ class="back">&larr;
 <span id="span_item_details"></span>
 
 </div>
-
+<?php if ($isEditable): ?>
 <!-- Add New Item Button -->
 <div class="mt-3 text-center">
     <button name="addmore" id='addmore' class="btn btn-light px-4 rounded-pill" type="button"><span class="fas fa-plus me-2"></span><?= lang('FinancialDocuments.labelAddItem') ?></button>
 </div>
+
+<?php else: ?> 
+<div class="mt-4 text-center">
+    <button type="button" class="btn btn-secondary rounded-pill px-4" disabled>
+        <span class="fas fa-plus me-2"></span><?= lang('FinancialDocuments.labelAddItem') ?> <?= lang('FinancialDocuments.labelLocked') ?>
+    </button>
+</div>    
+<?php endif; ?>
+
 
 <!-- Subtotal and Grand Total -->
 <div class="row mt-3 mb-3">
@@ -359,9 +411,16 @@ class="back">&larr;
 </div>
 
 <x-button-container>
-<x-button><?= lang('FinancialDocuments.save') ?></x-button>
 
-<a href="<?= $backLink ?>" class="btn btn-light btn-lg text-decoration-none px-4 rounded-pill"><?= lang('FinancialDocuments.cancel') ?></a>
+<?php if ($isEditable): ?>    
+    <x-button><?= lang('FinancialDocuments.save') ?></x-button>
+<?php else: ?>
+
+    <button type="button" class="btn btn-secondary btn-lg rounded-pill px-4 me-2" disabled title="Editing is disabled for finalized records">
+        <i class="fas fa-lock"></i> <?= lang('FinancialDocuments.save') ?> <?= lang('FinancialDocuments.labelLocked') ?></button>
+<?php endif; ?>
+
+<a href="<?= $backLink ?>" class="btn btn-outline-secondary btn-lg text-decoration-none px-4 rounded-pill"><?= lang('FinancialDocuments.cancel') ?></a>
 
 </x-button-container>
 </x-admin-box>
@@ -602,7 +661,7 @@ $(document).ready(function () {
         "<input required type='text' min='0' placeholder='<?= lang('FinancialDocuments.labelItemUnitPrice') ?>' class='form-control itemprice changesNo' name='itemprice[]' id='itemprice_" + index + "'>" +
         "</div>" +
         "<div class='form-group col-md-2 mb-2'>" +
-        "<input required type='text' placeholder='<?= lang('FinancialDocuments.labelItemQuantity') ?>' value='1.00' class='form-control itemquantity changesNo' name='itemquantity[]' id='itemquantity_" + index + "'>" +
+        "<input required type='text' placeholder='<?= lang('FinancialDocuments.labelItemQuantity') ?>' value='1' class='form-control itemquantity changesNo' name='itemquantity[]' id='itemquantity_" + index + "'>" +
         "</div>" +
         "<div class='form-group col-md-2 mb-2'>" +
         "<input type='text' placeholder='<?= lang('FinancialDocuments.labelItemLineTotal') ?>' class='form-control amount' name='line_total[]' readonly id='amount_" + index + "'>" +

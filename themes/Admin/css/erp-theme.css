@@ -1,0 +1,104 @@
+/* ==========================================================================
+   TEKHAF ERP — Shared Theme
+   Material-Design-inspired, light-blue accent, flat surfaces.
+   Load this ONCE, after bootstrap.css, in your master layout.
+   Every module (ERP, CPMS, QMS views) reuses these classes —
+   do not paste a <style> block into individual partials anymore.
+   ========================================================================== */
+
+:root {
+  /* Brand accent — ONE blue, used sparingly */
+  --erp-primary: #1a56a8;
+  --erp-primary-tint: #f4f8fd;
+  --erp-primary-tint-strong: #eaf1fb;
+  --erp-primary-border: #dde6f0;
+
+  /* Neutrals (Google's own text/divider greys) */
+  --erp-text: #202124;
+  --erp-text-muted: #5f6368;
+  --erp-border: #eceff1;
+  --erp-surface: #ffffff;
+
+  /* Status colors — muted Material tones, not saturated Bootstrap defaults */
+  --erp-success: #1e8e3e;
+  --erp-success-tint: #e6f4ea;
+  --erp-warning: #b06000;
+  --erp-warning-tint: #fef7e0;
+  --erp-danger: #d93025;
+  --erp-danger-tint: #fce8e6;
+
+  --erp-radius: .5rem;
+}
+
+/* --------------------------------------------------------------------------
+   Modal shell helpers
+   -------------------------------------------------------------------------- */
+.info-box {
+  padding: 12px 16px;
+  background: var(--erp-primary-tint);
+  border-radius: var(--erp-radius);
+  border-left: 3px solid var(--erp-primary);
+}
+.mtl-modal-body { max-height: 70vh; overflow-y: auto; }
+
+/* --------------------------------------------------------------------------
+   Accent text/icon — replaces one-off inline style="color:#1a56a8"
+   -------------------------------------------------------------------------- */
+.text-accent { color: var(--erp-primary) !important; }
+
+/* --------------------------------------------------------------------------
+   Flat table — use instead of the `table-bordered` class
+   <table class="table table-hover table-sm mtl-table">
+   -------------------------------------------------------------------------- */
+.mtl-table { border-collapse: collapse; }
+.mtl-table th, .mtl-table td { border: none; padding: .6rem .6rem; }
+.mtl-table tbody td, .mtl-table tbody th { border-bottom: 1px solid var(--erp-border); }
+.mtl-table thead th {
+  background-color: var(--erp-primary-tint);
+  color: var(--erp-text-muted);
+  font-size: .75rem;
+  font-weight: 600;
+  letter-spacing: .02em;
+  border-bottom: 1px solid var(--erp-primary-border);
+}
+.mtl-table tbody tr:hover { background-color: #f8fafd; }
+.mtl-table tfoot td { border: none; }
+.mtl-table tfoot tr:last-child td {
+  background-color: var(--erp-primary-tint);
+  border-top: 1px solid var(--erp-primary-border);
+  color: var(--erp-primary);
+}
+
+/* Label/value "details" tables (Terms & Conditions style panels)
+   <table class="table align-middle mtl-table mtl-table-labels"> */
+.mtl-table-labels th {
+  background-color: var(--erp-primary-tint);
+  color: var(--erp-text-muted);
+  font-weight: 600;
+  border-bottom: 1px solid var(--erp-border);
+}
+
+/* --------------------------------------------------------------------------
+   Soft status badges — muted alternative to bg-success/bg-warning/bg-danger
+   <span class="badge badge-soft-success">Approved</span>
+   -------------------------------------------------------------------------- */
+.badge-soft-success { background-color: var(--erp-success-tint); color: var(--erp-success); }
+.badge-soft-warning  { background-color: var(--erp-warning-tint); color: var(--erp-warning); }
+.badge-soft-danger   { background-color: var(--erp-danger-tint);  color: var(--erp-danger); }
+.badge-soft-info     { background-color: var(--erp-primary-tint); color: var(--erp-primary); }
+
+/* --------------------------------------------------------------------------
+   OPTIONAL — higher impact, test broadly before shipping.
+   Re-points Bootstrap's own --bs-primary/link color at the same accent, so
+   every existing btn-primary / text-primary / link across the whole ERP
+   shifts to match automatically. Full effect depends on your Bootstrap 5.x
+   minor version (5.3+ components read var(--bs-primary) directly; on
+   5.0–5.2 the effect is partial). Uncomment only after checking a few
+   screens — this touches every module at once.
+   -------------------------------------------------------------------------- */
+/*
+:root {
+  --bs-primary: var(--erp-primary);
+  --bs-link-color: var(--erp-primary);
+}
+*/

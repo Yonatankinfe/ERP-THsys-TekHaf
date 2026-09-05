@@ -52,60 +52,60 @@ public function getFilteredQuotes(array $filters): array
     
     $userId = auth()->id();    
 
-        $user = $this->userModel->find($userId);
+    $user = $this->userModel->find($userId);
 
-        $currentUser = auth()->user();
-        $hasListPermission = $currentUser->can("quotes.list");
-        $hasAllAccess = $currentUser->can("quotes.all_access");
+    $currentUser = auth()->user();
+    $hasListPermission = $currentUser->can("quotes.list");
+    $hasAllAccess = $currentUser->can("quotes.all_access");
 
 
 
-        $builder->select("
+    $builder->select("
         financial_documents.*, 
         CONCAT(clients.title, 
-            CASE 
-                WHEN banks.name IS NOT NULL 
-                THEN CONCAT(' (', banks.name, ')') 
-                ELSE '' 
-            END
+        CASE 
+        WHEN banks.name IS NOT NULL 
+        THEN CONCAT(' (', banks.name, ')') 
+        ELSE '' 
+        END
         ) AS client_with_bank
-    ");
+        ");
 
         // Join with the clients table to get the client name (title)
-        $builder->join(
-            "clients",
-            "clients.id = financial_documents.client_id",
-            "left"
-        );
+    $builder->join(
+        "clients",
+        "clients.id = financial_documents.client_id",
+        "left"
+    );
 
         // Join with the banks table to get the bank name
-        $builder->join(
-            "banks",
-            "banks.id = financial_documents.bank_id",
-            "left"
-        );  
+    $builder->join(
+        "banks",
+        "banks.id = financial_documents.bank_id",
+        "left"
+    );  
 
         // Check user role and filter records accordingly
-        if ($hasListPermission && $hasAllAccess) {
+    if ($hasListPermission && $hasAllAccess) {
             // Admin, Superadmin, or Marketing: Get pending and approved quotes
-            $builder
-                ->where("financial_documents.type", "quote")
-                ->groupStart()
-                ->whereIn("financial_documents.approval_status", [
-                    "pending",
-                    "approved"
-                ])
+        $builder
+        ->where("financial_documents.type", "quote")
+        ->groupStart()
+        ->whereIn("financial_documents.approval_status", [
+            "pending",
+            "approved"
+        ])
                 ->orWhere("financial_documents.user_id", $userId) // Explicitly specify financial_documents.user_id
                 ->groupEnd();
-        } else {
+            } else {
             // For other users: Get all quotes for the logged-in user
-            $builder
+                $builder
                 ->where("financial_documents.type", "quote")
                 ->where("financial_documents.user_id", $userId);
-        }              
+            }              
 
 
-/*
+    /*
     $builder = $this->fdModel
         ->select('financial_documents.*')
         ->where('financial_documents.type', 'quote')  // Specify table
@@ -114,45 +114,45 @@ public function getFilteredQuotes(array $filters): array
         */
 
     // Apply date filters
-    if (!empty($filters['start_date'])) {
-        $builder->where('financial_documents.issue_date >=', $filters['start_date']);
-    }
+        if (!empty($filters['start_date'])) {
+            $builder->where('financial_documents.issue_date >=', $filters['start_date']);
+        }
 
-    if (!empty($filters['end_date'])) {
-        $builder->where('financial_documents.issue_date <=', $filters['end_date']);
-    }
+        if (!empty($filters['end_date'])) {
+            $builder->where('financial_documents.issue_date <=', $filters['end_date']);
+        }
 
     // Status filter
-    if (!empty($filters['approval_status'])) {
-        $builder->where('financial_documents.approval_status', $filters['approval_status']);
-    }
+        if (!empty($filters['approval_status'])) {
+            $builder->where('financial_documents.approval_status', $filters['approval_status']);
+        }
 
     // Client filter
-    if (!empty($filters['client_id'])) {
-        $builder->where('financial_documents.client_id', $filters['client_id']);
-    }
+        if (!empty($filters['client_id'])) {
+            $builder->where('financial_documents.client_id', $filters['client_id']);
+        }
 
     // Created by filter
-    if (!empty($filters['created_by'])) {
-        $builder->where('financial_documents.user_id', $filters['created_by']);
-    }
+        if (!empty($filters['created_by'])) {
+            $builder->where('financial_documents.user_id', $filters['created_by']);
+        }
 
     // Reference number filter
-    if (!empty($filters['reference_number'])) {
-        $builder->like('financial_documents.reference_number', $filters['reference_number']);
-    }
+        if (!empty($filters['reference_number'])) {
+            $builder->like('financial_documents.reference_number', $filters['reference_number']);
+        }
 
     // ============================================================
     // ENHANCED SEARCH - Proper table prefixes
     // ============================================================
-    if (!empty($filters['item_search'])) {
-        $search = $filters['item_search'];
-        
+        if (!empty($filters['item_search'])) {
+            $search = $filters['item_search'];
+
         // Start a group for all search conditions
-        $builder->groupStart();
-        
+            $builder->groupStart();
+
         // 1. Search in quote main fields
-        $builder->groupStart()
+            $builder->groupStart()
             ->like('financial_documents.reference_number', $search)
             ->orLike('financial_documents.memos', $search)
             ->orLike('financial_documents.notes', $search)
@@ -163,33 +163,33 @@ public function getFilteredQuotes(array $filters): array
             ->orLike('financial_documents.po_number', $search)
             ->orLike('financial_documents.fs_number', $search)
             ->groupEnd();
-        
+
         // 2. Search in client fields (JOIN with clients)
-        $builder->join('clients c', 'c.id = financial_documents.client_id', 'left');
-        $builder->join("banks b", "b.id = financial_documents.bank_id","left");
-        $builder->orGroupStart()
+            $builder->join('clients c', 'c.id = financial_documents.client_id', 'left');
+            $builder->join("banks b", "b.id = financial_documents.bank_id","left");
+            $builder->orGroupStart()
             ->like('c.title', $search)
             ->orLike('c.tin', $search)
             ->orLike('c.phone', $search)
             ->orLike('c.phone2', $search)
             ->groupEnd();
-        
+
         // 3. Search in item fields (JOIN with items)
-        $builder->join('financial_document_items fdi', 'fdi.financial_document_id = financial_documents.id', 'left');
-        $builder->orGroupStart()
+            $builder->join('financial_document_items fdi', 'fdi.financial_document_id = financial_documents.id', 'left');
+            $builder->orGroupStart()
             ->like('fdi.item_description', $search)
             ->groupEnd();
-        
-        $builder->groupEnd();
-    }
+
+            $builder->groupEnd();
+        }
 
     // ============================================================
     // GROUP BY to prevent duplicates from JOINs
     // ============================================================
-    $builder->groupBy('financial_documents.id');
+        $builder->groupBy('financial_documents.id');
 
-    return $builder->orderBy('financial_documents.created_at', 'DESC')->findAll();
-}
+        return $builder->orderBy('financial_documents.created_at', 'DESC')->findAll();
+    }
 
     /**
      * Get quotes with user-based filtering
@@ -249,8 +249,40 @@ public function getFilteredQuotes(array $filters): array
      */
     public function getQuoteById(int $id): ?object
     {
-        return $this->fdModel->find($id);
+        return $this->fdModel->getQuoteById($id);
     }
+
+    /**
+     * Get quote with all details
+     */
+    public function getQuoteDetailsById(int $id): array
+    {
+        $userId = auth()->id();
+        $quote = $this->getQuoteById($id);
+        if (!$quote) {
+            return [
+                'quote' => null,
+                'items' => [],
+                'client' => null,
+                'agent' => null,
+                'approver' => null,
+                'supervisor' => null,
+            ];
+        }
+
+        return [
+            'quote' => $quote,
+            'items' => $this->fdItemModel->getItemsByDocumentId($quote->id),
+            'client' => $this->clientModel->find($quote->client_id),
+            'agent' => $this->userModel->find($quote->user_id),
+            'approver' => $this->userModel->find($quote->approved_by ?? 0),
+            'supervisor' => $this->employeeModel->checkIsSupervisor(
+                $quote->user_id,
+                $userId,
+            ),
+        ];
+    }
+
 
     /**
      * Get quote with all details
@@ -282,6 +314,9 @@ public function getFilteredQuotes(array $filters): array
             ),
         ];
     }
+
+
+
 
     /**
      * Validation rules for quote
@@ -362,7 +397,7 @@ public function getFilteredQuotes(array $filters): array
             return [
                 'success' => false,
                 'message' =>
-                    'Please add at least one item with quantity and price.',
+                'Please add at least one item with quantity and price.',
             ];
         }
 
@@ -376,18 +411,18 @@ public function getFilteredQuotes(array $filters): array
             'payment_terms' => $postData['payment_terms'] ?? null,
             'warranty_period' => $postData['warranty_period'] ?? null,
             'after_sales_service_text' =>
-                $postData['after_sales_service_text'] ?? null,
+            $postData['after_sales_service_text'] ?? null,
             'training_text' => $postData['training_text'] ?? null,
             'price_condition' => $postData['price_condition'] ?? null,
             'manufacturer' => $postData['manufacturer'] ?? null,
             'country_of_origin' => $postData['country_of_origin'] ?? null,
             'year_of_manufacture' => $postData['year_of_manufacture'] ?? null,
             'bank_id' => !empty($postData['bank_id'])
-                ? $postData['bank_id']
-                : null,
+            ? $postData['bank_id']
+            : null,
             'items' => $items,
             'approval_status' =>
-                $postData['approval_status'] ?? QuoteStatus::DRAFT,
+            $postData['approval_status'] ?? QuoteStatus::DRAFT,
         ];
 
         return $this->saveQuote($quoteData, $quoteId);
@@ -427,8 +462,8 @@ public function getFilteredQuotes(array $filters): array
                 'unit_price' => $unitPrice,
                 'tax_rate' => (float) ($taxRates[$index] ?? 0.15),
                 'tax_rate_id' => !empty($taxRateIds[$index])
-                    ? (int) $taxRateIds[$index]
-                    : null,
+                ? (int) $taxRateIds[$index]
+                : null,
                 'line_amount' => (float) ($lineTotals[$index] ?? 0),
                 'line_tax_amount' => (float) ($lineTaxAmounts[$index] ?? 0),
             ];
@@ -571,7 +606,7 @@ public function getFilteredQuotes(array $filters): array
             'delivery_location' => $data['delivery_location'] ?? null,
             'warranty_period' => $data['warranty_period'] ?? null,
             'after_sales_service_text' =>
-                $data['after_sales_service_text'] ?? null,
+            $data['after_sales_service_text'] ?? null,
             'training_text' => $data['training_text'] ?? null,
             'price_condition' => $data['price_condition'] ?? null,
             'manufacturer' => $data['manufacturer'] ?? null,
@@ -589,8 +624,8 @@ public function getFilteredQuotes(array $filters): array
     private function saveQuoteItems(int $documentId, array $items): void
     {
         $this->fdItemModel
-            ->where('financial_document_id', $documentId)
-            ->delete();
+        ->where('financial_document_id', $documentId)
+        ->delete();
 
         foreach ($items as $item) {
             if (empty($item['item_description'])) {
@@ -636,8 +671,8 @@ public function getFilteredQuotes(array $filters): array
             }
 
             $items = $this->fdItemModel
-                ->where('financial_document_id', $originalId)
-                ->findAll();
+            ->where('financial_document_id', $originalId)
+            ->findAll();
 
             $newHashId = $this->generateHashId();
             $newReferenceNumber = $this->generateReferenceNumber('quote');
@@ -661,7 +696,7 @@ public function getFilteredQuotes(array $filters): array
                 'delivery_location' => $original->delivery_location,
                 'warranty_period' => $original->warranty_period,
                 'after_sales_service_text' =>
-                    $original->after_sales_service_text,
+                $original->after_sales_service_text,
                 'training_text' => $original->training_text,
                 'price_condition' => $original->price_condition,
                 'manufacturer' => $original->manufacturer,
@@ -744,9 +779,9 @@ public function getFilteredQuotes(array $filters): array
             return [
                 'success' => false,
                 'message' =>
-                    'Invalid status transition from "' .
-                    $quote->approval_status .
-                    '"',
+                'Invalid status transition from "' .
+                $quote->approval_status .
+                '"',
             ];
         }
 
@@ -783,9 +818,9 @@ public function getFilteredQuotes(array $filters): array
             return [
                 'success' => true,
                 'message' =>
-                    "Proforma status updated to '" .
-                    QuoteStatus::getLabel($newStatus) .
-                    "' successfully.",
+                "Proforma status updated to '" .
+                QuoteStatus::getLabel($newStatus) .
+                "' successfully.",
             ];
         }
 
@@ -833,16 +868,16 @@ public function getFilteredQuotes(array $filters): array
         $db->transStart();
 
         $query = $db
-            ->table('financial_document_number_tracker')
-            ->where(['type' => $type, 'year' => $currentYear])
-            ->get();
+        ->table('financial_document_number_tracker')
+        ->where(['type' => $type, 'year' => $currentYear])
+        ->get();
 
         if ($query->getNumRows() > 0) {
             $row = $query->getRow();
             $newNumber = $row->last_number + 1;
             $db->table('financial_document_number_tracker')
-                ->where(['type' => $type, 'year' => $currentYear])
-                ->update(['last_number' => $newNumber]);
+            ->where(['type' => $type, 'year' => $currentYear])
+            ->update(['last_number' => $newNumber]);
         } else {
             $newNumber = 1;
             $db->table('financial_document_number_tracker')->insert([
@@ -959,9 +994,9 @@ public function getFilteredQuotes(array $filters): array
     {
         // Search items matching the code exactly
         $items = $this->itemModel
-            ->where('code', $code)
-            ->orderBy('title', 'ASC')
-            ->findAll(10);
+        ->where('code', $code)
+        ->orderBy('title', 'ASC')
+        ->findAll(10);
 
         $data = [];
 
@@ -994,8 +1029,8 @@ public function getFilteredQuotes(array $filters): array
                 'itemlinetotal' => $itemLineTotal,
                 'itemdefaulttaxrateid' => $item->default_tax_rate_id,
                 'itemdefaulttaxrateamount' => $taxRate
-                    ? $taxRate->rate / 100
-                    : 0,
+                ? $taxRate->rate / 100
+                : 0,
             ];
         }
 
