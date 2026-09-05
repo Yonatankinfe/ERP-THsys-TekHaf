@@ -135,12 +135,11 @@ class QuoteController extends AdminController
             $userId,
             'quotes.all_access',
         );
-        $quotes = $this->quoteService->getQuotesByUser($userId, $hasAllAccess);
+
         $statistics = $this->quoteService->getQuoteStatistics(
             $userId,
             $hasAllAccess,
         );
-        $user = auth()->user();
 
         // Get creators list for filter
         $creatorsList = $this->fdModel->getCreatorsWithNames();
@@ -162,9 +161,7 @@ class QuoteController extends AdminController
             array_merge(
                 $this->commonData,
                 [
-                    'financialDocuments' => $quotes,
-                    'salesRepFirstName' => esc($user->first_name),
-                    'salesRepLastName' => esc($user->last_name),
+
                     'todaySum' => $statistics['today'],
                     'past7DaysSum' => $statistics['past7Days'],
                     'past30DaysSum' => $statistics['past30Days'],
@@ -312,45 +309,44 @@ class QuoteController extends AdminController
         $userId = auth()->id();
 
         if (!$this->permissionService->canList($userId)) {
-            return $this->response
-                ->setStatusCode(403)
-                ->setJSON(['error' => 'Not authorized']);
+            return $this->response->setStatusCode(403)->setJSON(['error' => 'Not authorized']);
         }
 
         $filters = $this->request->getGet([
-            'start_date',
-            'end_date',
-            'approval_status',
-            'client_id',
-            'created_by',
-            'reference_number',
-            'item_search',
+            'start_date', 'end_date', 'approval_status', 'client_id',
+            'created_by', 'reference_number', 'item_search',
         ]);
 
         $records = $this->quoteService->getFilteredQuotes($filters);
         $dataSet = [];
 
+        // Resolve once per request, not once per row
+        $perms = [
+            'canView'      => $this->permissionService->hasPermission($userId, 'quotes.view'),
+            'canEdit'      => $this->permissionService->hasPermission($userId, 'quotes.edit'),
+            'canPrint'     => $this->permissionService->hasPermission($userId, 'quotes.print'),
+            'canApprove'   => $this->permissionService->hasPermission($userId, 'quotes.approve'),
+            'hasAllAccess' => $this->permissionService->hasPermission($userId, 'quotes.all_access'),
+        ];
+
         foreach ($records as $record) {
-            $user = $this->userModel->find($record->user_id);
-            $creator = $user
-                ? $user->first_name . ' ' . $user->last_name
+            $creator = !empty($record->creator_first_name)
+                ? $record->creator_first_name . ' ' . $record->creator_last_name
                 : 'Undefined';
 
-            $client = $this->clientModel->find($record->client_id);
-            $clientName = $client
+            $clientName = !empty($record->client_with_bank)
                 ? mb_strtoupper(shorten_title($record->client_with_bank, 45))
                 : 'N/A';
-            $clientPhone = $client ? $client->phone : '';
 
             $dataSet[] = [
                 $this->buildReferenceLink($record),
-                $this->buildClientInfo($clientName, $clientPhone),
+                $this->buildClientInfo($clientName, $record->client_phone ?? ''),
                 esc($record->issue_date),
                 esc(number_format($record->grand_total_amount ?? 0, 2)),
                 esc($record->valid_until ?? 'N/A'),
                 esc($creator),
                 $this->getStatusBadge($record->approval_status),
-                $this->buildActionButtons($record),
+                $this->buildActionButtons($record, $userId, $perms),
             ];
         }
 
@@ -400,29 +396,23 @@ class QuoteController extends AdminController
     /**
      * Build action buttons
      */
-    private function buildActionButtons($record): string
+    private function buildActionButtons($record, int $userId, array $perms): string
     {
         $id = esc($record->id);
         $hashId = esc($record->hash_id);
         $status = esc($record->approval_status);
-        $userId = auth()->id();
         $referenceNumber = esc($record->reference_number);
+        $isOwner = $userId === (int) $record->user_id;
 
-        $actions = [];
+        // Same logic as QuotePermissionService, but no DB hit per row
+        $canView = $perms['canView'] && ($perms['hasAllAccess'] || $isOwner);
 
-        $canView = $this->permissionService->canView(
-            $userId,
-            (int) $record->user_id
-        );
-        $canEdit = $this->permissionService->canEdit($userId, $record) &&
-            $status === QuoteStatus::DRAFT;
+        $canEdit = $perms['canEdit']
+            && ($perms['hasAllAccess'] || ($isOwner && $status === QuoteStatus::DRAFT))
+            && $status === QuoteStatus::DRAFT;
 
-        $canPrint =
-            $this->permissionService->canPrint($userId) &&
-            $status === QuoteStatus::APPROVED;
-
-
-        $canApprove = $this->permissionService->canApprove($userId);
+        $canPrint = $perms['canPrint'] && $status === QuoteStatus::APPROVED;
+        $canApprove = $perms['canApprove'];
 
 
         // Show link
