@@ -1,10 +1,10 @@
 <?php
+
 namespace App\Modules\FinancialDocuments\Services;
 
 use App\Modules\FinancialDocuments\Models\FinancialDocumentModel;
 use App\Modules\FinancialDocuments\Models\FinancialDocumentItemModel;
 use App\Modules\FinancialDocuments\Constants\QuoteStatus;
-use App\Modules\FinancialDocuments\Entities\FinancialDocument;
 use App\Modules\Clients\Models\ClientModel;
 use App\Modules\Items\Models\ItemModel;
 use App\Modules\TaxRates\Models\TaxRatesModel;
@@ -41,153 +41,81 @@ class QuoteService
         $this->taxRateModel = $taxRateModel;
     }
 
-/**
- * Get filtered quotes for DataTables
- * Using the same pattern as GRV with proper JOIN and GROUP BY
- */
-public function getFilteredQuotes(array $filters): array
-{
-    // Start builder with select to avoid column conflicts
-    $builder = $this->fdModel;
-    
-    $userId = auth()->id();    
+    /**
+     * Get filtered quotes for DataTables
+     * Using the same pattern as GRV with proper JOIN and GROUP BY
+     */
+    public function getFilteredQuotes(array $filters): array
+    {
+        $builder = $this->fdModel;
+        $userId = auth()->id();
+        $currentUser = auth()->user();
 
-    $user = $this->userModel->find($userId);
+        $hasListPermission = $currentUser->can("quotes.list");
+        $hasAllAccess = $currentUser->can("quotes.all_access");
 
-    $currentUser = auth()->user();
-    $hasListPermission = $currentUser->can("quotes.list");
-    $hasAllAccess = $currentUser->can("quotes.all_access");
-
-
-
-    $builder->select("
+        // Select required fields along with pre-joined user and client data
+        $builder->select("
         financial_documents.*, 
+        u.first_name AS creator_first_name,
+        u.last_name AS creator_last_name,
+        clients.phone AS client_phone,
         CONCAT(clients.title, 
-        CASE 
-        WHEN banks.name IS NOT NULL 
-        THEN CONCAT(' (', banks.name, ')') 
-        ELSE '' 
-        END
+            CASE 
+                WHEN banks.name IS NOT NULL THEN CONCAT(' (', banks.name, ')') 
+                ELSE '' 
+            END
         ) AS client_with_bank
-        ");
+    ");
 
-        // Join with the clients table to get the client name (title)
-    $builder->join(
-        "clients",
-        "clients.id = financial_documents.client_id",
-        "left"
-    );
+        $builder->join("clients", "clients.id = financial_documents.client_id", "left");
+        $builder->join("banks", "banks.id = financial_documents.bank_id", "left");
+        $builder->join("users u", "u.id = financial_documents.user_id", "left");
 
-        // Join with the banks table to get the bank name
-    $builder->join(
-        "banks",
-        "banks.id = financial_documents.bank_id",
-        "left"
-    );  
-
-        // Check user role and filter records accordingly
-    if ($hasListPermission && $hasAllAccess) {
-            // Admin, Superadmin, or Marketing: Get pending and approved quotes
-        $builder
-        ->where("financial_documents.type", "quote")
-        ->groupStart()
-        ->whereIn("financial_documents.approval_status", [
-            "pending",
-            "approved"
-        ])
-                ->orWhere("financial_documents.user_id", $userId) // Explicitly specify financial_documents.user_id
+        // Apply permissions filter
+        if ($hasListPermission && $hasAllAccess) {
+            $builder->where("financial_documents.type", "quote")
+                ->groupStart()
+                    ->whereIn("financial_documents.approval_status", ["pending", "approved"])
+                    ->orWhere("financial_documents.user_id", $userId)
                 ->groupEnd();
-            } else {
-            // For other users: Get all quotes for the logged-in user
-                $builder
-                ->where("financial_documents.type", "quote")
+        } else {
+            $builder->where("financial_documents.type", "quote")
                 ->where("financial_documents.user_id", $userId);
-            }              
+        }
 
-
-    /*
-    $builder = $this->fdModel
-        ->select('financial_documents.*')
-        ->where('financial_documents.type', 'quote')  // Specify table
-        ->where('financial_documents.deleted_at', null);  // Specify table
-
-        */
-
-    // Apply date filters
+        // Filters
         if (!empty($filters['start_date'])) {
             $builder->where('financial_documents.issue_date >=', $filters['start_date']);
         }
-
         if (!empty($filters['end_date'])) {
             $builder->where('financial_documents.issue_date <=', $filters['end_date']);
         }
-
-    // Status filter
         if (!empty($filters['approval_status'])) {
             $builder->where('financial_documents.approval_status', $filters['approval_status']);
         }
-
-    // Client filter
         if (!empty($filters['client_id'])) {
             $builder->where('financial_documents.client_id', $filters['client_id']);
         }
-
-    // Created by filter
         if (!empty($filters['created_by'])) {
             $builder->where('financial_documents.user_id', $filters['created_by']);
         }
-
-    // Reference number filter
         if (!empty($filters['reference_number'])) {
             $builder->like('financial_documents.reference_number', $filters['reference_number']);
         }
 
-    // ============================================================
-    // ENHANCED SEARCH - Proper table prefixes
-    // ============================================================
+        // Item Search Filter
         if (!empty($filters['item_search'])) {
             $search = $filters['item_search'];
-
-        // Start a group for all search conditions
-            $builder->groupStart();
-
-        // 1. Search in quote main fields
             $builder->groupStart()
-            ->like('financial_documents.reference_number', $search)
-            ->orLike('financial_documents.memos', $search)
-            ->orLike('financial_documents.notes', $search)
-            ->orLike('financial_documents.terms', $search)
-            ->orLike('financial_documents.price_condition', $search)
-            ->orLike('financial_documents.manufacturer', $search)
-            ->orLike('financial_documents.country_of_origin', $search)
-            ->orLike('financial_documents.po_number', $search)
-            ->orLike('financial_documents.fs_number', $search)
-            ->groupEnd();
-
-        // 2. Search in client fields (JOIN with clients)
-            $builder->join('clients c', 'c.id = financial_documents.client_id', 'left');
-            $builder->join("banks b", "b.id = financial_documents.bank_id","left");
-            $builder->orGroupStart()
-            ->like('c.title', $search)
-            ->orLike('c.tin', $search)
-            ->orLike('c.phone', $search)
-            ->orLike('c.phone2', $search)
-            ->groupEnd();
-
-        // 3. Search in item fields (JOIN with items)
-            $builder->join('financial_document_items fdi', 'fdi.financial_document_id = financial_documents.id', 'left');
-            $builder->orGroupStart()
-            ->like('fdi.item_description', $search)
-            ->groupEnd();
-
-            $builder->groupEnd();
+                ->like('financial_documents.reference_number', $search)
+                ->orLike('financial_documents.memos', $search)
+                ->orLike('clients.title', $search)
+                ->orLike('clients.phone', $search)
+                ->groupEnd();
         }
 
-    // ============================================================
-    // GROUP BY to prevent duplicates from JOINs
-    // ============================================================
         $builder->groupBy('financial_documents.id');
-
         return $builder->orderBy('financial_documents.created_at', 'DESC')->findAll();
     }
 
