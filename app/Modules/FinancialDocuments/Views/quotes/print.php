@@ -259,9 +259,11 @@ vjH3+/2kcax5XCWJUNXQ4tfOs9lsJo0pTL7jxqS3zdW/ARQI+i1UDtdNAAAAAElFTkSuQmCC"/></b>
             <span>PRICE CONDITION: <?= esc($financialDocument->price_condition  ?? 'DELIVERY DUTY UNPAID (DDU) PRICE OF TRACTOR AT TEKHAF ADDIS ABABA KALTIY WAREHOUSE') ?></span>
         </p>
         
+        <?php if (!empty($financialDocument->manufacturer)): ?>
         <p class="margin-top-0 margin-bottom-0">
             <span>MANUFACTURER: <u><?= esc($financialDocument->manufacturer ?? 'ITL') ?></u></span>
         </p>
+        <?php endif ?>
         
         <p class="margin-top-0 margin-bottom-0">
             <span>COUNTRY OF ORIGIN: <u><?= esc(mb_strtoupper($financialDocument->country_of_origin) ?? 'INDIA') ?></u></span>
@@ -302,7 +304,7 @@ vjH3+/2kcax5XCWJUNXQ4tfOs9lsJo0pTL7jxqS3zdW/ARQI+i1UDtdNAAAAAElFTkSuQmCC"/></b>
                  ?>
 
             <tr style="height:25.00000000000001pt;">
-                <td width="120" class="item-data text-left"><?= $itemData->code ?></td>
+                <td width="120" class="item-data text-left"><?= $itemData->code ?? '' ?></td>
                 <td width="297" class="item-data"><?= esc($item['item_description']) ?></td>
                 <td width="48" class="item-data text-center"><?= number_format($item['quantity'], 0) ?></td>
                 <td width="67" class="item-data text-center">BIRR</td>

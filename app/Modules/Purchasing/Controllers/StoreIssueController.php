@@ -2,18 +2,12 @@
 
 namespace App\Modules\Purchasing\Controllers;
 
-use CodeIgniter\Controller;
-use CodeIgniter\HTTP\CLIRequest;
-use CodeIgniter\HTTP\IncomingRequest;
 use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
-use CodeIgniter\HTTP\RedirectResponse;
 use Psr\Log\LoggerInterface;
-
 use Bonfire\Users\Models\UserModel;
 use App\Modules\Purchasing\Models\StoreIssueModel;
 use App\Modules\Purchasing\Models\StoreIssueItemModel;
-use App\Modules\Purchasing\Models\StockLedgerModel;
 use App\Modules\Items\Models\ItemModel;
 use App\Modules\Departments\Models\DepartmentsModel;
 use App\Modules\Purchasing\Models\StoreRequisitionModel;
@@ -21,10 +15,8 @@ use App\Modules\Inventory\Models\WarehouseLocationModel;
 use App\Modules\Clients\Models\ClientModel;
 use App\Modules\Company\Models\CompanyModel;
 use App\Modules\Vehicles\Models\VehiclesModel;
-
 use Bonfire\Core\AdminController;
 use CodeIgniter\I18n\Time;
-
 use Config\Services;
 use App\Modules\Purchasing\Entities\StoreIssue;
 
@@ -85,7 +77,7 @@ class StoreIssueController extends AdminController
             "backLink" => $this->backLink,
             "now" => Time::now()->toDateTimeString(),
             "today" => Time::now()->toDateString()
-        ];        
+        ];
     }
 
     /**
@@ -622,7 +614,7 @@ class StoreIssueController extends AdminController
     private function buildIssueToLink($record): string
     {
         $isInternal = ($record->transaction_type ?? '') === 'internal';
-        
+
         if ($isInternal) {
             $issuedTo = esc(mb_strtoupper($record->dept_name ?? "N/A"));
             $phone = '';
@@ -632,7 +624,7 @@ class StoreIssueController extends AdminController
             $phone = !empty($record->customer_phone) ? "Phone: " . esc($record->customer_phone) : "";
             $tin = !empty($record->customer_tin) ? "TIN: " . esc($record->customer_tin) : "";
         }
-        
+
         return sprintf(
             '<div class="fw-medium">%s</div><div class="small text-muted">%s%s%s</div>',
             $issuedTo,
@@ -694,7 +686,7 @@ class StoreIssueController extends AdminController
 
         $departments = $this->departmentModel->getActiveDepartments();
         $locations = $this->wlModel->getLocations();
-        $vehicles = $this->vehicleModel->getAllVehicles();        
+        $vehicles = $this->vehicleModel->getAllVehicles();
         $currentUser = $this->userModel->find($userId);
 
         $view = $this->viewPrefix . "store_issue_vouchers/form";
@@ -1000,7 +992,7 @@ class StoreIssueController extends AdminController
             "vehicleid.*" => [
                 "label" => "Vehicle",
                 "rules" => "permit_empty|integer|greater_than[0]"
-            ],            
+            ],
             "itemunitofmeasure.*" => [
                 "label" => "Unit of Measurement",
                 "rules" => "required|string"
@@ -1213,7 +1205,7 @@ class StoreIssueController extends AdminController
                     $vehicleIdValue = null;
                     if (isset($vehicleId[$key]) && $vehicleId[$key] !== '' && $vehicleId[$key] !== null) {
                         $vehicleIdValue = (int)$vehicleId[$key];
-                    }                    
+                    }
 
                     $quantity = floatval($itemQuantity[$key]);
                     $unitCost = floatval($itemUnitCost[$key] ?? 0);
@@ -1229,9 +1221,9 @@ class StoreIssueController extends AdminController
                         "unit_cost" => $unitCost,
                         "unit_price" => $unitCost,
                         "total_cost" => $totalCost,
-                        "unit_of_measure" => $itemUnitOfMeasure[$key] ?? "PCS",                        
+                        "unit_of_measure" => $itemUnitOfMeasure[$key] ?? "PCS",
                         "warehouse_location_id" =>
-                            $warehouseLocation[$key] ?? null,                            
+                            $warehouseLocation[$key] ?? null,
                         "created_at" => date("Y-m-d H:i:s"),
                         "updated_at" => date("Y-m-d H:i:s")
                     ];
@@ -1820,8 +1812,8 @@ class StoreIssueController extends AdminController
         }
 
         throw new \CodeIgniter\Exceptions\PageNotFoundException();
-    }    
-    
+    }
+
 
     /**
      * Autocomplete item search for use in dynamic form fields.

@@ -1,18 +1,19 @@
 <?php
 use App\Modules\Items\Models\ItemModel;
+
 $itemModel = new ItemModel();
 ?>
 
-<table class="table table-bordered table-hover table-sm">
-      <thead class="table-light">
+<table class="table table-hover table-sm mtl-table">
+      <thead>
         <tr>
-          <th>#</th>
-          <th class="text-uppercase"><?= lang('FinancialDocuments.labelCode') ?></th>
-          <th class="text-uppercase"><?= lang('FinancialDocuments.labelItemDescription') ?></th>
-          <th class="text-uppercase"><?= lang('FinancialDocuments.labelItemQuantity') ?></th>
-          <th class="text-uppercase"><?= lang('FinancialDocuments.labelItemUnitPrice') ?></th>
-          <th class="text-uppercase"><?= lang('FinancialDocuments.labelItemLineTotal') ?></th>
-          <th class="text-uppercase text-center" style="width: 1%; white-space: nowrap;"><?=  lang('FinancialDocuments.specs') ?></th>
+          <th scope="col">#</th>
+          <th scope="col" class="text-uppercase"><?= lang('FinancialDocuments.labelCode') ?></th>
+          <th scope="col" class="text-uppercase"><?= lang('FinancialDocuments.labelItemDescription') ?></th>
+          <th scope="col" class="text-uppercase text-center"><?= lang('FinancialDocuments.labelItemQuantity') ?></th>
+          <th scope="col" class="text-uppercase text-end"><?= lang('FinancialDocuments.labelItemUnitPrice') ?></th>
+          <th scope="col" class="text-uppercase text-end"><?= lang('FinancialDocuments.labelItemLineTotal') ?></th>
+          <th scope="col" class="text-uppercase text-center"><?=  lang('FinancialDocuments.specs') ?></th>
         </tr>
       </thead>
       <tbody>
@@ -21,31 +22,31 @@ $itemModel = new ItemModel();
     <?php foreach ($items as $item): ?>
     <?php
       $itemId   = $item['item_id'];
-      $itemCode = $itemModel->getCodeById($itemId);
+        $itemCode = $itemModel->getCodeById($itemId);
 
-      $itemEntity    = null;
-      $categoryName  = '';
+        $itemEntity    = null;
+        $categoryName  = '';
 
-      try {
-          $itemEntity = $itemModel->find($itemId);
-          if ($itemEntity && property_exists($itemEntity, 'category_id')) {
-              $categoryId = (int) ($itemEntity->category_id ?? 0);
-              if ($categoryId > 0 && isset($itemModel->itemCategories[$categoryId])) {
-                  $categoryName = $itemModel->itemCategories[$categoryId];
-              }
-          }
-      } catch (\Throwable $e) {
-          $categoryName = '';
-      }
-    ?>  
+        try {
+            $itemEntity = $itemModel->find($itemId);
+            if ($itemEntity && property_exists($itemEntity, 'category_id')) {
+                $categoryId = (int) ($itemEntity->category_id ?? 0);
+                if ($categoryId > 0 && isset($itemModel->itemCategories[$categoryId])) {
+                    $categoryName = $itemModel->itemCategories[$categoryId];
+                }
+            }
+        } catch (\Throwable $e) {
+            $categoryName = '';
+        }
+        ?>  
 
         <tr>
           <td><?= $serialNumber ?></td>
-          <td><?= $itemCode ?></td>
+          <td><?= $itemCode ?? '' ?></td>
           <td><?= esc(mb_strtoupper($item['item_description'])) ?></td>
-          <td><?= number_format($item['quantity'], 0) ?></td>
-          <td><?= formatDecimal($item['unit_price']) ?></td>
-          <td><?= formatDecimal($item['line_amount']) ?></td>
+          <td class="text-center"><?= number_format($item['quantity'], 0) ?></td>
+          <td class="text-end"><?= formatDecimal($item['unit_price']) ?></td>
+          <td class="text-end"><?= formatDecimal($item['line_amount']) ?></td>
           <td class="text-center" style="width: 1%; white-space: nowrap;">
               <button type="button"
                       class="btn btn-outline-secondary btn-sm rounded-pill js-item-specs-link"
@@ -67,17 +68,17 @@ $itemModel = new ItemModel();
       <tfoot>
         <tr>
           <td colspan="5" class="text-end text-uppercase"><strong><?= lang('FinancialDocuments.labelInvoiceSubTotal') ?></strong></td>
-          <td><?= formatDecimal($financialDocument->sub_total_amount) ?></td>
+          <td class="text-end"><strong><?= formatDecimal($financialDocument->sub_total_amount) ?></strong></td>
           <td></td>
         </tr>
         <tr>
           <td colspan="5" class="text-end"><strong><?= lang('FinancialDocuments.labelInvoiceVATPercent') ?></strong></td>
-          <td><?= formatDecimal($financialDocument->tax_amount) ?></td>
+          <td class="text-end"><strong><?= formatDecimal($financialDocument->tax_amount) ?></strong></td>
           <td></td>
         </tr>
         <tr>
           <td colspan="5" class="text-end text-uppercase"><strong><?= lang('FinancialDocuments.labelInvoiceGrandTotal') ?></strong></td>
-          <td><?= formatDecimal($financialDocument->grand_total_amount) ?></td>
+          <td class="text-end"><strong><?= formatDecimal($financialDocument->grand_total_amount) ?></strong></td>
           <td></td>
         </tr>
       </tfoot>

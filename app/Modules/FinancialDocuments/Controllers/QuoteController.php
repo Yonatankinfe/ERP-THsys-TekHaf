@@ -9,7 +9,6 @@ use App\Modules\FinancialDocuments\Constants\QuoteStatus;
 use App\Modules\FinancialDocuments\Entities\FinancialDocument;
 use App\Modules\FinancialDocuments\Models\FinancialDocumentModel;
 use App\Modules\FinancialDocuments\Models\FinancialDocumentItemModel;
-
 use App\Modules\Clients\Models\ClientModel;
 use App\Modules\Banks\Models\BanksModel;
 use Bonfire\Users\Models\UserModel;
@@ -24,6 +23,7 @@ class QuoteController extends AdminController
     private QuoteService $quoteService;
     private QuotePermissionService $permissionService;
     private FinancialDocumentModel $fdModel;
+    private FinancialDocumentItemModel $fdItemModel;
     private ClientModel $clientModel;
     private UserModel $userModel;
     private BanksModel $bankModel;
@@ -44,6 +44,7 @@ class QuoteController extends AdminController
         $this->quoteService = service('quoteService');
         $this->permissionService = service('quotePermissionService');
         $this->fdModel = new FinancialDocumentModel();
+        $this->fdItemModel = new FinancialDocumentItemModel();
         $this->clientModel = new ClientModel();
         $this->userModel = new UserModel();
         $this->bankModel = new BanksModel();
@@ -267,12 +268,12 @@ class QuoteController extends AdminController
 
         $monthOverMonthGrowth = 0;
 
-        $monthOverMonthGrowth = 
-        $lastMonthTotal > 0 
+        $monthOverMonthGrowth =
+        $lastMonthTotal > 0
             ? (($currentMonthTotal - $lastMonthTotal) / $lastMonthTotal) *
-                100 : ($currentMonthTotal > 0 ? 100 : 0);       
+                100 : ($currentMonthTotal > 0 ? 100 : 0);
 
-   
+
 
         // Calculate average amount per day (last 30 days)
         $avgAmountPerDay = 0;
@@ -401,60 +402,80 @@ class QuoteController extends AdminController
      */
     private function buildActionButtons($record): string
     {
-        $hashId = $record->hash_id;
-        $status = $record->approval_status;
+        $id = esc($record->id);
+        $hashId = esc($record->hash_id);
+        $status = esc($record->approval_status);
         $userId = auth()->id();
+        $referenceNumber = esc($record->reference_number);
 
         $actions = [];
 
+        $canView = $this->permissionService->canView(
+            $userId,
+            (int) $record->user_id
+        );
+        $canEdit = $this->permissionService->canEdit($userId, $record) &&
+            $status === QuoteStatus::DRAFT;
+
+        $canPrint =
+            $this->permissionService->canPrint($userId) &&
+            $status === QuoteStatus::APPROVED;
+
+
+        $canApprove = $this->permissionService->canApprove($userId);
+
+
         // Show link
-        if (
-            $this->permissionService->canView($userId, (int) $record->user_id)
-        ) {
+        if ($canView) {
+            $actions[] =
+                sprintf('<li><button class="dropdown-item quick-view-btn" data-voucher-id="%s" data-voucher-ref="%s"><i class="fas fa-eye me-2"></i> Quick view</button></li>', $id, $referenceNumber);
+        }
+
+
+        if ($canView && in_array($status, [QuoteStatus::DRAFT, QuoteStatus::PENDING])) {
+
+            $isPending = ($status === QuoteStatus::PENDING);
+
+            // Set properties based on workflow step
+            $label  = $isPending ? 'Approve Proforma' : 'Submit for Approval';
+            $icon   = $isPending ? 'fa-check-circle' : 'fa-paper-plane';
+            $color  = $isPending ? 'text-success' : 'text-primary';
+            $action = $isPending ? 'approve' : 'submit';
+
             $actions[] = sprintf(
-                '<li><a class="dropdown-item" href="%s"><i class="fas fa-eye me-2"></i>Show</a></li>',
+                '<li><hr class="dropdown-divider"></li>' .
+                '<li><button class="dropdown-item quote-approval-request-btn %s" data-action="%s" data-voucher-id="%s" data-voucher-ref="%s">' .
+                '<i class="fas %s me-2"></i>%s</button></li>',
+                $color,
+                $action,
+                $id,
+                $referenceNumber,
+                $icon,
+                esc($label)
+            );
+        }
+
+        if ($canView) {
+            $actions[] = sprintf(
+                '<li><hr class="dropdown-divider"></li><li><a class="dropdown-item" href="%s"><i class="fas fa-external-link-alt me-2"></i>Show</a></li>',
                 url_to('quote-show', $hashId),
             );
         }
 
         // Edit link (only for draft status)
-        if (
-            $this->permissionService->canEdit($userId, $record) &&
-            $status === QuoteStatus::DRAFT
-        ) {
+        if ($canEdit) {
             $actions[] = sprintf(
-                '<li><hr class="dropdown-divider"></li><li><a class="dropdown-item" href="%s"><i class="fas fa-edit me-2"></i>Edit</a></li>',
+                '<li><hr class="dropdown-divider"></li><li><a class="dropdown-item" href="%s"><i class="fas fas fa-pencil-alt me-2"></i>Edit</a></li>',
                 url_to('quote-edit', $hashId),
             );
         }
 
         // Print link (only for approved status)
-        if (
-            $this->permissionService->canPrint($userId) &&
-            $status === QuoteStatus::APPROVED
-        ) {
+        if ($canPrint) {
             $actions[] = sprintf(
                 '<li><hr class="dropdown-divider"></li><li><a class="dropdown-item" target="_blank" href="%s"><i class="fas fa-print me-2"></i>Print</a></li>',
                 url_to('quote-print', $hashId),
             );
-        }
-
-        // Convert to Sales Order (only for approved not converted)
-        if (
-            $status === QuoteStatus::APPROVED &&
-            empty($record->converted_to_id)
-        ) {
-            if (
-                $this->permissionService->hasPermission(
-                    $userId,
-                    'salesorders.convert',
-                )
-            ) {
-                $actions[] = sprintf(
-                    '<li><hr class="dropdown-divider"></li><li><a class="dropdown-item" href="%s"><i class="fas fa-exchange-alt me-2"></i>Convert to Sales Order</a></li>',
-                    route_to('sales-order-create-from-quote', $hashId),
-                );
-            }
         }
 
         if (empty($actions)) {
@@ -579,7 +600,7 @@ class QuoteController extends AdminController
             return redirect()
                 ->back()
                 ->with('error', lang('Bonfire.notAuthorized'));
-        } 
+        }
         */
 
         $details = $this->quoteService->getQuoteDetails($hashId);
@@ -618,6 +639,59 @@ class QuoteController extends AdminController
                 'supervisor' => $details['supervisor'],
                 'proformaAttachments' => $proformaAttachments,
             ]),
+        );
+    }
+
+    /**
+     * Quick view voucher details in modal (HTMX)
+    */
+    public function quickView($id)
+    {
+        $userId = auth()->id();
+        $currentUserId = auth()->id();
+
+        $currentUser = auth()->user();
+        $hasListPermission = $currentUser->can('quotes.view');
+        $hasAllAccess = $currentUser->can('quotes.all_access');
+
+        if (!auth()->user()->can('quotes.view')) {
+            return redirect()
+                    ->back()
+                    ->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+        $details = $this->quoteService->getQuoteDetailsById($id);
+        $quote = $details["quote"];
+
+        if (!$quote) {
+            return redirect()->back()->with("error", "Proforma not found.");
+        }
+
+        if (
+            !$this->permissionService->canView($userId, (int) $quote->user_id)
+        ) {
+            return redirect()
+                ->to(ADMIN_AREA)
+                ->with("error", lang("Bonfire.notAuthorized"));
+        }
+
+        if ($quote->type !== 'quote') {
+            return redirect()
+                ->to(ADMIN_AREA)
+                ->with('error', 'Not a valid quote.');
+        }
+
+        return $this->render(
+            $this->viewPrefix . "quotes/quick_view_modal",
+            array_merge($this->commonData, [
+                        'hash_id' => $quote->hash_id,
+                        'financialDocument' => $quote,
+                        'items' => $details['items'],
+                        'agent' => $details['agent'],
+                        'approver' => $details['approver'],
+                        'client' => $details['client'],
+                        'supervisor' => $details['supervisor'],
+                    ])
         );
     }
 
@@ -969,6 +1043,188 @@ class QuoteController extends AdminController
             ->setHeader('HX-Redirect', $this->adminLink)
             ->setJSON(['success' => true]);
     }
+
+
+    /**
+     * Get return to draft modal content - NEW
+     */
+    public function retunToDraftModal($voucherId)
+    {
+        $view = $this->viewPrefix . "quotes/return_to_draft_modal";
+        $voucher = $this->fdModel->getQuoteById($voucherId);
+
+        $data = [
+            "voucherId" => $voucherId,
+            "voucher" => $voucher,
+            "adminLink" => $this->adminLink
+        ];
+        return $this->render($view, $data);
+    }
+
+
+    /**
+      * Get return to draft content (HTMX - loads after modal opens) - NEW
+      */
+    public function getRetunToDraftContent($voucherId)
+    {
+        if (!auth()->user()->can("quotes.view")) {
+            return $this->response->setJSON(["error" => "Not authorized"]);
+        }
+
+        // Get quote details
+        $details = $this->quoteService->getQuoteDetailsById($voucherId);
+        $voucher = $details["quote"];
+
+        if (!$voucher) {
+            return $this->response->setBody(
+                '<div class="alert alert-danger">Proforma Invoice not found.</div>'
+            );
+        }
+
+        if ($voucher->type !== 'quote') {
+            return $this->response->setBody(
+                '<div class="alert alert-danger">Not a valid quote.</div>'
+            );
+        }
+
+        $offerLabel = $this->fdModel->getOfferValidityLabel(esc($voucher->offer_validity));
+        $deliveryTimeLabel = $this->fdModel->getDeliveryTimeLabel(esc($voucher->delivery_time));
+        $paymentMethodLabel = $this->fdModel->getPaymentMethodLabel(esc($voucher->payment_method));
+        $warrantyPeriodLabel = $this->fdModel->getWarrantyPeriodLabel(esc($voucher->warranty_period));
+
+        $view = $this->viewPrefix . "quotes/_return_to_draft_content";
+        $data = array_merge(
+            $this->commonData,
+            [
+            'hash_id' => $voucher->hash_id,
+            "voucher" => $voucher,
+            "offerLabel" => $offerLabel,
+            "deliveryTimeLabel" => $deliveryTimeLabel,
+            "paymentMethodLabel" => $paymentMethodLabel,
+            "warrantyPeriodLabel" => $warrantyPeriodLabel,
+            'items' => $details['items'],
+            'agent' => $details['agent'],
+            'approver' => $details['approver'],
+            'client' => $details['client'],
+        ]
+        );
+
+        return $this->render($view, $data);
+    }
+
+    /**
+     * Get dispatch modal content
+     */
+    public function approvalModal($voucherId)
+    {
+        $view = $this->viewPrefix . "quotes/approval_modal";
+        $voucher = $this->fdModel->getQuoteById($voucherId);
+
+        $data = [
+            "voucherId" => $voucherId,
+            "voucher" => $voucher,
+            "adminLink" => $this->adminLink
+        ];
+        return $this->render($view, $data);
+    }
+
+    /**
+     * Get dispatch content (HTMX - loads after modal opens)
+     */
+    public function getApprovalContent($voucherId)
+    {
+        if (!auth()->user()->can("quotes.edit")) {
+            return $this->response->setJSON(["error" => "Not authorized"]);
+        }
+
+        // Get quote details
+        $details = $this->quoteService->getQuoteDetailsById($voucherId);
+        $voucher = $details["quote"];
+
+        if (!$voucher) {
+            return $this->response->setBody(
+                '<div class="alert alert-danger">Proforma Invoice not found.</div>'
+            );
+        }
+
+        if ($voucher->type !== 'quote') {
+            return $this->response->setBody(
+                '<div class="alert alert-danger">Not a valid quote.</div>'
+            );
+        }
+
+        $offerLabel = $this->fdModel->getOfferValidityLabel(esc($voucher->offer_validity));
+        $deliveryTimeLabel = $this->fdModel->getDeliveryTimeLabel(esc($voucher->delivery_time));
+        $paymentMethodLabel = $this->fdModel->getPaymentMethodLabel(esc($voucher->payment_method));
+        $warrantyPeriodLabel = $this->fdModel->getWarrantyPeriodLabel(esc($voucher->warranty_period));
+
+        $view = $this->viewPrefix . "quotes/_approval_content";
+        $data = array_merge(
+            $this->commonData,
+            [
+            'hash_id' => $voucher->hash_id,
+            "voucher" => $voucher,
+            "offerLabel" => $offerLabel,
+            "deliveryTimeLabel" => $deliveryTimeLabel,
+            "paymentMethodLabel" => $paymentMethodLabel,
+            "warrantyPeriodLabel" => $warrantyPeriodLabel,
+            'items' => $details['items'],
+            'agent' => $details['agent'],
+            'approver' => $details['approver'],
+            'client' => $details['client'],
+        ]
+        );
+
+        return $this->render($view, $data);
+    }
+
+
+    /**
+     * Process approval or approval request for quote
+     */
+    public function processApproval(): ResponseInterface
+    {
+        $hashId = $this->request->getPost('hash_id');
+        $action = $this->request->getPost('action') ?? 'request';
+        $userId = auth()->id();
+
+        if (empty($hashId)) {
+            return $this->response
+                ->setStatusCode(200)
+                ->setBody(alert('danger', 'Invalid hash ID.'));
+        }
+
+        if ($action === 'approve') {
+            if (!$this->permissionService->canApprove($userId)) {
+                return $this->response
+                    ->setStatusCode(200)
+                    ->setBody(alert('danger', 'Not authorized to approve.'));
+            }
+            $status = QuoteStatus::APPROVED;
+        } elseif ($action === 'request') {
+            $status = QuoteStatus::PENDING;
+        } elseif ($action === 'return_to_draft') {
+            $status = QuoteStatus::DRAFT;
+        } else {
+            $status = QuoteStatus::PENDING;
+        }
+
+        $result = $this->quoteService->updateStatus($hashId, $status, $userId);
+
+        if (!$result['success']) {
+            return $this->response
+                ->setStatusCode(200)
+                ->setBody(alert('danger', $result['message']));
+        }
+
+        session()->setFlashdata('primary', $result['message']);
+
+        return $this->response
+            ->setHeader('HX-Redirect', $this->adminLink)
+            ->setJSON(['success' => true]);
+    }
+
+
 
     /**
      * Client autocomplete

@@ -164,11 +164,11 @@ class FinancialDocumentModel extends Model
         if ($user->inGroup("admin", "superadmin", "marketing", "manager")) {
             // Admin, Superadmin, or Marketing: Get pending and approved quote
             $builder
-                ->where("type", "quote")
-                ->groupStart()
-                ->whereIn("approval_status", ["pending", "approved"])
-                ->orWhere("user_id", $userId)
-                ->groupEnd();
+            ->where("type", "quote")
+            ->groupStart()
+            ->whereIn("approval_status", ["pending", "approved"])
+            ->orWhere("user_id", $userId)
+            ->groupEnd();
         } else {
             // For other users: Get all quote for the logged-in user
             $builder->where("type", "quote")->where("user_id", $userId);
@@ -196,15 +196,15 @@ class FinancialDocumentModel extends Model
 
         // Select financial documents with the client name and bank name in brackets
         $builder->select("
-        financial_documents.*, 
-        CONCAT(clients.title, 
+            financial_documents.*, 
+            CONCAT(clients.title, 
             CASE 
-                WHEN banks.name IS NOT NULL 
-                THEN CONCAT(' (', banks.name, ')') 
-                ELSE '' 
+            WHEN banks.name IS NOT NULL 
+            THEN CONCAT(' (', banks.name, ')') 
+            ELSE '' 
             END
-        ) AS client_with_bank
-    ");
+            ) AS client_with_bank
+            ");
 
         // Join with the clients table to get the client name (title)
         $builder->join(
@@ -224,133 +224,133 @@ class FinancialDocumentModel extends Model
         if ($hasListPermission && $hasAllAccess) {
             // Admin, Superadmin, or Marketing: Get pending and approved quotes
             $builder
-                ->where("financial_documents.type", "quote")
-                ->groupStart()
-                ->whereIn("financial_documents.approval_status", [
-                    "pending",
-                    "approved"
-                ])
+            ->where("financial_documents.type", "quote")
+            ->groupStart()
+            ->whereIn("financial_documents.approval_status", [
+                "pending",
+                "approved"
+            ])
                 ->orWhere("financial_documents.user_id", $userId) // Explicitly specify financial_documents.user_id
                 ->groupEnd();
-        } else {
+            } else {
             // For other users: Get all quotes for the logged-in user
-            $builder
+                $builder
                 ->where("financial_documents.type", "quote")
                 ->where("financial_documents.user_id", $userId);
-        }
+            }
 
-        return $builder->get()->getResult();
-    }
+            return $builder->get()->getResult();
+        }
 
     // Check duplication
-    public function checkDuplicate($column, $value, int $id = 0)
-    {
-        $builder = $this->db->table($this->table);
-        if ($id > 0) {
-            $builder->where("id !=", $id);
+        public function checkDuplicate($column, $value, int $id = 0)
+        {
+            $builder = $this->db->table($this->table);
+            if ($id > 0) {
+                $builder->where("id !=", $id);
+            }
+            $builder->where($column, trim($value), "like");
+            $result = $builder->countAllResults();
+            return intval($result);
         }
-        $builder->where($column, trim($value), "like");
-        $result = $builder->countAllResults();
-        return intval($result);
-    }
 
     // Get offer validity lable
-    public function getOfferValidityLabel($offerValidity)
-    {
-        switch ($offerValidity) {
-            case 7:
+        public function getOfferValidityLabel($offerValidity)
+        {
+            switch ($offerValidity) {
+                case 7:
                 return "7 days";
-            case 10:
+                case 10:
                 return "10 days";
-            case 15:
+                case 15:
                 return "15 days";
-            case 21:
+                case 21:
                 return "21 days";
-            case 30:
+                case 30:
                 return "30 days";
-            case 60:
+                case 60:
                 return "60 days";
-            case "from_stock":
+                case "from_stock":
                 return "At stock";
-            default:
+                default:
                 return "Undefined";
+            }
         }
-    }
 
     // Get delivery time lable
-    public function getDeliveryTimeLabel($deliveryTime)
-    {
-        switch ($deliveryTime) {
-            case "1_2_days":
+        public function getDeliveryTimeLabel($deliveryTime)
+        {
+            switch ($deliveryTime) {
+                case "1_2_days":
                 return "1-2 days";
-            case "2_3_days":
+                case "2_3_days":
                 return "2-3 days";
-            case "3_5_days":
+                case "3_5_days":
                 return "3-5 days";
-            case "5_7_days":
+                case "5_7_days":
                 return "5-7 days";
-            case "7_10_days":
+                case "7_10_days":
                 return "7-10 days";
-            case "10_14_days":
+                case "10_14_days":
                 return "10-14 days";
-            case "2_4_weeks":
+                case "2_4_weeks":
                 return "2-4 weeks";
 
-            case "1_2_months":
+                case "1_2_months":
                 return "1-2 months";
 
-            case "2_4_months":
+                case "2_4_months":
                 return "2-4 months";
 
-            case "from_stock":
+                case "from_stock":
                 return "From Stock, but on First Comes First Served basis.";
-            case "stock":
+                case "stock":
                 return "Stock";
 
-            default:
+                default:
                 return "Undefined";
+            }
         }
-    }
 
     // Get payment method lable
-    public function getPaymentMethodLabel($paymentMethod)
-    {
-        switch ($paymentMethod) {
-            case "bank_transfer":
+        public function getPaymentMethodLabel($paymentMethod)
+        {
+            switch ($paymentMethod) {
+                case "bank_transfer":
                 return "Bank transfer";
-            case "cash":
+                case "cash":
                 return "Cash";
-            case "cheque":
+                case "cheque":
                 return "Cheque";
-            case "online_payment":
+                case "online_payment":
                 return "Online payment";
-            case "other":
+                case "other":
                 return "Other";
-            default:
+                default:
                 return "Undefined";
+            }
         }
-    }
 
     // Get warranty period lable
-    public function getWarrantyPeriodLabel($warrantyPeriod)
-    {
-        switch ($warrantyPeriod) {
-            case "none":
+        public function getWarrantyPeriodLabel($warrantyPeriod)
+        {
+            switch ($warrantyPeriod) {
+                case "none":
                 return "No warranty";
-            case "3_months":
+                case "3_months":
                 return "3 months";
-            case "6_months":
+                case "6_months":
                 return "6 months";
-            case "1_year":
+                case "1_year":
                 return "1 year";
-            case "2_years_or_2000_hr":
+                case "2_years_or_2000_hr":
                 return "2 years or 2000Hr (which comes first)";
-            case "2_years_or_2000_hr_and_6_months_for_implements":
+                case "2_years_or_2000_hr_and_6_months_for_implements":
                 return "2 years or 2000Hr (which comes first) for tractors and 6 months for implements";
-            default:
+                default:
                 return "Undefined";
+            }
         }
-    }
 
     /**
      * Get the available options for offer validity.
@@ -457,13 +457,13 @@ class FinancialDocumentModel extends Model
     {
         switch ($type) {
             case "cash_sales_invoice":
-                return "Cash sales";
+            return "Cash sales";
 
             case "credit_sales_invoice":
-                return "Credit sales";
+            return "Credit sales";
 
             default:
-                return "Undefined";
+            return "Undefined";
         }
     }
 
@@ -501,12 +501,12 @@ class FinancialDocumentModel extends Model
         $today = date("Y-m-d");
 
         $result = $this->where("type", $type)
-            ->where("user_id", $userId)
-            ->where("approval_status", "approved")
-            ->where("DATE(issue_date)", $today)
-            ->selectSum("grand_total_amount")
-            ->get()
-            ->getRow();
+        ->where("user_id", $userId)
+        ->where("approval_status", "approved")
+        ->where("DATE(issue_date)", $today)
+        ->selectSum("grand_total_amount")
+        ->get()
+        ->getRow();
 
         // Return the sum or 0.0 if no results found
         return $result->grand_total_amount ?? 0.0;
@@ -528,13 +528,13 @@ class FinancialDocumentModel extends Model
 
         // Query the database for the sum
         $result = $this->where("type", $type)
-            ->where("user_id", $userId)
-            ->where("approval_status", "approved")
-            ->where("DATE(issue_date) >=", $sevenDaysAgo)
-            ->where("DATE(issue_date) <=", $today)
-            ->selectSum("grand_total_amount")
-            ->get()
-            ->getRow();
+        ->where("user_id", $userId)
+        ->where("approval_status", "approved")
+        ->where("DATE(issue_date) >=", $sevenDaysAgo)
+        ->where("DATE(issue_date) <=", $today)
+        ->selectSum("grand_total_amount")
+        ->get()
+        ->getRow();
 
         // Return the sum or 0.0 if no results found
         return $result->grand_total_amount ?? 0.0;
@@ -556,13 +556,13 @@ class FinancialDocumentModel extends Model
 
         // Query the database for the sum
         $result = $this->where("type", $type)
-            ->where("user_id", $userId)
-            ->where("approval_status", "approved")
-            ->where("DATE(issue_date) >=", $thirtyDaysAgo)
-            ->where("DATE(issue_date) <=", $today)
-            ->selectSum("grand_total_amount")
-            ->get()
-            ->getRow();
+        ->where("user_id", $userId)
+        ->where("approval_status", "approved")
+        ->where("DATE(issue_date) >=", $thirtyDaysAgo)
+        ->where("DATE(issue_date) <=", $today)
+        ->selectSum("grand_total_amount")
+        ->get()
+        ->getRow();
 
         // Return the sum or 0.0 if no results found
         return $result->grand_total_amount ?? 0.0;
@@ -612,8 +612,8 @@ class FinancialDocumentModel extends Model
 
         // Prepare the query
         $builder = $this->where("approval_status", "approved")
-            ->where("DATE(issue_date) >=", $sevenDaysAgo)
-            ->where("DATE(issue_date) <=", $today);
+        ->where("DATE(issue_date) >=", $sevenDaysAgo)
+        ->where("DATE(issue_date) <=", $today);
 
         // Check if $types is an array or a single string
         if (is_array($types)) {
@@ -642,8 +642,8 @@ class FinancialDocumentModel extends Model
 
         // Prepare the query
         $builder = $this->where("approval_status", "approved")
-            ->where("DATE(issue_date) >=", $thirtyDaysAgo)
-            ->where("DATE(issue_date) <=", $today);
+        ->where("DATE(issue_date) >=", $thirtyDaysAgo)
+        ->where("DATE(issue_date) <=", $today);
 
         // Check if $types is an array or a single string
         if (is_array($types)) {
@@ -672,8 +672,8 @@ class FinancialDocumentModel extends Model
 
         // Prepare the query
         $builder = $this->where("approval_status", "approved")
-            ->where("DATE(issue_date) >=", $ninetyDaysAgo)
-            ->where("DATE(issue_date) <=", $today);
+        ->where("DATE(issue_date) >=", $ninetyDaysAgo)
+        ->where("DATE(issue_date) <=", $today);
 
         // Check if $types is an array or a single string
         if (is_array($types)) {
@@ -725,7 +725,7 @@ class FinancialDocumentModel extends Model
             ->groupBy("DATE(issue_date)") // Group by issue date
             ->orderBy("DATE(issue_date)", "ASC") // Sort by issue date (ascending)
             ->findAll();
-    }
+        }
 
     /**
      * Get chart data grouped by date for specified financial document types.
@@ -764,7 +764,7 @@ class FinancialDocumentModel extends Model
             ->groupBy("DATE(issue_date)") // Group by issue date
             ->orderBy("DATE(issue_date)", "ASC") // Sort by issue date (ascending)
             ->findAll();
-    }
+        }
 
     /**
      * Retrieves financial documents based on their type and the associated client ID.
@@ -788,7 +788,7 @@ class FinancialDocumentModel extends Model
         return $this->whereIn("type", $type) // Filter by the specified document types
             ->where("client_id", $clientId) // Filter by the provided client ID
             ->findAll(); // Retrieve all matching records
-    }
+        }
 
     /**
      * Count Financial Documents for the past 7 days by type(s).
@@ -803,8 +803,8 @@ class FinancialDocumentModel extends Model
         $today = date("Y-m-d");
 
         $builder = $this->where("approval_status", "approved")
-            ->where("DATE(issue_date) >=", $sevenDaysAgo)
-            ->where("DATE(issue_date) <=", $today);
+        ->where("DATE(issue_date) >=", $sevenDaysAgo)
+        ->where("DATE(issue_date) <=", $today);
 
         if (is_array($types)) {
             $builder->whereIn("type", $types);
@@ -831,8 +831,8 @@ class FinancialDocumentModel extends Model
         $today = date("Y-m-d");
 
         $builder = $this->where("approval_status", "approved")
-            ->where("DATE(issue_date) >=", $thirtyDaysAgo)
-            ->where("DATE(issue_date) <=", $today);
+        ->where("DATE(issue_date) >=", $thirtyDaysAgo)
+        ->where("DATE(issue_date) <=", $today);
 
         if (is_array($types)) {
             $builder->whereIn("type", $types);
@@ -859,8 +859,8 @@ class FinancialDocumentModel extends Model
         $today = date("Y-m-d");
 
         $builder = $this->where("approval_status", "approved")
-            ->where("DATE(issue_date) >=", $ninetyDaysAgo)
-            ->where("DATE(issue_date) <=", $today);
+        ->where("DATE(issue_date) >=", $ninetyDaysAgo)
+        ->where("DATE(issue_date) <=", $today);
 
         if (is_array($types)) {
             $builder->whereIn("type", $types);
@@ -898,16 +898,16 @@ class FinancialDocumentModel extends Model
 
         // Ensure we join with financial_documents to filter by type 'quote' and date range
         $builder
-            ->select(
-                "financial_document_items.item_id, items.title, SUM(financial_document_items.quantity * financial_document_items.unit_price) AS revenue_potential"
-            )
-            ->join(
-                "financial_documents",
-                "financial_documents.id = financial_document_items.financial_document_id"
-            )
-            ->join("items", "items.id = financial_document_items.item_id")
-            ->where("financial_documents.type", "quote")
-            ->where("financial_documents.approval_status", "approved");
+        ->select(
+            "financial_document_items.item_id, items.title, SUM(financial_document_items.quantity * financial_document_items.unit_price) AS revenue_potential"
+        )
+        ->join(
+            "financial_documents",
+            "financial_documents.id = financial_document_items.financial_document_id"
+        )
+        ->join("items", "items.id = financial_document_items.item_id")
+        ->where("financial_documents.type", "quote")
+        ->where("financial_documents.approval_status", "approved");
 
         // If no date range is provided, default to the last 90 days
         if (!$startDate || !$endDate) {
@@ -921,9 +921,9 @@ class FinancialDocumentModel extends Model
 
         // Group by item and sort by revenue potential
         $builder
-            ->groupBy("financial_document_items.item_id")
-            ->orderBy("revenue_potential", "DESC")
-            ->limit($limit);
+        ->groupBy("financial_document_items.item_id")
+        ->orderBy("revenue_potential", "DESC")
+        ->limit($limit);
 
         return $builder->get()->getResultArray();
     }
@@ -947,17 +947,17 @@ class FinancialDocumentModel extends Model
 
         // Ensure we join with financial_documents, clients, and regions
         $builder
-            ->select(
-                "regions.short_title AS region_name, SUM(financial_document_items.quantity * financial_document_items.unit_price) AS total_amount"
-            )
-            ->join(
-                "financial_documents",
-                "financial_documents.id = financial_document_items.financial_document_id"
-            )
-            ->join("clients", "clients.id = financial_documents.client_id")
-            ->join("regions", "regions.id = clients.region_id")
-            ->where("financial_documents.type", "quote")
-            ->where("financial_documents.approval_status", "approved");
+        ->select(
+            "regions.short_title AS region_name, SUM(financial_document_items.quantity * financial_document_items.unit_price) AS total_amount"
+        )
+        ->join(
+            "financial_documents",
+            "financial_documents.id = financial_document_items.financial_document_id"
+        )
+        ->join("clients", "clients.id = financial_documents.client_id")
+        ->join("regions", "regions.id = clients.region_id")
+        ->where("financial_documents.type", "quote")
+        ->where("financial_documents.approval_status", "approved");
 
         // If no date range is provided, default to the last 90 days
         if (!$startDate || !$endDate) {
@@ -971,8 +971,8 @@ class FinancialDocumentModel extends Model
 
         // Group by region and order by total amount
         $builder
-            ->groupBy("regions.short_title")
-            ->orderBy("total_amount", "DESC");
+        ->groupBy("regions.short_title")
+        ->orderBy("total_amount", "DESC");
 
         return $builder->get()->getResultArray();
     }
@@ -998,14 +998,14 @@ class FinancialDocumentModel extends Model
 
         // Ensure we join with financial_documents to filter by type 'quote'
         $builder
-            ->select(
-                "DATE_FORMAT(financial_documents.issue_date, '%Y-%m') AS month, SUM(financial_document_items.quantity * financial_document_items.unit_price) AS total_amount"
-            )
-            ->join(
-                "financial_documents",
-                "financial_documents.id = financial_document_items.financial_document_id"
-            )
-            ->where("financial_documents.type", "quote");
+        ->select(
+            "DATE_FORMAT(financial_documents.issue_date, '%Y-%m') AS month, SUM(financial_document_items.quantity * financial_document_items.unit_price) AS total_amount"
+        )
+        ->join(
+            "financial_documents",
+            "financial_documents.id = financial_document_items.financial_document_id"
+        )
+        ->where("financial_documents.type", "quote");
 
         // If no date range is provided, default to the last 90 days
         if (!$startDate || !$endDate) {
@@ -1048,19 +1048,19 @@ class FinancialDocumentModel extends Model
         // Query to fetch proforma invoice count and amount per user
         $query = $this->db->query(
             "
-        SELECT 
+            SELECT 
             u.id AS user_id,
             CONCAT(u.first_name, ' ', u.last_name) AS full_name,
             COUNT(fd.id) AS total_proforma_count,
             COALESCE(SUM(fdi.quantity * fdi.unit_price), 0) AS total_proforma_amount
-        FROM users u
-        LEFT JOIN financial_documents fd ON u.id = fd.user_id
-        LEFT JOIN financial_document_items fdi ON fd.id = fdi.financial_document_id
-        WHERE fd.type = 'quote'
-        AND fd.issue_date BETWEEN ? AND ?
-        GROUP BY u.id, u.first_name
-        ORDER BY total_proforma_amount DESC
-    ",
+            FROM users u
+            LEFT JOIN financial_documents fd ON u.id = fd.user_id
+            LEFT JOIN financial_document_items fdi ON fd.id = fdi.financial_document_id
+            WHERE fd.type = 'quote'
+            AND fd.issue_date BETWEEN ? AND ?
+            GROUP BY u.id, u.first_name
+            ORDER BY total_proforma_amount DESC
+            ",
             [$startDate, $endDate]
         );
 
@@ -1090,14 +1090,14 @@ class FinancialDocumentModel extends Model
 
         // Ensure we join with financial_documents to filter by the specified types
         $builder
-            ->select(
-                "DATE_FORMAT(financial_documents.issue_date, '%Y-%m') AS month, SUM(financial_document_items.quantity * financial_document_items.unit_price) AS total_amount"
-            )
-            ->join(
-                "financial_documents",
-                "financial_documents.id = financial_document_items.financial_document_id"
-            )
-            ->whereIn("financial_documents.type", $documentTypes);
+        ->select(
+            "DATE_FORMAT(financial_documents.issue_date, '%Y-%m') AS month, SUM(financial_document_items.quantity * financial_document_items.unit_price) AS total_amount"
+        )
+        ->join(
+            "financial_documents",
+            "financial_documents.id = financial_document_items.financial_document_id"
+        )
+        ->whereIn("financial_documents.type", $documentTypes);
 
         // If no date range is provided, default to the last 90 days
         if (!$startDate || !$endDate) {
@@ -1137,17 +1137,17 @@ class FinancialDocumentModel extends Model
 
         // Ensure we join with financial_documents, clients, and regions
         $builder
-            ->select(
-                "regions.short_title AS region_name, SUM(financial_document_items.quantity * financial_document_items.unit_price) AS total_amount"
-            )
-            ->join(
-                "financial_documents",
-                "financial_documents.id = financial_document_items.financial_document_id"
-            )
-            ->join("clients", "clients.id = financial_documents.client_id")
-            ->join("regions", "regions.id = clients.region_id")
-            ->whereIn("financial_documents.type", $documentTypes)
-            ->where("financial_documents.approval_status", "approved");
+        ->select(
+            "regions.short_title AS region_name, SUM(financial_document_items.quantity * financial_document_items.unit_price) AS total_amount"
+        )
+        ->join(
+            "financial_documents",
+            "financial_documents.id = financial_document_items.financial_document_id"
+        )
+        ->join("clients", "clients.id = financial_documents.client_id")
+        ->join("regions", "regions.id = clients.region_id")
+        ->whereIn("financial_documents.type", $documentTypes)
+        ->where("financial_documents.approval_status", "approved");
 
         // If no date range is provided, default to the last 90 days
         if (!$startDate || !$endDate) {
@@ -1161,8 +1161,8 @@ class FinancialDocumentModel extends Model
 
         // Group by region and order by total amount
         $builder
-            ->groupBy("regions.short_title")
-            ->orderBy("total_amount", "DESC");
+        ->groupBy("regions.short_title")
+        ->orderBy("total_amount", "DESC");
 
         return $builder->get()->getResultArray();
     }
@@ -1192,16 +1192,16 @@ class FinancialDocumentModel extends Model
 
         // Ensure we join with financial_documents to filter by type 'quote' and date range
         $builder
-            ->select(
-                "financial_document_items.item_id, items.title, SUM(financial_document_items.quantity * financial_document_items.unit_price) AS revenue_potential"
-            )
-            ->join(
-                "financial_documents",
-                "financial_documents.id = financial_document_items.financial_document_id"
-            )
-            ->join("items", "items.id = financial_document_items.item_id")
-            ->whereIn("financial_documents.type", $documentTypes)
-            ->where("financial_documents.approval_status", "approved");
+        ->select(
+            "financial_document_items.item_id, items.title, SUM(financial_document_items.quantity * financial_document_items.unit_price) AS revenue_potential"
+        )
+        ->join(
+            "financial_documents",
+            "financial_documents.id = financial_document_items.financial_document_id"
+        )
+        ->join("items", "items.id = financial_document_items.item_id")
+        ->whereIn("financial_documents.type", $documentTypes)
+        ->where("financial_documents.approval_status", "approved");
 
         // If no date range is provided, default to the last 90 days
         if (!$startDate || !$endDate) {
@@ -1215,9 +1215,9 @@ class FinancialDocumentModel extends Model
 
         // Group by item and sort by revenue potential
         $builder
-            ->groupBy("financial_document_items.item_id")
-            ->orderBy("revenue_potential", "DESC")
-            ->limit($limit);
+        ->groupBy("financial_document_items.item_id")
+        ->orderBy("revenue_potential", "DESC")
+        ->limit($limit);
 
         return $builder->get()->getResultArray();
     }
@@ -1250,8 +1250,8 @@ class FinancialDocumentModel extends Model
 
         // Join with item_categories to get category details
         $builder
-            ->select(
-                '
+        ->select(
+            '
             items.category_id,
             items.category_type,
             item_categories.name AS category_name,
@@ -1267,21 +1267,21 @@ class FinancialDocumentModel extends Model
             SUM(financial_document_items.quantity * financial_document_items.unit_price) AS revenue_potential,
             COUNT(DISTINCT financial_documents.id) AS document_count,
             MAX(financial_documents.issue_date) AS last_sale_date
-        '
-            )
-            ->join(
-                "financial_documents",
-                "financial_documents.id = financial_document_items.financial_document_id"
-            )
-            ->join("items", "items.id = financial_document_items.item_id")
-            ->join(
-                "item_categories",
-                "item_categories.id = items.category_id",
-                "left"
-            )
-            ->whereIn("financial_documents.type", $documentTypes)
-            ->where("financial_documents.approval_status", "approved")
-            ->where("financial_documents.deleted_at", null);
+            '
+        )
+        ->join(
+            "financial_documents",
+            "financial_documents.id = financial_document_items.financial_document_id"
+        )
+        ->join("items", "items.id = financial_document_items.item_id")
+        ->join(
+            "item_categories",
+            "item_categories.id = items.category_id",
+            "left"
+        )
+        ->whereIn("financial_documents.type", $documentTypes)
+        ->where("financial_documents.approval_status", "approved")
+        ->where("financial_documents.deleted_at", null);
 
         // Apply user-selected categories filter using category_id (numeric)
         if (!empty($categoryIds)) {
@@ -1300,11 +1300,11 @@ class FinancialDocumentModel extends Model
 
         // Group by category_id and item
         $builder
-            ->groupBy(
-                "items.category_id, items.category_type, item_categories.name, financial_document_items.item_id"
-            )
-            ->orderBy("item_categories.name", "ASC")
-            ->orderBy("revenue_potential", "DESC");
+        ->groupBy(
+            "items.category_id, items.category_type, item_categories.name, financial_document_items.item_id"
+        )
+        ->orderBy("item_categories.name", "ASC")
+        ->orderBy("revenue_potential", "DESC");
 
         $results = $builder->get()->getResultArray();
 
@@ -1321,7 +1321,7 @@ class FinancialDocumentModel extends Model
                     "category_type" => $row["category_type"],
                     "category_name" => $categoryName,
                     "category_description" =>
-                        $row["category_description"] ?? "",
+                    $row["category_description"] ?? "",
                     "items" => []
                 ];
             }
@@ -1386,35 +1386,35 @@ class FinancialDocumentModel extends Model
         $builder = $db->table("financial_documents");
 
         $builder
-            ->select(
-                '
-        clients.customer_status AS customer_category,
-        clients.title AS customer_name,
-        COUNT(CASE WHEN financial_documents.type = "quote" THEN financial_documents.id END) AS total_quotes,
-        COALESCE(SUM(CASE WHEN financial_documents.type = "quote" THEN financial_documents.sub_total_amount END), 0) AS total_quote_value,
-        COALESCE(AVG(CASE WHEN financial_documents.type = "quote" THEN financial_documents.sub_total_amount END), 0) AS avg_quote_value,
-        COUNT(CASE WHEN financial_documents.type IN ("sales_invoice", "cash_sales_invoice", "credit_sales_invoice") THEN financial_documents.id END) AS total_sales,
-        COALESCE(SUM(CASE WHEN financial_documents.type IN ("sales_invoice", "cash_sales_invoice", "credit_sales_invoice") THEN financial_documents.sub_total_amount END), 0) AS total_sales_value,
-        (
+        ->select(
+            '
+            clients.customer_status AS customer_category,
+            clients.title AS customer_name,
+            COUNT(CASE WHEN financial_documents.type = "quote" THEN financial_documents.id END) AS total_quotes,
+            COALESCE(SUM(CASE WHEN financial_documents.type = "quote" THEN financial_documents.sub_total_amount END), 0) AS total_quote_value,
+            COALESCE(AVG(CASE WHEN financial_documents.type = "quote" THEN financial_documents.sub_total_amount END), 0) AS avg_quote_value,
+            COUNT(CASE WHEN financial_documents.type IN ("sales_invoice", "cash_sales_invoice", "credit_sales_invoice") THEN financial_documents.id END) AS total_sales,
+            COALESCE(SUM(CASE WHEN financial_documents.type IN ("sales_invoice", "cash_sales_invoice", "credit_sales_invoice") THEN financial_documents.sub_total_amount END), 0) AS total_sales_value,
+            (
             CASE 
-                WHEN COALESCE(SUM(CASE WHEN financial_documents.type = "quote" THEN financial_documents.sub_total_amount END), 0) > 0
-                THEN 
-                    LEAST(
-                        ROUND(
-                            (
-                                COALESCE(SUM(CASE WHEN financial_documents.type IN ("sales_invoice", "cash_sales_invoice", "credit_sales_invoice") THEN financial_documents.sub_total_amount END), 0)
-                                / COALESCE(SUM(CASE WHEN financial_documents.type = "quote" THEN financial_documents.sub_total_amount END), 0)
-                            ) * 100, 2
-                        ), 
-                        100
-                    )
-                ELSE 0
-            END
-        ) AS quote_conversion_rate
-    '
+            WHEN COALESCE(SUM(CASE WHEN financial_documents.type = "quote" THEN financial_documents.sub_total_amount END), 0) > 0
+            THEN 
+            LEAST(
+            ROUND(
+            (
+            COALESCE(SUM(CASE WHEN financial_documents.type IN ("sales_invoice", "cash_sales_invoice", "credit_sales_invoice") THEN financial_documents.sub_total_amount END), 0)
+            / COALESCE(SUM(CASE WHEN financial_documents.type = "quote" THEN financial_documents.sub_total_amount END), 0)
+            ) * 100, 2
+            ), 
+            100
             )
-            ->join("clients", "clients.id = financial_documents.client_id")
-            ->where("financial_documents.approval_status", "approved");
+            ELSE 0
+            END
+            ) AS quote_conversion_rate
+            '
+        )
+        ->join("clients", "clients.id = financial_documents.client_id")
+        ->where("financial_documents.approval_status", "approved");
 
         // Default date range: last 90 days if not provided
         if (!$startDate || !$endDate) {
@@ -1428,13 +1428,13 @@ class FinancialDocumentModel extends Model
 
         // Group by customer and order by quote value
         $builder
-            ->groupBy("clients.id")
+        ->groupBy("clients.id")
             ->having("total_quotes >", 0) // Exclude customers with no quotes
             ->orderBy("total_quote_value", "DESC")
             ->limit($limit);
 
-        return $builder->get()->getResultArray();
-    }
+            return $builder->get()->getResultArray();
+        }
 
     /**
      * Sums the total amount of financial documents based on their type and the associated client ID.
@@ -1460,7 +1460,7 @@ class FinancialDocumentModel extends Model
             ->selectSum("grand_total_amount") // Sum the grand_total_amount column
             ->get()
             ->getRow()->grand_total_amount ?? 0; // Return the sum or 0 if no records exist
-    }
+        }
 
     /**
      * Count FinancialDocuments within a given date range by type(s).
@@ -1481,8 +1481,8 @@ class FinancialDocumentModel extends Model
         $endDate = $endDate ?: date("Y-m-d");
 
         $builder = $this->where("approval_status", "approved")
-            ->where("DATE(issue_date) >=", $startDate)
-            ->where("DATE(issue_date) <=", $endDate);
+        ->where("DATE(issue_date) >=", $startDate)
+        ->where("DATE(issue_date) <=", $endDate);
 
         if (is_array($types)) {
             $builder->whereIn("type", $types);
@@ -1516,17 +1516,17 @@ class FinancialDocumentModel extends Model
 
         // Prepare the query
         $builder = $this->db
-            ->table("financial_documents")
-            ->select(
-                "SUM(financial_document_items.quantity * financial_document_items.unit_price) AS sales"
-            )
-            ->join(
-                "financial_document_items",
-                "financial_document_items.financial_document_id = financial_documents.id"
-            )
-            ->where("financial_documents.approval_status", "approved")
-            ->where("DATE(financial_documents.issue_date) >=", $startDate)
-            ->where("DATE(financial_documents.issue_date) <=", $endDate);
+        ->table("financial_documents")
+        ->select(
+            "SUM(financial_document_items.quantity * financial_document_items.unit_price) AS sales"
+        )
+        ->join(
+            "financial_document_items",
+            "financial_document_items.financial_document_id = financial_documents.id"
+        )
+        ->where("financial_documents.approval_status", "approved")
+        ->where("DATE(financial_documents.issue_date) >=", $startDate)
+        ->where("DATE(financial_documents.issue_date) <=", $endDate);
 
         // Check if $types is an array or a single string
         if (is_array($types)) {
@@ -1562,18 +1562,18 @@ class FinancialDocumentModel extends Model
         $endDate = $endDate ?? date("Y-m-d");
 
         $builder = $this->db
-            ->table("financial_documents")
-            ->select(
-                "items.category_type, SUM(financial_document_items.quantity * financial_document_items.unit_price) AS total_amount"
-            )
-            ->join(
-                "financial_document_items",
-                "financial_document_items.financial_document_id = financial_documents.id"
-            )
-            ->join("items", "items.id = financial_document_items.item_id")
-            ->where("financial_documents.approval_status", "approved")
-            ->where("DATE(financial_documents.issue_date) >=", $startDate)
-            ->where("DATE(financial_documents.issue_date) <=", $endDate);
+        ->table("financial_documents")
+        ->select(
+            "items.category_type, SUM(financial_document_items.quantity * financial_document_items.unit_price) AS total_amount"
+        )
+        ->join(
+            "financial_document_items",
+            "financial_document_items.financial_document_id = financial_documents.id"
+        )
+        ->join("items", "items.id = financial_document_items.item_id")
+        ->where("financial_documents.approval_status", "approved")
+        ->where("DATE(financial_documents.issue_date) >=", $startDate)
+        ->where("DATE(financial_documents.issue_date) <=", $endDate);
 
         if (is_array($types)) {
             $builder->whereIn("financial_documents.type", $types);
@@ -1582,8 +1582,8 @@ class FinancialDocumentModel extends Model
         }
 
         $builder
-            ->groupBy("items.category_type")
-            ->orderBy("total_amount", "DESC");
+        ->groupBy("items.category_type")
+        ->orderBy("total_amount", "DESC");
 
         return $builder->get()->getResult();
     }
@@ -1608,18 +1608,18 @@ class FinancialDocumentModel extends Model
         $endDate = $endDate ?? date("Y-m-d");
 
         $builder = $this->db
-            ->table("financial_documents")
-            ->select(
-                "clients.title AS customer_name, SUM(financial_document_items.quantity * financial_document_items.unit_price) AS total_amount"
-            )
-            ->join(
-                "financial_document_items",
-                "financial_document_items.financial_document_id = financial_documents.id"
-            )
-            ->join("clients", "clients.id = financial_documents.client_id")
-            ->where("financial_documents.approval_status", "approved")
-            ->where("DATE(financial_documents.issue_date) >=", $startDate)
-            ->where("DATE(financial_documents.issue_date) <=", $endDate);
+        ->table("financial_documents")
+        ->select(
+            "clients.title AS customer_name, SUM(financial_document_items.quantity * financial_document_items.unit_price) AS total_amount"
+        )
+        ->join(
+            "financial_document_items",
+            "financial_document_items.financial_document_id = financial_documents.id"
+        )
+        ->join("clients", "clients.id = financial_documents.client_id")
+        ->where("financial_documents.approval_status", "approved")
+        ->where("DATE(financial_documents.issue_date) >=", $startDate)
+        ->where("DATE(financial_documents.issue_date) <=", $endDate);
 
         if (is_array($types)) {
             $builder->whereIn("financial_documents.type", $types);
@@ -1628,9 +1628,9 @@ class FinancialDocumentModel extends Model
         }
 
         $builder
-            ->groupBy("clients.id")
-            ->orderBy("total_amount", "DESC")
-            ->limit(10);
+        ->groupBy("clients.id")
+        ->orderBy("total_amount", "DESC")
+        ->limit(10);
 
         return $builder->get()->getResult();
     }
@@ -1648,13 +1648,13 @@ class FinancialDocumentModel extends Model
         $builder->select("
             financial_documents.*, 
             CONCAT(clients.title, 
-                CASE 
-                    WHEN banks.name IS NOT NULL 
-                    THEN CONCAT(' (', banks.name, ')') 
-                    ELSE '' 
-                END
+            CASE 
+            WHEN banks.name IS NOT NULL 
+            THEN CONCAT(' (', banks.name, ')') 
+            ELSE '' 
+            END
             ) AS client_with_bank
-        ");
+            ");
 
         // Join with the clients table to get the client name (title)
         $builder->join(
@@ -1689,13 +1689,13 @@ class FinancialDocumentModel extends Model
         $builder->select("
             financial_documents.*, 
             CONCAT(clients.title, 
-                CASE 
-                    WHEN banks.name IS NOT NULL 
-                    THEN CONCAT(' (', banks.name, ')') 
-                    ELSE '' 
-                END
+            CASE 
+            WHEN banks.name IS NOT NULL 
+            THEN CONCAT(' (', banks.name, ')') 
+            ELSE '' 
+            END
             ) AS client_with_bank
-        ");
+            ");
 
         // Join with the clients table to get the client name (title)
         $builder->join(
@@ -1723,15 +1723,15 @@ class FinancialDocumentModel extends Model
     public function getCreatorsWithNames(string $type = "quote")
     {
         return $this->db
-            ->table("financial_documents fd")
-            ->distinct()
-            ->select("fd.user_id, fd.created_by, u.first_name, u.last_name")
-            ->join("users u", "u.id = fd.created_by", "left")
-            ->where("fd.type", "quote")
-            ->where("fd.created_by IS NOT NULL")
-            ->orderBy("u.first_name", "ASC")
-            ->get()
-            ->getResultArray();
+        ->table("financial_documents fd")
+        ->distinct()
+        ->select("fd.user_id, fd.created_by, u.first_name, u.last_name")
+        ->join("users u", "u.id = fd.created_by", "left")
+        ->where("fd.type", "quote")
+        ->where("fd.created_by IS NOT NULL")
+        ->orderBy("u.first_name", "ASC")
+        ->get()
+        ->getResultArray();
     }
 
     /**
@@ -1746,23 +1746,23 @@ class FinancialDocumentModel extends Model
         ];
 
         return $this->db
-            ->table("financial_document_items fdi")
-            ->select(
-                "items.category_type as category, SUM(fd.grand_total_amount) as total_sales"
-            )
-            ->join(
-                "financial_documents fd",
-                "fd.id = fdi.financial_document_id"
-            )
-            ->join("items", "items.id = fdi.item_id")
-            ->where("fd.client_id", $clientId)
-            ->whereIn("fd.type", $categories)
+        ->table("financial_document_items fdi")
+        ->select(
+            "items.category_type as category, SUM(fd.grand_total_amount) as total_sales"
+        )
+        ->join(
+            "financial_documents fd",
+            "fd.id = fdi.financial_document_id"
+        )
+        ->join("items", "items.id = fdi.item_id")
+        ->where("fd.client_id", $clientId)
+        ->whereIn("fd.type", $categories)
             ->where("fd.deleted_at", null) // Ensure we don't count deleted invoices
             ->groupBy("items.category_type")
             ->orderBy("total_sales", "DESC")
             ->get()
             ->getResultArray();
-    }
+        }
 
     /**
      * Report 1: Proforma to Sales Conversion within date range
@@ -1779,51 +1779,51 @@ class FinancialDocumentModel extends Model
         // Get all proformas (quotes) within the date range that have been converted
         $proformas = $this->select(
             '
-                financial_documents.id as proforma_id,
-                financial_documents.reference_number as proforma_number,
-                financial_documents.issue_date as proforma_date,
-                financial_documents.user_id as sales_engineer_id,
-                financial_documents.client_id,
-                financial_documents.sub_total_amount as proforma_amount,
-                financial_documents.grand_total_amount as proforma_grand_total,
-                financial_documents.approval_status as proforma_status,
-                financial_documents.created_at as proforma_created_at,
-                CONCAT(u.first_name, " ", u.last_name) as sales_engineer_name
+            financial_documents.id as proforma_id,
+            financial_documents.reference_number as proforma_number,
+            financial_documents.issue_date as proforma_date,
+            financial_documents.user_id as sales_engineer_id,
+            financial_documents.client_id,
+            financial_documents.sub_total_amount as proforma_amount,
+            financial_documents.grand_total_amount as proforma_grand_total,
+            financial_documents.approval_status as proforma_status,
+            financial_documents.created_at as proforma_created_at,
+            CONCAT(u.first_name, " ", u.last_name) as sales_engineer_name
             '
         )
-            ->join("users u", "u.id = financial_documents.user_id", "left")
-            ->where("financial_documents.type", "quote")
-            ->where("financial_documents.issue_date >=", $startDate)
-            ->where("financial_documents.issue_date <=", $endDate)
-            ->where("financial_documents.deleted_at IS NULL")
-            ->orderBy("financial_documents.issue_date", "DESC")
-            ->findAll();
+        ->join("users u", "u.id = financial_documents.user_id", "left")
+        ->where("financial_documents.type", "quote")
+        ->where("financial_documents.issue_date >=", $startDate)
+        ->where("financial_documents.issue_date <=", $endDate)
+        ->where("financial_documents.deleted_at IS NULL")
+        ->orderBy("financial_documents.issue_date", "DESC")
+        ->findAll();
 
         // Get converted sales invoices for these proformas
         $result = [];
         foreach ($proformas as $proforma) {
             $convertedInvoice = $this->select(
                 '
-                    financial_documents.id as invoice_id,
-                    financial_documents.type as invoice_type,
-                    financial_documents.fs_number as invoice_number,
-                    financial_documents.issue_date as invoice_date,
-                    financial_documents.sub_total_amount as invoice_amount,
-                    financial_documents.grand_total_amount as invoice_grand_total,
-                    financial_documents.status as invoice_status,
-                    financial_documents.approval_status as invoice_approval_status
+                financial_documents.id as invoice_id,
+                financial_documents.type as invoice_type,
+                financial_documents.fs_number as invoice_number,
+                financial_documents.issue_date as invoice_date,
+                financial_documents.sub_total_amount as invoice_amount,
+                financial_documents.grand_total_amount as invoice_grand_total,
+                financial_documents.status as invoice_status,
+                financial_documents.approval_status as invoice_approval_status
                 '
             )
-                ->where(
-                    "financial_documents.converted_from_id",
-                    $proforma["proforma_id"]
-                )
-                ->whereIn("financial_documents.type", [
-                    "cash_sales_invoice",
-                    "credit_sales_invoice"
-                ])
-                ->where("financial_documents.deleted_at IS NULL")
-                ->first();
+            ->where(
+                "financial_documents.converted_from_id",
+                $proforma["proforma_id"]
+            )
+            ->whereIn("financial_documents.type", [
+                "cash_sales_invoice",
+                "credit_sales_invoice"
+            ])
+            ->where("financial_documents.deleted_at IS NULL")
+            ->first();
 
             $result[] = [
                 "proforma_id" => $proforma["proforma_id"],
@@ -1835,23 +1835,23 @@ class FinancialDocumentModel extends Model
                 "client_id" => $proforma["client_id"],
                 "is_converted" => $convertedInvoice ? true : false,
                 "conversion_date" => $convertedInvoice
-                    ? $convertedInvoice["invoice_date"]
-                    : null,
+                ? $convertedInvoice["invoice_date"]
+                : null,
                 "invoice_id" => $convertedInvoice
-                    ? $convertedInvoice["invoice_id"]
-                    : null,
+                ? $convertedInvoice["invoice_id"]
+                : null,
                 "invoice_number" => $convertedInvoice
-                    ? $convertedInvoice["invoice_number"]
-                    : null,
+                ? $convertedInvoice["invoice_number"]
+                : null,
                 "invoice_amount" => $convertedInvoice
-                    ? floatval($convertedInvoice["invoice_amount"])
-                    : null,
+                ? floatval($convertedInvoice["invoice_amount"])
+                : null,
                 "invoice_type" => $convertedInvoice
-                    ? $convertedInvoice["invoice_type"]
-                    : null,
+                ? $convertedInvoice["invoice_type"]
+                : null,
                 "invoice_status" => $convertedInvoice
-                    ? $convertedInvoice["invoice_status"]
-                    : null,
+                ? $convertedInvoice["invoice_status"]
+                : null,
                 "days_to_convert" => $this->calculateDaysToConvert(
                     $proforma["proforma_date"],
                     $convertedInvoice ? $convertedInvoice["invoice_date"] : null
@@ -1887,50 +1887,50 @@ class FinancialDocumentModel extends Model
         // Get all proformas grouped by sales engineer
         $proformasByEngineer = $this->select(
             '
-                financial_documents.user_id as sales_engineer_id,
-                CONCAT(u.first_name, " ", u.last_name) as sales_engineer_name,
-                COUNT(financial_documents.id) as total_proformas_issued,
-                SUM(financial_documents.grand_total_amount) as total_proforma_value
+            financial_documents.user_id as sales_engineer_id,
+            CONCAT(u.first_name, " ", u.last_name) as sales_engineer_name,
+            COUNT(financial_documents.id) as total_proformas_issued,
+            SUM(financial_documents.grand_total_amount) as total_proforma_value
             '
         )
-            ->join("users u", "u.id = financial_documents.user_id", "left")
-            ->where("financial_documents.type", "quote")
-            ->where("financial_documents.issue_date >=", $startDate)
-            ->where("financial_documents.issue_date <=", $endDate)
-            ->where("financial_documents.deleted_at IS NULL")
-            ->groupBy("financial_documents.user_id")
-            ->orderBy("total_proformas_issued", "DESC")
-            ->findAll();
+        ->join("users u", "u.id = financial_documents.user_id", "left")
+        ->where("financial_documents.type", "quote")
+        ->where("financial_documents.issue_date >=", $startDate)
+        ->where("financial_documents.issue_date <=", $endDate)
+        ->where("financial_documents.deleted_at IS NULL")
+        ->groupBy("financial_documents.user_id")
+        ->orderBy("total_proformas_issued", "DESC")
+        ->findAll();
 
         $result = [];
         foreach ($proformasByEngineer as $engineer) {
             // Get converted invoices count for this engineer's proformas
             $conversionData = $this->select(
                 '
-                    COUNT(DISTINCT financial_documents.id) as converted_count,
-                    SUM(financial_documents.grand_total_amount) as converted_value,
-                    AVG(DATEDIFF(inv.issue_date, financial_documents.issue_date)) as avg_conversion_days
+                COUNT(DISTINCT financial_documents.id) as converted_count,
+                SUM(financial_documents.grand_total_amount) as converted_value,
+                AVG(DATEDIFF(inv.issue_date, financial_documents.issue_date)) as avg_conversion_days
                 '
             )
-                ->join(
-                    "financial_documents as inv",
-                    "inv.converted_from_id = financial_documents.id",
-                    "inner"
-                )
-                ->where("financial_documents.type", "quote")
-                ->where(
-                    "financial_documents.user_id",
-                    $engineer["sales_engineer_id"]
-                )
-                ->where("financial_documents.issue_date >=", $startDate)
-                ->where("financial_documents.issue_date <=", $endDate)
-                ->whereIn("inv.type", [
-                    "cash_sales_invoice",
-                    "credit_sales_invoice"
-                ])
-                ->where("financial_documents.deleted_at IS NULL")
-                ->where("inv.deleted_at IS NULL")
-                ->first();
+            ->join(
+                "financial_documents as inv",
+                "inv.converted_from_id = financial_documents.id",
+                "inner"
+            )
+            ->where("financial_documents.type", "quote")
+            ->where(
+                "financial_documents.user_id",
+                $engineer["sales_engineer_id"]
+            )
+            ->where("financial_documents.issue_date >=", $startDate)
+            ->where("financial_documents.issue_date <=", $endDate)
+            ->whereIn("inv.type", [
+                "cash_sales_invoice",
+                "credit_sales_invoice"
+            ])
+            ->where("financial_documents.deleted_at IS NULL")
+            ->where("inv.deleted_at IS NULL")
+            ->first();
 
             // Get detailed converted proformas with their invoices
             $convertedDetails = $this->getEngineerConvertedDetails(
@@ -1942,9 +1942,9 @@ class FinancialDocumentModel extends Model
             $totalProformas = intval($engineer["total_proformas_issued"]);
             $convertedCount = intval($conversionData["converted_count"] ?? 0);
             $conversionRate =
-                $totalProformas > 0
-                    ? ($convertedCount / $totalProformas) * 100
-                    : 0;
+            $totalProformas > 0
+            ? ($convertedCount / $totalProformas) * 100
+            : 0;
 
             $result[] = [
                 "sales_engineer_id" => $engineer["sales_engineer_id"],
@@ -1964,8 +1964,8 @@ class FinancialDocumentModel extends Model
                 ),
                 "pending_conversion_count" => $totalProformas - $convertedCount,
                 "pending_conversion_value" =>
-                    floatval($engineer["total_proforma_value"]) -
-                    floatval($conversionData["converted_value"] ?? 0),
+                floatval($engineer["total_proforma_value"]) -
+                floatval($conversionData["converted_value"] ?? 0),
                 "converted_details" => $convertedDetails
             ];
         }
@@ -1995,36 +1995,36 @@ class FinancialDocumentModel extends Model
     ): array {
         return $this->select(
             '
-                financial_documents.id as proforma_id,
-                financial_documents.reference_number as proforma_number,
-                financial_documents.issue_date as proforma_date,
-                financial_documents.grand_total_amount as proforma_amount,
-                inv.id as invoice_id,
-                inv.fs_number as invoice_number,
-                inv.issue_date as invoice_date,
-                inv.type as invoice_type,
-                inv.grand_total_amount as invoice_amount,
-                c.company_name as client_name
+            financial_documents.id as proforma_id,
+            financial_documents.reference_number as proforma_number,
+            financial_documents.issue_date as proforma_date,
+            financial_documents.grand_total_amount as proforma_amount,
+            inv.id as invoice_id,
+            inv.fs_number as invoice_number,
+            inv.issue_date as invoice_date,
+            inv.type as invoice_type,
+            inv.grand_total_amount as invoice_amount,
+            c.company_name as client_name
             '
         )
-            ->join(
-                "financial_documents as inv",
-                "inv.converted_from_id = financial_documents.id",
-                "inner"
-            )
-            ->join("clients c", "c.id = financial_documents.client_id", "left")
-            ->where("financial_documents.type", "quote")
-            ->where("financial_documents.user_id", $engineerId)
-            ->where("financial_documents.issue_date >=", $startDate)
-            ->where("financial_documents.issue_date <=", $endDate)
-            ->whereIn("inv.type", [
-                "cash_sales_invoice",
-                "credit_sales_invoice"
-            ])
-            ->where("financial_documents.deleted_at IS NULL")
-            ->where("inv.deleted_at IS NULL")
-            ->orderBy("financial_documents.issue_date", "DESC")
-            ->findAll();
+        ->join(
+            "financial_documents as inv",
+            "inv.converted_from_id = financial_documents.id",
+            "inner"
+        )
+        ->join("clients c", "c.id = financial_documents.client_id", "left")
+        ->where("financial_documents.type", "quote")
+        ->where("financial_documents.user_id", $engineerId)
+        ->where("financial_documents.issue_date >=", $startDate)
+        ->where("financial_documents.issue_date <=", $endDate)
+        ->whereIn("inv.type", [
+            "cash_sales_invoice",
+            "credit_sales_invoice"
+        ])
+        ->where("financial_documents.deleted_at IS NULL")
+        ->where("inv.deleted_at IS NULL")
+        ->orderBy("financial_documents.issue_date", "DESC")
+        ->findAll();
     }
 
     /**
@@ -2039,70 +2039,70 @@ class FinancialDocumentModel extends Model
         string $endDate
     ): array {
         $totalProformas = $this->where("type", "quote")
-            ->where("issue_date >=", $startDate)
-            ->where("issue_date <=", $endDate)
-            ->where("deleted_at IS NULL")
-            ->countAllResults();
+        ->where("issue_date >=", $startDate)
+        ->where("issue_date <=", $endDate)
+        ->where("deleted_at IS NULL")
+        ->countAllResults();
 
         $convertedProformas = $this->distinct()
-            ->select("financial_documents.id")
-            ->join(
-                "financial_documents as inv",
-                "inv.converted_from_id = financial_documents.id",
-                "inner"
-            )
-            ->where("financial_documents.type", "quote")
-            ->where("financial_documents.issue_date >=", $startDate)
-            ->where("financial_documents.issue_date <=", $endDate)
-            ->whereIn("inv.type", [
-                "cash_sales_invoice",
-                "credit_sales_invoice"
-            ])
-            ->where("financial_documents.deleted_at IS NULL")
-            ->where("inv.deleted_at IS NULL")
-            ->countAllResults();
+        ->select("financial_documents.id")
+        ->join(
+            "financial_documents as inv",
+            "inv.converted_from_id = financial_documents.id",
+            "inner"
+        )
+        ->where("financial_documents.type", "quote")
+        ->where("financial_documents.issue_date >=", $startDate)
+        ->where("financial_documents.issue_date <=", $endDate)
+        ->whereIn("inv.type", [
+            "cash_sales_invoice",
+            "credit_sales_invoice"
+        ])
+        ->where("financial_documents.deleted_at IS NULL")
+        ->where("inv.deleted_at IS NULL")
+        ->countAllResults();
 
         $totalProformaValue =
-            $this->selectSum("grand_total_amount")
-                ->where("type", "quote")
-                ->where("issue_date >=", $startDate)
-                ->where("issue_date <=", $endDate)
-                ->where("deleted_at IS NULL")
-                ->get()
-                ->getRow()->grand_total_amount ?? 0;
+        $this->selectSum("grand_total_amount")
+        ->where("type", "quote")
+        ->where("issue_date >=", $startDate)
+        ->where("issue_date <=", $endDate)
+        ->where("deleted_at IS NULL")
+        ->get()
+        ->getRow()->grand_total_amount ?? 0;
 
         $convertedValue =
-            $this->select("SUM(inv.grand_total_amount) as converted_value")
-                ->join(
-                    "financial_documents as inv",
-                    "inv.converted_from_id = financial_documents.id",
-                    "inner"
-                )
-                ->where("financial_documents.type", "quote")
-                ->where("financial_documents.issue_date >=", $startDate)
-                ->where("financial_documents.issue_date <=", $endDate)
-                ->whereIn("inv.type", [
-                    "cash_sales_invoice",
-                    "credit_sales_invoice"
-                ])
-                ->where("financial_documents.deleted_at IS NULL")
-                ->where("inv.deleted_at IS NULL")
-                ->get()
-                ->getRow()->converted_value ?? 0;
+        $this->select("SUM(inv.grand_total_amount) as converted_value")
+        ->join(
+            "financial_documents as inv",
+            "inv.converted_from_id = financial_documents.id",
+            "inner"
+        )
+        ->where("financial_documents.type", "quote")
+        ->where("financial_documents.issue_date >=", $startDate)
+        ->where("financial_documents.issue_date <=", $endDate)
+        ->whereIn("inv.type", [
+            "cash_sales_invoice",
+            "credit_sales_invoice"
+        ])
+        ->where("financial_documents.deleted_at IS NULL")
+        ->where("inv.deleted_at IS NULL")
+        ->get()
+        ->getRow()->converted_value ?? 0;
 
         return [
             "total_proformas_issued" => $totalProformas,
             "total_proformas_converted" => $convertedProformas,
             "overall_conversion_rate" =>
-                $totalProformas > 0
-                    ? round(($convertedProformas / $totalProformas) * 100, 2)
-                    : 0,
+            $totalProformas > 0
+            ? round(($convertedProformas / $totalProformas) * 100, 2)
+            : 0,
             "total_proforma_value" => floatval($totalProformaValue),
             "total_converted_value" => floatval($convertedValue),
             "value_conversion_rate" =>
-                $totalProformaValue > 0
-                    ? round(($convertedValue / $totalProformaValue) * 100, 2)
-                    : 0
+            $totalProformaValue > 0
+            ? round(($convertedValue / $totalProformaValue) * 100, 2)
+            : 0
         ];
     }
 
@@ -2159,26 +2159,26 @@ class FinancialDocumentModel extends Model
         }
 
         $avgConversionDays = !empty($conversionDays)
-            ? array_sum($conversionDays) / count($conversionDays)
-            : 0;
+        ? array_sum($conversionDays) / count($conversionDays)
+        : 0;
 
         return [
             "total_proformas_issued" => $totalProformas,
             "total_proformas_converted" => $convertedCount,
             "total_proformas_pending" => $totalProformas - $convertedCount,
             "conversion_rate" =>
-                $totalProformas > 0
-                    ? round(($convertedCount / $totalProformas) * 100, 2)
-                    : 0,
+            $totalProformas > 0
+            ? round(($convertedCount / $totalProformas) * 100, 2)
+            : 0,
             "total_proforma_amount" => round($totalProformaAmount, 2),
             "total_converted_amount" => round($totalConvertedAmount, 2),
             "conversion_value_rate" =>
-                $totalProformaAmount > 0
-                    ? round(
-                        ($totalConvertedAmount / $totalProformaAmount) * 100,
-                        2
-                    )
-                    : 0,
+            $totalProformaAmount > 0
+            ? round(
+                ($totalConvertedAmount / $totalProformaAmount) * 100,
+                2
+            )
+            : 0,
             "average_conversion_days" => round($avgConversionDays, 1)
         ];
     }
@@ -2196,31 +2196,31 @@ class FinancialDocumentModel extends Model
     ): array {
         $builder = $this->select(
             '
-                financial_documents.id,
-                financial_documents.reference_number as proforma_number,
-                financial_documents.issue_date,
-                financial_documents.grand_total_amount,
-                financial_documents.client_id,
-                CONCAT(u.first_name, " ", u.last_name) as sales_engineer_name,
-                c.company_name as client_name
+            financial_documents.id,
+            financial_documents.reference_number as proforma_number,
+            financial_documents.issue_date,
+            financial_documents.grand_total_amount,
+            financial_documents.client_id,
+            CONCAT(u.first_name, " ", u.last_name) as sales_engineer_name,
+            c.company_name as client_name
             '
         )
-            ->join("users u", "u.id = financial_documents.user_id", "left")
-            ->join("clients c", "c.id = financial_documents.client_id", "left")
-            ->where("financial_documents.type", "quote")
-            ->where("financial_documents.approval_status", "approved")
-            ->where("financial_documents.deleted_at IS NULL")
-            ->whereNotIn("financial_documents.id", function ($subquery) {
-                $subquery
-                    ->select("converted_from_id")
-                    ->from("financial_documents")
-                    ->whereIn("type", [
-                        "cash_sales_invoice",
-                        "credit_sales_invoice"
-                    ])
-                    ->where("converted_from_id IS NOT NULL")
-                    ->where("deleted_at IS NULL");
-            });
+        ->join("users u", "u.id = financial_documents.user_id", "left")
+        ->join("clients c", "c.id = financial_documents.client_id", "left")
+        ->where("financial_documents.type", "quote")
+        ->where("financial_documents.approval_status", "approved")
+        ->where("financial_documents.deleted_at IS NULL")
+        ->whereNotIn("financial_documents.id", function ($subquery) {
+            $subquery
+            ->select("converted_from_id")
+            ->from("financial_documents")
+            ->whereIn("type", [
+                "cash_sales_invoice",
+                "credit_sales_invoice"
+            ])
+            ->where("converted_from_id IS NOT NULL")
+            ->where("deleted_at IS NULL");
+        });
 
         if ($startDate) {
             $builder->where("financial_documents.issue_date >=", $startDate);
@@ -2230,8 +2230,8 @@ class FinancialDocumentModel extends Model
         }
 
         return $builder
-            ->orderBy("financial_documents.issue_date", "ASC")
-            ->findAll();
+        ->orderBy("financial_documents.issue_date", "ASC")
+        ->findAll();
     }
 
     /**
@@ -2277,12 +2277,12 @@ class FinancialDocumentModel extends Model
     {
         // Look for the record that was "converted from" this ID
         return $this->where("converted_from_id", $proformaId)
-            ->whereIn("type", [
-                "sales_invoice",
-                "cash_sales_invoice",
-                "credit_sales_invoice"
-            ])
-            ->first();
+        ->whereIn("type", [
+            "sales_invoice",
+            "cash_sales_invoice",
+            "credit_sales_invoice"
+        ])
+        ->first();
     }
 
 /**
@@ -2292,8 +2292,8 @@ public function countQuotesToday(): int
 {
     $today = date('Y-m-d');
     return $this->where('type', 'quote')
-        ->where('DATE(created_at)', $today)
-        ->countAllResults();
+    ->where('DATE(created_at)', $today)
+    ->countAllResults();
 }
 
 /**
@@ -2303,8 +2303,8 @@ public function countQuotesPast7Days(): int
 {
     $sevenDaysAgo = date('Y-m-d', strtotime('-7 days'));
     return $this->where('type', 'quote')
-        ->where('DATE(created_at) >=', $sevenDaysAgo)
-        ->countAllResults();
+    ->where('DATE(created_at) >=', $sevenDaysAgo)
+    ->countAllResults();
 }
 
 /**
@@ -2314,8 +2314,8 @@ public function countQuotesPast30Days(): int
 {
     $thirtyDaysAgo = date('Y-m-d', strtotime('-30 days'));
     return $this->where('type', 'quote')
-        ->where('DATE(created_at) >=', $thirtyDaysAgo)
-        ->countAllResults();
+    ->where('DATE(created_at) >=', $thirtyDaysAgo)
+    ->countAllResults();
 }
 
 /**
@@ -2326,14 +2326,14 @@ public function getClientsWithQuoteCounts(): array
     $db = \Config\Database::connect();
     
     $results = $db->table('financial_documents fd')
-        ->select('c.id, c.title, COUNT(fd.id) as quote_count')
-        ->join('clients c', 'c.id = fd.client_id')
-        ->where('fd.type', 'quote')
-        ->where('fd.deleted_at', null)
-        ->groupBy('c.id, c.title')
-        ->orderBy('c.title', 'ASC')
-        ->get()
-        ->getResultArray();
+    ->select('c.id, c.title, COUNT(fd.id) as quote_count')
+    ->join('clients c', 'c.id = fd.client_id')
+    ->where('fd.type', 'quote')
+    ->where('fd.deleted_at', null)
+    ->groupBy('c.id, c.title')
+    ->orderBy('c.title', 'ASC')
+    ->get()
+    ->getResultArray();
     
     $clients = [];
     foreach ($results as $result) {
@@ -2346,7 +2346,4 @@ public function getClientsWithQuoteCounts(): array
     return $clients;
 }
 
-    
-
-    
 }

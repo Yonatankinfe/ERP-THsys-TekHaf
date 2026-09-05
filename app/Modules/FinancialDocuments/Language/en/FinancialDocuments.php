@@ -23,6 +23,7 @@ return [
     'quoteWasDeleted' => 'This proforma was deleted',
     'restoreQuote' => 'Restore proforma?',
     'printQuote' => 'Print proforma',
+    'quoteItems' => 'Proforma items',
 
     'title' => 'Title',
     'urlSlug' => 'URL slug',
@@ -136,6 +137,7 @@ return [
     'labelAmount' => 'Amount',
     'labelEach' => 'Each',
     'labelAction' => 'Action',
+    "labelLocked" => "(Locked)",
     'labelMemo' => 'Memo',
     'labelSalesAgent' => 'Sales agent',
     'labelValidUntil' => 'Valid until',
@@ -146,15 +148,17 @@ return [
     'labelApprovedAt' => 'Approved at',
     'labelStatus' => 'Status',
     'labelApprove' => 'Approve',
+    'labelApproveProforma' => 'Approve proforma',
     'labelRequestForApproval' => 'Request for approval',
+    'labelSubmitForApproval' => 'Submit for approval',
     'labelReturnToDraft' => 'Return to draft',
+    'labelSubmitForReturnToDraft' => 'Submit for return to draft',
     'labelToday' => 'Today',
     'labelPast7Days' => 'Past 7 days',
     'labelPast30Days' => 'Past 30 days',
     'labelPast60Days' => 'Past 60 days',
     'labelPast90Days' => 'Past 90 days',
-    'labelSubmitForApproval' => 'Submit for approval',
-    'labelSubmitForReturnToDraft' => 'Submit for return to draft',
+
     'labelOfferValidity' => 'OFFER VALIDITY',
     'labelDeliveryTime' => 'DELIVERY',
     'labelDeliveryTimeLong' => 'DELIVERY TIME',
@@ -181,8 +185,11 @@ return [
     'copy' => 'Copy',
     'show' => 'Show',
     'processing' => 'Processing...',
-    
+    'loading' => 'Loading...',
+    'loadingDetails' => 'Loading details...',
+
     'new' => 'New',
+    'note' => 'Note',
     'notes' => 'Notes',
     'labelSelectDeliveryTime' => 'Select delivery time',
     'copyQuote' => 'Copy proforma?',
@@ -203,7 +210,7 @@ return [
     'countryOfOrigin' => 'Country of origin',
     'yearOfManufacture' => 'Year of manufacture',
     'none' => 'None',
-    'labelBank' => 'Select bank (if applicable)',   
+    'labelBank' => 'Select bank (if applicable)',
     'labelSelectPaymentMethod' => 'Select payment method',
     'labelSubTotal' => 'Sub total',
     'labelTotal' => 'Total',
@@ -227,10 +234,16 @@ return [
     "labelSearch" => "Search...",
     "labelStartDate" => "Start date",
     "labelEndDate" => "End date",
-    "labelCreated" => "Created",  
+    "labelCreated" => "Created",
     "labelAllStatuses" => "All statuses",
     "labelAllUsers" => "All Users",
     "labelClient" => "Clients",
+    "labelShow" => "Show",
+    "labelClose" => "Close",
+
+    "labelConfirmApproval" => "Confirm approval",
+    "labelConfirmAndSubmit" => "Confirm & Submit",
+    "labelConfirmAndReturnToDraft" => "Confirm & Return to Draft",
 
     // Filter Section
     "filterTitle" => "Filters",
@@ -289,15 +302,15 @@ return [
     "statusCancelled" => "Cancelled",
     "statusPendingSupervisor" => "Pending Supervisor",
     "statusPendingGm" => "Pending GM",
-    "statusSent" => "Sent",  
-    "statusConverted" => "Converted",  
+    "statusSent" => "Sent",
+    "statusConverted" => "Converted",
 
     // Pagination
     "paginationShowing" => "Showing",
     "paginationOf" => "of",
     "paginationResults" => "results",
     "paginationPrevious" => "Previous",
-    "paginationNext" => "Next",    
+    "paginationNext" => "Next",
 
     // Export Options
     "exportExcel" => "Export to Excel",
@@ -316,7 +329,16 @@ return [
     'requiresAction' => 'Requires action',
     'pendingApproval' => 'Pending Approval',
     'awaitingApproval' => 'Awaiting approval',
-    'manageProformas' => 'Manage proforma invoices and quotes',    
+    'manageProformas' => 'Manage proforma invoices and quotes',
+
+    "restrictedAccessTitle" => "Restricted Access: Record Finalized",
+    "restrictedAccessBodyProforma" =>
+        "This <b>Proforma</b> has been processed and is currently",
+    "restrictedAccessBody2" =>
+        "To maintain the integrity of the audit trail, modifications to finalized records are strictly prohibited. The form is now in <b>Read-Only</b> mode.",
+    "restrictedAccessBody3" => "The form is now in Read-Only mode.",
+    "restrictedAccessNote" =>
+        "If an urgent correction is required, please contact the <b>ICT Department</b> or a System Administrator for an authorized override.",
 
     //"" => "",
 

@@ -1,5 +1,6 @@
-<?php 
+<?php
 use App\Modules\FinancialDocuments\Models\FinancialDocumentModel;
+
 $financialDocumentModel = new FinancialDocumentModel();
 $offerLabel = $financialDocumentModel->getOfferValidityLabel($financialDocument->offer_validity);
 $deliveryTimeLabel = $financialDocumentModel->getDeliveryTimeLabel($financialDocument->delivery_time);

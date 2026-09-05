@@ -1,4 +1,4 @@
-<?php 
+<?php
 use App\Modules\FinancialDocuments\Models\FinancialDocumentModel;
 use Bonfire\Users\Models\UserModel;
 
@@ -28,47 +28,47 @@ class="back">&larr;
 
 <?php if ($financialDocument->approval_status === 'draft'): ?>
 <button 
-    class="btn btn-primary px-3 rounded-pill mb-1"
+    class="btn btn-primary px-4 rounded-pill mb-1"
     hx-boost="true"
-    hx-get="<?= url_to('quote-show-approval-request-modal', $financialDocument->hash_id) ?>" 
+    hx-get="<?= url_to('quote-approval-modal', $financialDocument->id) ?>" 
     hx-target='#modals-container' 
     hx-trigger="click" 
     hx-swap='innerHTML' 
     _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'>
-    <?= lang('FinancialDocuments.labelRequestForApproval') ?>
+    <i class="fas fa-paper-plane me-2"></i><?= lang('FinancialDocuments.labelSubmitForApproval') ?>
 </button>
 
 <?php elseif ($financialDocument->approval_status === 'pending'): ?>
 
     <?php if ($user->inGroup('superadmin', 'general_manager', 'marketing_manager')): ?>
-      <a class='btn btn-outline-primary text-decoration-none px-3 rounded-pill mb-1 me-1' hx-boost="true" hx-get='<?= url_to('quote-show-return-to-draft-modal', $financialDocument->hash_id) ?>' hx-target='#modals-container' hx-trigger='click' hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'>
-      <?= lang('FinancialDocuments.labelReturnToDraft') ?> (Admin)
+      <a class='btn btn-outline-warning text-decoration-none px-4 rounded-pill mb-1 me-1' hx-boost="true" hx-get='<?= url_to('quote-return-to-draft-modal', $financialDocument->id) ?>' hx-target='#modals-container' hx-trigger='click' hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'>
+      <i class="fas fa-undo me-2"></i><?= lang('FinancialDocuments.labelReturnToDraft') ?> (Admin)
       </a>     
 
-      <a class='btn btn-success text-decoration-none px-3 rounded-pill mb-1' 
+      <a class='btn btn-success text-decoration-none px-4 rounded-pill mb-1' 
           hx-boost="true" 
-          hx-get='<?= url_to('quote-show-modal', $financialDocument->hash_id) ?>' 
+          hx-get='<?= url_to('quote-approval-modal', $financialDocument->id) ?>' 
           hx-target='#modals-container' 
           hx-trigger='click' 
           hx-swap='innerHTML' 
           _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'>
-          <?= lang('FinancialDocuments.labelApprove') ?> (Admin)
+          <i class="fas fa-check-circle me-2"></i><?= lang('FinancialDocuments.labelApproveProforma') ?> (Admin)
       </a>
 
     <?php elseif ($supervisor): ?>
 
-      <a class='btn btn-outline-primary text-decoration-none px-3 rounded-pill mb-1 me-1' hx-boost="true" hx-get='<?= url_to('quote-show-return-to-draft-modal', $financialDocument->hash_id) ?>' hx-target='#modals-container' hx-trigger='click' hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'>
-      <?= lang('FinancialDocuments.labelReturnToDraft') ?>
+      <a class='btn btn-outline-primary text-decoration-none px-4 rounded-pill mb-1 me-1' hx-boost="true" hx-get='<?= url_to('quote-return-to-draft-modal', $financialDocument->id) ?>' hx-target='#modals-container' hx-trigger='click' hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'>
+      <i class="fas fa-undo me-2"></i><?= lang('FinancialDocuments.labelReturnToDraft') ?>
       </a>
           
-      <a class='btn btn-primary text-decoration-none px-3 rounded-pill mb-1 me-2' 
+      <a class='btn btn-primary text-decoration-none px-4 rounded-pill mb-1 me-2' 
           hx-boost="true" 
           hx-get='<?= url_to('quote-show-modal', $financialDocument->hash_id) ?>' 
           hx-target='#modals-container' 
           hx-trigger='click' 
           hx-swap='innerHTML' 
           _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'>
-          <?= lang('FinancialDocuments.labelApprove') ?>
+          <i class="fas fa-check-circle me-2"></i><?= lang('FinancialDocuments.labelApproveProforma') ?>
       </a>  
     <?php endif; ?>
 
@@ -79,12 +79,12 @@ class="back">&larr;
 <?php endif; ?>
 
 <?php if (auth()->user()->can('quotes.edit') && $financialDocument->approval_status === 'draft'): ?>
-<a class="btn btn-primary text-decoration-none px-3 rounded-pill mb-1 me-2" href="<?= url_to('quote-edit', $financialDocument->hash_id) ?>"><?= lang('FinancialDocuments.edit') ?></a>
+<a class="btn btn-primary text-decoration-none px-4 rounded-pill mb-1 me-2" href="<?= url_to('quote-edit', $financialDocument->hash_id) ?>"><i class="fas fa-pencil-alt me-2"></i><?= lang('FinancialDocuments.edit') ?></a>
 <?php endif ?>
 
 
 <?php if (auth()->user()->can('quotes.view') && $financialDocument->approval_status === 'approved'): ?>
-<a class="btn btn-outline-dark text-decoration-none px-3 rounded-pill mb-1 me-2" target="_new" href="<?= url_to('quote-print', $financialDocument->hash_id) ?>"><?= lang('FinancialDocuments.print') ?></a>
+<a class="btn btn-outline-dark text-decoration-none px-4 rounded-pill mb-1 me-2" target="_new" href="<?= url_to('quote-print', $financialDocument->hash_id) ?>"><i class="fas fa-print me-2"></i><?= lang('FinancialDocuments.print') ?></a>
 <?php endif ?>
 
 <div class="btn-group">
@@ -121,6 +121,12 @@ class="back">&larr;
     <div class="d-flex justify-content-between align-items-center mb-4">
       <div>
         <h2><?= lang('FinancialDocuments.quoteTitleOptional') ?></h2>
+
+        <?php if ($financialDocument->reference_number): ?>
+            <span class="badge bg-secondary rounded-pill">
+                <i class="fas fa-hashtag me-1"></i> <?= esc($financialDocument->reference_number) ?>
+            </span>
+        <?php endif; ?>         
         
       </div>
       <div class="text-end">
@@ -154,7 +160,7 @@ class="back">&larr;
         <p class="mb-1"><?= lang('FinancialDocuments.labelValidUntil') ?>: <?= date('F d, Y', strtotime($financialDocument->valid_until)) ?></p>        
         <p class="mb-1"><?= lang('FinancialDocuments.labelIssuedBy') ?>: <?= $agent->first_name ?> <?= $agent->last_name ?></p>
 
-        <?php if($financialDocument->approval_status === 'approved' &&  isset($approver)): ?>
+        <?php if ($financialDocument->approval_status === 'approved' &&  isset($approver)): ?>
          <p class="mb-1"><?= lang('FinancialDocuments.labelApprovedBy') ?>: <?= $approver->first_name ?> <?= $approver->last_name ?></p>
          <p class="mb-1"><?= lang('FinancialDocuments.labelApprovedAt') ?>: <?= $financialDocument->approved_at ?></p>
        <?php endif ?>
@@ -167,20 +173,67 @@ class="back">&larr;
         
 <x-admin-box>
 
-<h4 class="mb-3">Items</h4>
+<h5><?= lang('FinancialDocuments.quoteItems') ?></h5>
     <!-- Invoice Table -->
-    <div class="table-responsive">
-
+    <div class="table-responsive mb-3">
         <?= view('App\Modules\FinancialDocuments\Views\quotes\_items_list', ['items' => $items, 'financialDocument' => $financialDocument]) ?>
     </div>
+</x-admin-box>
 
-<div class="mb-1"><?= lang('FinancialDocuments.labelOfferValidity') ?>: <?= esc($offerLabel) ?></div>
-<div class="mb-1"><?= lang('FinancialDocuments.labelDeliveryTime') ?>: <?= esc($deliveryTimeLabel) ?></div>
-<div class="mb-1"><?= lang('FinancialDocuments.labelPaymentMethod') ?>: <?= esc($paymentMethodLabel) ?></div>
-<div class="mb-1"><?= lang('FinancialDocuments.labelPaymentTerms') ?>: <?= esc($financialDocument->payment_terms) ?></div>
-<div class="mb-1"><?= lang('FinancialDocuments.labelWarrantyPeriod') ?>: <?= esc($getWarrantyPeriodLabel) ?></div>
-<div class="mb-1"><?= lang('FinancialDocuments.labelAfterSalesService') ?>: <?= esc($financialDocument->after_sales_service_text) ?></div>
-<div class="mb-1"><?= lang('FinancialDocuments.labelTraining') ?>: <?= esc($financialDocument->training_text) ?></div>
+
+<!--  -->
+<x-admin-box>
+
+
+<h6 class="fw-bold text-uppercase mb-2 text-dark">
+    <i class="fas fa-handshake me-1 text-accent"></i> Terms & Conditions
+</h6>
+<div class="card border-0 shadow-sm mb-3">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table mb-0 align-middle mtl-table-labels">
+                <tbody>
+                    <tr>
+                        <th class="w-25 small text-uppercase">COUNTRY OF ORIGIN</th>
+                        <td class="w-25 fw-medium"><?= esc(mb_strtoupper($financialDocument->country_of_origin) ?? 'N/A') ?></td>                                                     
+                        <th class="w-25 small text-uppercase">YEAR OF MANUFACTURE</th>
+                        <td class="w-25 fw-medium"><?= esc($financialDocument->year_of_manufacture ?? 'N/A') ?></td>
+                    </tr>
+
+                    <tr>
+                        <th class="w-25 small text-uppercase">MANUFACTURER</th>
+                        <td class="w-25 fw-medium"><?= esc($financialDocument->manufacturer ?? 'N/A') ?></td>                                                        
+                        <th class="w-25 small text-uppercase">PRICE CONDITION</th>
+                        <td class="w-25 fw-medium"><?= esc($financialDocument->price_condition  ?? 'N/A') ?></td>
+                    </tr>                     
+                    <tr>
+                        <th class="w-25 small text-uppercase"><?= lang('FinancialDocuments.labelOfferValidity') ?></th>
+                        <td class="w-25 fw-medium"><?= esc($offerLabel) ?></td>
+                        <th class="w-25 small text-uppercase"><?= lang('FinancialDocuments.labelDeliveryTime') ?></th>
+                        <td class="w-25 fw-medium"><?= esc($deliveryTimeLabel) ?></td>
+                    </tr>
+                    <tr>
+                        <th class="small text-uppercase"><?= lang('FinancialDocuments.labelPaymentMethod') ?></th>
+                        <td class="fw-medium"><?= esc($paymentMethodLabel) ?></td>
+                        <th class="small text-uppercase"><?= lang('FinancialDocuments.labelPaymentTerms') ?></th>
+                        <td class="fw-medium"><?= esc($financialDocument->payment_terms) ?></td>
+                    </tr>
+                    <tr>
+                        <th class="small text-uppercase"><?= lang('FinancialDocuments.labelWarrantyPeriod') ?></th>
+                        <td class="fw-medium"><?= esc($getWarrantyPeriodLabel) ?></td>
+                        <th class="small text-uppercase"><?= lang('FinancialDocuments.labelAfterSalesService') ?></th>
+                        <td class="fw-medium"><?= !empty($financialDocument->after_sales_service_text) ? esc($financialDocument->after_sales_service_text) : 'N/A' ?></td>
+                    </tr>
+                    <tr>
+                        <th class="small text-uppercase"><?= lang('FinancialDocuments.labelTraining') ?></th>
+                        <td colspan="3" class="fw-medium"><?= !empty($financialDocument->training_text) ? esc($financialDocument->training_text) : 'N/A' ?></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
 
 <?php if (! empty($proformaAttachments ?? [])) : ?>
     <div class="mt-4">
@@ -194,27 +247,27 @@ class="back">&larr;
                     'attachment-type-3',
                     'attachment-type-4',
                 ];
-                $attachmentTypeMap = [];
-            ?>
+    $attachmentTypeMap = [];
+    ?>
             <?php foreach ($proformaAttachments as $attachment) : ?>
                 <?php
-                    $attachmentTitle   = $attachment->title ?? $attachment->document_number;
-                    $attachmentExt     = ! empty($attachment->path) ? pathinfo($attachment->path, PATHINFO_EXTENSION) : '';
-                    $attachmentUrl     = ! empty($attachment->path) ? base_url($attachment->path) : null;
-                    $attachmentLabel   = strtoupper($attachmentExt ?: 'FILE');
-                    $attachmentDocType = $attachment->document_type ?? '';
-                    $attachmentTypeKey = strtolower(trim($attachmentDocType ?: $attachmentLabel));
+            $attachmentTitle   = $attachment->title ?? $attachment->document_number;
+                $attachmentExt     = ! empty($attachment->path) ? pathinfo($attachment->path, PATHINFO_EXTENSION) : '';
+                $attachmentUrl     = ! empty($attachment->path) ? base_url($attachment->path) : null;
+                $attachmentLabel   = strtoupper($attachmentExt ?: 'FILE');
+                $attachmentDocType = $attachment->document_type ?? '';
+                $attachmentTypeKey = strtolower(trim($attachmentDocType ?: $attachmentLabel));
 
-                    if ($attachmentTypeKey === '') {
-                        $attachmentTypeKey = 'default';
-                    }
+                if ($attachmentTypeKey === '') {
+                    $attachmentTypeKey = 'default';
+                }
 
-                    if (! isset($attachmentTypeMap[$attachmentTypeKey])) {
-                        $index = count($attachmentTypeMap) % count($attachmentTypeColors);
-                        $attachmentTypeMap[$attachmentTypeKey] = $attachmentTypeColors[$index];
-                    }
+                if (! isset($attachmentTypeMap[$attachmentTypeKey])) {
+                    $index = count($attachmentTypeMap) % count($attachmentTypeColors);
+                    $attachmentTypeMap[$attachmentTypeKey] = $attachmentTypeColors[$index];
+                }
 
-                    $attachmentColorClass = $attachmentTypeMap[$attachmentTypeKey];
+                $attachmentColorClass = $attachmentTypeMap[$attachmentTypeKey];
                 ?>
 
                 <?php if ($attachmentUrl) : ?>
@@ -246,22 +299,8 @@ class="back">&larr;
 <?php endif; ?>
 
 
-<span style="display: none;">
-<div class="mb-1">
-<span>PRICE CONDITION: <?= esc($financialDocument->price_condition  ?? 'DELIVERY DUTY UNPAID (DDU) PRICE OF TRACTOR AT TEKHAF ADDIS ABABA KALTIY WAREHOUSE') ?></span>
-</div>
-<div class="mb-1">
-<span>MANUFACTURER: <u><?= esc($financialDocument->manufacturer ?? 'ITL') ?></u></span>
-</div>
-<div class="mb-1">
-<span>COUNTRY OF ORIGIN: <u><?= esc(mb_strtoupper($financialDocument->country_of_origin) ?? 'INDIA') ?></u></span>
-</div>
-<div class="mb-2">
-<span>YEAR OF MANUFACTURE: <?= esc($financialDocument->year_of_manufacture ?? '2024') ?></span>
-</div>
-</span>
-
 </x-admin-box>
+
 
 <?= view('App\Modules\Items\Views\_item_specs_modal') ?>
 
