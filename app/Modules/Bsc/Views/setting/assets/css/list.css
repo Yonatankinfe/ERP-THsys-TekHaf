@@ -1,3 +1,42 @@
+/* ── Periods table ── */
+#periodsTable { margin-bottom: 0; border-collapse: separate; border-spacing: 0; }
+#periodsTable thead th {
+    background: #fafbfc; border-bottom: 1px solid #e9ecef;
+    padding: 0.95rem 1.25rem; font-size: 11px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.7px; color: #6c757d; white-space: nowrap;
+}
+#periodsTable tbody td { padding: 1rem 1.25rem; border-bottom: 1px solid #f1f3f5; vertical-align: middle; }
+#periodsTable tbody tr:last-child td { border-bottom: none; }
+#periodsTable tbody tr { transition: background 0.15s ease; }
+#periodsTable tbody tr:hover { background: #fcfcfd; }
+#periodsTable tbody tr:hover .drag-handle { color: #adb5bd; }
+#periodsTable td.td-drag { border-left: 3px solid transparent; transition: border-color 0.15s ease; }
+/*#periodsTable tbody tr:hover td.td-drag { border-left-color: var(--bs-primary); }*/
+#periodsTable td.td-drag .drag-handle { color: #dee2e6; cursor: grab; transition: color 0.2s; font-size: 13px; }
+#periodsTable td.td-drag .drag-handle:active { cursor: grabbing; }
+
+/* Flatpickr must open above Bootstrap modals (modal z-index 1055) */
+@media (min-width: 768px) {
+    #periodsTableView .table-responsive,
+    #thresholdsTableView .table-responsive,
+    #periodsTableView .threshold-table-wrap,
+    #thresholdsTableView .threshold-table-wrap { overflow: visible; }
+}
+
+/* Card view: period cards must not clip their dropdowns.
+   Scoped to periods only — threshold cards keep overflow:hidden
+   because their colored top bar needs the rounded-corner clip. */
+#periodsGrid .threshold-card { overflow: visible; }
+
+#periodsTable .dropdown-menu,
+#periodsGrid .dropdown-menu { z-index: 1060; }
+
+#periodsTable .dropdown-item,
+#periodsGrid .dropdown-item {
+    font-size: 13.5px;
+    display: flex;
+    align-items: center;
+}
 
 .persp-accordion .accordion-item {
     border: 1px solid #e9ecef;

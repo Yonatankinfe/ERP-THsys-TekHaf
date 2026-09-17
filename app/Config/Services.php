@@ -137,5 +137,16 @@ class Services extends BaseService
             model('App\Modules\Bsc\Models\BscThresholdsModel')
         );
     }
+
+    public static function periodService($getShared = true)
+    {
+        if ($getShared) {
+            return static::getSharedInstance('periodService');
+        }
+
+        return new \App\Modules\Bsc\Services\PeriodService(
+            model('App\Modules\Bsc\Models\BscPeriodsModel')
+        );
+    }
     
 }

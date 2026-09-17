@@ -5,7 +5,14 @@
 <style>
 <?= file_get_contents(APPPATH . 'Modules/Bsc/Views/setting/assets/css/list.css') ?>
 </style>
+<link rel="stylesheet" href="https://cdn.datatables.net/2.1.8/css/dataTables.bootstrap5.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
 
+<style>
+<?= file_get_contents(APPPATH . 'Modules/Bsc/Views/setting/assets/css/list.css') ?>
+
+    .flatpickr-calendar { z-index: 2000 !important; }
+</style>
 <x-page-head>
     <x-module-title><h2><?= lang('Bsc.title') ?></h2></x-module-title>
 </x-page-head>
@@ -33,6 +40,14 @@
                 <i data-lucide="sliders-horizontal" class="me-2 icon-sm text-dark"></i>
                 <?= lang('Bsc.tabThresholds') ?>
                 
+            </button>
+        </li>
+         <li class="nav-item" role="presentation">
+            <button class="nav-link fw-medium text-dark" id="periods-tab"
+                data-bs-toggle="tab" data-bs-target="#periods-panel"
+                type="button" role="tab" aria-controls="periods-panel" aria-selected="false">
+                <i data-lucide="calendar-days" class="me-2 icon-sm text-dark"></i>
+                <?= lang('Bsc.tabPeriods') ?>
             </button>
         </li>
     </ul>
@@ -491,17 +506,245 @@
 
         </div>
 
+        <!-- ════════════════════════════════════════════════════════ -->
+        <!-- TAB 3: PERIODS                                          -->
+        <!-- ════════════════════════════════════════════════════════ -->
+        <div class="tab-pane fade" id="periods-panel" role="tabpanel" aria-labelledby="periods-tab" tabindex="0">
+
+            <!-- Toolbar -->
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+                <div class="d-flex align-items-center gap-3" style="flex:1 1 300px;">
+                    <div class="input-group input-group-lg">
+                        <span class="input-group-text bg-white border-end-0">
+                            <i class="fas fa-search text-muted"></i>
+                        </span>
+                        <input type="search" id="period-search" class="form-control border-start-0 bg-white" placeholder="<?= lang('Bsc.searchPeriods') ?: 'Search periods...' ?>">
+                    </div>
+                </div>
+                <div class="d-flex align-items-center gap-2 ms-auto">
+                    <!-- View Toggle -->
+                    <div class="btn-group" role="group" aria-label="View Toggle">
+                        <button type="button" class="btn btn-outline-secondary active" id="periodViewTableBtn" title="Table View">
+                            <i class="fas fa-table" style="font-size:14px;"></i>
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary" id="periodViewCardBtn" title="Card View">
+                            <i class="fas fa-th-large" style="font-size:14px;"></i>
+                        </button>
+                    </div>
+                    <button class="btn btn-primary rounded-pill d-flex align-items-center px-4 py-2 fw-semibold"
+                        hx-get="<?= url_to('bsc-period-add') ?>"
+                        hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML"
+                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                        <i class="fas fa-plus me-2"></i>
+                        <span><?= lang('Bsc.addPeriod') ?></span>
+                    </button>
+                </div>
+            </div>
+
+            <?php if (empty($periods)): ?>
+                <div class="empty-state-box py-5">
+                    <div class="bg-light rounded-circle d-inline-flex align-items-center justify-content-center mb-4" style="width:80px;height:80px;">
+                        <i class="fas fa-calendar-times" style="font-size:36px;color:#ced4da;"></i>
+                    </div>
+                    <h4 class="fw-bold mb-2"><?= lang('Bsc.noPeriods') ?></h4>
+                    <p class="text-muted mb-4"><?= lang('Bsc.startFirstPeriod') ?: 'Define the quarterly scoring periods to get started.' ?></p>
+                    <button class="btn btn-primary rounded-pill px-4 py-2 fw-semibold"
+                        hx-get="<?= url_to('bsc-period-add') ?>"
+                        hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML"
+                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                        <i class="fas fa-plus me-2"></i> <?= lang('Bsc.addPeriod') ?>
+                    </button>
+                </div>
+            <?php else: ?>
+
+                <!-- Table View (Default) -->
+                <div id="periodsTableView">
+                    <div class="threshold-table-wrap">
+                        <div class="table-responsive">
+                            <table class="table align-middle" id="periodsTable" style="width:100%">
+                                <thead>
+                                    <tr>
+                                        <th style="width: 52px;"></th>
+                                        <th style="width: 70px; text-align: center;"><?= lang('Bsc.sortOrder') ?: 'Order' ?></th>
+                                        <th><?= lang('Bsc.period') ?></th>
+                                        <th style="width: 19%;"><?= lang('Bsc.startDate') ?></th>
+                                        <th style="width: 19%;"><?= lang('Bsc.endDate') ?></th>
+                                        <th style="width: 80px;"><?= lang('Bsc.duration') ?></th>
+                                        <th style="width: 120px;"><?= lang('Bsc.status') ?></th>
+                                        <th style="width: 90px; text-align: right;"><?= lang('Bsc.action') ?: 'Action' ?></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="periodsTableBody">
+                                    <?php foreach ($periods as $period): ?>
+                                        <tr class="period-item" data-id="<?= esc($period->id) ?>"
+                                            data-search="<?= esc(mb_strtolower($period->name . ' ' . $period->yearLabel() . ' ' . ($period->description ?? ''))) ?>">
+                                            <td class="td-drag">
+                                                <i class="fas fa-grip-vertical drag-handle"></i>
+                                            </td>
+                                            <td class="text-center">
+                                                <span class="order-badge"><?= (int) $period->sort_order + 1 ?></span>
+                                            </td>
+                                            <td style="max-width:240px;">
+                                                <div class="d-flex align-items-center gap-2">
+                                                    <span class="fw-bold text-truncate"><?= esc($period->name) ?></span>
+                                                    <?php if ($period->isCurrent()): ?>
+                                                        <span class="badge bg-primary-subtle text-primary rounded-pill" style="font-size: 11px;"><?= lang('Bsc.currentPeriod') ?></span>
+                                                    <?php endif; ?>
+                                                </div>
+                                                <?php if ($period->description): ?>
+                                                    <div class="text-muted small text-truncate"><?= esc($period->description) ?></div>
+                                                <?php endif; ?>
+                                            </td>
+                                            <!-- Gregorian + Ethiopian (andegna/calendar, rendered on the server) -->
+                                            <td>
+                                                <div class="small"><?= esc($period->start_date->format('M d, Y')) ?></div>
+                                                <div class="text-muted" style="font-size:12px;"><?= esc($period->ethiopianStart()) ?></div>
+                                            </td>
+                                            <td>
+                                                <div class="small"><?= esc($period->end_date->format('M d, Y')) ?></div>
+                                                <div class="text-muted" style="font-size:12px;"><?= esc($period->ethiopianEnd()) ?></div>
+                                            </td>
+                                            <td class="small"><?= (int) $period->durationDays() ?></td>
+                                            <td>
+                                                <form class="d-inline" hx-post="<?= url_to('bsc-period-toggle', $period->id) ?>" hx-swap="innerHTML">
+                                                    <?= csrf_field() ?>
+                                                    <button type="submit" class="btn btn-sm rounded-pill fw-semibold px-3 <?= $period->is_active ? 'btn-success' : 'btn-outline-secondary' ?>">
+                                                        <?= $period->is_active ? lang('Bsc.active') : lang('Bsc.inactive') ?>
+                                                    </button>
+                                                </form>
+                                            </td>
+                                            <td class="text-end">
+                                                <div class="dropdown">
+                                                    <button type="button"
+                                                            class="btn btn-default btn-sm dropdown-toggle btn-3-dots"
+                                                            data-bs-toggle="dropdown"
+                                                            data-bs-strategy="fixed"
+                                                            aria-expanded="false" aria-haspopup="true"
+                                                            title="<?= lang('Bsc.actions') ?: 'Actions' ?>"
+                                                            aria-label="<?= lang('Bsc.actions') ?: 'Actions' ?>"></button>
+                                                    <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">
+                                                        <li>
+                                                            <a class="dropdown-item" href="#" hx-get="<?= url_to('bsc-period-show', $period->id) ?>" hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML" _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                                                                 <?= lang('Bsc.show') ?>
+                                                            </a>
+                                                        </li>
+                                                        <li><hr class="dropdown-divider mx-2"></li>
+                                                        <li>
+                                                            <a class="dropdown-item" href="#" hx-get="<?= url_to('bsc-period-edit', $period->id) ?>" hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML" _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                                                                <?= lang('Bsc.edit') ?>
+                                                            </a>
+                                                        </li>
+                                                        <li><hr class="dropdown-divider mx-2"></li>
+                                                        <li>
+                                                            <a class="dropdown-item text-danger" href="#" hx-get="<?= url_to('bsc-period-delete', $period->id) ?>" hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML" _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                                                                 <?= lang('Bsc.delete') ?>
+                                                            </a>
+                                                        </li>
+                                                    </ul>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card View (Alternative) -->
+                <div id="periodsCardView" class="d-none">
+                    <div class="row g-3" id="periodsGrid">
+                        <?php foreach ($periods as $period): ?>
+                            <div class="col-md-6 col-xl-4 period-item" data-id="<?= esc($period->id) ?>"
+                                 data-search="<?= esc(mb_strtolower($period->name . ' ' . $period->yearLabel() . ' ' . ($period->description ?? ''))) ?>">
+                                <div class="threshold-card h-100">
+                                    <div class="threshold-body">
+                                        <div class="d-flex justify-content-between align-items-start mb-2">
+                                            <div class="d-flex align-items-start gap-3">
+                                                <i class="fas fa-grip-vertical drag-handle mt-2"></i>
+                                                <div>
+                                                    <div class="d-flex align-items-center gap-2 mb-1">
+                                                        <i class="fas fa-calendar-alt text-muted" style="font-size:14px;"></i>
+                                                        <span class="fw-bold fs-5 text-truncate"><?= esc($period->name) ?></span>
+                                                        <?php if ($period->isCurrent()): ?>
+                                                            <span class="badge bg-primary-subtle text-primary rounded-pill" style="font-size:11px;"><?= lang('Bsc.currentPeriod') ?></span>
+                                                        <?php endif; ?>
+                                                    </div>
+                                                    <?php if ($period->yearLabel()): ?>
+                                                        <span class="badge bg-light text-secondary border rounded-pill" style="font-size:11px;"><?= esc($period->yearLabel()) ?></span>
+                                                    <?php endif; ?>
+                                                </div>
+                                            </div>
+                                            <div class="dropdown flex-shrink-0">
+                                                <button type="button"
+                                                        class="btn btn-light btn-sm rounded-circle border-0 d-flex align-items-center justify-content-center"
+                                                        data-bs-toggle="dropdown"
+                                                        data-bs-strategy="fixed"
+                                                        aria-expanded="false" aria-haspopup="true"
+                                                        title="<?= lang('Bsc.actions') ?: 'Actions' ?>"
+                                                        aria-label="<?= lang('Bsc.actions') ?: 'Actions' ?>"
+                                                        style="width:30px;height:30px;">
+                                                    <i class="fas fa-ellipsis-v" style="font-size:12px;"></i>
+                                                </button>
+                                                <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">
+                                                    <li><a class="dropdown-item" href="#" hx-get="<?= url_to('bsc-period-show', $period->id) ?>" hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML" _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"><?= lang('Bsc.show') ?></a></li>
+                                                    <li><hr class="dropdown-divider"></li>
+                                                    <li><a class="dropdown-item" href="#" hx-get="<?= url_to('bsc-period-edit', $period->id) ?>" hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML" _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"> <?= lang('Bsc.edit') ?></a></li>
+                                                    <li><hr class="dropdown-divider"></li>
+                                                    <li><a class="dropdown-item text-danger" href="#" hx-get="<?= url_to('bsc-period-delete', $period->id) ?>" hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML" _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"> <?= lang('Bsc.delete') ?></a></li>
+                                                </ul>
+                                            </div>
+                                        </div>
+
+                                        <div class="row g-2 mt-3 pt-3" style="border-top:1px solid #f1f3f5;">
+                                            <div class="col-6">
+                                                <small class="text-uppercase text-muted fw-bold d-block" style="font-size:10px;letter-spacing:0.5px;"><?= lang('Bsc.startDate') ?></small>
+                                                <span class="fw-semibold small"><?= esc($period->start_date->format('M d, Y')) ?></span>
+                                                <div class="text-muted" style="font-size:12px;"><?= esc($period->ethiopianStart()) ?></div>
+                                            </div>
+                                            <div class="col-6">
+                                                <small class="text-uppercase text-muted fw-bold d-block" style="font-size:10px;letter-spacing:0.5px;"><?= lang('Bsc.endDate') ?></small>
+                                                <span class="fw-semibold small"><?= esc($period->end_date->format('M d, Y')) ?></span>
+                                                <div class="text-muted" style="font-size:12px;"><?= esc($period->ethiopianEnd()) ?></div>
+                                            </div>
+                                        </div>
+
+                                        <div class="d-flex align-items-center justify-content-between mt-3 pt-3" style="border-top:1px solid #f1f3f5;">
+                                            <div>
+                                                <small class="text-uppercase text-muted fw-bold d-block" style="font-size:10px;letter-spacing:0.5px;"><?= lang('Bsc.duration') ?></small>
+                                                <span class="fw-bold"><?= (int) $period->durationDays() ?> <?= lang('Bsc.days') ?></span>
+                                            </div>
+                                            <div class="text-end">
+                                                <form class="d-inline" hx-post="<?= url_to('bsc-period-toggle', $period->id) ?>" hx-swap="innerHTML">
+                                                    <?= csrf_field() ?>
+                                                    <button type="submit" class="btn btn-sm rounded-pill fw-semibold px-3 <?= $period->is_active ? 'btn-success' : 'btn-outline-secondary' ?>">
+                                                        <?= $period->is_active ? lang('Bsc.active') : lang('Bsc.inactive') ?>
+                                                    </button>
+                                                </form>
+                                            </div>
+                                        </div>
+
+                                        <?php if ($period->description): ?>
+                                            <p class="text-muted small mt-3 mb-0"><?= esc($period->description) ?></p>
+                                        <?php endif; ?>
+                                    </div>
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+            <?php endif; ?>
+        </div>
     </div>
 </x-admin-box>
 
 <div id="modals-container"></div>
-
 <?php $this->endSection() ?>
 
 <?php $this->section('scripts') ?>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
 
 <script>
-    lucide.createIcons();
 
     // ── View Toggle Logic ──
     const viewTableBtn = document.getElementById('viewTableBtn');
@@ -750,5 +993,148 @@
             body: JSON.stringify({ ids: ids })
         }).catch(function (err) { console.error('Threshold reorder failed:', err); });
     }
+
+        // ── Search: filter periods ──────────────────────────────
+    $('#period-search').on('keyup', function () {
+        var term = this.value.toLowerCase().trim();
+        document.querySelectorAll('#periodsTableBody tr').forEach(function (row) {
+            var haystack = row.getAttribute('data-search') || row.textContent.toLowerCase();
+            row.style.display = (term === '' || haystack.includes(term)) ? '' : 'none';
+        });
+    });
+</script>
+<!-- Flatpickr (period date pickers) -->
+
+<script>
+    // ════════════════════════════════════════════════════════════
+    // PERIODS — tab persistence, flatpickr, view toggle,
+    //          drag & drop ordering, search
+    // ════════════════════════════════════════════════════════════
+
+    /* ── Remember the active settings tab across refreshes ── */
+    (function () {
+        var KEY = 'bscSettingsActiveTab';
+
+        document.querySelectorAll('#bscSettingsTab button[data-bs-toggle="tab"]').forEach(function (btn) {
+            btn.addEventListener('shown.bs.tab', function () {
+                try { localStorage.setItem(KEY, btn.getAttribute('data-bs-target')); } catch (e) {}
+            });
+        });
+
+        var target = null;
+        try { target = localStorage.getItem(KEY); } catch (e) {}
+
+        if (target) {
+            var btn = document.querySelector('#bscSettingsTab button[data-bs-target="' + target + '"]');
+            if (btn && !btn.classList.contains('active')) {
+                bootstrap.Tab.getOrCreateInstance(btn).show();
+            }
+        }
+    })();
+
+    /* ── Period date pickers (flatpickr) ──
+       Called by _add_period.php / _edit_period.php after HTMX loads them.
+       The input keeps the Y-m-d value sent to the server; the user
+       picks/sees "M j, Y" in the alt input. */
+    function initPeriodDatePickers() {
+        if (typeof flatpickr === 'undefined') { return; }
+
+        var config = {
+            dateFormat: 'Y-m-d',   // value submitted to the server
+            altInput:   true,      // show a nicely formatted input
+            altFormat:  'M j, Y',
+            allowInput: true
+        };
+
+        if (document.getElementById('start_date')) { flatpickr('#start_date', Object.assign({}, config)); }
+        if (document.getElementById('end_date'))   { flatpickr('#end_date',   Object.assign({}, config)); }
+    }
+
+    /* ── Periods: view toggle ── */
+    var periodViewTableBtn = document.getElementById('periodViewTableBtn');
+    var periodViewCardBtn  = document.getElementById('periodViewCardBtn');
+    var periodTableView    = document.getElementById('periodsTableView');
+    var periodCardView     = document.getElementById('periodsCardView');
+
+    if (periodViewTableBtn && periodViewCardBtn) {
+        periodViewTableBtn.addEventListener('click', function () {
+            periodTableView.classList.remove('d-none');
+            periodCardView.classList.add('d-none');
+            periodViewTableBtn.classList.add('active');
+            periodViewCardBtn.classList.remove('active');
+        });
+
+        periodViewCardBtn.addEventListener('click', function () {
+            periodTableView.classList.add('d-none');
+            periodCardView.classList.remove('d-none');
+            periodViewTableBtn.classList.remove('active');
+            periodViewCardBtn.classList.add('active');
+        });
+    }
+
+    /* ── Periods: drag & drop ordering ── */
+    function savePeriodOrder(ids) {
+        $.ajax({
+            url: '<?= url_to('bsc-period-reorder') ?>',
+            type: 'POST',
+            contentType: 'application/json',
+            dataType: 'json',
+            data: JSON.stringify({ ids: ids }),
+            headers: { 'X-CSRF-TOKEN': '<?= csrf_hash() ?>' }
+        });
+    }
+
+    function initPeriodTableDrag() {
+        var tbody = document.getElementById('periodsTableBody');
+        if (!tbody || tbody.dataset.sortableInit === '1') return;
+        tbody.dataset.sortableInit = '1';
+
+        Sortable.create(tbody, {
+            handle: '.drag-handle',
+            animation: 150,
+            ghostClass: 'sort-ghost',
+            onEnd: function () {
+                savePeriodOrder(
+                    Array.from(tbody.querySelectorAll('tr.period-item')).map(function (r) {
+                        return r.getAttribute('data-id');
+                    })
+                );
+            }
+        });
+    }
+
+    function initPeriodCardDrag() {
+        var grid = document.getElementById('periodsGrid');
+        if (!grid || grid.dataset.sortableInit === '1') return;
+        grid.dataset.sortableInit = '1';
+
+        Sortable.create(grid, {
+            handle: '.drag-handle',
+            animation: 150,
+            ghostClass: 'sort-ghost',
+            onEnd: function () {
+                savePeriodOrder(
+                    Array.from(grid.querySelectorAll('.period-item')).map(function (c) {
+                        return c.getAttribute('data-id');
+                    })
+                );
+            }
+        });
+    }
+
+    if (typeof Sortable !== 'undefined') {
+        initPeriodTableDrag();
+        initPeriodCardDrag();
+    }
+
+    /* ── Search: filter periods (rows + cards) ── */
+    $('#period-search').on('keyup', function () {
+        var term = this.value.toLowerCase().trim();
+
+        document.querySelectorAll('#periodsTableBody tr, #periodsGrid .period-item').forEach(function (el) {
+            var haystack = el.getAttribute('data-search') || el.textContent.toLowerCase();
+            el.style.display = (term === '' || haystack.includes(term)) ? '' : 'none';
+        });
+    });
 </script>
 <?php $this->endSection() ?>

@@ -57,5 +57,19 @@ use CodeIgniter\Router\RouteCollection;
             $routes->get('delete/(:num)', 'BscThresholdsController::deleteThreshold/$1', ['as' => 'bsc-threshold-delete']);
             $routes->post('remove/(:num)', 'BscThresholdsController::removeThreshold/$1', ['as' => 'bsc-threshold-remove']);
         });
+
+
+        // ── Period routes ────────────────────────────────────
+        $routes->group('periods', static function ($routes) {
+            $routes->post('reorder', 'BscPeriodsController::updatePeriodOrder', ['as' => 'bsc-period-reorder']);
+            $routes->get('add', 'BscPeriodsController::addPeriod', ['as' => 'bsc-period-add']);
+            $routes->post('store', 'BscPeriodsController::storePeriod', ['as' => 'bsc-period-store']);
+            $routes->get('show/(:num)', 'BscPeriodsController::showPeriod/$1', ['as' => 'bsc-period-show']);
+            $routes->get('edit/(:num)', 'BscPeriodsController::editPeriod/$1', ['as' => 'bsc-period-edit']);
+            $routes->post('update/(:num)', 'BscPeriodsController::updatePeriod/$1', ['as' => 'bsc-period-update']);
+            $routes->get('delete/(:num)', 'BscPeriodsController::deletePeriod/$1', ['as' => 'bsc-period-delete']);
+            $routes->post('remove/(:num)', 'BscPeriodsController::removePeriod/$1', ['as' => 'bsc-period-remove']);
+            $routes->post('toggle/(:num)', 'BscPeriodsController::togglePeriod/$1', ['as' => 'bsc-period-toggle']);
+        });
     });
 });
