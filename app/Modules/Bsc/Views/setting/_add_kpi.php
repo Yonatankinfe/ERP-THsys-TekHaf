@@ -1,6 +1,8 @@
 <?php
 /** @var array $groupedObjectives */
 /** @var string|null $objectiveId */
+/** @var array $units name => label (from bsc_units) */
+/** @var array $formulas id => name (from bsc_formulas) */
 ?>
 <div class="modal-backdrop fade show" id="modal-backdrop" style="display:block;"></div>
 <div class="modal fade show d-block" id="modal" tabindex="-1" style="display:block;">
@@ -10,11 +12,11 @@
             <style>
                 .ts-control { border-radius: 0.75rem !important; border-color: #dee2e6 !important; box-shadow: none !important; padding-top: 0.6rem; min-height: 48px; }
                 .ts-wrapper.focus .ts-control { border-color: #86b7fe !important; box-shadow: 0 0 0 .25rem rgba(13,110,253,.25) !important; }
-                
+
                 /* Fix modal layout to prevent footer from hiding */
                 #kpiForm { display: flex; flex-direction: column; flex-grow: 1; min-height: 0; overflow: hidden; }
                 #kpiForm .modal-body { overflow-y: auto; min-height: 0; flex-grow: 1; }
-                
+
                 #kpi_list { max-height: 40vh; overflow-y: auto; padding-right:8px; }
                 #kpi_list::-webkit-scrollbar { width:6px; }
                 #kpi_list::-webkit-scrollbar-track { background:#f1f1f1; border-radius:10px; }
@@ -50,11 +52,7 @@
                                             <?= lang('Bsc.objective') ?> *
                                         </label>
 
-                                        <select
-                                            id="k_objective_id"
-                                            class="form-select"
-                                            >
-
+                                        <select id="k_objective_id" class="form-select">
                                             <option value=""><?= lang('Bsc.selectObjective') ?></option>
 
                                             <?php foreach ($groupedObjectives as $group): ?>
@@ -69,12 +67,10 @@
                                                             <?= esc($obj->name) ?>
                                                             — <?= esc(number_format((float)$obj->weight, 2)) ?>%
                                                             (used <?= esc(number_format((float)($obj->used_weight ?? 0), 2)) ?>%)
-
                                                         </option>
                                                     <?php endforeach; ?>
                                                 </optgroup>
                                             <?php endforeach; ?>
-
                                         </select>
                                     </div>
 
@@ -83,16 +79,12 @@
                                             <?= lang('Bsc.kpiCode') ?>
                                         </label>
 
-                                        <input
-                                            type="text"
-                                            id="k_code"
-                                            class="form-control rounded-3 text-uppercase"
-                                            placeholder=""
-                                            maxlength="30"
-                                            oninput="this.value=this.value.toUpperCase().replace(/\s/g,'')">
+                                        <input type="text" id="k_code" class="form-control rounded-3 text-uppercase"
+                                               placeholder="" maxlength="30"
+                                               oninput="this.value=this.value.toUpperCase().replace(/\s/g,'')">
                                     </div>
                                 </div>
-                                
+
                                 <div class="col-md-12">
                                     <div class="form-floating">
                                         <input type="text" id="k_name" class="form-control rounded-3" placeholder="<?= lang('Bsc.kpiName') ?>">
@@ -100,25 +92,17 @@
                                     </div>
                                 </div>
 
+                                <!-- Unit — dynamic, from bsc_units (Settings → Units & Formulas) -->
                                 <div class="col-md-6">
                                     <label class="form-label small text-muted mb-1" for="k_unit"><?= lang('Bsc.unit') ?> *</label>
                                     <select id="k_unit">
                                         <option value=""><?= lang('Bsc.selectUnit') ?></option>
-                                        <?php
-                                        $units = [
-                                            'birr'       => lang('Bsc.unitBirr'),
-                                            'percentage' => lang('Bsc.unitPercentage'),
-                                            'usd'        => lang('Bsc.unitUsd'),
-                                            'count'      => lang('Bsc.unitCount'),
-                                            'hours'      => lang('Bsc.unitHours'),
-                                            'days'       => lang('Bsc.unitDays'),
-                                            'ratio'      => lang('Bsc.unitRatio'),
-                                        ];
-                                        foreach ($units as $key => $label): ?>
+                                        <?php foreach ($units as $key => $label): ?>
                                             <option value="<?= esc($key) ?>"><?= esc($label) ?></option>
                                         <?php endforeach; ?>
                                     </select>
                                 </div>
+
                                 <div class="col-md-6">
                                     <label class="form-label small text-muted mb-1" for="k_polarity"><?= lang('Bsc.polarity') ?> *</label>
                                     <select id="k_polarity" class="form-select rounded-3 shadow-none">
@@ -127,19 +111,19 @@
                                     </select>
                                 </div>
 
+                                <!-- Formula — dynamic, from bsc_formulas -->
                                 <div class="col-md-6">
-                                    <div>
-                                        <label class="form-label small text-muted"><?= lang('Bsc.weightPercent') ?> *</label>
-                                        <input type="number" step="0.01" min="0" max="100" id="k_weight"
-                                               class="form-control rounded-3"
-                                               placeholder="25.00" value="25.00"
-                                               oninput="checkKpiWeight();">
-                                    </div>
-                                
+                                    <label class="form-label small text-muted mb-1" for="k_formula_id"><?= lang('Bsc.formula') ?></label>
+                                    <select id="k_formula_id" class="form-select rounded-3 shadow-none">
+                                        <option value=""><?= lang('Bsc.noFormula') ?: 'No formula' ?></option>
+                                        <?php foreach ($formulas as $fid => $fname): ?>
+                                            <option value="<?= esc($fid) ?>"><?= esc($fname) ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
                                 </div>
-                                
+
                                 <div class="col-md-6">
-                                    <label class="form-label small text-muted" for="k_frequency">
+                                    <label class="form-label small text-muted mb-1" for="k_frequency">
                                         <?= lang('Bsc.frequency') ?> *
                                     </label>
                                     <select id="k_frequency" class="form-select rounded-3 shadow-none">
@@ -151,17 +135,29 @@
                                     </select>
                                 </div>
 
+                                <div class="col-md-6">
+                                    <div>
+                                        <label class="form-label small text-muted"><?= lang('Bsc.weightPercent') ?> *</label>
+                                        <input type="number" step="0.01" min="0" max="100" id="k_weight"
+                                               class="form-control rounded-3"
+                                               placeholder="25.00" value="25.00"
+                                               oninput="checkKpiWeight();">
+                                    </div>
+                                    <!-- previously missing — checkKpiWeight() writes here -->
+                                    <div id="kpi_weight_error" class="text-danger small mt-1 d-none"></div>
+                                </div>
+
+                                <div class="col-md-6 d-flex align-items-center">
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" type="checkbox" role="switch" id="k_is_active" checked>
+                                        <label class="form-check-label text-muted" for="k_is_active"><?= lang('Bsc.active') ?></label>
+                                    </div>
+                                </div>
+
                                 <div class="col-12">
                                     <div class="form-floating">
                                         <textarea id="k_description" class="form-control rounded-3" style="height:80px" placeholder="<?= lang('Bsc.kpiDescription') ?>"></textarea>
                                         <label class="text-muted" for="k_description"><?= lang('Bsc.kpiDescription') ?></label>
-                                    </div>
-                                </div>
-                                
-                                <div class="col-md-12 d-flex align-items-center">
-                                    <div class="form-check form-switch">
-                                        <input class="form-check-input" type="checkbox" role="switch" id="k_is_active" checked>
-                                        <label class="form-check-label text-muted" for="k_is_active"><?= lang('Bsc.active') ?></label>
                                     </div>
                                 </div>
                             </div>
@@ -198,7 +194,6 @@
     </div>
 </div>
 
-
 <script>
     lucide.createIcons();
 
@@ -215,8 +210,9 @@
         onChange: function () { checkKpiWeight(); }
     });
 
+    // Units are defined centrally (Settings → Units & Formulas) — no free-typing
     const tsUnit = new TomSelect('#k_unit', {
-        create: true,
+        create: false,
         placeholder: '<?= lang('Bsc.selectUnit') ?>',
         allowEmptyOption: true,
         maxItems: 1,
@@ -235,6 +231,12 @@
             <?php endforeach; ?>
         <?php endforeach; ?>
     ];
+
+    const formulaNames = {
+        <?php foreach ($formulas as $fid => $fname): ?>
+        '<?= (int) $fid ?>': '<?= esc(addslashes($fname)) ?>',
+        <?php endforeach; ?>
+    };
 
     function getObjective(id) {
         return objectives.find(o => o.id == id);
@@ -260,7 +262,7 @@
         if (!data) { errorBox.classList.add('d-none'); return true; }
 
         const w = parseFloat(weightInput.value || 0);
-        
+
         // Sum weights of other KPIs in the list for this same objective
         let listWeight = 0;
         kpis.forEach((k, i) => {
@@ -273,7 +275,7 @@
 
         if (data.weight > 0 && total > data.weight) {
             errorBox.classList.remove('d-none');
-            
+
             const langStr = '<?= str_replace("'", "\\'", lang('Bsc.kpiWeightExceeds')) ?>';
             const msg = langStr
                 .replace('{w}', w.toFixed(2))
@@ -281,7 +283,7 @@
                 .replace('{list}', listWeight.toFixed(2))
                 .replace('{total}', total.toFixed(2))
                 .replace('{objWeight}', data.weight.toFixed(2));
-                
+
             errorBox.innerHTML = '<i data-lucide="alert-triangle" style="width:14px;height:14px;vertical-align:-2px;"></i> ' + msg;
             lucide.createIcons();
             return false;
@@ -297,6 +299,7 @@
         const name        = document.getElementById('k_name').value.trim();
         const code        = document.getElementById('k_code').value.trim().toUpperCase();
         const unit        = document.getElementById('k_unit').value;
+        const formula_id  = document.getElementById('k_formula_id').value;
         const polarity    = document.getElementById('k_polarity').value;
         const frequency   = document.getElementById('k_frequency').value;
         const weight      = document.getElementById('k_weight').value;
@@ -317,7 +320,7 @@
         }
         errorBox.classList.add('d-none');
 
-        const kpi = { objective_id, name, code, unit, polarity, frequency, weight, description, is_active };
+        const kpi = { objective_id, name, code, unit, formula_id, polarity, frequency, weight, description, is_active };
 
         if (editIndex !== null) {
             kpis[editIndex] = kpi;
@@ -335,7 +338,7 @@
     }
 
     function renderKpis() {
-        const list  = document.getElementById('kpi_list');
+        const list   = document.getElementById('kpi_list');
         const hidden = document.getElementById('kpi_hidden_inputs');
 
         if (kpis.length === 0) {
@@ -345,12 +348,13 @@
             return;
         }
 
-        list.innerHTML  = '';
+        list.innerHTML   = '';
         hidden.innerHTML = '';
 
         kpis.forEach((k, index) => {
             const o = getObjective(k.objective_id);
             const oName = o ? o.name : '<?= lang('Bsc.unknown') ?>';
+            const fName = k.formula_id ? (formulaNames[k.formula_id] || '—') : '—';
 
             list.innerHTML += `
                 <div class="accordion-item border-0 shadow-sm rounded-4 mb-3 overflow-hidden">
@@ -370,8 +374,9 @@
                          data-bs-parent="#kpi_list">
                         <div class="accordion-body px-4 py-3">
                             <p class="text-secondary mb-2 small">
-                                <strong><?= lang('Bsc.code') ?>:</strong> ${k.code ? escapeHtml(k.code) : 'N/A'} | 
-                                <strong><?= lang('Bsc.unit') ?>:</strong> ${escapeHtml(k.unit)} | 
+                                <strong><?= lang('Bsc.code') ?>:</strong> ${k.code ? escapeHtml(k.code) : 'N/A'} |
+                                <strong><?= lang('Bsc.unit') ?>:</strong> ${escapeHtml(k.unit)} |
+                                <strong><?= lang('Bsc.formula') ?>:</strong> ${escapeHtml(fName)} |
                                 <strong><?= lang('Bsc.polarity') ?>:</strong> ${escapeHtml(k.polarity)} |
                                 <strong><?= lang('Bsc.frequency') ?>:</strong> ${escapeHtml(k.frequency)}
                             </p>
@@ -399,6 +404,7 @@
                 <input type="hidden" name="kpis[${index}][name]" value="${escapeHtml(k.name)}">
                 <input type="hidden" name="kpis[${index}][code]" value="${escapeHtml(k.code)}">
                 <input type="hidden" name="kpis[${index}][unit]" value="${escapeHtml(k.unit)}">
+                <input type="hidden" name="kpis[${index}][formula_id]" value="${k.formula_id || ''}">
                 <input type="hidden" name="kpis[${index}][polarity]" value="${escapeHtml(k.polarity)}">
                 <input type="hidden" name="kpis[${index}][frequency]" value="${escapeHtml(k.frequency)}">
                 <input type="hidden" name="kpis[${index}][weight]" value="${k.weight}">
@@ -418,12 +424,13 @@
         const k = kpis[index];
         tsObjective.setValue(k.objective_id);
         tsUnit.setValue(k.unit);
+        document.getElementById('k_formula_id').value = k.formula_id || '';
         document.getElementById('k_name').value        = k.name;
         document.getElementById('k_code').value        = k.code;
         document.getElementById('k_polarity').value    = k.polarity;
         document.getElementById('k_frequency').value   = k.frequency;
         document.getElementById('k_weight').value      = k.weight;
-        document.getElementById('k_description').value  = k.description;
+        document.getElementById('k_description').value = k.description;
         document.getElementById('k_is_active').checked = k.is_active == 1;
         editIndex = index;
         updateKpiButton();
@@ -434,6 +441,7 @@
     function clearKpiInputs() {
         tsObjective.clear();
         tsUnit.clear();
+        document.getElementById('k_formula_id').value  = '';
         document.getElementById('k_name').value        = '';
         document.getElementById('k_code').value        = '';
         document.getElementById('k_polarity').value    = 'higher_better';

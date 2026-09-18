@@ -46,7 +46,7 @@ use CodeIgniter\Router\RouteCollection;
             $routes->post('remove/(:num)', 'BscKpisController::removeKpi/$1', ['as' => 'bsc-kpi-remove']);
         });
 
-          // ── Threshold routes ────────────────────────────────
+        // ── Threshold routes ────────────────────────────────
         $routes->group('thresholds', static function ($routes) {
             $routes->post('reorder', 'BscThresholdsController::updateThresholdOrder', ['as' => 'bsc-threshold-reorder']);
             $routes->get('add', 'BscThresholdsController::addThreshold', ['as' => 'bsc-threshold-add']);
@@ -70,6 +70,32 @@ use CodeIgniter\Router\RouteCollection;
             $routes->get('delete/(:num)', 'BscPeriodsController::deletePeriod/$1', ['as' => 'bsc-period-delete']);
             $routes->post('remove/(:num)', 'BscPeriodsController::removePeriod/$1', ['as' => 'bsc-period-remove']);
             $routes->post('toggle/(:num)', 'BscPeriodsController::togglePeriod/$1', ['as' => 'bsc-period-toggle']);
+        });
+
+                // ── Unit routes ────────────────────────────────────
+        $routes->group('units', static function ($routes) {
+            $routes->post('reorder', 'BscUnitsController::updateUnitOrder', ['as' => 'bsc-unit-reorder']);
+            $routes->get('add', 'BscUnitsController::addUnit', ['as' => 'bsc-unit-add']);
+            $routes->post('store', 'BscUnitsController::storeUnit', ['as' => 'bsc-unit-store']);
+            $routes->get('show/(:num)', 'BscUnitsController::showUnit/$1', ['as' => 'bsc-unit-show']);
+            $routes->get('edit/(:num)', 'BscUnitsController::editUnit/$1', ['as' => 'bsc-unit-edit']);
+            $routes->post('update/(:num)', 'BscUnitsController::updateUnit/$1', ['as' => 'bsc-unit-update']);
+            $routes->get('delete/(:num)', 'BscUnitsController::deleteUnit/$1', ['as' => 'bsc-unit-delete']);
+            $routes->post('remove/(:num)', 'BscUnitsController::removeUnit/$1', ['as' => 'bsc-unit-remove']);
+            $routes->post('toggle/(:num)', 'BscUnitsController::toggleUnit/$1', ['as' => 'bsc-unit-toggle']);
+        });
+
+        // ── Formula routes ────────────────────────────────────
+        $routes->group('formulas', static function ($routes) {
+            $routes->post('reorder', 'BscFormulasController::updateFormulaOrder', ['as' => 'bsc-formula-reorder']);
+            $routes->get('add', 'BscFormulasController::addFormula', ['as' => 'bsc-formula-add']);
+            $routes->post('store', 'BscFormulasController::storeFormula', ['as' => 'bsc-formula-store']);
+            $routes->get('show/(:num)', 'BscFormulasController::showFormula/$1', ['as' => 'bsc-formula-show']);
+            $routes->get('edit/(:num)', 'BscFormulasController::editFormula/$1', ['as' => 'bsc-formula-edit']);
+            $routes->post('update/(:num)', 'BscFormulasController::updateFormula/$1', ['as' => 'bsc-formula-update']);
+            $routes->get('delete/(:num)', 'BscFormulasController::deleteFormula/$1', ['as' => 'bsc-formula-delete']);
+            $routes->post('remove/(:num)', 'BscFormulasController::removeFormula/$1', ['as' => 'bsc-formula-remove']);
+            $routes->post('toggle/(:num)', 'BscFormulasController::toggleFormula/$1', ['as' => 'bsc-formula-toggle']);
         });
     });
 });

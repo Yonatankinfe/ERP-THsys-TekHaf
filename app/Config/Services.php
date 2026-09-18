@@ -148,5 +148,27 @@ class Services extends BaseService
             model('App\Modules\Bsc\Models\BscPeriodsModel')
         );
     }
+
+        public static function unitService($getShared = true)
+    {
+        if ($getShared) {
+            return static::getSharedInstance('unitService');
+        }
+
+        return new \App\Modules\Bsc\Services\UnitService(
+            model('App\Modules\Bsc\Models\BscUnitsModel')
+        );
+    }
+
+    public static function formulaService($getShared = true)
+    {
+        if ($getShared) {
+            return static::getSharedInstance('formulaService');
+        }
+
+        return new \App\Modules\Bsc\Services\FormulaService(
+            model('App\Modules\Bsc\Models\BscFormulasModel')
+        );
+    }
     
 }

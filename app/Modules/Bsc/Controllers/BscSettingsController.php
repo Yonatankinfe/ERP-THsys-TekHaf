@@ -67,6 +67,8 @@ class BscSettingsController extends AdminController
         $data = $this->perspectiveService->getBscHierarchy();
         $data['thresholds'] = $this->thresholdService->all();
         $data['periods']    = $this->periodService->all();
+        $data['units']    = service('unitService')->all();
+        $data['formulas'] = service('formulaService')->all();
 
         return $this->render(
             $this->viewPrefix . 'bsc_settings',

@@ -38,6 +38,31 @@
     align-items: center;
 }
 
+
+/* ── Units & Formulas tables (same look as Periods) ── */
+#unitsTable, #formulasTable { margin-bottom: 0; border-collapse: separate; border-spacing: 0; }
+#unitsTable thead th, #formulasTable thead th {
+    background: #fafbfc; border-bottom: 1px solid #e9ecef;
+    padding: 0.95rem 1.25rem; font-size: 11px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.7px; color: #6c757d; white-space: nowrap;
+}
+#unitsTable tbody td, #formulasTable tbody td { padding: 1rem 1.25rem; border-bottom: 1px solid #f1f3f5; vertical-align: middle; }
+#unitsTable tbody tr:last-child td, #formulasTable tbody tr:last-child td { border-bottom: none; }
+#unitsTable tbody tr, #formulasTable tbody tr { transition: background 0.15s ease; }
+#unitsTable tbody tr:hover, #formulasTable tbody tr:hover { background: #fcfcfd; }
+#unitsTable tbody tr:hover .drag-handle, #formulasTable tbody tr:hover .drag-handle { color: #adb5bd; }
+#unitsTable td.td-drag, #formulasTable td.td-drag { border-left: 3px solid transparent; transition: border-color 0.15s ease; }
+#unitsTable tbody tr:hover td.td-drag, #formulasTable tbody tr:hover td.td-drag { border-left-color: var(--bs-primary); }
+#unitsTable td.td-drag .drag-handle, #formulasTable td.td-drag .drag-handle { color: #dee2e6; cursor: grab; transition: color 0.2s; font-size: 13px; }
+
+@media (min-width: 768px) {
+    #unitsTableView .table-responsive,
+    #formulasTableView .table-responsive { overflow: visible; }
+}
+#unitsTable .dropdown-menu, #formulasTable .dropdown-menu { z-index: 1060; }
+#unitsTable .dropdown-item, #formulasTable .dropdown-item { font-size: 13.5px; display: flex; align-items: center; }
+
+
 .persp-accordion .accordion-item {
     border: 1px solid #e9ecef;
     border-radius: 12px !important;

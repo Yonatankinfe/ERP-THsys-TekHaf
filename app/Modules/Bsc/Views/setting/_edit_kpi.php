@@ -1,6 +1,26 @@
 <?php
 /** @var \App\Modules\Bsc\Entities\Kpi $kpi */
 /** @var array $groupedObjectives */
+/** @var array $units name => label (from bsc_units) */
+/** @var array $formulas id => name (from bsc_formulas) */
+
+// Normalize legacy unit aliases to the canonical unit names
+ $aliases = [
+    '%'       => 'percentage',
+    'percent' => 'percentage',
+    'pct'     => 'percentage',
+    'birrs'   => 'birr',
+    'etb'     => 'birr',
+    'hour'    => 'hours',
+    'day'     => 'days',
+    'counts'  => 'count',
+];
+
+ $currentUnit = $kpi->unit ?? '';
+if (isset($aliases[strtolower($currentUnit)])) {
+    $currentUnit = $aliases[strtolower($currentUnit)];
+}
+ $existsInList = array_key_exists($currentUnit, $units);
 ?>
 <div class="modal-backdrop fade show" id="modal-backdrop" style="display:block;"></div>
 <div class="modal fade show d-block" id="modal" tabindex="-1" style="display:block;">
@@ -38,12 +58,7 @@
                                             <?= lang('Bsc.objective') ?> *
                                         </label>
 
-                                        <select
-                                            name="objective_id"
-                                            id="objective_id"
-                                            class="form-select"
-                                            required>
-
+                                        <select name="objective_id" id="objective_id" class="form-select" required>
                                             <option value=""><?= lang('Bsc.selectObjective') ?></option>
 
                                             <?php foreach ($groupedObjectives as $group): ?>
@@ -62,7 +77,6 @@
                                                     <?php endforeach; ?>
                                                 </optgroup>
                                             <?php endforeach; ?>
-
                                         </select>
                                     </div>
 
@@ -71,14 +85,9 @@
                                             <?= lang('Bsc.code') ?>
                                         </label>
 
-                                        <input
-                                            type="text"
-                                            name="code"
-                                            id="code"
-                                            class="form-control rounded-3 text-uppercase"
-                                            value="<?= esc($kpi->code ?? '') ?>"
-                                            maxlength="30"
-                                            oninput="this.value=this.value.toUpperCase().replace(/\s/g,'')">
+                                        <input type="text" name="code" id="code" class="form-control rounded-3 text-uppercase"
+                                               value="<?= esc($kpi->code ?? '') ?>" maxlength="30"
+                                               oninput="this.value=this.value.toUpperCase().replace(/\s/g,'')">
                                     </div>
                                 </div>
 
@@ -90,44 +99,15 @@
                                 </div>
 
                                 <div class="row g-3">
+                                    <!-- Unit — dynamic, from bsc_units -->
                                     <div class="col-md-6">
                                         <label class="form-label small text-muted mb-1" for="unit">
                                             <?= lang('Bsc.unit') ?> *
                                         </label>
 
-                                        <?php
-                                        $units = [
-                                            'birr'       => lang('Bsc.unitBirr'),
-                                            'percentage' => lang('Bsc.unitPercentage'),
-                                            'usd'        => lang('Bsc.unitUsd'),
-                                            'count'      => lang('Bsc.unitCount'),
-                                            'hours'      => lang('Bsc.unitHours'),
-                                            'days'       => lang('Bsc.unitDays'),
-                                            'ratio'      => lang('Bsc.unitRatio'),
-                                        ];
-                                        
-                                        // Normalize aliases to canonical keys
-                                        $aliases = [
-                                            '%'        => 'percentage',
-                                            'percent'  => 'percentage',
-                                            'pct'      => 'percentage',
-                                            'birrs'    => 'birr',
-                                            'etb'      => 'birr',
-                                            'hour'     => 'hours',
-                                            'day'      => 'days',
-                                            'counts'   => 'count',
-                                        ];
-                                        
-                                        $currentUnit = $kpi->unit ?? '';
-                                        if (isset($aliases[strtolower($currentUnit)])) {
-                                            $currentUnit = $aliases[strtolower($currentUnit)];
-                                        }
-                                        $existsInList = array_key_exists($currentUnit, $units);
-                                        ?>
-
                                         <select name="unit" id="unit" class="form-select" required>
                                             <option value=""><?= lang('Bsc.selectUnit') ?></option>
-                                            
+
                                             <?php foreach ($units as $key => $label): ?>
                                                 <option value="<?= esc($key) ?>" <?= $currentUnit === $key ? 'selected' : '' ?>>
                                                     <?= esc($label) ?>
@@ -147,11 +127,7 @@
                                             <?= lang('Bsc.polarity') ?> *
                                         </label>
 
-                                        <select
-                                            name="polarity"
-                                            id="polarity"
-                                            class="form-select"
-                                            required>
+                                        <select name="polarity" id="polarity" class="form-select" required>
                                             <option value="higher_better" <?= $kpi->polarity == 'higher_better' ? 'selected' : '' ?>>
                                                 <?= lang('Bsc.higherBetter') ?>
                                             </option>
@@ -162,17 +138,35 @@
                                     </div>
                                 </div>
 
-                                <div class="col-md-12">
-                                    <label class="form-label small text-muted mb-1" for="frequency">
-                                        <?= lang('Bsc.frequency') ?> *
-                                    </label>
-                                    <select name="frequency" id="frequency" class="form-select" required>
-                                        <option value="daily" <?= $kpi->frequency == 'daily' ? 'selected' : '' ?>><?= lang('Bsc.daily') ?></option>
-                                        <option value="weekly" <?= $kpi->frequency == 'weekly' ? 'selected' : '' ?>><?= lang('Bsc.weekly') ?></option>
-                                        <option value="monthly" <?= ($kpi->frequency == 'monthly' || empty($kpi->frequency)) ? 'selected' : '' ?>><?= lang('Bsc.monthly') ?></option>
-                                        <option value="quarterly" <?= $kpi->frequency == 'quarterly' ? 'selected' : '' ?>><?= lang('Bsc.quarterly') ?></option>
-                                        <option value="yearly" <?= $kpi->frequency == 'yearly' ? 'selected' : '' ?>><?= lang('Bsc.yearly') ?></option>
-                                    </select>
+                                <div class="row g-3">
+                                    <!-- Formula — dynamic, from bsc_formulas -->
+                                    <div class="col-md-6">
+                                        <label class="form-label small text-muted mb-1" for="formula_id">
+                                            <?= lang('Bsc.formula') ?>
+                                        </label>
+
+                                        <select name="formula_id" id="formula_id" class="form-select rounded-3 shadow-none">
+                                            <option value=""><?= lang('Bsc.noFormula') ?: 'No formula' ?></option>
+                                            <?php foreach ($formulas as $fid => $fname): ?>
+                                                <option value="<?= esc($fid) ?>" <?= (string) ($kpi->formula_id ?? '') === (string) $fid ? 'selected' : '' ?>>
+                                                    <?= esc($fname) ?>
+                                                </option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                    </div>
+
+                                    <div class="col-md-6">
+                                        <label class="form-label small text-muted mb-1" for="frequency">
+                                            <?= lang('Bsc.frequency') ?> *
+                                        </label>
+                                        <select name="frequency" id="frequency" class="form-select" required>
+                                            <option value="daily" <?= $kpi->frequency == 'daily' ? 'selected' : '' ?>><?= lang('Bsc.daily') ?></option>
+                                            <option value="weekly" <?= $kpi->frequency == 'weekly' ? 'selected' : '' ?>><?= lang('Bsc.weekly') ?></option>
+                                            <option value="monthly" <?= ($kpi->frequency == 'monthly' || empty($kpi->frequency)) ? 'selected' : '' ?>><?= lang('Bsc.monthly') ?></option>
+                                            <option value="quarterly" <?= $kpi->frequency == 'quarterly' ? 'selected' : '' ?>><?= lang('Bsc.quarterly') ?></option>
+                                            <option value="yearly" <?= $kpi->frequency == 'yearly' ? 'selected' : '' ?>><?= lang('Bsc.yearly') ?></option>
+                                        </select>
+                                    </div>
                                 </div>
 
                                 <div class="col-md-6">
@@ -228,8 +222,9 @@
         onChange: function () { checkKpiWeight(); }
     });
 
+    // Units are defined centrally (Settings → Units & Formulas) — no free-typing
     const tsUnit = new TomSelect('#unit', {
-        create: false, // Set to false to prevent users from typing arbitrary values like "%"
+        create: false,
         placeholder: '<?= lang('Bsc.selectUnit') ?>',
         allowEmptyOption: true,
         maxItems: 1,
@@ -259,7 +254,7 @@
 
         if (data.weight > 0 && total > data.weight) {
             errorBox.classList.remove('d-none');
-            
+
             const langStr = '<?= str_replace("'", "\\'", lang('Bsc.kpiWeightExceeds')) ?>';
             const msg = langStr
                 .replace('{w}', w.toFixed(2))
@@ -267,7 +262,7 @@
                 .replace('{list}', '0.00')
                 .replace('{total}', total.toFixed(2))
                 .replace('{objWeight}', data.weight.toFixed(2));
-                
+
             errorBox.innerHTML = '<i data-lucide="alert-triangle" style="width:14px;height:14px;vertical-align:-2px;"></i> ' + msg;
             lucide.createIcons();
             return false;
@@ -289,7 +284,7 @@
     document.addEventListener('htmx:beforeRequest', function (e) {
         const form = e.target;
         if (form.tagName === 'FORM') {
-            form.querySelectorAll('input,textarea,button').forEach(el => el.disabled = true);
+            form.querySelectorAll('input, textarea, select, button').forEach(el => el.disabled = true);
             tsObjective.disable();
             tsUnit.disable();
         }
@@ -297,7 +292,7 @@
     document.addEventListener('htmx:afterRequest', function (e) {
         const form = e.target;
         if (form.tagName === 'FORM') {
-            form.querySelectorAll('input,textarea,button').forEach(el => el.disabled = false);
+            form.querySelectorAll('input, textarea, select, button').forEach(el => el.disabled = false);
             tsObjective.enable();
             tsUnit.enable();
         }

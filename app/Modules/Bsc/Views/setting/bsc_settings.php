@@ -50,6 +50,14 @@
                 <?= lang('Bsc.tabPeriods') ?>
             </button>
         </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link fw-medium text-dark" id="units-formulas-tab"
+                data-bs-toggle="tab" data-bs-target="#units-formulas-panel"
+                type="button" role="tab" aria-controls="units-formulas-panel" aria-selected="false">
+                <i class="fas fa-calculator me-2 text-dark"></i>
+                <?= lang('Bsc.tabUnitsFormulas') ?>
+            </button>
+        </li>
     </ul>
 
     <div class="tab-content pt-2">
@@ -735,6 +743,195 @@
                 </div>
             <?php endif; ?>
         </div>
+
+                <!-- ════════════════════════════════════════════════════════ -->
+        <!-- TAB 4: UNITS & FORMULAS                                 -->
+        <!-- ════════════════════════════════════════════════════════ -->
+        <div class="tab-pane fade" id="units-formulas-panel" role="tabpanel" aria-labelledby="units-formulas-tab" tabindex="0">
+
+            <ul class="nav nav-pills mb-3" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" data-bs-toggle="pill" data-bs-target="#uf-units-pane" type="button" role="tab">
+                        <i class="fas fa-ruler-combined me-1" style="font-size:12px;"></i> <?= lang('Bsc.units') ?>
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" data-bs-toggle="pill" data-bs-target="#uf-formulas-pane" type="button" role="tab">
+                        <i class="fas fa-square-root-alt me-1" style="font-size:12px;"></i> <?= lang('Bsc.formulas') ?>
+                    </button>
+                </li>
+            </ul>
+
+            <div class="tab-content">
+                <!-- ── UNITS ─────────────────────────────────── -->
+                <div class="tab-pane fade show active" id="uf-units-pane" role="tabpanel" tabindex="0">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+                        <div class="d-flex align-items-center gap-3" style="flex:1 1 260px;">
+                            <div class="input-group">
+                                <span class="input-group-text bg-white border-end-0"><i class="fas fa-search text-muted"></i></span>
+                                <input type="search" id="unit-search" class="form-control border-start-0 bg-white" placeholder="<?= lang('Bsc.searchUnits') ?: 'Search units...' ?>">
+                            </div>
+                        </div>
+                        <button class="btn btn-primary rounded-pill d-flex align-items-center px-4 py-2 fw-semibold ms-auto"
+                            hx-get="<?= url_to('bsc-unit-add') ?>"
+                            hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML"
+                            _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                            <i class="fas fa-plus me-2"></i><span><?= lang('Bsc.addUnit') ?></span>
+                        </button>
+                    </div>
+
+                    <?php if (empty($units)): ?>
+                        <div class="empty-state-box py-5">
+                            <i class="fas fa-ruler-combined" style="font-size:36px;color:#ced4da;"></i>
+                            <h4 class="fw-bold mb-2 mt-2"><?= lang('Bsc.noUnits') ?></h4>
+                            <p class="text-muted mb-4"><?= lang('Bsc.startFirstUnit') ?: 'Define the units of measure used by your KPIs.' ?></p>
+                        </div>
+                    <?php else: ?>
+                        <div id="unitsTableView">
+                            <div class="threshold-table-wrap">
+                                <div class="table-responsive">
+                                    <table class="table align-middle" id="unitsTable" style="width:100%">
+                                        <thead>
+                                            <tr>
+                                                <th style="width: 52px;"></th>
+                                                <th style="width: 70px; text-align: center;"><?= lang('Bsc.sortOrder') ?: 'Order' ?></th>
+                                                <th><?= lang('Bsc.unitName') ?></th>
+                                                <th style="width: 100px;"><?= lang('Bsc.unitSymbol') ?></th>
+                                                <th><?= lang('Bsc.description') ?></th>
+                                                <th style="width: 120px;"><?= lang('Bsc.status') ?></th>
+                                                <th style="width: 90px; text-align: right;"><?= lang('Bsc.action') ?: 'Action' ?></th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="unitsTableBody">
+                                            <?php foreach ($units as $unit): ?>
+                                                <tr class="unit-item" data-id="<?= esc($unit->id) ?>"
+                                                    data-search="<?= esc(mb_strtolower($unit->name . ' ' . $unit->symbol . ' ' . ($unit->description ?? ''))) ?>">
+                                                    <td class="td-drag"><i class="fas fa-grip-vertical drag-handle"></i></td>
+                                                    <td class="text-center"><span class="order-badge"><?= (int) $unit->sort_order + 1 ?></span></td>
+                                                    <td><span class="fw-bold"><?= esc(ucfirst($unit->name)) ?></span></td>
+                                                    <td><span class="badge bg-light text-secondary border rounded-pill"><?= esc($unit->symbol) ?></span></td>
+                                                    <td class="small text-muted text-truncate" style="max-width:260px;"><?= esc($unit->description ?? '—') ?></td>
+                                                    <td>
+                                                        <form class="d-inline" hx-post="<?= url_to('bsc-unit-toggle', $unit->id) ?>" hx-swap="innerHTML">
+                                                            <?= csrf_field() ?>
+                                                            <button type="submit" class="btn btn-sm rounded-pill fw-semibold px-3 <?= $unit->is_active ? 'btn-success' : 'btn-outline-secondary' ?>">
+                                                                <?= $unit->is_active ? lang('Bsc.active') : lang('Bsc.inactive') ?>
+                                                            </button>
+                                                        </form>
+                                                    </td>
+                                                    <td class="text-end">
+                                                        <div class="dropdown">
+                                                            <button type="button" class="btn btn-default btn-sm dropdown-toggle btn-3-dots"
+                                                                    data-bs-toggle="dropdown" data-bs-strategy="fixed"
+                                                                    aria-expanded="false" aria-haspopup="true"
+                                                                    title="<?= lang('Bsc.actions') ?: 'Actions' ?>"
+                                                                    aria-label="<?= lang('Bsc.actions') ?: 'Actions' ?>"></button>
+                                                            <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">
+                                                                <li><a class="dropdown-item" href="#" hx-get="<?= url_to('bsc-unit-show', $unit->id) ?>" hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML" _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"><i class="fas fa-eye me-2 text-secondary" style="font-size:13px;"></i> <?= lang('Bsc.show') ?></a></li>
+                                                                <li><hr class="dropdown-divider mx-2"></li>
+                                                                <li><a class="dropdown-item" href="#" hx-get="<?= url_to('bsc-unit-edit', $unit->id) ?>" hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML" _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"><i class="fas fa-pen me-2 text-primary" style="font-size:13px;"></i> <?= lang('Bsc.edit') ?></a></li>
+                                                                <li><hr class="dropdown-divider mx-2"></li>
+                                                                <li><a class="dropdown-item text-danger" href="#" hx-get="<?= url_to('bsc-unit-delete', $unit->id) ?>" hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML" _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"><i class="fas fa-trash-alt me-2" style="font-size:13px;"></i> <?= lang('Bsc.delete') ?></a></li>
+                                                            </ul>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            <?php endforeach; ?>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    <?php endif; ?>
+                </div>
+
+                <!-- ── FORMULAS ───────────────────────────────── -->
+                <div class="tab-pane fade" id="uf-formulas-pane" role="tabpanel" tabindex="0">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+                        <div class="d-flex align-items-center gap-3" style="flex:1 1 260px;">
+                            <div class="input-group">
+                                <span class="input-group-text bg-white border-end-0"><i class="fas fa-search text-muted"></i></span>
+                                <input type="search" id="formula-search" class="form-control border-start-0 bg-white" placeholder="<?= lang('Bsc.searchFormulas') ?: 'Search formulas...' ?>">
+                            </div>
+                        </div>
+                        <button class="btn btn-primary rounded-pill d-flex align-items-center px-4 py-2 fw-semibold ms-auto"
+                            hx-get="<?= url_to('bsc-formula-add') ?>"
+                            hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML"
+                            _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                            <i class="fas fa-plus me-2"></i><span><?= lang('Bsc.addFormula') ?></span>
+                        </button>
+                    </div>
+
+                    <?php if (empty($formulas)): ?>
+                        <div class="empty-state-box py-5">
+                            <i class="fas fa-square-root-alt" style="font-size:36px;color:#ced4da;"></i>
+                            <h4 class="fw-bold mb-2 mt-2"><?= lang('Bsc.noFormulas') ?></h4>
+                            <p class="text-muted mb-4"><?= lang('Bsc.startFirstFormula') ?: 'Define the calculation formulas used by your KPIs.' ?></p>
+                        </div>
+                    <?php else: ?>
+                        <div id="formulasTableView">
+                            <div class="threshold-table-wrap">
+                                <div class="table-responsive">
+                                    <table class="table align-middle" id="formulasTable" style="width:100%">
+                                        <thead>
+                                            <tr>
+                                                <th style="width: 52px;"></th>
+                                                <th style="width: 70px; text-align: center;"><?= lang('Bsc.sortOrder') ?: 'Order' ?></th>
+                                                <th><?= lang('Bsc.formulaName') ?></th>
+                                                <th><?= lang('Bsc.expression') ?></th>
+                                                <th><?= lang('Bsc.variables') ?></th>
+                                                <th style="width: 120px;"><?= lang('Bsc.status') ?></th>
+                                                <th style="width: 90px; text-align: right;"><?= lang('Bsc.action') ?: 'Action' ?></th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="formulasTableBody">
+                                            <?php foreach ($formulas as $formula): ?>
+                                                <tr class="formula-item" data-id="<?= esc($formula->id) ?>"
+                                                    data-search="<?= esc(mb_strtolower($formula->name . ' ' . $formula->expression . ' ' . ($formula->description ?? ''))) ?>">
+                                                    <td class="td-drag"><i class="fas fa-grip-vertical drag-handle"></i></td>
+                                                    <td class="text-center"><span class="order-badge"><?= (int) $formula->sort_order + 1 ?></span></td>
+                                                    <td><span class="fw-bold"><?= esc($formula->name) ?></span></td>
+                                                    <td><code class="threshold-code"><?= esc($formula->expression) ?></code></td>
+                                                    <td>
+                                                        <?php foreach ($formula->variables() as $var): ?>
+                                                            <span class="badge bg-primary-subtle text-primary rounded-pill me-1" style="font-size:11px;">{<?= esc($var) ?>}</span>
+                                                        <?php endforeach; ?>
+                                                    </td>
+                                                    <td>
+                                                        <form class="d-inline" hx-post="<?= url_to('bsc-formula-toggle', $formula->id) ?>" hx-swap="innerHTML">
+                                                            <?= csrf_field() ?>
+                                                            <button type="submit" class="btn btn-sm rounded-pill fw-semibold px-3 <?= $formula->is_active ? 'btn-success' : 'btn-outline-secondary' ?>">
+                                                                <?= $formula->is_active ? lang('Bsc.active') : lang('Bsc.inactive') ?>
+                                                            </button>
+                                                        </form>
+                                                    </td>
+                                                    <td class="text-end">
+                                                        <div class="dropdown">
+                                                            <button type="button" class="btn btn-default btn-sm dropdown-toggle btn-3-dots"
+                                                                    data-bs-toggle="dropdown" data-bs-strategy="fixed"
+                                                                    aria-expanded="false" aria-haspopup="true"
+                                                                    title="<?= lang('Bsc.actions') ?: 'Actions' ?>"
+                                                                    aria-label="<?= lang('Bsc.actions') ?: 'Actions' ?>"></button>
+                                                            <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">
+                                                                <li><a class="dropdown-item" href="#" hx-get="<?= url_to('bsc-formula-show', $formula->id) ?>" hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML" _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"><i class="fas fa-eye me-2 text-secondary" style="font-size:13px;"></i> <?= lang('Bsc.show') ?></a></li>
+                                                                <li><hr class="dropdown-divider mx-2"></li>
+                                                                <li><a class="dropdown-item" href="#" hx-get="<?= url_to('bsc-formula-edit', $formula->id) ?>" hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML" _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"><i class="fas fa-pen me-2 text-primary" style="font-size:13px;"></i> <?= lang('Bsc.edit') ?></a></li>
+                                                                <li><hr class="dropdown-divider mx-2"></li>
+                                                                <li><a class="dropdown-item text-danger" href="#" hx-get="<?= url_to('bsc-formula-delete', $formula->id) ?>" hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML" _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"><i class="fas fa-trash-alt me-2" style="font-size:13px;"></i> <?= lang('Bsc.delete') ?></a></li>
+                                                            </ul>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            <?php endforeach; ?>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    <?php endif; ?>
+                </div>
+            </div>
+        </div>
     </div>
 </x-admin-box>
 
@@ -998,6 +1195,52 @@
     $('#period-search').on('keyup', function () {
         var term = this.value.toLowerCase().trim();
         document.querySelectorAll('#periodsTableBody tr').forEach(function (row) {
+            var haystack = row.getAttribute('data-search') || row.textContent.toLowerCase();
+            row.style.display = (term === '' || haystack.includes(term)) ? '' : 'none';
+        });
+    });
+
+
+        /* ── Units & Formulas: search + drag ordering ── */
+    function saveUfOrder(url, ids) {
+        $.ajax({
+            url: url, type: 'POST', contentType: 'application/json', dataType: 'json',
+            data: JSON.stringify({ ids: ids }),
+            headers: { 'X-CSRF-TOKEN': '<?= csrf_hash() ?>' }
+        });
+    }
+
+    function initUfTableDrag(tbodyId, url) {
+        var tbody = document.getElementById(tbodyId);
+        if (!tbody || tbody.dataset.sortableInit === '1') return;
+        tbody.dataset.sortableInit = '1';
+
+        Sortable.create(tbody, {
+            handle: '.drag-handle', animation: 150, ghostClass: 'sort-ghost',
+            onEnd: function () {
+                saveUfOrder(url, Array.from(tbody.querySelectorAll('tr')).map(function (r) {
+                    return r.getAttribute('data-id');
+                }));
+            }
+        });
+    }
+
+    if (typeof Sortable !== 'undefined') {
+        initUfTableDrag('unitsTableBody', '<?= url_to('bsc-unit-reorder') ?>');
+        initUfTableDrag('formulasTableBody', '<?= url_to('bsc-formula-reorder') ?>');
+    }
+
+    $('#unit-search').on('keyup', function () {
+        var term = this.value.toLowerCase().trim();
+        document.querySelectorAll('#unitsTableBody tr').forEach(function (row) {
+            var haystack = row.getAttribute('data-search') || row.textContent.toLowerCase();
+            row.style.display = (term === '' || haystack.includes(term)) ? '' : 'none';
+        });
+    });
+
+    $('#formula-search').on('keyup', function () {
+        var term = this.value.toLowerCase().trim();
+        document.querySelectorAll('#formulasTableBody tr').forEach(function (row) {
             var haystack = row.getAttribute('data-search') || row.textContent.toLowerCase();
             row.style.display = (term === '' || haystack.includes(term)) ? '' : 'none';
         });

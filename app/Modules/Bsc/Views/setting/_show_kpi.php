@@ -1,5 +1,7 @@
 <?php
 /** @var \App\Modules\Bsc\Entities\Kpi $kpi */
+/** @var \App\Modules\Bsc\Entities\Formula|null $formula */
+
  $color = $kpi->perspective_color ?: '#4f46e5';
 
 // Map frequency keys to their language labels
@@ -87,6 +89,33 @@
                         </div>
                     </div>
 
+                    <!-- Formula -->
+                    <?php if (! empty($formula)): ?>
+                        <div class="col-md-6">
+                            <div class="card border-0 shadow-sm rounded-4 bg-white h-100">
+                                <div class="card-body p-4">
+                                    <div class="text-muted small mb-1"><?= lang('Bsc.formula') ?></div>
+                                    <div class="fw-bold mt-2"><?= esc($formula->name) ?></div>
+                                    <code class="d-block small text-muted mt-1"><?= esc($formula->expression) ?></code>
+                                </div>
+                            </div>
+                        </div>
+                    <?php endif; ?>
+
+                    <!-- Frequency -->
+                    <div class="col-md-6">
+                        <div class="card border-0 shadow-sm rounded-4 bg-white h-100">
+                            <div class="card-body p-4">
+                                <div class="text-muted small mb-1"><?= lang('Bsc.frequency') ?></div>
+                                <div class="h5 mb-0 mt-2">
+                                    <span class="badge bg-primary bg-opacity-10 text-primary rounded-pill px-3 py-2">
+                                        <?= esc($frequencyLabel) ?>
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
                     <!-- Status -->
                     <div class="col-md-6">
                         <div class="card border-0 shadow-sm rounded-4 bg-white h-100">
@@ -98,20 +127,6 @@
                                     <?php else: ?>
                                         <span class="badge bg-secondary rounded-pill px-3 py-2"><?= lang('Bsc.inactive') ?></span>
                                     <?php endif; ?>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Frequency -->
-                    <div class="col-md-6">
-                        <div class="card border-0 shadow-sm rounded-4 bg-white h-100">
-                            <div class="card-body p-4">
-                                <div class="text-muted small mb-1"><?= lang('Bsc.frequency') ?></div>
-                                <div class="h5 mb-0 mt-2">
-                                    <span class="badge bg-primary bg-opacity-10 text-primary rounded-pill px-3 py-2">
-                                        <?= esc($frequencyLabel) ?>
-                                    </span>
                                 </div>
                             </div>
                         </div>
