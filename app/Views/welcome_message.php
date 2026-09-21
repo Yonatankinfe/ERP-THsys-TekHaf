@@ -143,9 +143,10 @@
 
     <div class="p-5 mb-4 bg-body-tertiary rounded-3">
       <div class="container-fluid py-5">
-        <h1 class="display-5 fw-bold">Welcome to Tekhaf</h1>
+        <h1 class="display-5 fw-bold">Welcome to Tekhaf </h1>
         <p class="col-md-8 fs-4">TEKHAF Trading PLC, a prominent member of the Corporate Group, was born from the enterprising spirit of two brothers in 2012. It has blossomed into a multi-faceted force within Ethiopia's commercial landscape. Our journey began with a vision: to source and deliver the highest quality raw materials and goods through exceptional trading practices</p>
-        
+
+                
       </div>
     </div>
 

@@ -1,24 +1,47 @@
 <?php $this->extend('master') ?>
-
 <?php $this->section('main') ?>
-    <x-page-head>
-        <div class="row">
-            <div class="col">
-                <h2 class="text-2xl font-semibold"><?= lang('Purchasing.purchaseOrdersTitle') ?></h2>
-            </div>
-            <?php if (auth()->user()->can('purchaseorders.create')): ?>
-                <div class="col-auto">          
 
-            <a href="<?= url_to('purchaseorder-new') ?>" class="d-inline-flex align-items-center btn btn-primary px-4 py-2 text-decoration-none rounded-pill"><i class="fas fa-plus me-2"></i><?= lang(
-    'Purchasing.newPurchaseOrderPage',
-) ?></a>
-                </div>
-            <?php endif ?>
+<style>
+    .filter-toggle-btn {
+        transition: all 0.3s ease;
+    }
+    .filter-toggle-btn.collapsed {
+        border-color: #dee2e6;
+    }
+    .filter-container {
+        background: #f8f9fa;
+        padding: 1.5rem;
+        border-radius: 0.5rem;
+        margin-bottom: 1rem;
+    }
+    .ts-control {
+        border-color: #dee2e6;
+    }
+    .ts-control:focus {
+        border-color: #86b7fe;
+        box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+    }
+</style>
+
+
+<x-page-head>
+    <div class="row">
+        <div class="col">
+            <h2 class="text-2xl font-semibold"><?= lang('Purchasing.purchaseOrdersTitle') ?></h2>
         </div>
-    </x-page-head>
+        <?php if (auth()->user()->can('purchaseorders.create')): ?>
+            <div class="col-auto">          
+
+        <a href="<?= url_to('purchaseorder-new') ?>" class="d-inline-flex align-items-center btn btn-primary px-4 py-2 text-decoration-none rounded-pill"><i class="fas fa-plus me-2"></i><?= lang(
+'Purchasing.newPurchaseOrderPage',
+) ?></a>
+            </div>
+        <?php endif ?>
+    </div>
+</x-page-head>
 
 
-<div class="row mb-4">
+<div class="row mb-2">
 <div class="col-12 col-md-6 col-xl d-none d-lg-block mb-3">
 <div class="card border rounded-3 shadow-sm">
 <div class="card-body">
@@ -85,7 +108,7 @@
 
                     <div class="row">
                         <div class="col-md-8 mb-3">
-                            <input type="search" class="form-control form-control-sm" id="item_search" name="item_search" placeholder="Search" aria-controls="rawMaterialReceivingVouchersTable">
+                            <input type="search" class="form-control form-control-sm" id="item_search" name="item_search" placeholder="<?= lang('Purchasing.filterSearchPlaceholder') ?>" aria-controls="rawMaterialReceivingVouchersTable">
                         </div>  
                         
                     </div>
@@ -93,18 +116,18 @@
 
                     <div class="row mb-4 border-bottom pb-4">
                         <div class="col-md-2">
-                            <label for="startDate" class="form-label">Start date:</label>
-                            <input type="text" class="form-control" id="startDate" autocomplete="off">
+                            <label for="startDate" class="form-label"><?= lang('Purchasing.labelStartDate') ?></label>
+                            <input type="text" class="form-control" id="startDate" autocomplete="off" placeholder="From">
                         </div>
                         <div class="col-md-2">
-                            <label for="endDate" class="form-label">End date:</label>
-                            <input type="text" class="form-control" id="endDate" autocomplete="off">
+                            <label for="endDate" class="form-label"><?= lang('Purchasing.labelEndDate') ?></label>
+                            <input type="text" class="form-control" id="endDate" autocomplete="off" placeholder="To">
                         </div>
                         <div class="col-md-2">
                             <label for="supplierName" class="form-label"><?= lang('Purchasing.labelSupplierShort') ?></label>
-                            <select class="form-control" id="supplierName" name="supplierName">
+                            <select class="form-select" id="supplierName" name="supplierName">
 
-                            <option value="">All</option>
+                            <option value=""><?= lang('Purchasing.labelAllSuppliers') ?></option>
                             <?php if (isset($suppliers) && count($suppliers)): ?>
 
                             <?php foreach ($suppliers as $suppliers_item): ?>  
@@ -120,35 +143,50 @@
            
                             </select>
                         </div>
-                        <!-- 'draft','pending','approved','sent','received','billed','closed','cancelled' -->
+                        
                         <div class="col-md-2">
-                            <label for="approvalStatus" class="form-label">Status</label>
-                            <select class="form-control" id="approvalStatus" name="approvalStatus">
-                                <option value="">All</option>
-                                <option value="draft">Draft</option>
-                                <option value="pending">Pending</option>
-                                <option value="sent">Sent</option>
-                                <option value="received">Received</option>
-                                <option value="approved">Approved</option>
-                                <option value="cancelled">Cancelled</option>
+                            <label for="approvalStatus" class="form-label"><?= lang('Purchasing.status') ?></label>
+                            <select class="form-select" id="approvalStatus" name="approvalStatus">
+                                <option value=""><?= lang('Purchasing.labelAllStatuses') ?></option>
+                                <option value="draft"><?= lang('Purchasing.statusDraft') ?></option>
+                                <option value="pending"><?= lang('Purchasing.statusPending') ?></option>
+                                <option value="sent"><?= lang('Purchasing.statusSent') ?></option>
+                                <option value="received"><?= lang('Purchasing.statusReceived') ?></option>
+                                <option value="approved"><?= lang('Purchasing.statusApproved') ?></option>
+                                <option value="cancelled"><?= lang('Purchasing.statusCancelled') ?></option>
                                 
                             </select>
                         </div>
                         <div class="col-md-3 d-flex align-items-end">
-                            <button id="applyFilters" class="btn btn-dark rounded-pill me-2">Search</button>
-                            <button id="clearFilters" class="btn btn-outline-dark rounded-pill">Clear</button>
+                            
                         </div>
                     </div>
+
+                <div class="row mb-4 border-bottom pb-4">
+                    <div class="col-md-12 d-flex">
+                        <button id="applyFilters" class="btn btn-dark rounded-pill me-2">
+                            <i class="fas fa-search me-1"></i><?= lang('Purchasing.filterApply') ?>
+                        </button>
+                        <button id="clearFilters" class="btn btn-outline-dark rounded-pill">
+                            <i class="fas fa-eraser me-1"></i><?= lang('Purchasing.filterClear') ?>
+                        </button>
+                        <button id="resetFilters" class="btn btn-outline-secondary rounded-pill ms-2">
+                            <i class="fas fa-sync-alt me-1"></i><?= lang('Purchasing.filterResetAll') ?>
+                        </button>
+                    </div>
+                </div>
+
+
                 </div>        
 
 
 <div class="table-responsive mt-4">
 
-<table id="purchaseOrdersTable" class="table table-sm table-hover nowrap" style="width:100%">
+<table id="purchaseOrdersTable" class="table table-hover align-middle" style="width:100%">
             <thead>
                 <tr>
-                    <th><?= lang('Purchasing.labelSupplierShort') ?></th>
-                    <th><?= lang('Purchasing.labelOrderNumber') ?></th>
+                    <th><?= lang('Purchasing.labelVoucherNumber') ?></th>
+                    <th><?= lang('Purchasing.labelSupplierShort') ?></th>                    
                     <th><?= lang('Purchasing.labelOrderDate') ?></th>
                     <th><?= lang('Purchasing.labelPOTotal') ?></th>
                     <th><?= lang('Purchasing.labelIssuedBy') ?></th>                    
@@ -157,27 +195,23 @@
                 </tr>
             </thead>
             </table> 
-</div>   
-
- </div>
-
+</div>
+</div>
 
 </x-admin-box>
 
-
 <?php $this->endSection() ?>
-
 
 <?php $this->section('scripts') ?>
 
-<script type="text/javascript">
+<script>
     let purchaseOrdersTable;
 
     $(document).ready(function() {
         purchaseOrdersTable = $('#purchaseOrdersTable').DataTable({
             responsive: false,
-            processing: true, // Show processing indicator
-            serverSide: false, // Set to true if you ever switch to server-side processing for large datasets
+            processing: true,
+            serverSide: false,
             ajax: {
                 url: '<?= $adminLink . 'get-purchase-orders-data' ?>',
                 dataSrc: 'data', // Expects data in a 'data' key from the JSON response
@@ -192,11 +226,11 @@
                 }
             },
             
-            order: [[2, 'desc']], // Default sort by Transaction Date descending
+            order: [[2, 'desc']],
             layout: {
                 topStart: {
                     search: {
-                        placeholder: '<?= lang('Purchasing.searchPlaceholder') ?? 'Search' ?>' // Custom search placeholder
+                        placeholder: '<?= lang('Purchasing.filterQuickSearch') ?? 'Quick search...' ?>'
                     }
                 },
                 topEnd: ['pageLength', 'buttons'],
@@ -230,9 +264,20 @@
             $('#item_search').val('');
             purchaseOrdersTable.search('').columns().search('').ajax.reload(); // Clear DataTables internal search as well
         });
+
+        $('#resetFilters').on('click', function() {
+            $('#clearFilters').click();
+        }); 
+
+        // Enter key triggers search
+        $('#item_search').on('keypress', function(e) {
+            if (e.which === 13) {
+                $('#applyFilters').click();
+            }
+        });  
+
     });
 </script>
-
 
 <script>
     
@@ -258,7 +303,5 @@ flatpickr("#endDate", {
     },
   });
 </script>
-
-
 
 <?= $this->endSection() ?>

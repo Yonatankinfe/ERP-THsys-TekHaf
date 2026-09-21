@@ -30,7 +30,7 @@ class FinancialDocumentItemModel extends Model
     {
         parent::__construct();
 
-        $this->validationRules = [
+      /*  $this->validationRules = [
             'id' => [
                 'rules' => 'permit_empty|numeric',
             ],
@@ -59,6 +59,9 @@ class FinancialDocumentItemModel extends Model
                 'rules' => 'required|decimal',
             ],
         ];
+        */
+
+        $this->validationRules = [];
     }
 
     /**

@@ -765,6 +765,20 @@ class AuthGroups extends BonfireAuthGroups
             "Can reject a pending purchase requisition",
         "purchaserequisitions.settings" =>
             "Can manage purchase requisition settings in admin area",
+
+        "purchaserequisitions.view_stage_gm" =>
+            "Can view purchase requisitions from GM approval stage onward",
+        "purchaserequisitions.view_stage_procurement" =>
+            "Can view purchase requisitions from procurement workflow stage onward",
+
+        "purchaserequisitions.convert_to_po" =>
+            "Can convert an approved purchase requisition to a purchase order",
+        "purchaserequisitions.approve_stage_procurement" =>
+            "Can return-to-draft or forward a purchase requisition at the procurement approval stage",
+        "purchaserequisitions.approve_stage_gm" =>
+            "Can return-to-draft or give final approval to a purchase requisition at the GM approval stage",            
+
+
         /*
         |--------------------------------------------------------------------------
         | Purchase Orders (PO) Permissions
@@ -993,13 +1007,6 @@ class AuthGroups extends BonfireAuthGroups
             "suppliers.*",
             "itemsadjustment.*",
             "employees.*",
-            //"employees.all_access",
-            //"employees.view",
-            //"employees.create",
-            //"employees.edit",
-            //"employees.edit_restricted_fields",
-            //"employees.delete",
-            //"employees.settings",
             "jobs.*",
             "positions.*",
             "personnels.*",
@@ -1433,6 +1440,7 @@ class AuthGroups extends BonfireAuthGroups
             "quotes.list",
             "quotes.all_access",
             "quotes.view",
+            "quotes.print",
             "salesinvoices.*",
             "vehicleidentification.list",
             "vehicleidentification.view",
@@ -1487,6 +1495,7 @@ class AuthGroups extends BonfireAuthGroups
             "quotes.list",
             "quotes.all_access",
             "quotes.view",
+            "quotes.print",
             "salesinvoices.*",
             "quotereports.*",
             "salesreports.*",
@@ -1531,6 +1540,7 @@ class AuthGroups extends BonfireAuthGroups
             "quotes.list",
             "quotes.all_access",
             "quotes.view",
+            "quotes.print",
             "clients.list",
             "clients.all_access",
             "clients.view",
@@ -1586,6 +1596,7 @@ class AuthGroups extends BonfireAuthGroups
             "salesinvoices.*",
             "quotes.list",
             "quotes.view",
+            "quotes.print",
             "clients.list",
             "clients.all_access",
             "clients.view",
@@ -1634,6 +1645,7 @@ class AuthGroups extends BonfireAuthGroups
             "quotes.list",
             "quotes.all_access",
             "quotes.view",
+            "quotes.print",
             "salesinvoices.*",
             "quotereports.*",
             "salesreports.*",
@@ -2003,10 +2015,13 @@ class AuthGroups extends BonfireAuthGroups
             "clients.view",
             "clients.create",
             "clients.edit",
+            
             "quotes.list",
             "quotes.view",
             "quotes.create",
             "quotes.edit",
+            "quotes.print",
+
             "salesinvoices.list",
             "salesinvoices.view",
             "items.list",
@@ -2281,6 +2296,7 @@ class AuthGroups extends BonfireAuthGroups
             "quotes.view",
             "quotes.create",
             "quotes.edit",
+            "quotes.print",
             "salesinvoices.list",
             "salesinvoices.all_access",
             "salesinvoices.view",

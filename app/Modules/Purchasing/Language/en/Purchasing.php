@@ -183,11 +183,26 @@ return [
         "Batch and lot numbers can be assigned after saving the GRV.",
 
     // Status Labels
+    "status" => "Status",
     "statusDraft" => "Draft",
+    "statusPending" => "Pending",
     "statusPendingInspection" => "Pending Inspection",
     "statusInspected" => "Inspected",
     "statusPosted" => "Posted to Inventory",
     "statusRejected" => "Rejected",
+
+    // Status badges
+    "statusApproved" => "Approved",
+    "statusReceived" => "Received",
+    "statusChecked" => "Checked",
+    "statusIssued" => "Issued",
+    "statusCancelled" => "Cancelled",
+    "statusPendingSupervisor" => "Pending Supervisor",
+    "statusPendingProcurement" => "Pending Procurement",
+    "statusPendingGm" => "Pending GM",
+    "statusApproved" => "Approved",
+    "statusSent" => "Sent",
+    "statusConvertedToPr" => "Converted to PR",
 
     // Store Issue Vouchers (SIV) Lang
     "storeIssueVouchersTitle" => "Store Issues",
@@ -265,12 +280,6 @@ return [
     "shippingMethodDelivery" => "Company Delivery",
     "shippingMethodCourier" => "Third-party Courier",
 
-    // Status badges
-    "statusDraft" => "Draft",
-    "statusApproved" => "Approved",
-    "statusIssued" => "Issued",
-    "statusCancelled" => "Cancelled",
-
     // Suppliers Lang
     "suppliersTitle" => "Suppliers",
     "newSupplierPage" => "New supplier",
@@ -346,6 +355,7 @@ return [
     "labelSupervisor" => "Supervisor",
     "labelSupervisorName" => "Supervisor name",
     "deletePr" => "Delete PR",
+    "addNotes" => "Add notes",
 
     // filter
     "headingCategory" => "Category",
@@ -439,6 +449,9 @@ return [
     "labelVehicles" => "Vehicles",
     "labelAllVehicles" => "All vehicles",
     "labelAllSuppliers" => "All suppliers",
+    "labelAllDepartments" => "All departments",
+    "labelAllStatuses" => "All statuses",
+    "labelAllPriority" => "All priority",
     "updateStatus" => "Update status",
     "submitForApproval" => "Submit for approval",
     "approve" => "Approve",
@@ -734,7 +747,7 @@ return [
     "exportExcel" => "Export to Excel",
     "exportPDF" => "Export to PDF",
     "exportCSV" => "Export to CSV",
-    "copyToExcel" => "Copy to Excel"
+    "copyToExcel" => "Copy to Excel",
 
     //''       => '',
 ];

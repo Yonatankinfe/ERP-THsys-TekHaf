@@ -1,5 +1,4 @@
 <?php
-
 namespace App\Modules\Purchasing\Controllers;
 
 use CodeIgniter\Controller;
@@ -34,8 +33,8 @@ class PurchaseRequisitionsController extends AdminController
     protected $userModel;
     protected $poModel;
     protected $companyModel;
-    public $now;
-    public $today;
+    protected $now;
+    protected $today;
     protected $adminLink;
 
     protected $theme = 'Admin';
@@ -113,7 +112,7 @@ class PurchaseRequisitionsController extends AdminController
 
         $dataSet = [];
         foreach ($requisitionRecords as $record) {
-            $id = $record->id;
+            $id = (int) $record->id;
             $hashId = $record->hash_id;
 
             $requisitionTotalQuantity = $this->prItemModel->getTotalQuantityByRequisitionId(
@@ -175,7 +174,6 @@ class PurchaseRequisitionsController extends AdminController
      */
     public function showAll()
     {
-        //$requisitions = $this->prModel->findAll();
         $requisitions = $this->prModel->getRequisitionsByFilters();
 
         $view = $this->viewPrefix . 'purchase_requisitions/' . '_list';
@@ -246,14 +244,12 @@ class PurchaseRequisitionsController extends AdminController
 
 
   /**
-     * Display the Show form for a single customer.
+     * Display the Print form for a single purchase requisition.
      *
      * @return \CodeIgniter\HTTP\RedirectResponse|string
      */
     public function print($hashId)
     {
-        $currentUserId = intval(auth()->id());
-
         if (!auth()->user()->can('purchaserequisitions.view')) {
             return redirect()
                 ->back()
@@ -429,9 +425,10 @@ class PurchaseRequisitionsController extends AdminController
                 ->first();
 
             // Extract the number part from the reference number
-            $referenceNumber = $this->generateNextReferenceNumber(
-                $lastReferenceNumber,
-            );
+        $referenceNumber = $this->prModel->generateNextReferenceNumber(
+            $lastReferenceNumber,
+        );
+
         }
 
         $view = $this->viewPrefix . 'purchase_requisitions/form';        
@@ -488,6 +485,7 @@ class PurchaseRequisitionsController extends AdminController
     public function save()
     {
         $db = \Config\Database::connect();
+        
         $db->transStart();
 
         $type = 'purchase_requisitions';
@@ -528,8 +526,6 @@ class PurchaseRequisitionsController extends AdminController
         $requisitionDate = $this->request->getPost('request_date');
         $requestedBy = auth()->id();
         $departmentId = $this->request->getPost('department_id');
-        //$storeRequisitionId = $this->request->getPost('store_requisition_id');
-        $storeRequisitionId = 1;
         $itemType = $this->request->getPost('item_type');
         $sourcingType = $this->request->getPost('sourcing_type');
         $priority = $this->request->getPost('priority');
@@ -637,7 +633,6 @@ class PurchaseRequisitionsController extends AdminController
                     'request_date' => $this->request->getPost('request_date'),
                     'requested_by' => auth()->id(),
                     'department_id' => $this->request->getPost('department_id'),
-                    'store_requisition_id' => 1,
                     'item_type' => $this->request->getPost('item_type'),
                     'sourcing_type' => $this->request->getPost('sourcing_type'),
                     'priority' => $this->request->getPost('priority'),
@@ -731,7 +726,6 @@ class PurchaseRequisitionsController extends AdminController
      */
     public function showPRFormSubmitForApproval($hashId)
     {
-        $currentUserId = intval(auth()->id());
         $requisition = $this->prModel->getRequisitionWithRelations(
             $hashId,
         );
@@ -779,7 +773,7 @@ class PurchaseRequisitionsController extends AdminController
             $hashId,
         );
 
-        if (!$requisition) {
+        if ($requisition === null) {
             return redirect()
                 ->back()
                 ->with('error', 'Purchase requisition not found.');
@@ -789,8 +783,7 @@ class PurchaseRequisitionsController extends AdminController
             return alert(
                 'danger',
                 'This purchase requisition is already requested for approval.',
-            );
-            exit();
+            );            
         }
 
         $id = $requisition->id;
@@ -823,8 +816,6 @@ class PurchaseRequisitionsController extends AdminController
      */
     public function showRequisitionFormForApproveRequisition($hashId)
     {
-        $currentUserId = intval(auth()->id());
-
         $requisition = $this->prModel->getRequisitionWithRelations(
             $hashId,
         );
@@ -863,8 +854,6 @@ class PurchaseRequisitionsController extends AdminController
      */
     public function showReturnToDraftForm($hashId)
     {
-        $currentUserId = intval(auth()->id());
-
         $requisition = $this->prModel->getRequisitionWithRelations(
             $hashId,
         );
@@ -897,57 +886,6 @@ class PurchaseRequisitionsController extends AdminController
         );
     }
 
-    /**
-     * Approve requisition
-     */
-    public function approveRequisition()
-    {
-        // Your code to change the status to 'approved'
-        $hashId = $this->request->getPost('hash_id');
-        $requisition = $this->prModel->getRequisitionsByHashId(
-            $hashId,
-        );
-
-        if (!$requisition) {
-            return redirect()
-                ->back()
-                ->with('error', 'Purchase requisition not found.');
-        }
-
-        if ($requisition->approval_status === 'approved') {
-            return alert(
-                'danger',
-                'This purchase requisition is already approved.',
-            );
-            exit();
-        }
-
-        $id = $requisition->id;
-        $referenceNumber = $requisition->reference_number;
-
-        $data = [
-            'approval_status' => 'approved',
-            'approved_by' => auth()->id(),
-            'approved_at' => $this->now,
-        ];
-
-        if ($this->prModel->protect(false)->update($id, $data)) {
-            session()->setFlashdata(
-                'primary',
-                'Purchase requisition ' .
-                    $referenceNumber .
-                    ' approved successfully.',
-            );
-
-            return $this->response
-                ->setHeader('HX-Redirect', $this->adminLink)
-                ->setStatusCode(200);
-        }
-
-        return $this->response
-            ->setHeader('HX-Redirect', $this->adminLink)
-            ->setStatusCode(200);
-    }
 
     /**
      * 
@@ -997,7 +935,7 @@ class PurchaseRequisitionsController extends AdminController
                 if (auth()->user()->inGroup('procurement_manager')) {
                     $newStatus = 'pending_gm';
                     // You might want to save who checked it here
-                    $updateData['notes'] = $pr->notes . " | Verified by Procurement at " . $this->now;
+                    $updateData['procurement_notes'] = $pr->procurement_notes . " | Verified by Procurement at " . $this->now;
                 } else {
                     //return redirect()->back()->with('error', 'Only the Procurement Manager can verify this step.');
                     return alert('danger', 'Only the Procurement Manager can verify this step.');
@@ -1062,8 +1000,8 @@ class PurchaseRequisitionsController extends AdminController
         );
 
         // Check if the document exists
-        if (!$requisition) {
-            log_message(
+        if ($requisition === null) {
+        log_message(
                 'error',
                 'Purchase requisition not found for hash_id: ' . $hashId,
             );
@@ -1162,7 +1100,6 @@ class PurchaseRequisitionsController extends AdminController
     public function convertPo(int $prId)
     {
         
-        $prId = intval($prId);
         // 1. Load the models
         $prModel = model($this->modelPrefix . 'PurchaseRequisitionModel');
         $poModel = model($this->modelPrefix . 'PurchaseOrderModel');
@@ -1272,7 +1209,7 @@ class PurchaseRequisitionsController extends AdminController
             // Prepare response data
             $data = [];
             foreach ($items as $item) {
-                $value = strtoupper(strtolower($item->title));
+                $value = mb_strtoupper($item->title);
                 $unitOfMeasure = mb_strtoupper($item->stocking_unit_measurement);
                 $itemName = $item->title;
                 $itemDescription = $item->description;
@@ -1393,36 +1330,39 @@ class PurchaseRequisitionsController extends AdminController
             'serialNumber' => $this->request->getPost('row_number') ?? 1
         ]);
     }
+/**
+ * Create new master item and link
+ * POST /item-conversion/create-new
+ */
+public function itemConversionCreateNew()
+{
+    $prItemId = $this->request->getPost('pr_item_id');
+    $itemName = $this->request->getPost('item_name');
+    $itemCode = $this->request->getPost('item_code');
+    $uom = $this->request->getPost('uom');
+    $categoryId = $this->request->getPost('category_id');
+    $specifications = $this->request->getPost('specifications');
 
-    /**
-     * Create new master item and link
-     * POST /item-conversion/create-new
-     */
-    public function itemConversionCreateNew()
-    {
-        $prItemId = $this->request->getPost('pr_item_id');
-        $itemName = $this->request->getPost('item_name');
-        $itemCode = $this->request->getPost('item_code');
-        $uom = $this->request->getPost('uom');
-        $categoryId = $this->request->getPost('category_id');
-        $specifications = $this->request->getPost('specifications');
+    // Validate
+    if (empty($itemName) || empty($uom)) {
+        return $this->response->setJSON([
+            'status' => 'error',
+            'message' => 'Item name and UOM are required'
+        ]);
+    }
 
-        // Validate
-        if (empty($itemName) || empty($uom)) {
-            return $this->response->setJSON([
-                'status' => 'error',
-                'message' => 'Item name and UOM are required'
-            ]);
-        }
+    $prItem = $this->prItemsModel->find($prItemId);
+    if (!$prItem) {
+        return $this->response->setJSON([
+            'status' => 'error',
+            'message' => 'PR item not found'
+        ]);
+    }
 
-        $prItem = $this->prItemsModel->find($prItemId);
-        if (!$prItem) {
-            return $this->response->setJSON([
-                'status' => 'error',
-                'message' => 'PR item not found'
-            ]);
-        }
+    // Start transaction
+    $this->db->transStart();
 
+    try {
         // Generate item code if not provided
         if (empty($itemCode)) {
             $itemCode = $this->itemsMasterModel->generateItemCode();
@@ -1461,6 +1401,14 @@ class PurchaseRequisitionsController extends AdminController
             $this->createItemAlias($newItemId, $prItem->description);
         }
 
+        // Complete transaction
+        $this->db->transComplete();
+
+        // Check if transaction was successful
+        if ($this->db->transStatus() === false) {
+            throw new \Exception('Transaction failed');
+        }
+
         // Return updated row HTML
         $updatedItem = $this->prItemsModel->find($prItemId);
         
@@ -1468,8 +1416,16 @@ class PurchaseRequisitionsController extends AdminController
             'pr_item' => $updatedItem,
             'serialNumber' => $this->request->getPost('row_number') ?? 1
         ]);
-    }
 
+    } catch (\Exception $e) {
+        // Rollback is automatic with transStart/transComplete
+        // but we need to handle the error response
+        return $this->response->setJSON([
+            'status' => 'error',
+            'message' => 'Failed to create new item: ' . $e->getMessage()
+        ]);
+    }
+}
     /**
      * Helper: Create item alias
      */
@@ -1578,50 +1534,6 @@ class PurchaseRequisitionsController extends AdminController
 
         return $invoiceNumber;
     }
-
-    /**
-     * Generate the next sequential reference number for a Purchase Requisition (PR) for the current year.
-     *
-     * The reference number follows the format: PR-YYYY-XXXX
-     * - PI: A fixed prefix indicating Purchase Requisition.
-     * - YYYY: The current year.
-     * - XXXX: A 4-digit incrementing number starting from 0001 each year.
-     *
-     * If a last reference number exists and is from the current year, this method increments its numeric part.
-     * If no reference exists or the last reference is from a different year, numbering starts from 0001.
-     *
-     * @param object|null $lastReference The last reference object containing `reference_number` (e.g., "PR-2025-0032").
-     * @return string The next formatted reference number (e.g., "PR-2025-0033").
-     */
-
-    private function generateNextReferenceNumber($lastReference)
-    {
-        $currentYear = date('Y');
-        $invoicePrefix = 'PR'; // Prefix for Purchase Requisitions (e.g., "PR")
-
-        // If there is a last invoice, extract its number
-        if ($lastReference) {
-            $lastReferenceNumber = $lastReference->reference_number;
-            // Extract the numeric part after the year prefix
-            $lastParts = explode('-', $lastReferenceNumber);
-
-            // Check if last number is valid and in the same year
-            if (count($lastParts) === 3 && $lastParts[1] == $currentYear) {
-                $lastNumber = (int) $lastParts[2];
-            } else {
-                $lastNumber = 0; // If it's the first invoice of the year
-            }
-        } else {
-            $lastNumber = 0; // No invoices yet, start from 0
-        }
-
-        // Increment the last number by 1
-        $newNumber = $lastNumber + 1;
-
-        // Generate the new invoice number
-        return sprintf('%s-%d-%04d', $invoicePrefix, $currentYear, $newNumber);
-    }
-
 
 
     /**

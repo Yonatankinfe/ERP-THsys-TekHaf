@@ -1,518 +1,732 @@
 <?php
+
 namespace App\Modules\FinancialDocuments\Controllers;
 
-use CodeIgniter\Controller;
-use CodeIgniter\HTTP\CLIRequest;
-use CodeIgniter\HTTP\IncomingRequest;
-use CodeIgniter\HTTP\RequestInterface;
-use CodeIgniter\HTTP\ResponseInterface;
-use Psr\Log\LoggerInterface;
-
 use Bonfire\Core\AdminController;
-use CodeIgniter\I18n\Time;
+use App\Modules\FinancialDocuments\Services\QuoteService;
+use App\Modules\FinancialDocuments\Services\QuotePermissionService;
+use App\Modules\FinancialDocuments\Constants\QuoteStatus;
 use App\Modules\FinancialDocuments\Entities\FinancialDocument;
-use Bonfire\Users\Models\UserModel;
-use App\Modules\Hr\Models\EmployeesModel;
-use App\Modules\Regions\Models\RegionsModel;
-use App\Modules\Clients\Models\ClientModel;
-use App\Modules\Banks\Models\BanksModel;
-use App\Modules\Items\Models\ItemModel;
 use App\Modules\FinancialDocuments\Models\FinancialDocumentModel;
 use App\Modules\FinancialDocuments\Models\FinancialDocumentItemModel;
-use App\Modules\TaxRates\Models\TaxRatesModel;
-use App\Modules\Company\Models\CompanyModel;
+use App\Modules\Clients\Models\ClientModel;
+use App\Modules\Banks\Models\BanksModel;
+use Bonfire\Users\Models\UserModel;
 use App\Modules\Documents\Services\DocumentsService;
 use App\Modules\Documents\Models\DocumentTypeModel;
 use App\Services\DocumentsSettingsService;
+use CodeIgniter\HTTP\ResponseInterface;
+use CodeIgniter\I18n\Time;
 
 class QuoteController extends AdminController
 {
-    protected $invoiceFilter;
-    protected $financialDocumentModel;
-    protected $empModel;
+    private QuoteService $quoteService;
+    private QuotePermissionService $permissionService;
+    private FinancialDocumentModel $fdModel;
+    private FinancialDocumentItemModel $fdItemModel;
+    private ClientModel $clientModel;
+    private UserModel $userModel;
+    private BanksModel $bankModel;
+
     protected $adminLink;
     protected $backLink;
-    protected $salesRepFirstName;
-    protected $salesRepLastName;
-    protected $approvalStatus;
-    protected $validUntilDefault;
-    protected $financialDocumentType;
-    public $today;
-    public $now;
-
-    protected $theme = "Admin";
-    protected $viewPrefix = "App\Modules\FinancialDocuments\Views\\";
-    protected $modelPrefix = "App\Modules\FinancialDocuments\Models\\";
+    protected $theme = 'Admin';
+    protected $viewPrefix = 'App\Modules\FinancialDocuments\Views\\';
+    protected $modelPrefix = 'App\Modules\FinancialDocuments\Models\\';
 
     public function initController(
-        RequestInterface $request,
-        ResponseInterface $response,
-        LoggerInterface $logger
+        \CodeIgniter\HTTP\RequestInterface $request,
+        \CodeIgniter\HTTP\ResponseInterface $response,
+        \Psr\Log\LoggerInterface $logger,
     ) {
         parent::initController($request, $response, $logger);
 
-        $this->invoiceFilter = model(
-            $this->modelPrefix . "FinancialDocumentFilter"
-        );
+        $this->quoteService = service('quoteService');
+        $this->permissionService = service('quotePermissionService');
+        $this->fdModel = new FinancialDocumentModel();
+        $this->fdItemModel = new FinancialDocumentItemModel();
+        $this->clientModel = new ClientModel();
+        $this->userModel = new UserModel();
+        $this->bankModel = new BanksModel();
 
-        $this->financialDocumentModel = new FinancialDocumentModel();
-        $this->empModel = new EmployeesModel();
+        $this->adminLink = site_url(ADMIN_AREA . '/proformas/');
+        $this->backLink = site_url(ADMIN_AREA . '/proformas');
 
-        $this->adminLink = site_url(ADMIN_AREA . "/proformas/");
-        $this->backLink = site_url(ADMIN_AREA . "/proformas");
-        $this->salesRepFirstName = 0;
-        $this->salesRepLastName = 0;
-        $this->financialDocumentType = "quote";
-        $this->approvalStatus = "draft";
-        $this->today = date("Y-m-d");
-        $this->now = date("Y-m-d H:i:s");
-        $this->validUntilDefault = date("Y-m-d", strtotime("+7 days"));
+        $this->commonData = [
+            'adminLink' => $this->adminLink,
+            'backLink' => $this->backLink,
+            'now' => Time::now()->toDateTimeString(),
+            'today' => Time::now()->toDateString(),
+        ];
     }
 
     /**
-     * Displays a list of quotes.
+     * Get permission data for the current user
+     */
+    private function getPermissionData(int $userId): array
+    {
+        return [
+            'canCreate' => $this->permissionService->canCreate($userId),
+            'canEdit' => $this->permissionService->hasPermission(
+                $userId,
+                'quotes.edit',
+            ),
+            'canDelete' => $this->permissionService->hasPermission(
+                $userId,
+                'quotes.delete',
+            ),
+            'canPrint' => $this->permissionService->canPrint($userId),
+            'canApprove' => $this->permissionService->canApprove($userId),
+            'canList' => $this->permissionService->canList($userId),
+            'hasAllAccess' => $this->permissionService->hasPermission(
+                $userId,
+                'quotes.all_access',
+            ),
+        ];
+    }
+
+    /**
+     * Get clients with quote counts for filter dropdown
+     */
+    private function getClientsWithCounts(): array
+    {
+        $db = \Config\Database::connect();
+
+        $results = $db
+            ->table('financial_documents fd')
+            ->select('c.id, c.title, COUNT(fd.id) as quote_count')
+            ->join('clients c', 'c.id = fd.client_id')
+            ->where('fd.type', 'quote')
+            ->where('fd.deleted_at', null)
+            ->groupBy('c.id, c.title')
+            ->orderBy('c.title', 'ASC')
+            ->get()
+            ->getResultArray();
+
+        $clients = [];
+        foreach ($results as $result) {
+            $clients[] = [
+                'id' => $result['id'],
+                'display' =>
+                    $result['title'] .
+                    ' (' .
+                    $result['quote_count'] .
+                    ' quotes)',
+            ];
+        }
+
+        return $clients;
+    }
+
+    /**
+     * List all quotes
      */
     public function list()
     {
-        $itsMe = auth()->user()->can("quotes.list") && auth()->id() > 0;
         $userId = auth()->id();
 
-        $financialDocumentModel = model(
-            $this->modelPrefix . "FinancialDocumentModel"
-        );
-
-        $creators_list = $financialDocumentModel->getCreatorsWithNames();
-
-        $users = new UserModel();
-        $user = $users->find($userId);
-
-        $currentUser = auth()->user();
-        $hasListPermission = $currentUser->can("quotes.list");
-        $hasAllAccess = $currentUser->can("quotes.all_access");
-
-        $groups = setting("AuthGroups.groups");
-        asort($groups);
-
-        /*  if (
-            !$user->inGroup('admin', 'superadmin', 'marketing', 'manager', 'general_manager', 'general_management') &&
-            !$itsMe
-        ) {
+        if (!$this->permissionService->canList($userId)) {
             return redirect()
                 ->to(ADMIN_AREA)
                 ->with('error', lang('Bonfire.notAuthorized'));
         }
-        */
 
-        if (!$hasListPermission && !$hasAllAccess && !$itsMe) {
-            return redirect()
-                ->to(ADMIN_AREA)
-                ->with("error", lang("Bonfire.notAuthorized"));
-        }
-
-        // Fetch proforma invoices based on user role and status
-        $financialDocuments = $financialDocumentModel->getQuotesByUser2(
-            $userId
-        );
-
-        $todaySum = $financialDocumentModel->sumFinancialDocumentTodayByUser(
+        $hasAllAccess = $this->permissionService->hasPermission(
             $userId,
-            "quote"
+            'quotes.all_access',
         );
 
-        if ($hasListPermission && $hasAllAccess) {
-            $todaySum = $financialDocumentModel->sumFinancialDocumentToday(
-                "quote"
-            );
+        $statistics = $this->quoteService->getQuoteStatistics(
+            $userId,
+            $hasAllAccess,
+        );
 
-            $past7DaysSum = $financialDocumentModel->sumFinancialDocumentPast7Days(
-                "quote"
-            );
+        // Get creators list for filter
+        $creatorsList = $this->fdModel->getCreatorsWithNames();
 
-            $past30DaysSum = $financialDocumentModel->sumFinancialDocumentPast30Days(
-                "quote"
-            );
-        } else {
-            $todaySum = $financialDocumentModel->sumFinancialDocumentTodayByUser(
-                $userId,
-                "quote"
-            );
+        // Get clients with counts for filter dropdown
+        $clientsList = $this->getClientsWithCounts();
 
-            $past7DaysSum = $financialDocumentModel->sumFinancialDocumentPast7DaysByUser(
-                $userId,
-                "quote"
-            );
+        // ============================================================
+        // CALCULATE STATS FOR CARDS
+        // ============================================================
+        $stats = $this->calculateStats();
 
-            $past30DaysSum = $financialDocumentModel->sumFinancialDocumentPast30DaysByUser(
-                $userId,
-                "quote"
-            );
-        }
+        $view = $this->request->is('post')
+            ? $this->viewPrefix . 'quotes/_table'
+            : $this->viewPrefix . 'quotes/list';
 
-        $salesRepFirstName = esc($user->first_name);
-        $salesRepLastName = esc($user->last_name);
+        return $this->render(
+            $view,
+            array_merge(
+                $this->commonData,
+                [
 
-        $view = $this->request->is("post")
-            ? $this->viewPrefix . "quotes/_table"
-            : $this->viewPrefix . "quotes/list";
-        $data = [
-            "financialDocuments" => $financialDocuments,
-            "salesRepFirstName" => $salesRepFirstName,
-            "salesRepLastName " => $salesRepLastName,
-            "todaySum" => $todaySum,
-            "past7DaysSum" => $past7DaysSum,
-            "past30DaysSum" => $past30DaysSum,
-            "creators_list" => $creators_list,
-            "groups" => $groups,
-            "itsMe" => $itsMe
-        ];
-        return $this->render($view, $data);
+                    'todaySum' => $statistics['today'],
+                    'past7DaysSum' => $statistics['past7Days'],
+                    'past30DaysSum' => $statistics['past30Days'],
+                    'creators_list' => $creatorsList,
+                    'clients_list' => $clientsList,
+                    'stats' => $stats,
+                    'groups' => setting('AuthGroups.groups'),
+                    'itsMe' => true,
+                ],
+                $this->getPermissionData($userId),
+            ),
+        );
     }
 
     /**
-     * Display the "new invoice" form.
+     * Calculate statistics for dashboard cards
+     */
+    private function calculateStats(): array
+    {
+        $db = \Config\Database::connect();
+        $today = date('Y-m-d');
+        $sevenDaysAgo = date('Y-m-d', strtotime('-7 days'));
+        $thirtyDaysAgo = date('Y-m-d', strtotime('-30 days'));
+        $firstDayOfMonth = date('Y-m-01');
+        $lastDayOfMonth = date('Y-m-t');
+        $firstDayOfLastMonth = date('Y-m-01', strtotime('-1 month'));
+        $lastDayOfLastMonth = date('Y-m-t', strtotime('-1 month'));
+
+        // Today stats
+        $todayStats = $db
+            ->table('financial_documents')
+            ->select(
+                'COUNT(*) as total_count, COALESCE(SUM(grand_total_amount), 0) as total_amount, COALESCE(AVG(grand_total_amount), 0) as avg_amount',
+            )
+            ->where('type', 'quote')
+            ->whereIn('approval_status', ['approved'])
+            ->where('deleted_at', null)
+            ->where('DATE(issue_date)', $today)
+            ->get()
+            ->getRowArray();
+
+        // Past 7 days stats
+        $past7DaysStats = $db
+            ->table('financial_documents')
+            ->select(
+                'COUNT(*) as total_count, COALESCE(SUM(grand_total_amount), 0) as total_amount, COALESCE(AVG(grand_total_amount), 0) as avg_amount',
+            )
+            ->where('type', 'quote')
+            ->whereIn('approval_status', ['approved'])
+            ->where('deleted_at', null)
+            ->where('DATE(issue_date) >=', $sevenDaysAgo)
+            ->where('DATE(issue_date) <=', $today)
+            ->get()
+            ->getRowArray();
+
+        // Past 30 days stats
+        $past30DaysStats = $db
+            ->table('financial_documents')
+            ->select(
+                'COUNT(*) as total_count, COALESCE(SUM(grand_total_amount), 0) as total_amount, COALESCE(AVG(grand_total_amount), 0) as avg_amount',
+            )
+            ->where('type', 'quote')
+            ->whereIn('approval_status', ['approved'])
+            ->where('deleted_at', null)
+            ->where('DATE(issue_date) >=', $thirtyDaysAgo)
+            ->where('DATE(issue_date) <=', $today)
+            ->get()
+            ->getRowArray();
+
+        // Current month stats
+        $currentMonthStats = $db
+            ->table('financial_documents')
+            ->select(
+                'COALESCE(SUM(grand_total_amount), 0) as total_amount, COUNT(*) as total_count',
+            )
+            ->where('type', 'quote')
+            ->whereIn('approval_status', ['approved'])
+            ->where('deleted_at', null)
+            ->where('DATE(issue_date) >=', $firstDayOfMonth)
+            ->where('DATE(issue_date) <=', $lastDayOfMonth)
+            ->get()
+            ->getRowArray();
+
+        // Last month stats
+        $lastMonthStats = $db
+            ->table('financial_documents')
+            ->select(
+                'COALESCE(SUM(grand_total_amount), 0) as total_amount, COUNT(*) as total_count',
+            )
+            ->where('type', 'quote')
+            ->whereIn('approval_status', ['approved'])
+            ->where('deleted_at', null)
+            ->where('DATE(issue_date) >=', $firstDayOfLastMonth)
+            ->where('DATE(issue_date) <=', $lastDayOfLastMonth)
+            ->get()
+            ->getRowArray();
+
+        // Calculate month over month growth
+        $currentMonthTotal = (float) ($currentMonthStats['total_amount'] ?? 0);
+        $lastMonthTotal = (float) ($lastMonthStats['total_amount'] ?? 0);
+
+        $monthOverMonthGrowth = 0;
+
+        $monthOverMonthGrowth =
+        $lastMonthTotal > 0
+            ? (($currentMonthTotal - $lastMonthTotal) / $lastMonthTotal) *
+                100 : ($currentMonthTotal > 0 ? 100 : 0);
+
+
+
+        // Calculate average amount per day (last 30 days)
+        $avgAmountPerDay = 0;
+        if ($past30DaysStats['total_count'] > 0) {
+            $avgAmountPerDay = $past30DaysStats['total_amount'] / 30;
+        }
+
+        return [
+            'today' => [
+                'total_count' => (int) ($todayStats['total_count'] ?? 0),
+                'total_amount' => (float) ($todayStats['total_amount'] ?? 0),
+                'avg_amount' => (float) ($todayStats['avg_amount'] ?? 0),
+            ],
+            'past7Days' => [
+                'total_count' => (int) ($past7DaysStats['total_count'] ?? 0),
+                'total_amount' =>
+                    (float) ($past7DaysStats['total_amount'] ?? 0),
+                'avg_amount' => (float) ($past7DaysStats['avg_amount'] ?? 0),
+            ],
+            'past30Days' => [
+                'total_count' => (int) ($past30DaysStats['total_count'] ?? 0),
+                'total_amount' =>
+                    (float) ($past30DaysStats['total_amount'] ?? 0),
+                'avg_amount' => (float) ($past30DaysStats['avg_amount'] ?? 0),
+            ],
+            'monthOverMonthGrowth' => $monthOverMonthGrowth,
+            'avgAmountPerDay' => $avgAmountPerDay,
+        ];
+    }
+
+    /**
+     * Get quotes data for DataTables
+     */
+    public function getTableData(): ResponseInterface
+    {
+        $userId = auth()->id();
+
+        if (!$this->permissionService->canList($userId)) {
+            return $this->response->setStatusCode(403)->setJSON(['error' => 'Not authorized']);
+        }
+
+        $filters = $this->request->getGet([
+            'start_date', 'end_date', 'approval_status', 'client_id',
+            'created_by', 'reference_number', 'item_search',
+        ]);
+
+        $records = $this->quoteService->getFilteredQuotes($filters);
+        $dataSet = [];
+
+        // Resolve once per request, not once per row
+        $perms = [
+            'canView'      => $this->permissionService->hasPermission($userId, 'quotes.view'),
+            'canEdit'      => $this->permissionService->hasPermission($userId, 'quotes.edit'),
+            'canPrint'     => $this->permissionService->hasPermission($userId, 'quotes.print'),
+            'canApprove'   => $this->permissionService->hasPermission($userId, 'quotes.approve'),
+            'hasAllAccess' => $this->permissionService->hasPermission($userId, 'quotes.all_access'),
+        ];
+
+        foreach ($records as $record) {
+            $creator = !empty($record->creator_first_name)
+                ? $record->creator_first_name . ' ' . $record->creator_last_name
+                : 'Undefined';
+
+            $clientName = !empty($record->client_with_bank)
+                ? mb_strtoupper(shorten_title($record->client_with_bank, 45))
+                : 'N/A';
+
+            $dataSet[] = [
+                $this->buildReferenceLink($record),
+                $this->buildClientInfo($clientName, $record->client_phone ?? ''),
+                esc($record->issue_date),
+                esc(number_format($record->grand_total_amount ?? 0, 2)),
+                esc($record->valid_until ?? 'N/A'),
+                esc($creator),
+                $this->getStatusBadge($record->approval_status),
+                $this->buildActionButtons($record, $userId, $perms),
+            ];
+        }
+
+        return $this->response->setJSON(['data' => $dataSet]);
+    }
+
+    /**
+     * Build reference link
+     */
+    private function buildReferenceLink($record): string
+    {
+        return sprintf(
+            '<a href="%s" class="fw-medium text-primary">%s</a>',
+            url_to('quote-show', $record->hash_id),
+            esc($record->reference_number),
+        );
+    }
+
+    /**
+     * Build client info
+     */
+    private function buildClientInfo(
+        string $clientName,
+        string $phone = '',
+    ): string {
+        $html = '<div class="fw-medium">' . esc($clientName) . '</div>';
+        if (!empty($phone)) {
+            $html .=
+                '<div class="small text-muted">Phone: ' .
+                esc($phone) .
+                '</div>';
+        }
+        return $html;
+    }
+
+    /**
+     * Get status badge
+     */
+    private function getStatusBadge(string $status): string
+    {
+        $badgeClass = QuoteStatus::getBadgeClass($status);
+        $label = QuoteStatus::getLabel($status);
+
+        return sprintf(getApprovalBadge($status));
+    }
+
+    /**
+     * Build action buttons
+     */
+    private function buildActionButtons($record, int $userId, array $perms): string
+    {
+        $id = esc($record->id);
+        $hashId = esc($record->hash_id);
+        $status = esc($record->approval_status);
+        $referenceNumber = esc($record->reference_number);
+        $isOwner = $userId === (int) $record->user_id;
+
+        // Same logic as QuotePermissionService, but no DB hit per row
+        $canView = $perms['canView'] && ($perms['hasAllAccess'] || $isOwner);
+
+        $canEdit = $perms['canEdit']
+            && ($perms['hasAllAccess'] || ($isOwner && $status === QuoteStatus::DRAFT))
+            && $status === QuoteStatus::DRAFT;
+
+        $canPrint = $perms['canPrint'] && $status === QuoteStatus::APPROVED;
+        $canApprove = $perms['canApprove'];
+
+
+        // Show link
+        if ($canView) {
+            $actions[] =
+                sprintf('<li><button class="dropdown-item quick-view-btn" data-voucher-id="%s" data-voucher-ref="%s"><i class="fas fa-eye me-2"></i> Quick view</button></li>', $id, $referenceNumber);
+        }
+
+
+        if ($canView && in_array($status, [QuoteStatus::DRAFT, QuoteStatus::PENDING])) {
+
+            $isPending = ($status === QuoteStatus::PENDING);
+
+            // Set properties based on workflow step
+            $label  = $isPending ? 'Approve Proforma' : 'Submit for Approval';
+            $icon   = $isPending ? 'fa-check-circle' : 'fa-paper-plane';
+            $color  = $isPending ? 'text-success' : 'text-primary';
+            $action = $isPending ? 'approve' : 'submit';
+
+            $actions[] = sprintf(
+                '<li><hr class="dropdown-divider"></li>' .
+                '<li><button class="dropdown-item quote-approval-request-btn %s" data-action="%s" data-voucher-id="%s" data-voucher-ref="%s">' .
+                '<i class="fas %s me-2"></i>%s</button></li>',
+                $color,
+                $action,
+                $id,
+                $referenceNumber,
+                $icon,
+                esc($label)
+            );
+        }
+
+        if ($canView) {
+            $actions[] = sprintf(
+                '<li><hr class="dropdown-divider"></li><li><a class="dropdown-item" href="%s"><i class="fas fa-external-link-alt me-2"></i>Show</a></li>',
+                url_to('quote-show', $hashId),
+            );
+        }
+
+        // Edit link (only for draft status)
+        if ($canEdit) {
+            $actions[] = sprintf(
+                '<li><hr class="dropdown-divider"></li><li><a class="dropdown-item" href="%s"><i class="fas fas fa-pencil-alt me-2"></i>Edit</a></li>',
+                url_to('quote-edit', $hashId),
+            );
+        }
+
+        // Print link (only for approved status)
+        if ($canPrint) {
+            $actions[] = sprintf(
+                '<li><hr class="dropdown-divider"></li><li><a class="dropdown-item" target="_blank" href="%s"><i class="fas fa-print me-2"></i>Print</a></li>',
+                url_to('quote-print', $hashId),
+            );
+        }
+
+        if (empty($actions)) {
+            return '<span class="text-muted">-</span>';
+        }
+
+        return sprintf(
+            '<div class="dropdown text-end"><button class="btn btn-default btn-sm dropdown-toggle btn-3-dots" type="button" data-bs-toggle="dropdown"></button><ul class="dropdown-menu dropdown-menu-end">%s</ul></div>',
+            implode('', $actions),
+        );
+    }
+
+    /**
+     * Create new quote
      */
     public function create()
     {
-        if (!auth()->user()->can("quotes.create")) {
+        $userId = auth()->id();
+
+        if (!$this->permissionService->canCreate($userId)) {
             return redirect()
                 ->to($this->adminLink)
-                ->with("error", lang("Bonfire.notAuthorized"));
+                ->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $financialDocumentModel = model(
-            $this->modelPrefix . "FinancialDocumentModel"
+        $quote = new FinancialDocument();
+        $quote->issue_date = Time::now()->toDateString();
+        $quote->approval_status = QuoteStatus::DRAFT;
+
+        $referenceNumber = $this->quoteService->generateReferenceNumber(
+            'quote',
         );
-        $financialDocument = new FinancialDocument();
+        $hashId = $this->quoteService->generateHashId();
+        $banks = $this->bankModel->orderBy('name', 'ASC')->findAll();
+        $options = $this->quoteService->getFormOptions();
 
-        $bankModel = new BanksModel();
-        // Fetch all banks
-        $banks = $bankModel->orderBy("name", "ASC")->findAll();
-
-        // Get the latest quote reference number (for the current year)
-        $lastReferenceNumber = $financialDocumentModel
-            ->select("reference_number")
-            ->where("type", "quote")
-            ->orderBy("id", "DESC")
-            ->first();
-
-        // Extract the number part from the reference number
-        $referenceNumber = $this->generateNextReferenceNumber(
-            $lastReferenceNumber
+        return $this->render(
+            $this->viewPrefix . 'quotes/form',
+            array_merge($this->commonData, [
+                'financialDocument' => $quote,
+                'hash_id' => $hashId,
+                'reference_number' => $referenceNumber,
+                'banks' => $banks,
+                'offerValidityOptions' => $options['offer_validity'],
+                'deliveryTimeOptions' => $options['delivery_time'],
+                'paymentMethodOptions' => $options['payment_method'],
+                'warrantyPeriodOptions' => $options['warranty_period'],
+            ]),
         );
-
-        $hash_id = $this->generateUniqueHashId();
-
-        $offerValidityOptions = $financialDocumentModel->getOfferValidityOptions();
-
-        $view = $this->viewPrefix . "quotes/form";
-        $data = [
-            "financialDocument" => $financialDocument,
-            "hash_id" => $hash_id,
-            "reference_number" => $referenceNumber,
-            "offerValidityOptions" => $offerValidityOptions,
-            "banks" => $banks,
-            "adminLink" => $this->adminLink,
-            "backLink" => $this->backLink
-        ];
-
-        return $this->render($view, $data);
     }
 
     /**
-     * Display the Show form for a single customer.
-     *
-     * @return \CodeIgniter\HTTP\RedirectResponse|string
+     * Edit existing quote
      */
-    public function show($hashId)
+    public function edit(string $hashId)
     {
-        $currentUserId = intval(auth()->id());
+        $userId = auth()->id();
+
+        if (!auth()->user()->can('quotes.edit')) {
+            return redirect()
+                ->back()
+                ->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+        $quote = $this->quoteService->getQuoteByHash($hashId);
+
+        if (!$quote) {
+            return redirect()->back()->with('error', 'Quote not found.');
+        }
+
+        if (!$this->permissionService->canEdit($userId, $quote)) {
+            return redirect()
+                ->to(ADMIN_AREA)
+                ->with('error', 'Not authorized to edit this quote.');
+        }
+
+        $details = $this->quoteService->getQuoteDetails($hashId);
+        $items = $details['items'];
+        $client = $details['client'];
+        $agent = $details['agent'];
+        $banks = $this->bankModel->orderBy('name', 'ASC')->findAll();
+        $options = $this->quoteService->getFormOptions();
+
+        return $this->render(
+            $this->viewPrefix . 'quotes/form',
+            array_merge($this->commonData, [
+                'financialDocument' => $quote,
+                'hash_id' => $quote->hash_id,
+                'reference_number' => $quote->reference_number,
+                'items' => $items,
+                'client' => $client,
+                'agent' => $agent,
+                'banks' => $banks,
+                'offerValidityOptions' => $options['offer_validity'],
+                'deliveryTimeOptions' => $options['delivery_time'],
+                'paymentMethodOptions' => $options['payment_method'],
+                'warrantyPeriodOptions' => $options['warranty_period'],
+            ]),
+        );
+    }
+
+    /**
+     * Show quote details
+     */
+    public function show(string $hashId)
+    {
+        $userId = auth()->id();
+        $currentUserId = auth()->id();
 
         $currentUser = auth()->user();
-        $hasListPermission = $currentUser->can("quotes.list");
-        $hasAllAccess = $currentUser->can("quotes.all_access");
+        $hasListPermission = $currentUser->can('quotes.view');
+        $hasAllAccess = $currentUser->can('quotes.all_access');
 
-        if (!auth()->user()->can("quotes.view")) {
+        if (!auth()->user()->can('quotes.view')) {
             return redirect()
                 ->back()
-                ->with("error", lang("Bonfire.notAuthorized"));
+                ->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $financialDocumentModel = model(
-            $this->modelPrefix . "FinancialDocumentModel"
-        );
-
-        $userModel = new UserModel();
-        $clientModel = new ClientModel();
-        $bankModel = new BanksModel();
-        $financialDocumentItemModel = new FinancialDocumentItemModel();
-
-        $financialDocument = $financialDocumentModel->getQuoteByHashId($hashId);
-
-        if ($financialDocument === null) {
+        /*
+        if (!$this->permissionService->canView($userId, 0)) {
             return redirect()
                 ->back()
-                ->with(
-                    "error",
-                    lang("Bonfire.resourceNotFound", [
-                        lang("FinancialDocuments.quote")
-                    ])
-                );
+                ->with('error', lang('Bonfire.notAuthorized'));
+        }
+        */
+
+        $details = $this->quoteService->getQuoteDetails($hashId);
+        $quote = $details['quote'];
+
+        if (!$quote) {
+            return redirect()->back()->with('error', 'Proforma not found.');
         }
 
-        // We check if the current user is assigned as the supervisor for the document creator
-        $supervisor = $this->empModel->checkIsSupervisor(
-            $financialDocument->user_id,
-            $currentUserId
-        );
-
-        $user = $userModel->find($currentUserId);
-        $groups = setting("AuthGroups.groups");
-        asort($groups);
-
-        $itsMe =
-            auth()->user()->can("quotes.view") &&
-            intval($financialDocument->user_id) === $currentUserId;
-
-        /*   if (
-            !$user->inGroup('admin', 'superadmin', 'marketing', 'manager', 'general_manager') &&
-            !$itsMe && !$supervisor
+        if (
+            !$this->permissionService->canView($userId, (int) $quote->user_id)
         ) {
             return redirect()
                 ->to(ADMIN_AREA)
                 ->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        */
-
-        if (!$hasListPermission && !$hasAllAccess && !$itsMe && !$supervisor) {
+        if ($quote->type !== 'quote') {
             return redirect()
                 ->to(ADMIN_AREA)
-                ->with("error", lang("Bonfire.notAuthorized"));
+                ->with('error', 'Not a valid quote.');
         }
 
-        $quoteType = ["quote"];
+        // Get proforma attachments
+        $proformaAttachments = $this->getProformaAttachments();
 
-        // Check if the type is a quote
-        $itsQuote = in_array($financialDocument->type, $quoteType);
-
-        // Check if quote
-        if (!$itsQuote) {
-            return redirect()
-                ->to(ADMIN_AREA)
-                ->with("error", lang("FinancialDocuments.notQuote"));
-        }
-
-        // Assigned HashId
-        if (!empty($financialDocument->hash_id)) {
-            $hash_id = $financialDocument->hash_id;
-        } else {
-            // Generate a new hash_id
-            $hash_id = $this->generateUniqueHashId();
-        }
-
-        $items = $financialDocumentItemModel->getItemsByDocumentId(
-            $financialDocument->id
+        return $this->render(
+            $this->viewPrefix . 'quotes/show',
+            array_merge($this->commonData, [
+                'hash_id' => $quote->hash_id,
+                'financialDocument' => $quote,
+                'items' => $details['items'],
+                'agent' => $details['agent'],
+                'approver' => $details['approver'],
+                'client' => $details['client'],
+                'supervisor' => $details['supervisor'],
+                'proformaAttachments' => $proformaAttachments,
+            ]),
         );
-
-        // Get agent details
-        $agent = $userModel->find($financialDocument->user_id);
-
-        // Get approved by information
-        $approver = $userModel->find($financialDocument->approved_by);
-
-        //  Get client details
-        $client = $clientModel->find($financialDocument->client_id);
-
-        // Load company-level documents selected as "used on proforma" and
-        // make them available to the view as Gmail-style attachments.
-        $proformaAttachments = [];
-
-        try {
-            $documentsSettingsService = new DocumentsSettingsService();
-            $usedOnProforma = $documentsSettingsService->get(
-                "is_used_on_proforma"
-            );
-
-            if (!empty($usedOnProforma)) {
-                $documentTypeModel = new DocumentTypeModel();
-
-                // Find the document types whose hash_id is selected in settings
-                $selectedTypes = $documentTypeModel
-                    ->whereIn("hash_id", $usedOnProforma)
-                    ->findAll();
-
-                if (!empty($selectedTypes)) {
-                    $companyModel = new CompanyModel();
-                    $company = $companyModel->first();
-
-                    if ($company) {
-                        $documentsService = new DocumentsService();
-
-                        foreach ($selectedTypes as $type) {
-                            $docs = $documentsService->getDocumentsFor(
-                                "company_informations",
-                                (int) $company->id,
-                                (int) $type->id
-                            );
-
-                            if (!empty($docs)) {
-                                $proformaAttachments = array_merge(
-                                    $proformaAttachments,
-                                    $docs
-                                );
-                            }
-                        }
-                    }
-                }
-            }
-        } catch (\Throwable $e) {
-            // If anything fails, just show no attachments
-            $proformaAttachments = [];
-        }
-
-        helper("form");
-
-        $view = $this->viewPrefix . "quotes/show";
-        $data = [
-            "hash_id" => $hash_id,
-            "financialDocument" => $financialDocument,
-            "items" => $items,
-            "agent" => $agent,
-            "approver" => $approver,
-            "supervisor" => $supervisor,
-            "client" => $client,
-            "adminLink" => $this->adminLink,
-            "backLink" => $this->backLink,
-            "proformaAttachments" => $proformaAttachments
-        ];
-        return $this->render($view, $data);
     }
 
     /**
-     * Display the Edit form for a single item.
-     *
-     * @return \CodeIgniter\HTTP\RedirectResponse|string
-     */
-    public function edit($hashId)
+     * Quick view voucher details in modal (HTMX)
+    */
+    public function quickView($id)
     {
-        $currentUserId = intval(auth()->id());
+        $userId = auth()->id();
+        $currentUserId = auth()->id();
 
-        if (!auth()->user()->can("quotes.edit")) {
+        $currentUser = auth()->user();
+        $hasListPermission = $currentUser->can('quotes.view');
+        $hasAllAccess = $currentUser->can('quotes.all_access');
+
+        if (!auth()->user()->can('quotes.view')) {
             return redirect()
-                ->back()
-                ->with("error", lang("Bonfire.notAuthorized"));
+                    ->back()
+                    ->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $financialDocumentModel = model(
-            $this->modelPrefix . "FinancialDocumentModel"
-        );
+        $details = $this->quoteService->getQuoteDetailsById($id);
+        $quote = $details["quote"];
 
-        $userModel = new UserModel();
-        $clientModel = new ClientModel();
-        $bankModel = new BanksModel();
-        $financialDocumentItemModel = new FinancialDocumentItemModel();
-
-        $financialDocument = $financialDocumentModel
-            ->where("hash_id", $hashId)
-            ->first();
-
-        if ($financialDocument === null) {
-            return redirect()
-                ->back()
-                ->with(
-                    "error",
-                    lang("Bonfire.resourceNotFound", [
-                        lang("FinancialDocuments.quote")
-                    ])
-                );
-        }
-
-        $user = $userModel->find($currentUserId);
-        $groups = setting("AuthGroups.groups");
-        asort($groups);
-
-        $itsMe =
-            auth()->user()->can("quotes.edit") &&
-            intval($financialDocument->user_id) === $currentUserId &&
-            $financialDocument->approval_status === "draft";
-
-        // Check if the status is on draft status and group level
-        if (!$user->inGroup("superadmin") && !$itsMe) {
-            return redirect()
-                ->to(ADMIN_AREA)
-                ->with("error", lang("Bonfire.notAuthorized"));
+        if (!$quote) {
+            return redirect()->back()->with("error", "Proforma not found.");
         }
 
         if (
-            !$user->inGroup("superadmin") &&
-            $financialDocument->approval_status === "approved"
+            !$this->permissionService->canView($userId, (int) $quote->user_id)
         ) {
             return redirect()
                 ->to(ADMIN_AREA)
-                ->with(
-                    "error",
-                    lang(
-                        "FinancialDocuments.notAuthorizedToUpdatedAlreadyApprovedQuote"
-                    )
-                );
+                ->with("error", lang("Bonfire.notAuthorized"));
         }
 
-        // Assigned HashId
-        if (!empty($financialDocument->hash_id)) {
-            $hash_id = $financialDocument->hash_id;
-        } else {
-            // Generate a new hash_id
-            $hash_id = $this->generateUniqueHashId();
+        if ($quote->type !== 'quote') {
+            return redirect()
+                ->to(ADMIN_AREA)
+                ->with('error', 'Not a valid quote.');
         }
 
-        $items = $financialDocumentItemModel->getItemsByDocumentId(
-            $financialDocument->id
+        return $this->render(
+            $this->viewPrefix . "quotes/quick_view_modal",
+            array_merge($this->commonData, [
+                        'hash_id' => $quote->hash_id,
+                        'financialDocument' => $quote,
+                        'items' => $details['items'],
+                        'agent' => $details['agent'],
+                        'approver' => $details['approver'],
+                        'client' => $details['client'],
+                        'supervisor' => $details['supervisor'],
+                    ])
+        );
+    }
+
+    /**
+     * Save quote
+     */
+    public function save(): ResponseInterface
+    {
+        $quoteId = $this->request->getPost('id');
+        $hashId = $this->request->getPost('hash_id');
+        $currentUrl = $this->adminLink . ($hashId ? 'edit/' . $hashId : 'new');
+
+        if (!auth()->user()->can('quotes.edit')) {
+            return redirect()
+                ->to($currentUrl)
+                ->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+        $result = $this->quoteService->validateAndSave(
+            $this->request->getPost(),
+            $quoteId ? (int) $quoteId : null,
         );
 
-        // Assigned HashId
-        if (!empty($financialDocument->reference_number)) {
-            $referenceNumber = $financialDocument->reference_number;
-        } else {
-            // Generate a new reference_number
-            $lastReferenceNumber = $financialDocumentModel
-                ->select("reference_number")
-                ->where("type", "quote")
-                ->orderBy("id", "DESC") // Sort by id to get the latest
-                ->first();
+        if (!$result['success']) {
+            if (!empty($result['errors'])) {
+                $errorHtml = '';
+                foreach ($result['errors'] as $error) {
+                    $errorHtml .= alert('danger', $error);
+                }
+                return $this->response->setStatusCode(200)->setBody($errorHtml);
+            }
 
-            // Extract the number part from the reference number
-            $referenceNumber = $this->generateNextReferenceNumber(
-                $lastReferenceNumber
-            );
+            return $this->response
+                ->setStatusCode(200)
+                ->setBody(alert('danger', $result['message']));
         }
 
-        // Get agent details
-        $agent = $userModel->find($financialDocument->user_id);
+        session()->setFlashdata('primary', 'The proforma has been saved.');
 
-        //  Get client details
-        $client = $clientModel->find($financialDocument->client_id);
-
-        // Get bank details
-        $banks = $bankModel->orderBy("name", "ASC")->findAll();
-
-        $offerValidityOptions = $financialDocumentModel->getOfferValidityOptions();
-
-        helper("form");
-
-        $view = $this->viewPrefix . "quotes/form";
-        $data = [
-            "hash_id" => $hash_id,
-            "reference_number" => $referenceNumber,
-            "financialDocument" => $financialDocument,
-            "items" => $items,
-            "agent" => $agent,
-            "client" => $client,
-            "banks" => $banks,
-            "offerValidityOptions" => $offerValidityOptions,
-            "adminLink" => $this->adminLink,
-            "backLink" => $this->backLink
-        ];
-        return $this->render($view, $data);
+        return $this->response
+            ->setHeader(
+                'HX-Redirect',
+                $this->adminLink . 'edit/' . $result['hash_id'],
+            )
+            ->setJSON(['success' => true]);
     }
 
     /**
@@ -534,1363 +748,592 @@ class QuoteController extends AdminController
      *
      * @throws \CodeIgniter\Exceptions\PageNotFoundException If the original invoice is not found.
      */
-
-    public function duplicate($originalId = null)
+    public function duplicate(int $originalId)
     {
-        if ($originalId === null) {
+        $userId = auth()->id();
+
+        if (!$this->permissionService->canCreate($userId)) {
             return redirect()
-                ->to("/admin/proformas")
-                ->with("error", "Invalid Invoice ID.");
+                ->to($this->adminLink)
+                ->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        // 1. Load Models
-        $financialDocumentModel = model(
-            $this->modelPrefix . "FinancialDocumentModel"
-        );
-        $financialDocumentItemModel = new FinancialDocumentItemModel();
+        $result = $this->quoteService->duplicateQuote($originalId);
 
-        $db = \Config\Database::connect();
-
-        // 2. Fetch Original Invoice Data
-        $originalInvoice = $financialDocumentModel->find($originalId);
-
-        if (!$originalInvoice) {
-            // Use CodeIgniter's 404 exception for better error handling
-            throw PageNotFoundException::forPageNotFound(
-                "Proforma invoice not found."
-            );
-        }
-
-        // 3. Fetch Original Invoice Items
-        $originalItems = $financialDocumentItemModel
-            ->where("financial_document_id", $originalId)
-            ->findAll();
-
-        $referenceNumber = $this->generateReferenceNumber(
-            $this->financialDocumentType
-        );
-
-        // --- Start Transaction ---
-        $db->transStart();
-
-        // 4. Prepare and Insert New Invoice Header
-        $newInvoiceData = $originalInvoice;
-        unset($newInvoiceData->id);
-        $newInvoiceData->client_id = $originalInvoice->client_id;
-        $newInvoiceData->bank_id = null;
-        $newInvoiceData->reference_number = $referenceNumber;
-        $newInvoiceData->issue_date = $this->today;
-        $newInvoiceData->status = $this->approvalStatus;
-        $newInvoiceData->type = $this->financialDocumentType;
-        $newInvoiceData->created_at = $this->now;
-
-        $hash_id = $this->generateUniqueHashId();
-
-        $invoiceDataForDuplicate = [
-            "hash_id" => $hash_id,
-            "user_id" => auth()->id(),
-            "type" => $this->financialDocumentType,
-            "approval_status" => $this->approvalStatus,
-            "client_id" => $originalInvoice->client_id,
-            "bank_id" => null,
-            "issue_date" => $this->today,
-            "valid_until" => $this->validUntilDefault,
-            "reference_number" => $referenceNumber,
-            "sub_total_amount" => $originalInvoice->sub_total_amount,
-            "tax_amount" => $originalInvoice->tax_amount,
-            "grand_total_amount" => $originalInvoice->grand_total_amount,
-            "payment_method" => $originalInvoice->payment_method,
-            "offer_validity" => $originalInvoice->offer_validity,
-            "delivery_time" => $originalInvoice->delivery_time,
-            "warranty_period" => $originalInvoice->warranty_period,
-            "after_sales_service_text" =>
-                $originalInvoice->after_sales_service_text,
-            "training_text" => $originalInvoice->training_text,
-            "price_condition" => $originalInvoice->price_condition,
-            "manufacturer" => $originalInvoice->manufacturer,
-            "country_of_origin" => $originalInvoice->country_of_origin,
-            "year_of_manufacture" => $originalInvoice->year_of_manufacture,
-            "created_by" => auth()->id(),
-            "created_at" => $this->now,
-            "updated_at" => $this->now
-        ];
-
-        $newFinancialDocumentId = $financialDocumentModel->insert(
-            $invoiceDataForDuplicate,
-            true
-        ); // Insert and get new ID
-
-        // Check if header insertion was successful before proceeding
-        if (!$newFinancialDocumentId) {
-            $db->transRollback(); // Rollback transaction
-            log_message(
-                "error",
-                "Failed to insert new invoice header during copy for original ID: " .
-                    $originalId
-            );
+        if (!$result['success']) {
             return redirect()
-                ->to("/admin/proformas")
-                ->with("error", "Failed to copy proforma header.");
+                ->to($this->adminLink)
+                ->with('error', $result['message']);
         }
 
-        // 5. Prepare and insert new proforma items
-        $newItemsData = [];
-
-        if (!empty($originalItems)) {
-            $newItemsData = [];
-
-            foreach ($originalItems as $item) {
-                $newItem = $item;
-                unset($newItem["id"]);
-                $newItem["financial_document_id"] = $newFinancialDocumentId; // Set the NEW invoice ID
-                $newItemsData[] = $newItem;
-            }
-
-            if (!$financialDocumentItemModel->upsert($newItemsData)) {
-                $db->transRollback(); // Rollback transaction
-                log_message(
-                    "error",
-                    "Failed to insert new proforma items during copy for new proforma ID: " .
-                        $newInvoiceId
-                );
-                return redirect()
-                    ->to("/admin/proformas")
-                    ->with("error", "Failed to copy proforma items.");
-            }
-        }
-
-        // --- Complete Transaction ---
-        $db->transComplete();
-
-        // 6. Check Transaction Status and Redirect
-        if ($db->transStatus() === false) {
-            log_message(
-                "error",
-                "Transaction failed during invoice copy for original ID: " .
-                    $originalId
-            );
-            return redirect()
-                ->to("/admin/proformas")
-                ->with(
-                    "error",
-                    "Failed to copy proforma due to a database error."
-                );
-        } else {
-            return redirect()
-                ->to("/admin/proformas/edit/" . $hash_id)
-                ->with(
-                    "primary",
-                    "Proforma copied successfully. You are now editing the new copy."
-                );
-        }
+        return redirect()
+            ->to($this->adminLink . 'edit/' . $result['hash_id'])
+            ->with('primary', 'Proforma duplicated successfully.');
     }
 
     /**
-     * Creates new or saves an edited a invoice.
-     *
-     * @return \CodeIgniter\HTTP\RedirectResponse|void
-     *
-     * @throws ReflectionException
+     * Delete quote
      */
-    public function save()
+    public function delete(int $quoteId): ResponseInterface
     {
-        // Gather invoice data
-        $financialDocumentId = $this->request->getPost("id");
-        $financialDocumentHashId = $this->request->getPost("hash_id");
-
-        $currentUrl = $this->adminLink . ($financialDocumentId ?: "new");
-        $currentEditUrl =
-            $this->adminLink . ("edit/" . $financialDocumentHashId ?: "new");
-
-        if (!auth()->user()->can("quotes.edit")) {
+        if (!auth()->user()->can('quotes.delete')) {
             return redirect()
-                ->to($currentUrl)
-                ->with("error", lang("Bonfire.notAuthorized"));
+                ->back()
+                ->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $financialDocumentModel = model(
-            $this->modelPrefix . "FinancialDocumentModel"
-        );
-        $financialDocumentItemModel = new FinancialDocumentItemModel();
+        $result = $this->quoteService->deleteQuote($quoteId);
 
-        $financialDocument =
-            $financialDocumentId !== null
-                ? $financialDocumentModel->find($financialDocumentId)
-                : new FinancialDocument();
-
-        // Load request data
-        $requestData = $this->request->getPost();
-
-        $validUntil = $this->request->getPost("valid_until");
-        $clientId = $this->request->getPost("client_id");
-        $bankId = $this->request->getPost("bank_id");
-        $bankId = !empty($bankId) ? $bankId : null;
-
-        //$bankId = $this->request->getPost('bank_id') ?: null;
-        $subTotal = $this->request->getPost("sub_total_amount");
-        $taxAmount = $this->request->getPost("tax_amount");
-        $grandTotal = $this->request->getPost("grand_total_amount");
-        $deliveryTime = $this->request->getPost("delivery_time");
-        $paymentMethod = $this->request->getPost("payment_method");
-        $warrantyPeriod = $this->request->getPost("warranty_period");
-        $afterSalesServiceText = $this->request->getPost(
-            "after_sales_service_text"
-        );
-
-        // Load input from the request
-        $offerValidity = $this->request->getPost("offer_validity"); // e.g., 10
-        $issueDate = $this->request->getPost("issue_date"); // e.g., "2025-01-08"
-
-        // Calculate "Valid Until" date
-        if (!empty($offerValidity) && !empty($issueDate)) {
-            $validUntilDate = date(
-                "Y-m-d",
-                strtotime("+$offerValidity days", strtotime($issueDate))
-            );
-        } else {
-            $validUntilDate = null; // Fallback in case input is missing
+        if (!$result) {
+            return redirect()
+                ->back()
+                ->with('error', 'Failed to delete proforma.');
         }
 
-        $priceCondition = $this->request->getPost("price_condition");
-        $manufacturer = $this->request->getPost("manufacturer");
-        $countryOfOrigin = $this->request->getPost("country_of_origin");
-        $yearOfManufacture = $this->request->getPost("year_of_manufacture");
-
-        $trainingText = $this->request->getPost("training_text");
-
-        $itemIdArray = $this->request->getPost("itemid");
-
-        // 'quote' or 'sales_invoice'
-        $type = "quote";
-        $approvalStatus = "draft";
-
-        $validation = \Config\Services::validation();
-
-        /** add validation rules of meta to the model */
-        /** the itemquantity must be integer, decimal is not working */
-
-        $validationRules = [
-            "client_id" => [
-                "label" => lang("FinancialDocuments.labelCompanyOrPersonId"),
-                "rules" => "required|integer"
-            ],
-            "company_name" => [
-                "label" => lang("FinancialDocuments.labelCompanyOrPersonName"),
-                "rules" => "required"
-            ],
-            "bank_id" => [
-                "label" => "Bank ID",
-                "rules" => "permit_empty|integer"
-            ],
-
-            "issue_date" => [
-                "label" => lang("FinancialDocuments.labelQuoteDate"),
-                "rules" => "required|valid_date[Y-m-d]"
-            ],
-            "reference_number" => [
-                "label" => lang(
-                    "FinancialDocuments.labelQuoteReferenceNumberPlaceholder"
-                ),
-                "rules" => "required"
-            ],
-            "valid_until" => [
-                "label" => lang("FinancialDocuments.labelQuoteValidUntil"),
-                "rules" => "permit_empty|valid_date[Y-m-d]"
-            ],
-
-            "itemid.*" => [
-                "label" => lang("FinancialDocuments.labelItemId"),
-                "rules" => "required|integer"
-            ],
-            "itemdescription.*" => [
-                "label" => lang("FinancialDocuments.labelItemDescription"),
-                "rules" => "required"
-            ],
-            "itemquantity.*" => [
-                "label" => lang("FinancialDocuments.labelItemQuantity"),
-                "rules" => "required|integer|greater_than[0]"
-            ],
-            "itemprice.*" => [
-                "label" => lang("FinancialDocuments.labelItemUnitPrice"),
-                "rules" => "required|decimal|greater_than[0]"
-            ],
-
-            "line_total.*" => [
-                "label" => lang("FinancialDocuments.labelItemLineTotal"),
-                "rules" => "required|decimal|greater_than[0]"
-            ],
-            "sub_total_amount" => [
-                "label" => lang("FinancialDocuments.labelInvoiceSubTotal"),
-                "rules" => "required|decimal|greater_than[0]"
-            ],
-            "grand_total_amount" => [
-                "label" => "grand total amount",
-                "rules" => "required|decimal"
-            ],
-            "offer_validity" => [
-                "label" => "Offer validity",
-                "rules" => "required"
-            ],
-            "delivery_time" => [
-                "label" => "Delivery time",
-                "rules" => "required"
-            ],
-            "payment_method" => [
-                "label" => "Payment method",
-                "rules" => "required"
-            ],
-            "payment_terms" => [
-                "label" => "Payment terms",
-                "rules" => "required"
-            ],
-            "warranty_period" => [
-                "label" => "Warranty period",
-                "rules" => "required"
-            ]
-        ];
-
-        if (!$this->validate($validationRules)) {
-            foreach ($validation->getErrors() as $message) {
-                echo alert("danger", "$message");
-            }
-            exit();
-        }
-
-        $db = \Config\Database::connect();
-        $db->transStart();
-
-        try {
-            // Existing code remains the same until the database operations start
-
-            // Handle create and update
-            if (!empty($requestData["id"])) {
-                // Update existing invoice
-                $financialDocumentId = $requestData["id"];
-                $hash_id = $requestData["hash_id"];
-                $financialDocument->fill($this->request->getPost());
-                $financialDocument->grand_total_amount = $subTotal + $taxAmount;
-
-                if (
-                    $financialDocument->hasChanged("client_id") ||
-                    $financialDocument->hasChanged("bank_id") ||
-                    $financialDocument->hasChanged("issue_date") ||
-                    $financialDocument->hasChanged("valid_until") ||
-                    $financialDocument->hasChanged("sub_total_amount") ||
-                    $financialDocument->hasChanged("grand_total_amount") ||
-                    $financialDocument->hasChanged("payment_method") ||
-                    $financialDocument->hasChanged("payment_terms") ||
-                    $financialDocument->hasChanged("offer_validity") ||
-                    $financialDocument->hasChanged("delivery_time") ||
-                    $financialDocument->hasChanged("warranty_period") ||
-                    $financialDocument->hasChanged(
-                        "after_sales_service_text"
-                    ) ||
-                    $financialDocument->hasChanged("training_text") ||
-                    $financialDocument->hasChanged("price_condition") ||
-                    $financialDocument->hasChanged("manufacturer") ||
-                    $financialDocument->hasChanged("country_of_origin") ||
-                    $financialDocument->hasChanged("year_of_manufacture")
-                ) {
-                    $financialDocumentModel->save($financialDocument);
-                }
-            } else {
-                $hash_id = $this->generateUniqueHashId();
-                $referenceNumber = $this->generateReferenceNumber($type);
-
-                // Extract main invoice data
-                $invoiceData = [
-                    "hash_id" => $hash_id,
-                    "user_id" => auth()->id(),
-                    "type" => $type,
-                    "approval_status" => $approvalStatus,
-                    "client_id" => $clientId,
-                    "bank_id" => $bankId,
-                    "issue_date" => $issueDate,
-                    "valid_until" => $validUntilDate,
-                    "reference_number" => $referenceNumber,
-                    "sub_total_amount" => $subTotal,
-                    "tax_amount" => $taxAmount,
-                    "grand_total_amount" => $grandTotal,
-                    "payment_method" => $paymentMethod,
-                    "offer_validity" => $offerValidity,
-                    "delivery_time" => $deliveryTime,
-                    "warranty_period" => $warrantyPeriod,
-                    "after_sales_service_text" => $afterSalesServiceText,
-                    "training_text" => $trainingText,
-                    "price_condition" => $priceCondition,
-                    "manufacturer" => $manufacturer,
-                    "country_of_origin" => $countryOfOrigin,
-                    "year_of_manufacture" => $yearOfManufacture,
-                    "created_by" => auth()->id(),
-                    "created_at" => date("Y-m-d H:i:s"),
-                    "updated_at" => date("Y-m-d H:i:s")
-                ];
-                // Create new invoice
-                $financialDocumentId = $financialDocumentModel->insert(
-                    $invoiceData,
-                    true
-                ); // Returns insert ID
-            }
-
-            // Handle item rows
-            if (!empty($requestData["itemdescription"])) {
-                $financialDocumentItemModel
-                    ->where("financial_document_id", $financialDocumentId)
-                    ->delete();
-
-                $itemData = [];
-                foreach (
-                    $requestData["itemdescription"]
-                    as $index => $description
-                ) {
-                    $itemData = [
-                        "financial_document_id" => $financialDocumentId,
-                        "item_id" => $requestData["itemid"][$index],
-                        "item_description" => $description,
-                        "unit_price" => $requestData["itemprice"][$index],
-                        "quantity" => $requestData["itemquantity"][$index],
-                        "line_amount" => $requestData["line_total"][$index],
-                        "tax_rate_id" =>
-                            $requestData["itemdefaulttaxrateid"][$index],
-                        "tax_rate" =>
-                            $requestData["itemdefaulttaxrateamount"][$index],
-                        "line_tax_amount" =>
-                            $requestData["line_tax_amount"][$index]
-                    ];
-
-                    $financialDocumentItemModel->insert($itemData);
-                }
-            }
-
-            $db->transComplete();
-
-            if ($db->transStatus() === false) {
-                throw new \RuntimeException("Transaction failed.");
-            }
-
-            session()->setFlashdata(
-                "primary",
-                lang("Bonfire.resourceSaved", [
-                    lang("FinancialDocuments.quote")
-                ])
-            );
-
-            return $this->response
-                ->setHeader(
-                    "HX-Redirect",
-                    $this->adminLink . "edit/" . $hash_id
-                )
-                ->setStatusCode(200);
-        } catch (\Exception $e) {
-            $db->transRollback();
-            echo alert("danger", $e->getMessage());
-            exit();
-        }
+        return redirect()
+            ->back()
+            ->with('message', 'Proforma deleted successfully.');
     }
 
     /**
-     * Display the "print quote" form.
+     * Print quote
      */
-    public function print($hashId)
+    public function print(string $hashId)
     {
-        $currentUserId = intval(auth()->id());
+        $userId = auth()->id();
 
-        if (!auth()->user()->can("quotes.view")) {
-            return redirect()
-                ->back()
-                ->with("error", lang("Bonfire.notAuthorized"));
-        }
-
-        $financialDocumentModel = model(
-            $this->modelPrefix . "FinancialDocumentModel"
-        );
-
-        $userModel = new UserModel();
-        $clientModel = new ClientModel();
-        $bankModel = new BanksModel();
-        $financialDocumentItemModel = new FinancialDocumentItemModel();
-
-        $financialDocument = $financialDocumentModel->getQuoteByHashId($hashId);
-
-        if ($financialDocument === null) {
-            return redirect()
-                ->back()
-                ->with(
-                    "error",
-                    lang("Bonfire.resourceNotFound", [
-                        lang("FinancialDocuments.quote")
-                    ])
-                );
-        }
-
-        $user = $userModel->find($currentUserId);
-        $groups = setting("AuthGroups.groups");
-        asort($groups);
-
-        $currentUser = auth()->user();
-        $hasListPermission = $currentUser->can("quotes.list");
-        $hasAllAccess = $currentUser->can("quotes.all_access");        
-
-        $itsMe =
-            auth()->user()->can("quotes.view") &&
-            intval($financialDocument->user_id) === $currentUserId;
-
-        if (!$hasListPermission && !$hasAllAccess && !$itsMe) {
+        if (!$this->permissionService->canPrint($userId)) {
             return redirect()
                 ->to(ADMIN_AREA)
-                ->with("error", lang("Bonfire.notAuthorized"));
+                ->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        // If not approved yet, print will not show
-        if ($financialDocument->approval_status !== "approved") {
+        $details = $this->quoteService->getQuoteDetails($hashId);
+        $quote = $details['quote'];
+
+        if (!$quote) {
+            return redirect()->back()->with('error', 'Proforma not found.');
+        }
+
+        if (!QuoteStatus::isPrintable($quote->approval_status)) {
             return redirect()
                 ->back()
-                ->with(
-                    "error",
-                    lang("FinancialDocuments.notAuthorizedToPrint")
-                );
+                ->with('error', 'Only approved proformas can be printed.');
         }
 
-        // Assigned HashId
-        if (!empty($financialDocument->hash_id)) {
-            $hash_id = $financialDocument->hash_id;
-        } else {
-            // Generate a new hash_id
-            $hash_id = $this->generateUniqueHashId();
-        }
-
-        $items = $financialDocumentItemModel->getItemsByDocumentId(
-            $financialDocument->id
+        return $this->render(
+            $this->viewPrefix . 'quotes/print',
+            array_merge($this->commonData, [
+                'hash_id' => $quote->hash_id,
+                'financialDocument' => $quote,
+                'items' => $details['items'],
+                'agent' => $details['agent'],
+                'approver' => $details['approver'],
+                'client' => $details['client'],
+            ]),
         );
-
-        // Get agent details
-        $agent = $userModel->find($financialDocument->user_id);
-
-        $approvedBy = $financialDocument->approved_by ?? 0; // Using null coalescing operator
-
-        // Get approved by information
-        $approver = $userModel->find($approvedBy);
-
-        //  Get client details
-        $client = $clientModel->find($financialDocument->client_id);
-
-        helper("form");
-
-        $view = $this->viewPrefix . "quotes/print";
-        $data = [
-            "hash_id" => $hash_id,
-            "financialDocument" => $financialDocument,
-            "items" => $items,
-            "agent" => $agent,
-            "approver" => $approver,
-            "client" => $client,
-            "adminLink" => $this->adminLink
-        ];
-
-        return $this->render($view, $data);
     }
 
     /**
-     * Delete the specified user.
-     *
-     * @return \CodeIgniter\HTTP\RedirectResponse
+     * Show approval request modal
      */
-    public function delete(int $financialDocumentId)
+    public function showApprovalRequestModal(string $hashId)
     {
-        if (!auth()->user()->can("quotes.delete")) {
-            return redirect()
-                ->back()
-                ->with("error", lang("Bonfire.notAuthorized"));
+        $userId = auth()->id();
+        $details = $this->quoteService->getQuoteDetails($hashId);
+        $quote = $details['quote'];
+
+        if (!$quote || $quote->type !== 'quote') {
+            return alert('danger', 'Quote not found.');
         }
 
-        $financialDocumentModel = model($this->modelPrefix . "InvoiceModel");
-        /** @var User|null $user */
-        $financialDocument = $financialDocumentModel->find(
-            $financialDocumentId
+        if (!$this->permissionService->canEdit($userId, $quote)) {
+            return alert('danger', 'Not authorized.');
+        }
+
+        return $this->render(
+            $this->viewPrefix . 'quotes/form_approval_request',
+            array_merge($this->commonData, [
+                'hash_id' => $quote->hash_id,
+                'financialDocument' => $quote,
+                'items' => $details['items'],
+                'agent' => $details['agent'],
+                'client' => $details['client'],
+            ]),
         );
-
-        if ($financialDocument === null) {
-            return redirect()
-                ->back()
-                ->with(
-                    "error",
-                    lang("Bonfire.resourceNotFound", [lang("Invoices.item")])
-                );
-        }
-
-        if (!$financialDocumentModel->delete($financialDocument->id)) {
-            return redirect()
-                ->back()
-                ->with("error", lang("Bonfire.unknownError"));
-        }
-
-        return redirect()
-            ->back()
-            ->with(
-                "message",
-                lang("Bonfire.resourceDeleted", [lang("Invoices.item")])
-            );
     }
 
     /**
-     * Deletes multiple salesrep from the database.
-     * Called via the checked() records in the table.
+     * Request approval for quote
      */
-    public function deleteBatch()
+    public function requestApproval(): ResponseInterface
     {
-        if (!auth()->user()->can("quotes.delete")) {
-            return redirect()
-                ->back()
-                ->with("error", lang("Bonfire.notAuthorized"));
-        }
+        $hashId = $this->request->getPost('hash_id');
+        $userId = auth()->id();
 
-        $ids = $this->request->getPost("selects");
-
-        if (empty($ids)) {
-            return redirect()
-                ->back()
-                ->with(
-                    "error",
-                    lang("Bonfire.resourcesNotSelected", [
-                        lang("Invoices.salesrep")
-                    ])
-                );
-        }
-        $ids = array_keys($ids);
-
-        $financialDocumentModel = model($this->modelPrefix . "InvoiceModel");
-
-        if (!$financialDocumentModel->delete($ids)) {
-            return redirect()
-                ->back()
-                ->with("error", lang("Bonfire.unknownError"));
-        }
-
-        return redirect()
-            ->back()
-            ->with(
-                "message",
-                lang("Bonfire.resourcesDeleted", [lang("Invoices.salesrep")])
-            );
-    }
-
-    /**
-     * Validation for any field
-     */
-    public function validateField(string $fieldName): string
-    {
-        $financialDocumentModel = model($this->modelPrefix . "InvoiceModel");
-        $validation = \Config\Services::validation();
-        $validation->setRules(
-            $financialDocumentModel->getValidationRules([
-                "only" => [$fieldName, "id"]
-            ])
-        );
-        $validation->withRequest($this->request)->run();
-
-        return $validation->getError($fieldName);
-    }
-
-    // deal with item slug; geterate unique if needed; if it is supplied, do nothing
-    private function updateSlug($inputSlug, $inputTitle, $inputId)
-    {
-        $sep = "-";
-        if (is_null($inputSlug) || empty(trim($inputSlug))) {
-            $financialDocumentModel = model(
-                $this->modelPrefix . "InvoiceModel"
-            );
-            $pgId = $inputId ?? 0;
-            $i = 0;
-            $slug = mb_url_title($inputTitle, $sep, true);
-            $list = $financialDocumentModel
-                ->asArray()
-                ->select("slug")
-                ->like("slug", $slug, "after")
-                ->where("id !=", $pgId)
-                ->findAll();
-            $flatList = $this->flattenArray($list, "slug");
-            // TODO: rewrite with text helper increment_string('file-4') function ?
-            if (in_array($slug, $flatList)) {
-                $i++;
-                while (in_array($slug . $sep . $i, $flatList)) {
-                    $i++;
-                }
-            }
-
-            return $i > 0 ? $slug . $sep . $i : $slug;
-        }
-        return $inputSlug;
-    }
-
-    /**
-     * Flatten an array of objects into a flat array of values.
-     */
-    private function flattenArray($array, $key)
-    {
-        $result = [];
-        foreach ($array as $subarray) {
-            $result[] = $subarray[$key];
-        }
-        return $result;
-    }
-
-    /**
-     *
-     */
-    public function clientAutocomplete()
-    {
-        if ($this->request->isAJAX()) {
-            // $itsMe = auth()->user()->can('quotes.create') && auth()->id() > 0;
-            $userId = auth()->id();
-
-            $users = new UserModel();
-
-            $user = $users->find($userId);
-
-            $groups = setting("AuthGroups.groups");
-            asort($groups);
-
-            $searchTerm = $this->request->getGet("term");
-            $clientModel = new ClientModel();
-
-            if (
-                $user->inGroup(
-                    "admin",
-                    "superadmin",
-                    "marketing",
-                    "customersupport"
-                )
-            ) {
-                // Search clients matching the term
-                $clients = $clientModel->searchClients($searchTerm);
-            } else {
-                // Search clients matching the term
-                $clients = $clientModel
-                    ->where("user_id", $userId)
-                    ->groupStart()
-                    ->like("title", $searchTerm)
-                    ->orLike("tin", $searchTerm)
-                    ->orLike("phone", $searchTerm)
-                    ->groupEnd()
-                    ->orderBy("title", "ASC")
-                    ->findAll(10); // Limit to 10 results
-            }
-
-            // Prepare response data
-            $data = [];
-            foreach ($clients as $client) {
-                $data[] = [
-                    "id" => $client->id,
-                    "value" => mb_strtoupper(strtolower(trim($client->title))),
-                    "title" =>
-                        mb_strtoupper(strtolower(trim($client->title))) .
-                        " " .
-                        $client->phone,
-                    "tin" => $client->tin,
-                    "phone" => $client->phone
-                ];
-            }
-
-            return $this->response->setJSON($data);
-        }
-
-        throw new \CodeIgniter\Exceptions\PageNotFoundException();
-    }
-
-    /**
-     *
-     */
-    public function itemAutocomplete()
-    {
-        if ($this->request->isAJAX()) {
-            $searchTerm = $this->request->getGet("term");
-
-            $itemModel = new ItemModel();
-            $taxRateModel = new TaxRatesModel();
-
-            // Search clients matching the term
-            $items = $itemModel->searchItems($searchTerm);
-
-            // Prepare response data
-            $data = [];
-            foreach ($items as $i) {
-                $taxRate = null;
-                // Retrieve the tax rate from the tax_rates table
-                if (!empty($i->default_tax_rate_id)) {
-                    $taxRate = $taxRateModel->find($i->default_tax_rate_id);
-                }
-
-                $itemValue =
-                    $i->code . " | " . strtoupper(strtolower($i->title));
-                $itemValue = strtoupper(strtolower($itemValue));
-                $title = strtoupper(strtolower($i->title));
-                $code = $i->code;
-                $sellingPrice = $i->price;
-                $rateId = $i->default_tax_rate_id;
-
-                $itemValueNew =
-                    $i->code . " - " . strtoupper(strtolower($i->title));
-
-                $data[] = [
-                    "id" => $i->id,
-                    "value" => $itemValueNew,
-                    "title" => $title,
-                    "code" => $code,
-                    "unit_price" => $sellingPrice,
-                    "default_tax_rate_id" => $rateId
-                ];
-            }
-
-            return $this->response->setJSON($data);
-        }
-
-        throw new \CodeIgniter\Exceptions\PageNotFoundException();
-    }
-
-    // itemAutocompleteTwo must be used
-    public function itemAutocompleteTwo()
-    {
-        if ($this->request->isAJAX()) {
-            $searchTerm = $this->request->getGet("userid");
-
-            $itemModel = new ItemModel();
-            $taxRateModel = new TaxRatesModel();
-
-            // Search items matching the term
-            $items = $itemModel
-                ->where("code", $searchTerm)
-                ->orderBy("title", "ASC")
-                ->findAll(10); // Limit to 10 results
-
-            // Prepare response data
-            $data = [];
-            foreach ($items as $i) {
-                $taxRate = null;
-                // Retrieve the tax rate from the tax_rates table
-                if (!empty($i->default_tax_rate_id)) {
-                    $taxRate = $taxRateModel->find($i->default_tax_rate_id);
-                }
-
-                $itemId = esc($i->id);
-                $defaultTaxRateId = esc($i->default_tax_rate_id);
-                $itemTitle = strtoupper(strtolower(esc($i->title)));
-                $itemPrice = esc($i->price);
-                $itemQuantity = 1;
-                $itemLineTotal = $itemPrice * $itemQuantity;
-
-                if ($itemPrice === null || $itemPrice == 0.0) {
-                    $itemPrice = "1.00"; // Set default price
-                }
-
-                $data[] = [
-                    "id" => $itemId,
-                    "value" => $itemTitle,
-                    "title" => $itemTitle,
-                    "itemid" => $itemId,
-                    "itemdescription" => $itemTitle,
-                    "itemprice" => $itemPrice,
-                    "itemquantity" => $itemQuantity,
-                    "line_total" => $itemLineTotal,
-                    "itemlinetotal" => $itemLineTotal,
-                    "itemdefaulttaxrateid" => $defaultTaxRateId,
-                    "itemdefaulttaxrateamount" => $taxRate
-                        ? $taxRate->rate / 100
-                        : 0 // Use tax rate or default to 0
-                ];
-            }
-
-            return $this->response->setJSON($data);
-        }
-
-        throw new \CodeIgniter\Exceptions\PageNotFoundException();
-    }
-
-    /**
-     * Get TinyMCE configuration
-     */
-    private function getTinyMCE()
-    {
-        $viewMeta = service("viewMeta");
-        $viewMeta->addScript([
-            "src" =>
-                "https://cdn.tiny.cloud/1/" .
-                config("Invoices")->tinymceApiKey .
-                "/tinymce/6/tinymce.min.js",
-            "referrerpolicy" => "origin"
-        ]);
-        $script = view("\App\Modules\Invoices\Views\_tinymce", [
-            "locale" => $this->request->getLocale(),
-            "url" => $this->adminLink . "validateField/content"
-        ]);
-        $viewMeta->addRawScript($script);
-    }
-
-    /**
-     * Generate unique hash id
-     */
-    public function generateUniqueHashId()
-    {
-        // Generate 16 random bytes of binary data
-        $randomBytes = random_bytes(9);
-
-        // Convert the binary data to a hexadecimal string
-        $hashId = bin2hex($randomBytes);
-
-        return $hashId;
-    }
-
-    /**
-     * Generate reference number
-     */
-    public function generateReferenceNumber($type = "quote")
-    {
-        $db = \Config\Database::connect();
-        $currentYear = date("Y");
-        $invoiceNumber = "";
-
-        $db->transStart();
-
-        // Check if an entry exists for the type and year
-        $query = $db
-            ->table("financial_document_number_tracker")
-            ->where(["type" => $type, "year" => $currentYear])
-            ->get();
-
-        if ($query->getNumRows() > 0) {
-            // Increment the last number
-            $row = $query->getRow();
-            $newNumber = $row->last_number + 1;
-
-            // Update the last number
-            $db->table("financial_document_number_tracker")
-                ->where(["type" => $type, "year" => $currentYear])
-                ->update(["last_number" => $newNumber]);
-        } else {
-            // Create an entry for the new type and year
-            $newNumber = 1;
-            $db->table("financial_document_number_tracker")->insert([
-                "type" => $type,
-                "year" => $currentYear,
-                "last_number" => $newNumber
-            ]);
-        }
-
-        $db->transComplete();
-
-        if ($db->transStatus() === false) {
-            throw new \RuntimeException("Failed to generate invoice number.");
-        }
-
-        // Format the invoice number (e.g., "PRO-2024-001" or "INV-2024-001")
-        $prefix = $type === "quote" ? "PI" : "SI";
-        $invoiceNumber = sprintf(
-            "%s-%d-%04d",
-            $prefix,
-            $currentYear,
-            $newNumber
-        );
-
-        return $invoiceNumber;
-    }
-
-    /**
-     * Generate next reference number
-     */
-    private function generateNextReferenceNumber($lastReference)
-    {
-        $currentYear = date("Y");
-        $invoicePrefix = "PI"; // Prefix for Quote invoices (e.g., "PI")
-
-        // If there is a last invoice, extract its number
-        if ($lastReference) {
-            $lastReferenceNumber = $lastReference->reference_number;
-            // Extract the numeric part after the year prefix
-            $lastParts = explode("-", $lastReferenceNumber);
-
-            // Check if last number is valid and in the same year
-            if (count($lastParts) === 3 && $lastParts[1] == $currentYear) {
-                $lastNumber = (int) $lastParts[2];
-            } else {
-                $lastNumber = 0; // If it's the first invoice of the year
-            }
-        } else {
-            $lastNumber = 0; // No invoices yet, start from 0
-        }
-
-        // Increment the last number by 1
-        $newNumber = $lastNumber + 1;
-
-        // Generate the new invoice number
-        return sprintf("%s-%d-%04d", $invoicePrefix, $currentYear, $newNumber);
-    }
-
-    /**
-     * Load modal for draft quote to pending for approval
-     */
-    public function showApprovalRequestModal($hashId)
-    {
-        $currentUserId = intval(auth()->id());
-        $financialDocumentModel = $financialDocumentModel = model(
-            $this->modelPrefix . "FinancialDocumentModel"
-        );
-
-        $userModel = new UserModel();
-        $clientModel = new ClientModel();
-        $financialDocumentItemModel = new FinancialDocumentItemModel();
-
-        $financialDocument = $financialDocumentModel->getQuoteByHashId($hashId);
-
-        $user = $userModel->find($currentUserId);
-
-        if (!$financialDocument || $financialDocument->type !== "quote") {
-            return $this->response
-                ->setStatusCode(404)
-                ->setBody("Proforma Invoice not found.");
-        }
-
-        if (!empty($financialDocument->hash_id)) {
-            $hash_id = $financialDocument->hash_id;
-        } else {
-            // Generate a new hash_id
-            $hash_id = $this->generateUniqueHashId();
-        }
-
-        $items = $financialDocumentItemModel->getItemsByDocumentId(
-            $financialDocument->id
-        );
-
-        $agent = $userModel->find($financialDocument->user_id);
-        $client = $clientModel->find($financialDocument->client_id);
-
-        helper("form");
-        $view = $this->viewPrefix . "quotes/form_approval_request";
-        $data = [
-            "hash_id" => $hash_id,
-            "financialDocument" => $financialDocument,
-            "items" => $items,
-            "agent" => $agent,
-            "client" => $client,
-            "adminLink" => $this->adminLink
-        ];
-
-        return $this->render($view, $data);
-    }
-
-    /**
-     * Load modal for return to draft request
-     */
-    public function showReturnToDraftRequestModal($hashId)
-    {
-        $currentUserId = intval(auth()->id());
-        $financialDocumentModel = $financialDocumentModel = model(
-            $this->modelPrefix . "FinancialDocumentModel"
-        );
-
-        $userModel = new UserModel();
-        $clientModel = new ClientModel();
-        $financialDocumentItemModel = new FinancialDocumentItemModel();
-
-        $financialDocument = $financialDocumentModel->getQuoteByHashId($hashId);
-        $user = $userModel->find($currentUserId);
-
-        if (!$financialDocument || $financialDocument->type !== "quote") {
-            return $this->response
-                ->setStatusCode(404)
-                ->setBody("Proforma Invoice not found.");
-        }
-
-        if (!empty($financialDocument->hash_id)) {
-            $hash_id = $financialDocument->hash_id;
-        } else {
-            // Generate a new hash_id
-            $hash_id = $this->generateUniqueHashId();
-        }
-
-        $items = $financialDocumentItemModel->getItemsByDocumentId(
-            $financialDocument->id
-        );
-
-        $agent = $userModel->find($financialDocument->user_id);
-        $client = $clientModel->find($financialDocument->client_id);
-
-        helper("form");
-
-        $view = $this->viewPrefix . "quotes/form_return_to_draft_request";
-        $data = [
-            "hash_id" => $hash_id,
-            "financialDocument" => $financialDocument,
-            "items" => $items,
-            "agent" => $agent,
-            "client" => $client,
-            "adminLink" => $this->adminLink
-        ];
-
-        return $this->render($view, $data);
-    }
-
-    /**
-     * Change draft quote to pending
-     */
-    public function returnToDraftRequestQuote(): ResponseInterface
-    {
-        // Get the hash_id from POST
-        $hashId = $this->request->getPost("hash_id");
-
-        // Validate input
         if (empty($hashId)) {
-            return $this->response->setStatusCode(400)->setJSON([
-                "status" => "error",
-                "message" => "Invalid or missing hash_id."
-            ]);
-        }
-
-        // Load the model
-        $financialDocumentModel = model(
-            $this->modelPrefix . "FinancialDocumentModel"
-        );
-
-        // Fetch the quote by hash_id
-        $financialDocument = $financialDocumentModel->getQuoteByHashId($hashId);
-
-        // Check if the document exists
-        if (!$financialDocument) {
-            log_message(
-                "error",
-                "Proforma invoice not found for hash_id: " . $hashId
-            );
-            return $this->response->setStatusCode(404)->setJSON([
-                "status" => "error",
-                "message" => "Proforma invoice not found."
-            ]);
-        }
-
-        // Check if already in draft status
-        if ($financialDocument->approval_status === "draft") {
-            return $this->response->setStatusCode(400)->setJSON([
-                "status" => "error",
-                "message" =>
-                    "This proforma invoice is already in draft status.",
-                "redirect" => $this->adminLink
-            ]);
-        }
-
-        // Prepare data for update
-        $id = $financialDocument->id;
-        $referenceNumber = $financialDocument->reference_number;
-        $data = [
-            "approval_status" => "draft",
-            "updated_at" => $this->now
-        ];
-
-        // Attempt to update the document
-        try {
-            if ($financialDocumentModel->update($id, $data)) {
-                // Set success flashdata
-                session()->setFlashdata(
-                    "primary",
-                    "Proforma number {$referenceNumber} returned to draft successfully."
-                );
-
-                // Return HTMX-compatible response
-                return $this->response->setStatusCode(200)->setJSON([
-                    "status" => "success",
-                    "message" => "Proforma number {$referenceNumber} returned to draft successfully.",
-                    "redirect" => $this->adminLink
-                ]);
-            } else {
-                log_message(
-                    "error",
-                    "Failed to update proforma invoice ID: " . $id
-                );
-                return $this->response->setStatusCode(500)->setJSON([
-                    "status" => "error",
-                    "message" => "Failed to update proforma invoice."
-                ]);
-            }
-        } catch (\Exception $e) {
-            log_message(
-                "error",
-                "Exception updating proforma invoice ID: " .
-                    $id .
-                    " - " .
-                    $e->getMessage()
-            );
-            return $this->response->setStatusCode(500)->setJSON([
-                "status" => "error",
-                "message" =>
-                    "An error occurred while updating the proforma invoice."
-            ]);
-        }
-    }
-
-    /**
-     * Change draft quote to pending
-     */
-    public function approvalRequestQuote()
-    {
-        $hashId = $this->request->getPost("hash_id");
-
-        $financialDocumentModel = $financialDocumentModel = model(
-            $this->modelPrefix . "FinancialDocumentModel"
-        );
-
-        $financialDocument = $financialDocumentModel->getQuoteByHashId($hashId);
-
-        if (!$financialDocument) {
-            return redirect()
-                ->back()
-                ->with("error", "Proforma invoice not found.");
-        }
-
-        if ($financialDocument->approval_status === "pending") {
-            return alert(
-                "danger",
-                "This proforma invoice is already requested for approval."
-            );
-            exit();
-        }
-
-        $id = $financialDocument->id;
-        $referenceNumber = $financialDocument->reference_number;
-
-        $data = [
-            "approval_status" => "pending"
-        ];
-
-        if ($financialDocumentModel->update($id, $data)) {
-            session()->setFlashdata(
-                "primary",
-                "Proforma number " .
-                    $referenceNumber .
-                    " requested for approval successfully."
-            );
-
             return $this->response
-                ->setHeader("HX-Redirect", $this->adminLink)
-                ->setStatusCode(200);
+                ->setStatusCode(200)
+                ->setBody(alert('danger', 'Invalid hash ID.'));
         }
+
+        $result = $this->quoteService->updateStatus(
+            $hashId,
+            QuoteStatus::PENDING,
+            $userId,
+        );
+
+        if (!$result['success']) {
+            return $this->response
+                ->setStatusCode(200)
+                ->setBody(alert('danger', $result['message']));
+        }
+
+        session()->setFlashdata('primary', $result['message']);
 
         return $this->response
-            ->setHeader("HX-Redirect", $this->adminLink)
-            ->setStatusCode(200);
+            ->setHeader('HX-Redirect', $this->adminLink)
+            ->setJSON(['success' => true]);
     }
 
     /**
-     * Load modal for pending quote
+     * Show approval modal
      */
-    public function showApprovalModal($hashId)
+    public function showApprovalModal(string $hashId)
     {
-        $currentUserId = intval(auth()->id());
-        $financialDocumentModel = $financialDocumentModel = model(
-            $this->modelPrefix . "FinancialDocumentModel"
+        $userId = auth()->id();
+
+        if (!$this->permissionService->canApprove($userId)) {
+            return alert('danger', 'Not authorized to approve.');
+        }
+
+        $details = $this->quoteService->getQuoteDetails($hashId);
+        $quote = $details['quote'];
+
+        if (!$quote || $quote->type !== 'quote') {
+            return alert('danger', 'Quote not found.');
+        }
+
+        return $this->render(
+            $this->viewPrefix . 'quotes/form_approval',
+            array_merge($this->commonData, [
+                'hash_id' => $quote->hash_id,
+                'financialDocument' => $quote,
+                'items' => $details['items'],
+                'agent' => $details['agent'],
+                'client' => $details['client'],
+            ]),
         );
+    }
 
-        $userModel = new UserModel();
-        $clientModel = new ClientModel();
-        $financialDocumentItemModel = new FinancialDocumentItemModel();
-        $financialDocument = $financialDocumentModel->getQuoteByHashId($hashId);
-        $user = $userModel->find($currentUserId);
+    /**
+     * Approve quote
+     */
+    public function approve(): ResponseInterface
+    {
+        $hashId = $this->request->getPost('hash_id');
+        $userId = auth()->id();
 
-        if (!$financialDocument || $financialDocument->type !== "quote") {
+        if (empty($hashId)) {
             return $this->response
-                ->setStatusCode(404)
-                ->setBody("Proforma Invoice not found.");
+                ->setStatusCode(200)
+                ->setBody(alert('danger', 'Invalid hash ID.'));
         }
 
-        if (!empty($financialDocument->hash_id)) {
-            $hash_id = $financialDocument->hash_id;
-        } else {
-            // Generate a new hash_id
-            $hash_id = $this->generateUniqueHashId();
+        if (!$this->permissionService->canApprove($userId)) {
+            return $this->response
+                ->setStatusCode(200)
+                ->setBody(alert('danger', 'Not authorized to approve.'));
         }
 
-        $items = $financialDocumentItemModel->getItemsByDocumentId(
-            $financialDocument->id
+        $result = $this->quoteService->updateStatus(
+            $hashId,
+            QuoteStatus::APPROVED,
+            $userId,
         );
 
-        $agent = $userModel->find($financialDocument->user_id);
-        $client = $clientModel->find($financialDocument->client_id);
+        if (!$result['success']) {
+            return $this->response
+                ->setStatusCode(200)
+                ->setBody(alert('danger', $result['message']));
+        }
 
-        helper("form");
-        $view = $this->viewPrefix . "quotes/form_approval";
+        session()->setFlashdata('primary', $result['message']);
+
+        return $this->response
+            ->setHeader('HX-Redirect', $this->adminLink)
+            ->setJSON(['success' => true]);
+    }
+
+    /**
+     * Show return to draft modal
+     */
+    public function showReturnToDraftModal(string $hashId)
+    {
+        $userId = auth()->id();
+
+        if (!$this->permissionService->canApprove($userId)) {
+            return alert('danger', 'Not authorized.');
+        }
+
+        $details = $this->quoteService->getQuoteDetails($hashId);
+        $quote = $details['quote'];
+
+        if (!$quote || $quote->type !== 'quote') {
+            return alert('danger', 'Quote not found.');
+        }
+
+        return $this->render(
+            $this->viewPrefix . 'quotes/form_return_to_draft_request',
+            array_merge($this->commonData, [
+                'hash_id' => $quote->hash_id,
+                'financialDocument' => $quote,
+                'items' => $details['items'],
+                'agent' => $details['agent'],
+                'client' => $details['client'],
+            ]),
+        );
+    }
+
+    /**
+     * Return quote to draft
+     */
+    public function returnToDraft(): ResponseInterface
+    {
+        $hashId = $this->request->getPost('hash_id');
+        $userId = auth()->id();
+
+        if (empty($hashId)) {
+            return $this->response
+                ->setStatusCode(200)
+                ->setBody(alert('danger', 'Invalid hash ID.'));
+        }
+
+        if (!$this->permissionService->canApprove($userId)) {
+            return $this->response
+                ->setStatusCode(200)
+                ->setBody(alert('danger', 'Not authorized.'));
+        }
+
+        $result = $this->quoteService->updateStatus(
+            $hashId,
+            QuoteStatus::DRAFT,
+            $userId,
+        );
+
+        if (!$result['success']) {
+            return $this->response
+                ->setStatusCode(200)
+                ->setBody(alert('danger', $result['message']));
+        }
+
+        session()->setFlashdata('primary', $result['message']);
+
+        return $this->response
+            ->setHeader('HX-Redirect', $this->adminLink)
+            ->setJSON(['success' => true]);
+    }
+
+
+    /**
+     * Get return to draft modal content - NEW
+     */
+    public function retunToDraftModal($voucherId)
+    {
+        $view = $this->viewPrefix . "quotes/return_to_draft_modal";
+        $voucher = $this->fdModel->getQuoteById($voucherId);
+
         $data = [
-            "hash_id" => $hash_id,
-            "financialDocument" => $financialDocument,
-            "items" => $items,
-            "agent" => $agent,
-            "client" => $client,
+            "voucherId" => $voucherId,
+            "voucher" => $voucher,
             "adminLink" => $this->adminLink
         ];
+        return $this->render($view, $data);
+    }
+
+
+    /**
+      * Get return to draft content (HTMX - loads after modal opens) - NEW
+      */
+    public function getRetunToDraftContent($voucherId)
+    {
+        if (!auth()->user()->can("quotes.view")) {
+            return $this->response->setJSON(["error" => "Not authorized"]);
+        }
+
+        // Get quote details
+        $details = $this->quoteService->getQuoteDetailsById($voucherId);
+        $voucher = $details["quote"];
+
+        if (!$voucher) {
+            return $this->response->setBody(
+                '<div class="alert alert-danger">Proforma Invoice not found.</div>'
+            );
+        }
+
+        if ($voucher->type !== 'quote') {
+            return $this->response->setBody(
+                '<div class="alert alert-danger">Not a valid quote.</div>'
+            );
+        }
+
+        $offerLabel = $this->fdModel->getOfferValidityLabel(esc($voucher->offer_validity));
+        $deliveryTimeLabel = $this->fdModel->getDeliveryTimeLabel(esc($voucher->delivery_time));
+        $paymentMethodLabel = $this->fdModel->getPaymentMethodLabel(esc($voucher->payment_method));
+        $warrantyPeriodLabel = $this->fdModel->getWarrantyPeriodLabel(esc($voucher->warranty_period));
+
+        $view = $this->viewPrefix . "quotes/_return_to_draft_content";
+        $data = array_merge(
+            $this->commonData,
+            [
+            'hash_id' => $voucher->hash_id,
+            "voucher" => $voucher,
+            "offerLabel" => $offerLabel,
+            "deliveryTimeLabel" => $deliveryTimeLabel,
+            "paymentMethodLabel" => $paymentMethodLabel,
+            "warrantyPeriodLabel" => $warrantyPeriodLabel,
+            'items' => $details['items'],
+            'agent' => $details['agent'],
+            'approver' => $details['approver'],
+            'client' => $details['client'],
+        ]
+        );
 
         return $this->render($view, $data);
     }
 
     /**
-     * Approve pending quote
+     * Get dispatch modal content
      */
-    public function approveQuote()
+    public function approvalModal($voucherId)
     {
-        $hashId = $this->request->getPost("hash_id");
-
-        $financialDocumentModel = $financialDocumentModel = model(
-            $this->modelPrefix . "FinancialDocumentModel"
-        );
-
-        $financialDocument = $financialDocumentModel->getQuoteByHashId($hashId);
-
-        if (!$financialDocument) {
-            return redirect()
-                ->back()
-                ->with("error", "Proforma invoice not found.");
-        }
-
-        if ($financialDocument->approval_status === "approved") {
-            return redirect()
-                ->back()
-                ->with("error", "This proforma invoice is already approved.");
-        }
-
-        $id = $financialDocument->id;
-        $referenceNumber = $financialDocument->reference_number;
+        $view = $this->viewPrefix . "quotes/approval_modal";
+        $voucher = $this->fdModel->getQuoteById($voucherId);
 
         $data = [
-            "approval_status" => "approved",
-            "approved_by" => auth()->id(),
-            "approved_at" => date("Y-m-d H:i:s")
+            "voucherId" => $voucherId,
+            "voucher" => $voucher,
+            "adminLink" => $this->adminLink
         ];
-
-        if ($financialDocumentModel->update($id, $data)) {
-            // Set flashdata for the next request
-            session()->setFlashdata(
-                "primary",
-                "Proforma number " .
-                    $referenceNumber .
-                    " approved successfully."
-            );
-
-            return $this->response
-                ->setHeader("HX-Redirect", $this->adminLink)
-                ->setStatusCode(200);
-        }
-
-        return $this->response
-            ->setHeader("HX-Redirect", $this->adminLink)
-            ->setStatusCode(200);
+        return $this->render($view, $data);
     }
 
     /**
-     * Update
+     * Get dispatch content (HTMX - loads after modal opens)
      */
-    public function update($id = null, $data = null): bool
+    public function getApprovalContent($voucherId)
     {
-        $record = $this->find($id);
+        if (!auth()->user()->can("quotes.edit")) {
+            return $this->response->setJSON(["error" => "Not authorized"]);
+        }
 
-        if ($record && $record->approval_status === "approved") {
-            throw new \RuntimeException(
-                "Cannot update an approved proforma invoice."
+        // Get quote details
+        $details = $this->quoteService->getQuoteDetailsById($voucherId);
+        $voucher = $details["quote"];
+
+        if (!$voucher) {
+            return $this->response->setBody(
+                '<div class="alert alert-danger">Proforma Invoice not found.</div>'
             );
         }
 
-        return parent::update($id, $data);
+        if ($voucher->type !== 'quote') {
+            return $this->response->setBody(
+                '<div class="alert alert-danger">Not a valid quote.</div>'
+            );
+        }
+
+        $offerLabel = $this->fdModel->getOfferValidityLabel(esc($voucher->offer_validity));
+        $deliveryTimeLabel = $this->fdModel->getDeliveryTimeLabel(esc($voucher->delivery_time));
+        $paymentMethodLabel = $this->fdModel->getPaymentMethodLabel(esc($voucher->payment_method));
+        $warrantyPeriodLabel = $this->fdModel->getWarrantyPeriodLabel(esc($voucher->warranty_period));
+
+        $view = $this->viewPrefix . "quotes/_approval_content";
+        $data = array_merge(
+            $this->commonData,
+            [
+            'hash_id' => $voucher->hash_id,
+            "voucher" => $voucher,
+            "offerLabel" => $offerLabel,
+            "deliveryTimeLabel" => $deliveryTimeLabel,
+            "paymentMethodLabel" => $paymentMethodLabel,
+            "warrantyPeriodLabel" => $warrantyPeriodLabel,
+            'items' => $details['items'],
+            'agent' => $details['agent'],
+            'approver' => $details['approver'],
+            'client' => $details['client'],
+        ]
+        );
+
+        return $this->render($view, $data);
+    }
+
+
+    /**
+     * Process approval or approval request for quote
+     */
+    public function processApproval(): ResponseInterface
+    {
+        $hashId = $this->request->getPost('hash_id');
+        $action = $this->request->getPost('action') ?? 'request';
+        $userId = auth()->id();
+
+        if (empty($hashId)) {
+            return $this->response
+                ->setStatusCode(200)
+                ->setBody(alert('danger', 'Invalid hash ID.'));
+        }
+
+        if ($action === 'approve') {
+            if (!$this->permissionService->canApprove($userId)) {
+                return $this->response
+                    ->setStatusCode(200)
+                    ->setBody(alert('danger', 'Not authorized to approve.'));
+            }
+            $status = QuoteStatus::APPROVED;
+        } elseif ($action === 'request') {
+            $status = QuoteStatus::PENDING;
+        } elseif ($action === 'return_to_draft') {
+            $status = QuoteStatus::DRAFT;
+        } else {
+            $status = QuoteStatus::PENDING;
+        }
+
+        $result = $this->quoteService->updateStatus($hashId, $status, $userId);
+
+        if (!$result['success']) {
+            return $this->response
+                ->setStatusCode(200)
+                ->setBody(alert('danger', $result['message']));
+        }
+
+        session()->setFlashdata('primary', $result['message']);
+
+        return $this->response
+            ->setHeader('HX-Redirect', $this->adminLink)
+            ->setJSON(['success' => true]);
+    }
+
+
+
+    /**
+     * Client autocomplete
+     */
+    public function clientAutocomplete(): ResponseInterface
+    {
+        if (!$this->request->isAJAX()) {
+            throw new \CodeIgniter\Exceptions\PageNotFoundException();
+        }
+
+        $userId = auth()->id();
+        $searchTerm = $this->request->getGet('term');
+        $isAdmin = $this->permissionService->hasPermission(
+            $userId,
+            'quotes.all_access',
+        );
+
+        $clients = $this->quoteService->searchClients(
+            $searchTerm,
+            $userId,
+            $isAdmin,
+        );
+
+        $data = [];
+        foreach ($clients as $client) {
+            $data[] = [
+                'id' => $client->id,
+                'value' => mb_strtoupper(trim($client->title)),
+                'title' =>
+                    mb_strtoupper(trim($client->title)) .
+                    ' ' .
+                    ($client->phone ?? ''),
+                'tin' => $client->tin ?? '',
+                'phone' => $client->phone ?? '',
+            ];
+        }
+
+        return $this->response->setJSON($data);
+    }
+
+    /**
+     * Item autocomplete
+     */
+    public function itemAutocomplete(): ResponseInterface
+    {
+        if (!$this->request->isAJAX()) {
+            throw new \CodeIgniter\Exceptions\PageNotFoundException();
+        }
+
+        $searchTerm = $this->request->getGet('term');
+        $items = $this->quoteService->searchItems($searchTerm);
+
+        return $this->response->setJSON($items);
+    }
+
+    /**
+     * Item autocomplete two - for detailed item lookup
+     */
+    public function itemAutocompleteTwo(): ResponseInterface
+    {
+        if (!$this->request->isAJAX()) {
+            throw new \CodeIgniter\Exceptions\PageNotFoundException();
+        }
+
+        $searchTerm = $this->request->getGet('userid');
+        $itemData = $this->quoteService->getItemByCode($searchTerm);
+
+        return $this->response->setJSON($itemData);
+    }
+
+    /**
+     * Get proforma attachments
+     */
+    private function getProformaAttachments(): array
+    {
+        $attachments = [];
+
+        try {
+            $documentsSettingsService = new DocumentsSettingsService();
+            $usedOnProforma = $documentsSettingsService->get(
+                'is_used_on_proforma',
+            );
+
+            if (!empty($usedOnProforma)) {
+                $documentTypeModel = new DocumentTypeModel();
+                $selectedTypes = $documentTypeModel
+                    ->whereIn('hash_id', $usedOnProforma)
+                    ->findAll();
+
+                if (!empty($selectedTypes)) {
+                    $companyModel = model(
+                        'App\Modules\Company\Models\CompanyModel',
+                    );
+                    $company = $companyModel->first();
+
+                    if ($company) {
+                        $documentsService = new DocumentsService();
+
+                        foreach ($selectedTypes as $type) {
+                            $docs = $documentsService->getDocumentsFor(
+                                'company_informations',
+                                (int) $company->id,
+                                (int) $type->id,
+                            );
+
+                            if (!empty($docs)) {
+                                $attachments = array_merge($attachments, $docs);
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (\Throwable $e) {
+            log_message(
+                'warning',
+                'Failed to load proforma attachments: ' . $e->getMessage(),
+            );
+        }
+
+        return $attachments;
     }
 }
