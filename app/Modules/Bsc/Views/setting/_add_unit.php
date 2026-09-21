@@ -10,7 +10,6 @@
                     </div>
                     <div>
                         <h5 class="modal-title fw-bold mb-0"><?= lang('Bsc.addUnit') ?></h5>
-                        <small class="text-muted"><?= lang('Bsc.unitHint') ?: 'Units selectable on KPIs — maintained here, not hard-coded.' ?></small>
                     </div>
                 </div>
                 <button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" onclick="closeModal()"></button>

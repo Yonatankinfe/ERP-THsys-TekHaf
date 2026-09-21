@@ -744,8 +744,8 @@
             <?php endif; ?>
         </div>
 
-                <!-- ════════════════════════════════════════════════════════ -->
-        <!-- TAB 4: UNITS & FORMULAS                                 -->
+        <!-- ════════════════════════════════════════════════════════ -->
+        <!-- TAB 4: UNITS & FORMULAS                                  -->
         <!-- ════════════════════════════════════════════════════════ -->
         <div class="tab-pane fade" id="units-formulas-panel" role="tabpanel" aria-labelledby="units-formulas-tab" tabindex="0">
 
