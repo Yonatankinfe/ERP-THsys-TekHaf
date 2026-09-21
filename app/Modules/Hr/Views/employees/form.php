@@ -3277,22 +3277,22 @@ document.addEventListener('DOMContentLoaded', function() {
  
 </div>
 
-    <x-button-container>       
+</x-admin-box>
 
-        <?php if ($isTerminatedEmployee && !$hasAccess): ?>
+<!-- Stick box -->
+<x-admin-stick-box>
+    <?php if ($isTerminatedEmployee && !$hasAccess): ?>
         <button type="disabled" class="btn btn-primary btn-lg text-decoration-none px-4 rounded-pill" disabled>
-            Save (Locked)</button>
+        <?= lang('Hr.save') ?> (Locked)</button>
         <?php else: ?>
         <x-button><?= lang('Hr.save') ?></x-button>     
-        <?php endif; ?>
+    <?php endif; ?>
 
-    <a href="<?= site_url(ADMIN_AREA . '/hr/employees') ?>" class="btn btn-outline-secondary btn-lg text-decoration-none px-4 rounded-pill">
-    <?= lang('Hr.cancel') ?>
-    </a>
-    
-    </x-button-container>
+        <a href="<?= site_url(ADMIN_AREA . '/hr/employees') ?>" class="btn btn-outline-secondary btn-lg text-decoration-none px-4 rounded-pill">
+        <?= lang('Hr.cancel') ?>
+    </a>  
+</x-admin-stick-box>
 
-</x-admin-box>
 
     <script>
         document.body.addEventListener('htmx:afterRequest', function(evt) {

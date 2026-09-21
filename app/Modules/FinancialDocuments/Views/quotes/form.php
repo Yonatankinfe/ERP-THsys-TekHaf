@@ -39,7 +39,13 @@ class="back">&larr;
 
 <div id="hx_response"></div>
 
-<form id="myForm" method="post" autocomplete="off" hx-post="<?= $adminLink . 'save' ?>" hx-target="#hx_response" hx-swap="innerHTML">
+<form id="quote-form" 
+    method="post" 
+    autocomplete="off" 
+    hx-post="<?= $adminLink . 'save' ?>" 
+    hx-target="#hx_response" 
+    hx-swap="innerHTML"
+    hx-indicator="#quote-submit-indicator">
 
 <?= csrf_field() ?>
 
@@ -408,10 +414,16 @@ class="back">&larr;
     </div>
 </div>
 
-<x-button-container>
+</x-admin-box>
+
+<!-- Stick box -->
+<x-admin-stick-box>
 
 <?php if ($isEditable): ?>    
-    <x-button><?= lang('FinancialDocuments.save') ?></x-button>
+    <button type="submit" class="btn btn-primary btn-lg px-4 rounded-pill" id="quote-submit">
+        <span id="quote-submit-indicator" class="htmx-indicator spinner-border spinner-border-sm me-1 d-none" role="status"></span>
+        <?= lang('FinancialDocuments.save') ?>
+    </button>    
 <?php else: ?>
 
     <button type="submit" class="btn btn-primary btn-lg rounded-pill px-4 me-2">
@@ -420,8 +432,7 @@ class="back">&larr;
 
 <a href="<?= $backLink ?>" class="btn btn-outline-secondary btn-lg text-decoration-none px-4 rounded-pill"><?= lang('FinancialDocuments.cancel') ?></a>
 
-</x-button-container>
-</x-admin-box>
+</x-admin-stick-box>
 
 </form>
 
@@ -859,6 +870,50 @@ $(document).ready(function () {
     });
 </script>
 
+
+
+<script>
+// Handle form submission button state
+document.getElementById('quote-form')?.addEventListener('htmx:configRequest', function(evt) {
+    
+    // Show loading state on button
+    const submitBtn = document.getElementById('quote-submit');
+    const indicator = document.getElementById('quote-submit-indicator');
+    if (submitBtn && indicator) {
+        submitBtn.disabled = true;
+        indicator.classList.remove('d-none');
+        const icon = submitBtn.querySelector('i');
+        if (icon) icon.style.display = 'none';
+    }
+});
+
+// Reset button state after request
+document.getElementById('quote-form')?.addEventListener('htmx:afterRequest', function(evt) {
+    const submitBtn = document.getElementById('quote-submit');
+    const indicator = document.getElementById('quote-submit-indicator');
+    if (submitBtn && indicator) {
+        submitBtn.disabled = false;
+        indicator.classList.add('d-none');
+        const icon = submitBtn.querySelector('i');
+        if (icon) icon.style.display = 'inline-block';
+    }
+    
+    // Check if response is JSON
+    const contentType = evt.detail.xhr.getResponseHeader('Content-Type');
+    if (contentType && contentType.includes('application/json')) {
+        try {
+            const response = JSON.parse(evt.detail.xhr.response);
+            if (response.success) {
+                // Close modal and reload after delay
+                setTimeout(closeModal, 1500);
+                setTimeout(() => window.location.reload(), 2000);
+            }
+        } catch(e) {
+            // Not JSON, keep HTML response
+        }
+    }
+});
+</script>
 
 
 <?php $this->endSection() ?>

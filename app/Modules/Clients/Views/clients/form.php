@@ -43,7 +43,13 @@ href="<?= url_to('recycler-restore', 'salesrep', $client->id) ?>"><?= lang('Clie
 
 <div id="hx_response"></div>    
 
-<form id="myForm" method="post" autocomplete="off" hx-post="<?= $adminLink . 'save' ?>" hx-target="#hx_response" hx-swap="innerHTML">
+<form id="client-form" 
+method="post" 
+autocomplete="off" 
+hx-post="<?= $adminLink . 'save' ?>" 
+hx-target="#hx_response" 
+hx-swap="innerHTML"
+hx-indicator="#client-submit-indicator">
 
 <x-admin-box>
 
@@ -264,12 +270,18 @@ echo error('primary_email');
 </div>  
 </fieldset>
         
-
-<x-button-container>
-<x-button><?= lang('Clients.save') ?></x-button>
-</x-button-container>
-
 </x-admin-box>
+
+
+<!-- Stick box -->
+<x-admin-stick-box>
+    <button type="submit" class="btn btn-primary btn-lg px-4 rounded-pill" id="client-submit">
+        <span id="client-submit-indicator" class="htmx-indicator spinner-border spinner-border-sm me-1 d-none" role="status"></span>
+        <?= lang('Clients.save') ?>
+    </button>
+
+    <a href="<?= site_url(ADMIN_AREA . '/customers') ?>" class="btn btn-outline-secondary btn-lg text-decoration-none px-4 rounded-pill"><?= lang('Purchasing.cancel') ?></a>    
+</x-admin-stick-box>
 
 </form>
 
@@ -320,6 +332,51 @@ document.querySelectorAll('.ts-floating select').forEach((el) => {
     });
 });
 
+</script>
+
+
+
+<script>
+// Handle form submission button state
+document.getElementById('client-form')?.addEventListener('htmx:configRequest', function(evt) {
+    
+    // Show loading state on button
+    const submitBtn = document.getElementById('client-submit');
+    const indicator = document.getElementById('client-submit-indicator');
+    if (submitBtn && indicator) {
+        submitBtn.disabled = true;
+        indicator.classList.remove('d-none');
+        const icon = submitBtn.querySelector('i');
+        if (icon) icon.style.display = 'none';
+    }
+});
+
+// Reset button state after request
+document.getElementById('client-form')?.addEventListener('htmx:afterRequest', function(evt) {
+    const submitBtn = document.getElementById('client-submit');
+    const indicator = document.getElementById('client-submit-indicator');
+    if (submitBtn && indicator) {
+        submitBtn.disabled = false;
+        indicator.classList.add('d-none');
+        const icon = submitBtn.querySelector('i');
+        if (icon) icon.style.display = 'inline-block';
+    }
+    
+    // Check if response is JSON
+    const contentType = evt.detail.xhr.getResponseHeader('Content-Type');
+    if (contentType && contentType.includes('application/json')) {
+        try {
+            const response = JSON.parse(evt.detail.xhr.response);
+            if (response.success) {
+                // Close modal and reload after delay
+                setTimeout(closeModal, 1500);
+                setTimeout(() => window.location.reload(), 2000);
+            }
+        } catch(e) {
+            // Not JSON, keep HTML response
+        }
+    }
+});
 </script>
 
 
