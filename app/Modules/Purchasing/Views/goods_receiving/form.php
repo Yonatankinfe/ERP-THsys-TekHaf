@@ -496,8 +496,11 @@ class="back">&larr;
     </div>
 </div>  
 
-<x-button-container>
+</x-admin-box>
 
+<!-- Stick box -->
+<x-admin-stick-box>
+   
     <?php if ($isEditable): ?>
         <x-button><?= lang('Purchasing.save') ?></x-button>
     <?php else: ?>
@@ -513,8 +516,9 @@ class="back">&larr;
         <?= lang('Purchasing.cancel') ?>
         </a>
 
-</x-button-container>
-</x-admin-box>    
+</x-admin-stick-box>
+
+
 </form>        
 
 <div id="modals-container"></div>

@@ -618,8 +618,12 @@ class="back">&larr;
     <input type="hidden" name="grand_total" id="grand_total" value="0">
     <input type="hidden" name="total_quantity" id="total_quantity" value="0">
 
-    <x-button-container>
-        <?php if ($isEditable): ?>
+</x-admin-box>
+
+
+<!-- Stick box -->
+<x-admin-stick-box>
+           <?php if ($isEditable): ?>
             <x-button><?= lang('Purchasing.save') ?></x-button>
             <a href="<?= $backLink ?>" class="btn btn-outline-secondary btn-lg text-decoration-none rounded-pill px-4"><?= lang('Purchasing.cancel') ?></a>
         <?php else: ?>
@@ -627,11 +631,8 @@ class="back">&larr;
             <i class="fas fa-lock"></i> <?= lang('Inventory.save') ?> <?= lang('Purchasing.labelLocked') ?>
         </button>
             <a href="<?= $backLink ?>" class="btn btn-outline-secondary btn-lg text-decoration-none rounded-pill px-4"><?= lang('Purchasing.cancel') ?></a>
-        <?php endif; ?>
-    </x-button-container>
-
-</x-admin-box>
-
+        <?php endif; ?>  
+</x-admin-stick-box>
 
 
 </form>
