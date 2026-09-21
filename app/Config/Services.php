@@ -35,7 +35,7 @@ class Services extends BaseService
         if ($getShared) {
             return static::getSharedInstance('goodsReceivingService');
         }
-        
+
         return new \App\Modules\Purchasing\Services\GoodsReceivingService(
             model('App\Modules\Purchasing\Models\GoodsReceivingModel'),
             model('App\Modules\Purchasing\Models\GoodsReceivingItemModel'),
@@ -54,18 +54,18 @@ class Services extends BaseService
         if ($getShared) {
             return static::getSharedInstance('goodsReceivingPermissionService');
         }
-        
+
         return new \App\Modules\Purchasing\Services\GoodsReceivingPermissionService(
             model('Bonfire\Users\Models\UserModel')
         );
     }
-    
+
     public static function itemService($getShared = true)
     {
         if ($getShared) {
             return static::getSharedInstance('itemService');
         }
-        
+
         return new \App\Modules\Items\Services\ItemService(
             model('App\Modules\Items\Models\ItemModel'),
             model('App\Modules\Items\Models\ItemCategoryModel'),
@@ -80,11 +80,11 @@ class Services extends BaseService
         if ($getShared) {
             return static::getSharedInstance('itemPermissionService');
         }
-        
+
         return new \App\Modules\Items\Services\ItemPermissionService(
             model('Bonfire\Users\Models\UserModel')
         );
-    }
+    }  
 
     // ===================================================================
     // BSC Module Services
@@ -95,7 +95,7 @@ class Services extends BaseService
         if ($getShared) {
             return static::getSharedInstance('perspectiveService');
         }
-        
+
         return new \App\Modules\Bsc\Services\PerspectiveService(
             model('App\Modules\Bsc\Models\BscPerspectivesModel'),
             model('App\Modules\Bsc\Models\BscObjectivesModel'),
@@ -108,7 +108,7 @@ class Services extends BaseService
         if ($getShared) {
             return static::getSharedInstance('objectiveService');
         }
-        
+
         return new \App\Modules\Bsc\Services\ObjectiveService(
             model('App\Modules\Bsc\Models\BscObjectivesModel'),
             model('App\Modules\Bsc\Models\BscPerspectivesModel')
@@ -120,14 +120,14 @@ class Services extends BaseService
         if ($getShared) {
             return static::getSharedInstance('kpiService');
         }
-        
+
         return new \App\Modules\Bsc\Services\KpiService(
             model('App\Modules\Bsc\Models\BscKpisModel'),
             model('App\Modules\Bsc\Models\BscObjectivesModel')
         );
-    }  
-    
-     public static function thresholdService($getShared = true)
+    }
+
+    public static function thresholdService($getShared = true)
     {
         if ($getShared) {
             return static::getSharedInstance('thresholdService');
@@ -149,7 +149,7 @@ class Services extends BaseService
         );
     }
 
-        public static function unitService($getShared = true)
+    public static function unitService($getShared = true)
     {
         if ($getShared) {
             return static::getSharedInstance('unitService');
@@ -170,5 +170,40 @@ class Services extends BaseService
             model('App\Modules\Bsc\Models\BscFormulasModel')
         );
     }
-    
+
+
+    // ===================================================================
+    // Quote Module Services
+    // ===================================================================
+
+    public static function quoteService($getShared = true)
+    {
+        if ($getShared) {
+            return static::getSharedInstance('quoteService');
+        }
+        
+        return new \App\Modules\FinancialDocuments\Services\QuoteService(
+            model('App\Modules\FinancialDocuments\Models\FinancialDocumentModel'),
+            model('App\Modules\FinancialDocuments\Models\FinancialDocumentItemModel'),
+            model('App\Modules\Clients\Models\ClientModel'),
+            model('Bonfire\Users\Models\UserModel'),
+            model('App\Modules\Hr\Models\EmployeesModel'),
+            model('App\Modules\Items\Models\ItemModel'),
+            model('App\Modules\TaxRates\Models\TaxRatesModel')
+        );
+    }
+
+    public static function quotePermissionService($getShared = true)
+    {
+
+        if ($getShared) {
+            return static::getSharedInstance('quotePermissionService');
+        }
+
+        return new \App\Modules\FinancialDocuments\Services\QuotePermissionService(
+            model('Bonfire\Users\Models\UserModel')
+        );
+
+    }
+
 }
