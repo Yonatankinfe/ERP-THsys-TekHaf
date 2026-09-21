@@ -11,7 +11,17 @@
 <div id="hx_response"></div>
 
 <div class="customer_item_interest_form" id="customer_item_interest_form">
-<form id="frmSaveInterest" name="frmSaveInterest" hx-boost="false" method="post" action="" autocomplete="off" hx-include="closest .customer_item_interest_form" hx-post="<?= $adminLink . 'saveStatusFollowUp' ?>" hx-target="#hx_response" hx-swap="innerHTML" hx-disabled-elt="find input[type='submit']">
+<form id="frmSaveInterest" 
+name="frmSaveInterest" 
+hx-boost="false" 
+method="post" 
+action="" 
+autocomplete="off" 
+hx-include="closest .customer_item_interest_form" 
+hx-post="<?= $adminLink . 'saveStatusFollowUp' ?>" 
+hx-target="#hx_response" 
+hx-swap="innerHTML" 
+hx-disabled-elt="find input[type='submit']">
 <?= csrf_field() ?> 
 
 <div class="modal-header border-0">
@@ -91,7 +101,7 @@
 </div>
 
 <div class="modal-footer border-top-0">
-<input type="submit" class="btn btn-primary px-4 rounded-pill" id="btnSave" name="btnSave" value="<?= lang('Clients.saveStatus') ?>">
+<input type="submit" class="btn btn-primary px-4 rounded-pill" id="btnSave" name="btnSave" value="<?= lang('Clients.save') ?>">
 <button type="button" class="btn btn-light px-4 rounded-pill" onclick="closeModal()"><?= lang('Clients.close') ?></button>
 
 </div>
@@ -102,22 +112,25 @@
 </div>
 </div>
 
+
 <script>
+
+
+
 // Wait a tiny bit for DOM to settle after HTMX swap
 setTimeout(function() {
     // TomSelect initialization
     const feedbackSelect = document.getElementById('feedback_id');
-    if (feedbackSelect && !feedbackSelect.tomselect) {
-        new TomSelect("#feedback_id", {
-            create: false,
+
+    new TomSelect("#feedback_id",{
+        create: false,
             sortField: {
                 field: "text",
                 direction: "asc"
-            },
-            placeholder: "Choose predefined feedback...",
-            dropdownParent: 'body'
-        });
-    }
+            },        
+        placeholder: "Choose predefined feedback...",
+    });
+
     
     // Flatpickr initialization
     <?php
