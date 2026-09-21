@@ -1,7 +1,7 @@
 <div id="modal-backdrop" class="modal-backdrop fade show" style="display:block;"></div>
 <div id="modal" class="modal fade show" style="display:block;" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="approvalModalLabel">
 
-<div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+<div class="modal-dialog modal-xl modal-dialog-centered">
 <div class="modal-content">
 
 <div class="modal-header border-0">

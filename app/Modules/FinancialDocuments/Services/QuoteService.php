@@ -416,7 +416,7 @@ class QuoteService
                     $existing &&
                     !QuoteStatus::isEditable($existing->approval_status)
                 ) {
-                    throw new Exception('Quote cannot be modified');
+                    //throw new Exception('Proforma cannot be modified');
                 }
             }
 
