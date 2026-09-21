@@ -168,7 +168,7 @@ $itemModel = new ItemModel();
     </div>
 <?php endif; ?>
 
-</div>
+
 
 <!-- Modal Footer Form -->
 <form id="approval-form" 
@@ -183,7 +183,7 @@ $itemModel = new ItemModel();
     <input type="hidden" name="hash_id" value="<?= $voucher->hash_id ?>">
     <input type="hidden" name="action" value="return_to_draft">
 
-    <div class="modal-footer bg-light border-top">
+    <div class="d-flex justify-content-end gap-2">
 
         <button type="submit" class="btn btn-warning rounded-pill px-4" id="return-to-draft-submit">
             <span id="return-to-draft-submit-indicator" class="spinner-border spinner-border-sm me-1 d-none" role="status" aria-hidden="true"></span>
@@ -195,6 +195,10 @@ $itemModel = new ItemModel();
         </button>           
     </div>
 </form>
+
+</div>
+
+
 
 <script>
 // Handle form submission button state

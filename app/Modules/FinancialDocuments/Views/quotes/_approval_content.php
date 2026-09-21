@@ -5,7 +5,7 @@ $itemModel = new ItemModel();
 
 ?>
 
-<div class="modal-body p-4 mtl-modal-body">
+<div class="modal-body mtl-modal-body">
 
 <div class="row justify-content-end">
 <div class="col-auto">
@@ -155,24 +155,6 @@ $itemModel = new ItemModel();
         </div>
     </div>
 
-
-
-<?php if (!empty($voucher->notes)): ?>
-    <div class="row mb-4">
-        <div class="col-12">
-            <div class="info-box p-3 rounded">
-                <small class="text-muted">Notes</small>
-                <p class="mb-0"><?= nl2br(esc($voucher->notes)) ?></p>
-            </div>
-        </div>
-    </div>
-<?php endif; ?>
-
-</div>
-
-
-
-<!-- Modal Footer Form -->
 <form id="approval-form" 
     hx-post="<?= $adminLink . 'process-approval' ?>"
     hx-target="#approval-alerts"
@@ -185,9 +167,8 @@ $itemModel = new ItemModel();
     <input type="hidden" name="hash_id" value="<?= $voucher->hash_id ?>">
     <input type="hidden" name="action" value="<?= $voucher->approval_status === 'draft' ? 'request' : 'approve' ?>">
 
-    <div class="modal-footer bg-light border-top">
- 
-
+    <!-- Button wrapper aligned to the right -->
+    <div class="d-flex justify-content-end gap-2">
         <?php if ($voucher->approval_status === 'draft'): ?>
             <button type="submit" class="btn btn-primary px-4 rounded-pill" id="approval-submit">
                 <span id="approval-submit-indicator" class="spinner-border spinner-border-sm me-1 d-none" role="status"><span class="visually-hidden">Loading...</span></span>
@@ -205,6 +186,12 @@ $itemModel = new ItemModel();
         </button>           
     </div>
 </form>
+
+
+</div>
+
+<!-- Modal Footer Form  needs adjustment-->
+
 
 <script>
 // Handle form submission button state

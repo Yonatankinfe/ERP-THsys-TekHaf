@@ -1,0 +1,972 @@
+:root {
+    /* Single source of truth for the brand accent — was 3 different
+       blues (--bs-primary, --bf-blue, --primary-color). Kept in sync
+       with erp-theme.css's --erp-primary by value (not by @import,
+       so this works regardless of stylesheet load order). */
+    --bs-primary: #1a56a8;
+    --bf-blue: #1a56a8;
+    --primary-color: #1a56a8;
+
+    --bf-body-bg: #F1F5F9;
+    --bf-sidebar-bg: #252535;
+    --bf-sidebar-bg-active: #353555;
+    --bf-sidebar-subnav-bg-active: #454565;
+    --bf-sidebar-text: #adadc5;
+    --bf-black: #222222;
+    --bf-grey: #727272;
+    --bf-light-grey: #d2d2d2;
+    --bf-white: #f7f7f7;
+
+    /* Status colors — was Bootstrap 3's old saturated palette
+       (#5cb85c/#5bc0de/#f0ad4e/#d9534f) sitting in Bootstrap 5
+       variable names. Now the same muted tones as erp-theme.css. */
+    --bs-success: #1e8e3e;
+    --bs-info: #1a56a8;
+    --bs-warning: #b06000;
+    --bs-danger: #d93025;
+    --bf-success: #1e8e3e;
+
+    /* RGB companions — Bootstrap 5.3's own utilities (.text-primary,
+       .bg-primary, .border-primary, .link-primary) read these, not
+       the hex variables above. Without these, those utilities keep
+       rendering Bootstrap's stock blue/green/etc. regardless of the
+       hex overrides. */
+    --bs-primary-rgb: 26, 86, 168;
+    --bs-success-rgb: 30, 142, 62;
+    --bs-info-rgb: 26, 86, 168;
+    --bs-warning-rgb: 176, 96, 0;
+    --bs-danger-rgb: 217, 48, 37;
+
+    /* Required-field marker stays a distinct color on purpose —
+       it needs to stand out, not blend into the brand blue. */
+    --secondary-color: #6bc5b2;
+    --accent-color: #fd7e50;
+    --light-bg: #f8f9fa;
+    --card-bg: #ffffff;
+    --text-color: #4a5568;
+
+    /* Bootstrap 5.3's utility classes (.text-primary, .bg-primary,
+       .border-primary, .link-primary) read the *-rgb variant for
+       opacity math, not the hex one above — both are needed. */
+    --bs-primary-rgb: 26, 86, 168;
+    --bs-success-rgb: 30, 142, 62;
+    --bs-info-rgb: 26, 86, 168;
+    --bs-warning-rgb: 176, 96, 0;
+    --bs-danger-rgb: 217, 48, 37;
+}
+
+/* Bootstrap 5.3's own components (.btn-primary etc.) have their
+   colors compiled to literal hex at build time in the CDN file —
+   they do NOT read --bs-primary at runtime. Since this stylesheet
+   loads after bootstrap.min.css, redeclaring the same component
+   variables here wins the cascade and makes buttons follow the
+   brand accent without needing a custom Sass build. */
+.btn-primary {
+    --bs-btn-bg: #1a56a8;
+    --bs-btn-border-color: #1a56a8;
+    --bs-btn-hover-bg: #16498f;
+    --bs-btn-hover-border-color: #164a8f;
+    --bs-btn-active-bg: #13407e;
+    --bs-btn-active-border-color: #133b73;
+    --bs-btn-disabled-bg: #1a56a8;
+    --bs-btn-disabled-border-color: #1a56a8;
+    --bs-btn-focus-shadow-rgb: 26, 86, 168;
+}
+.btn-outline-primary {
+    --bs-btn-color: #1a56a8;
+    --bs-btn-border-color: #1a56a8;
+    --bs-btn-hover-bg: #1a56a8;
+    --bs-btn-hover-border-color: #1a56a8;
+    --bs-btn-active-bg: #1a56a8;
+    --bs-btn-active-border-color: #1a56a8;
+    --bs-btn-disabled-color: #1a56a8;
+    --bs-btn-disabled-border-color: #1a56a8;
+    --bs-btn-focus-shadow-rgb: 26, 86, 168;
+}
+.btn-success {
+    --bs-btn-bg: #1e8e3e;
+    --bs-btn-border-color: #1e8e3e;
+    --bs-btn-hover-bg: #197935;
+    --bs-btn-hover-border-color: #197935;
+    --bs-btn-active-bg: #166a2e;
+    --bs-btn-active-border-color: #166a2e;
+    --bs-btn-disabled-bg: #1e8e3e;
+    --bs-btn-disabled-border-color: #1e8e3e;
+    --bs-btn-focus-shadow-rgb: 30, 142, 62;
+}
+/* .btn-danger / .btn-warning / .btn-info follow the identical
+   pattern once they're actually used somewhere — same recipe,
+   just the hex values from the palette above. */
+
+
+/*
+ * --------------------------------------------------------------------------
+ * LAYOUT
+ * --------------------------------------------------------------------------
+ */
+body {
+    font-size: 1rem;
+    background: var(--bf-body-bg);
+}
+
+.feather {
+    width: 16px;
+    height: 16px;
+    vertical-align: text-bottom;
+}
+
+.page-head a.back {
+    color: var(--bf-grey);
+    text-decoration: none;
+}
+
+.page-head a.back:hover {
+    text-decoration: underline;
+}
+
+a {
+    text-decoration: none;
+}
+
+a:hover {
+    text-decoration: underline;
+}
+
+/*
+ * Main
+ */
+.main {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    overflow: hidden;
+}
+
+/*
+ * Sidebar
+ */
+
+.sidebar {
+    /* width: 220px; */
+    top: 0;
+    left: 0;
+    bottom: 0;
+    padding: 0;
+    box-shadow: inset -1px 0 0 rgba(0, 0, 0, .1);
+    background-color: var(--bf-sidebar-bg);
+    transition: all 0.3s;
+    position: relative;
+    z-index: 600;
+}
+
+.sidebar-wrap {
+    height: 100%;
+    padding-bottom: 50px;
+    width: 220px;
+    /* This is the key change. It makes the content scrollable. */
+    overflow-y: auto;
+}
+
+.sidebar-wrap .sidebar-toggle {
+    border-top: 1px solid var(--bf-sidebar-bg-active);
+}
+
+.sidebar .nav {
+    position: relative;
+}
+
+.sidebar .nav-item .nav-link {
+    font-weight: 500;
+    font-size: 15px;
+    color: var(--bf-sidebar-text);
+    padding: 12px 16px;
+}
+
+.sidebar .nav-link .feather {
+    margin-right: 4px;
+    color: var(--bf-grey);
+}
+
+.sidebar .nav-link .fas,
+.sidebar .nav-link .far {
+    margin-right: 8px;
+}
+
+.sidebar .nav-item .nav-link.active {
+    color: var(--bf-white);
+    background-color: var(--bf-sidebar-bg-active);
+    text-decoration: none;
+}
+
+.sidebar .nav .nav-link.active {
+    border-left: 2px solid var(--bf-sidebar-text);
+}
+
+.sidebar .subnav .nav-link.active {
+    border-left: 2px solid var(--bf-sidebar-bg-active);
+}
+
+.sidebar .nav-link:hover {
+    background-color: var(--bf-sidebar-bg-active);
+    text-decoration: none;
+}
+
+.sidebar .subnav .nav-link:hover {
+    background-color: var(--bf-sidebar-subnav-bg-active) !important;
+}
+
+.sidebar .nav-link:hover .feather,
+.sidebar .nav-link.active .feather {
+    color: inherit;
+}
+
+.sidebar a.sidebar-toggle {
+    background: var(--bf-sidebar-bg);
+    border-top: 1px solid var(--bf-sidebar-bg-active);
+}
+
+/* Sub-folder navs */
+.sidebar .subnav {
+    background-color: var(--bf-sidebar-bg-active);
+    width: auto;
+    min-width: 150px;
+    border: 1px solid var(--bf-sidebar-bg-active);
+}
+
+.sidebar .subnav.active {
+    border-left: 2px solid var(--bf-sidebar-text);
+}
+
+.sidebar .subnav .nav-link {
+    padding-left: 40px;
+    padding-right: 40px;
+}
+
+.sidebar .subnav .nav-link:hover {
+    background-color: var(--bf-sidebar-bg-active);
+}
+
+.sidebar .subnav .nav-title {
+    display: none;
+}
+
+.sidebar .subnav .nav-link.active {
+    background-color: var(--bf-sidebar-subnav-bg-active);
+}
+
+.sidebar .nav-title .nav-link {
+    color: var(--bf-white);
+    font-weight: 600;
+    border-bottom: 1px solid var(--bf-sidebar-text);
+}
+
+.sidebar .nav .flyout {
+    display: none;
+}
+
+.sidebar .flyout .nav-link {
+    background-color: var(--bf-sidebar-bg);
+    padding-left: 16px;
+}
+
+.sidebar .nav:hover .flyout {
+    display: block;
+    position: absolute;
+    left: 220px;
+}
+
+.sidebar-heading {
+    font-size: 75%;
+    font-weight: 500;
+    text-transform: uppercase;
+    opacity: 0.5;
+    color: var(--bf-sidebar-text);
+}
+
+/* Collapsed Sidebar */
+.sidebar.collapsed .sidebar-wrap {
+    width: 45px;
+}
+
+.sidebar.collapsed .subnav {
+    position: absolute;
+}
+
+.sidebar.collapsed .nav-link {
+    padding-right: 0;
+}
+
+.sidebar.collapsed .nav-item span,
+.sidebar.collapsed .site-name,
+.sidebar.collapsed .sidebar-heading {
+    display: none !important;
+}
+
+.sidebar.collapsed .sidebar-toggle i {
+    transform: rotate(180deg);
+    transition: 0.5s;
+}
+
+.sidebar.collapsed .subnav.active {
+    display: none;
+}
+
+.sidebar.collapsed .nav:hover .active,
+.sidebar.collapsed .nav:hover .flyout {
+    display: block !important;
+    left: 45px;
+}
+
+.sidebar.collapsed .flyout .nav-link,
+.sidebar.collapsed .active .nav-link {
+    padding-left: 16px;
+}
+
+.sidebar.collapsed .flyout .nav-item span,
+.sidebar.collapsed .active .nav-item span {
+    display: inherit !important;
+}
+
+.sidebar.collapsed .flyout .nav-title,
+.sidebar.collapsed .active .nav-title {
+    display: block;
+}
+
+.sidebar .site-stamp {
+    display: inline-block;
+    width: 32px;
+    font-size: 0.85em;
+    margin: .05em;
+    margin-left: -8px;
+    color: var(--bf-sidebar-bg);
+    background-color: var(--bf-sidebar-text);
+}
+
+/*
+ * Navbar
+ */
+.navbar-brand {
+    padding-top: .75rem;
+    padding-bottom: .75rem;
+    font-size: 1rem;
+    background-color: rgba(0, 0, 0, .25);
+    box-shadow: inset -1px 0 0 rgba(0, 0, 0, .25);
+}
+
+.navbar .navbar-toggler {
+    top: .25rem;
+}
+
+.navbar .form-control {
+    padding: .75rem 1rem;
+    border-width: 0;
+    border-radius: 0;
+}
+
+/*
+ * --------------------------------------------------------------------------
+ * FORMS
+ * --------------------------------------------------------------------------
+ */
+
+.form-control-dark {
+    color: #fff;
+    border-color: rgba(255, 255, 255, .1);
+}
+
+.form-control-dark:focus {
+    border-color: transparent;
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, .25);
+}
+
+label.form-label {
+    font-weight: bolder !important;
+    margin-top: 0.5rem;
+}
+
+/* Native checkboxes/radios default to the browser's own blue unless
+   told otherwise — one line makes them follow the brand accent. */
+:root {
+    accent-color: var(--primary-color);
+}
+
+/* Consistent keyboard-navigation outline, distinct from mouse-click
+   focus (which Bootstrap's own box-shadow focus rings already handle). */
+:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
+}
+
+/* Same issue as .btn-primary: Bootstrap's validation-state colors
+   are compiled to literal hex, not wired to --bs-danger/--bs-success
+   at runtime. Overriding here (loads after bootstrap.min.css). */
+.form-control.is-invalid, .form-select.is-invalid,
+.was-validated .form-control:invalid, .was-validated .form-select:invalid {
+    border-color: var(--bs-danger);
+}
+.form-control.is-invalid:focus, .form-select.is-invalid:focus,
+.was-validated .form-control:invalid:focus, .was-validated .form-select:invalid:focus {
+    box-shadow: 0 0 0 0.25rem rgba(217, 48, 37, 0.25);
+}
+.invalid-feedback {
+    color: var(--bs-danger);
+}
+.form-control.is-valid, .form-select.is-valid,
+.was-validated .form-control:valid, .was-validated .form-select:valid {
+    border-color: var(--bf-success);
+}
+.valid-feedback {
+    color: var(--bf-success);
+}
+
+fieldset {
+    border-top: solid 1px var(--bf-light-grey);
+    padding-bottom: 1rem;
+    padding-top:0.5rem;
+    margin-bottom: 1rem;
+}
+
+fieldset.first {
+    border-top: solid 0px;
+    padding-top: 0;
+}
+
+input[type="checkbox"]:indeterminate {
+    opacity: 0.3;
+}
+
+/*
+ * --------------------------------------------------------------------------
+ * TABS
+ * --------------------------------------------------------------------------
+ */
+.nav-tabs .nav-item .nav-link,
+.nav-tabs .nav-item .nav-link {
+    font-size: 20px;
+    color: var(--bf-grey);
+    padding: 0.75rem 1rem;
+}
+
+.nav-tabs .nav-item .nav-link:hover {
+    background: rgba(255, 255, 255, 0.5);
+}
+
+.nav-tabs .nav-item .nav-link.active {
+    background: #fff !important;
+    color: var(--bf-black) !important;
+}
+
+.nav-tabs .nav-item .nav-link.active:hover {
+    text-decoration: none !important;
+}
+
+/*
+ * --------------------------------------------------------------------------
+ * BUTTONS
+ * --------------------------------------------------------------------------
+ */
+
+.btn-primary {
+    color: var(--bf-white);
+}
+
+.btn-3-dots:after {
+    content: '\2026';
+    border: none !important;
+    font-size: 36px;
+    margin-top: -10px;
+    line-height: 0;
+}
+
+/*
+ * --------------------------------------------------------------------------
+ * ALERTS
+ * --------------------------------------------------------------------------
+ */
+
+#alerts-wrapper {
+    position: absolute;
+    top: 30px !important;
+    right: 1% !important;
+    left: auto !important;
+    min-width: 20rem !important;
+    z-index: 9999;
+}
+
+#alerts-wrapper .alert {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--bf-white);
+    border: 1px solid var(--bf-light-grey);
+    opacity: 0.95;
+}
+
+#alerts-wrapper .alert-message {
+    flex: 1;
+}
+
+#alerts-wrapper .alert-primary {
+    border-bottom: 3px solid var(--bs-primary);
+}
+
+#alerts-wrapper .alert-info {
+    border-bottom: 3px solid var(--bs-info);
+}
+
+#alerts-wrapper .alert-warning {
+    border-bottom: 3px solid var(--bs-warning);
+}
+
+#alerts-wrapper .alert-danger {
+    border-bottom: 3px solid var(--bs-danger);
+}
+
+#alerts-wrapper .alert-success {
+    border-bottom: 3px solid var(--bs-success);
+}
+
+.text-info {
+    color: var(--bs-info);
+}
+
+.text-danger {
+    color: var(--bs-danger);
+}
+
+.text-warning {
+    color: var(--bs-warning);
+}
+
+.text-success {
+    color: var(--bf-success);
+}
+
+/*
+ * --------------------------------------------------------------------------
+ * RESOURCE FILTERS
+ * --------------------------------------------------------------------------
+ */
+.filters {
+    padding: 1rem 1rem 1.5rem 1rem;
+}
+
+.filters h2 {
+    font-size: 0.86rem;
+    font-weight: lighter;
+    text-transform: uppercase;
+}
+
+.filters ul {
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--bf-light-grey);
+    margin-bottom: 1.38rem;
+    min-width: 11rem;
+}
+
+.filters ul:last-child {
+    border-bottom: none;
+}
+
+.filters li {
+    font-size: 1rem;
+}
+
+.filters li .form-check-label {
+    color: var(--bf-black);
+    font-weight: 300;
+}
+
+/*
+ * --------------------------------------------------------------------------
+ * USER AVATARS
+ * --------------------------------------------------------------------------
+ */
+.avatar {
+    width: 52px;
+    height: 52px;
+    background-color: #999;
+    border-radius: 50%;
+    font-family: sans-serif;
+    color: #fff;
+    font-weight: bold;
+    font-size: 16px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/*
+ * --------------------------------------------------------------------------
+ * DASHBOARD
+ * --------------------------------------------------------------------------
+ */
+.dashboard-cell-container {
+    padding: 1rem;
+    margin-bottom: 1rem;
+}
+
+.quick-link {
+    display: inline-block;
+    height: 100px;
+    margin: 0.3em 1em 1em 0em;
+}
+
+.quick-link a {
+    color: var(--bf-black);
+    text-decoration: none;
+    font-size: 24px;
+    height: 100%;
+    width: auto;
+    padding: 1rem;
+    text-align: center;
+    border: 1px solid var(--bf-grey);
+    border-radius: 0.5rem;
+    display: inline-block;
+    opacity: 0.5;
+}
+
+.quick-link a:hover {
+    opacity: 1.0;
+    box-shadow: 0 0 0.5rem rgba(0, 0, 0, .1);
+}
+
+.quick-link a i {
+    display: block;
+}
+
+/*
+ * --------------------------------------------------------------------------
+ * OFFLINE
+ * --------------------------------------------------------------------------
+ */
+.alert-offline {
+    font-size: 14px;
+    margin-bottom: 0;
+    padding: 7px;
+    text-align: center;
+    opacity: 0.7;
+}
+
+.alert-offline:hover {
+    opacity: 1.0;
+}
+
+.main.offline {
+    top: 37px;
+}
+
+/*
+ * --------------------------------------------------------------------------
+ * ALPINE.JS
+ * --------------------------------------------------------------------------
+ */
+[x-cloak] {
+    display: none !important;
+}
+
+/*
+ * --------------------------------------------------------------------------
+ * LOGS MODULE
+ * --------------------------------------------------------------------------
+ */
+
+.no-wrap {
+    white-space: nowrap;
+}
+
+
+/* Collapsible parent items */
+.nav-group .collapsible-toggle {
+    cursor: pointer;
+}
+
+/* Child item indentation */
+.nav-group .subnav {
+    margin-left: 0rem;
+}
+
+/* Active state */
+.nav-link.active {
+    background-color: rgba(255, 255, 255, 0.1);
+}
+
+
+.btn-3-dots-new::after {
+  content: "⋮"; /* Using the standard vertical ellipsis character */
+  border: none; /* Remove the default arrow */
+  vertical-align: middle;
+  font-size: 1.85em; /* Adjust the size as needed */
+  line-height: 0.8; /* Adjust the line height to make it more compact */
+  letter-spacing: -0.1em; /* Adjust letter spacing to control boldness */
+}
+
+
+
+.required:after {
+    content: " *";
+    color: var(--accent-color);
+}        
+
+
+.status-badge {
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-weight: 600;
+    font-size: 0.85rem;
+}
+
+.status-completed {
+    background-color: #e6f7f3;
+    color: var(--bf-success);
+    border: 1px solid #b8e6db;
+}
+
+.status-pending {
+    background-color: #fef7e0;
+    color: var(--bs-warning);
+    border: 1px solid #ffd8b3;
+}
+
+.status-partial {
+    background-color: #f4f8fd;
+    color: var(--primary-color);
+    border: 1px solid #b3d1ff;
+}
+
+.status-draft {
+    background-color: #f1f3f4;
+    color: var(--bf-grey);
+    border: 1px solid var(--bf-light-grey);
+}        
+
+.product-image {
+    width: 60px;
+    height: 60px;
+    object-fit: cover;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+    background-color: #f8fafc;
+}
+
+
+.form-control {
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+    padding: 10px 12px;
+    transition: all 0.3s;
+}
+
+.form-control:focus, .form-select:focus {
+    border-color: var(--primary-color);
+    /* rgba below is --primary-color (#1a56a8) as raw numbers — CSS
+       can't derive rgba() from a hex custom property directly, so
+       if the accent changes again this needs a manual update too. */
+    box-shadow: 0 0 0 0.25rem rgba(26, 86, 168, 0.25);
+}
+
+.form-label {
+    font-weight: 500;
+    margin-bottom: 8px;
+    color: var(--text-color);
+}
+
+/* Reusable wrapper for TomSelect + Floating Labels */
+.ts-floating.form-floating > .ts-wrapper.form-control {
+    padding: 0;
+    height: calc(3.5rem + 2px); /* Matches Bootstrap 5 default height */
+}
+
+.ts-floating.form-floating > .ts-wrapper .ts-control {
+    padding-top: 1.625rem;
+    padding-bottom: 0.625rem;
+    border: none;
+    background: transparent;
+    box-shadow: none;
+    display: flex;
+    align-items: center;
+}
+
+/* Logic to move the label up when the select has data or is clicked */
+.ts-floating.form-floating > .ts-wrapper.has-items + label,
+.ts-floating.form-floating > .ts-wrapper.focus + label {
+    transform: scale(0.85) translateY(-0.5rem) translateX(0.15rem);
+    opacity: 0.65;
+}
+
+/* Fix for the dropdown arrow position */
+.ts-floating.form-floating .ts-wrapper.single .ts-control {
+    background-position: right 0.75rem center;
+}
+
+
+.ts-dropdown {
+    z-index: 1060 !important; /* Bootstrap modal is 1055 */
+}
+
+/*
+ * --------------------------------------------------------------------------
+ * APPROVAL STEPPER (renderStepper())
+ * Moved from the master layout's inline <style> block and restyled —
+ * was using an unrelated teal (#86c9c9ff) and raw Bootstrap red,
+ * matching neither the brand accent nor the muted status tones.
+ * --------------------------------------------------------------------------
+ */
+.odoo-stepper {
+    display: flex;
+    list-style: none;
+    padding: 0;
+    font-family: sans-serif;
+    font-weight: 500;
+}
+
+.odoo-stepper .step {
+    padding: 10px 20px 10px 35px;
+    background-color: #f1f3f4;
+    color: var(--bf-grey);
+    position: relative;
+    margin-right: 5px;
+    clip-path: polygon(95% 0%, 100% 50%, 95% 100%, 0% 100%, 5% 50%, 0% 0%);
+    cursor: default;
+    min-width: 120px;
+    text-align: center;
+}
+
+.odoo-stepper .step:first-child {
+    clip-path: polygon(95% 0%, 100% 50%, 95% 100%, 0% 100%, 0% 0%);
+    padding-left: 20px;
+}
+
+.odoo-stepper .step.active {
+    background-color: var(--primary-color);
+    color: #fff;
+}
+
+.odoo-stepper .step:hover {
+    background-color: var(--erp-primary-tint-strong, #eaf1fb);
+}
+
+.odoo-stepper .step.rejected {
+    color: var(--bs-danger);
+}
+
+.odoo-stepper .step.rejected::before {
+    background-color: var(--bs-danger);
+    border-color: var(--bs-danger);
+    color: white;
+    content: "✕";
+}
+
+.odoo-stepper .step.rejected::after {
+    background-color: var(--bs-danger);
+}
+
+/*
+ * --------------------------------------------------------------------------
+ * Consolidated from the master layout's inline <style> blocks —
+ * not color-related, just moved here so there's one stylesheet
+ * instead of styling scattered across the layout file too.
+ * --------------------------------------------------------------------------
+ */
+.hover-button {
+    opacity: 0;
+    visibility: hidden;
+    transition: all 0.15s ease;
+}
+
+.hover-reveal-row:hover .hover-button {
+    opacity: 1;
+    visibility: visible;
+}
+
+.hover-button:hover {
+    opacity: 1 !important;
+    visibility: visible !important;
+}
+
+.htmx-indicator {
+    opacity: 0;
+    transition: opacity 500ms ease-in;
+}
+
+.htmx-request .htmx-indicator {
+    opacity: 1;
+}
+
+.htmx-request.htmx-indicator {
+    opacity: 1;
+}
+
+.cursor-move {
+    cursor: move;
+    cursor: grab;
+    cursor: -moz-grab;
+    cursor: -webkit-grab;
+}
+
+.cursor-move:active {
+    cursor: grabbing;
+    cursor: -moz-grabbing;
+    cursor: -webkit-grabbing;
+}
+
+.bg-yellow-lt {
+    background-color: #fff9e6 !important;
+}
+
+.sortable-ghost {
+    opacity: 0.5;
+    background-color: #f8f9fa;
+}
+
+.sortable-chosen {
+    background-color: #fff9e6;
+}
+
+.sortable-drag {
+    opacity: 0.8;
+    transform: rotate(2deg);
+}
+
+.ui-autocomplete {
+    position: absolute;
+    z-index: 1000;
+    cursor: default;
+    padding: 0;
+    margin-top: 2px;
+    list-style: none;
+    background-color: #ffffff;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+    box-shadow: 0 5px 10px rgba(0, 0, 0, 0.2);
+}
+
+.ui-autocomplete > li > div {
+    display: block;
+    padding: 10px 20px;
+    clear: both;
+    font-weight: normal;
+    line-height: 1.92857143;
+    color: #333333;
+    font-size: 14px;
+    white-space: wrap !important;
+    overflow-wrap: break-word;
+    word-break: break-all;
+    font-family: Helvetica, sans-serif, Verdana, Arial;
+    list-style-position: outside;
+}
+
+.ui-state-hover,
+.ui-state-active,
+.ui-state-focus {
+    text-decoration: none;
+    color: #262626;
+    background-color: #f5f5f5;
+    cursor: pointer;
+}
+
+.ui-helper-hidden-accessible {
+    display: none;
+}

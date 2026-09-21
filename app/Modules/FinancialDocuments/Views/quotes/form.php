@@ -70,8 +70,6 @@ class="back">&larr;
 <?php endif; ?>
 
 
-
-
 <?php if (! is_null($financialDocument->id)) : ?>
     <input type="hidden" name="id" value="<?= $financialDocument->id ?>">
 <?php endif; ?>
@@ -83,6 +81,8 @@ class="back">&larr;
 <?php if (! is_null($financialDocument->user_id)) : ?>
     <input type="hidden" name="user_id" value="<?= $financialDocument->user_id ?>">
 <?php endif; ?>
+
+<input type="hidden" id="approval_status" name="approval_status" value="<?= old('approval_status', $financialDocument->approval_status ?? 'draft') ?>">
 
 <div class="card bg-white p-2 p-sm-2 mb-4 border rounded-3 shadow-sm">
   <div class="card-body"> 
@@ -405,9 +405,7 @@ class="back">&larr;
             </div>
         </div>                
 
-               
-           
-</div>
+    </div>
 </div>
 
 <x-button-container>
@@ -416,7 +414,7 @@ class="back">&larr;
     <x-button><?= lang('FinancialDocuments.save') ?></x-button>
 <?php else: ?>
 
-    <button type="button" class="btn btn-secondary btn-lg rounded-pill px-4 me-2" disabled title="Editing is disabled for finalized records">
+    <button type="submit" class="btn btn-primary btn-lg rounded-pill px-4 me-2">
         <i class="fas fa-lock"></i> <?= lang('FinancialDocuments.save') ?> <?= lang('FinancialDocuments.labelLocked') ?></button>
 <?php endif; ?>
 

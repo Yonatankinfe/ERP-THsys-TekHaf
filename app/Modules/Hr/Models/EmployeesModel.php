@@ -321,13 +321,19 @@ class EmployeesModel extends Model
         if ($hireTo)    $builder->where('employees.hire_date <=', $hireTo);
         if ($birthFrom) $builder->where('employees.date_of_birth >=', $birthFrom);
         if ($birthTo)   $builder->where('employees.date_of_birth <=', $birthTo);
+
+
+        // Department filter fix
         if (!empty($department)) {
             if ($department === 'unassigned') {
-                $builder->where('department_id IS NULL');
+                $builder->where('employees.department_id IS NULL');
+            } elseif (is_array($department)) {
+                $builder->whereIn('employees.department_id', $department);
             } else {
-                $builder->where('department_id', $department);
+                $builder->where('employees.department_id', $department);
             }
         }
+        
         // Salary
         if ($salaryAmt > 0) {
             switch ($salaryOp) {
