@@ -18,7 +18,7 @@ class BscKpisController extends AdminController
     protected $kpisLink;
 
     private KpiService $kpiService;
-    
+
     // Models for direct access (legacy support)
     private $kpiModel;
 
@@ -55,6 +55,8 @@ class BscKpisController extends AdminController
             array_merge($this->commonData, [
                 'groupedObjectives' => $this->kpiService->objectivesGrouped(),
                 'objectiveId'       => $objectiveId,
+                'units'             => service('unitService')->forSelect(),     // dynamic — from bsc_units
+                'formulas'          => service('formulaService')->forSelect(),  // dynamic — from bsc_formulas
             ])
         );
     }
@@ -89,7 +91,10 @@ class BscKpisController extends AdminController
 
         return $this->render(
             $this->viewPrefix . '_show_kpi',
-            array_merge($this->commonData, ['kpi' => $kpi])
+            array_merge($this->commonData, [
+                'kpi'     => $kpi,
+                'formula' => $kpi->formula_id ? service('formulaService')->find((int) $kpi->formula_id) : null,
+            ])
         );
     }
 
@@ -104,6 +109,8 @@ class BscKpisController extends AdminController
             array_merge($this->commonData, [
                 'kpi'               => $kpi,
                 'groupedObjectives' => $this->kpiService->objectivesGrouped($id),
+                'units'             => service('unitService')->forSelect(),     // dynamic — from bsc_units
+                'formulas'          => service('formulaService')->forSelect(),  // dynamic — from bsc_formulas
             ])
         );
     }

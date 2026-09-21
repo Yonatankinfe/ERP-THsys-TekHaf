@@ -7,7 +7,10 @@ use CodeIgniter\HTTP\ResponseInterface;
 use Psr\Log\LoggerInterface;
 use Bonfire\Core\AdminController;
 use App\Modules\Bsc\Models\BscPerspectivesModel;
+use App\Modules\Bsc\Models\BscPeriodsModel;
 use App\Modules\Bsc\Services\PerspectiveService;
+use App\Modules\Bsc\Services\PeriodService;
+use App\Modules\Bsc\Services\ThresholdService;
 
 class BscSettingsController extends AdminController
 {
@@ -18,10 +21,13 @@ class BscSettingsController extends AdminController
     protected $perspectivesLink;
     protected $objectivesLink;
     protected $kpisLink;
+    protected $thresholdsLink;
 
     private PerspectiveService $perspectiveService;
-    
-    // Models for direct access (legacy support)
+    private ThresholdService   $thresholdService;
+    private PeriodService      $periodService;
+
+    /** @var BscPerspectivesModel direct access (legacy support) */
     private $perspectiveModel;
 
     protected $commonData = [];
@@ -37,10 +43,10 @@ class BscSettingsController extends AdminController
         $this->perspectivesLink = site_url(ADMIN_AREA . '/settings/bsc/perspectives/');
         $this->objectivesLink   = site_url(ADMIN_AREA . '/settings/bsc/objectives/');
         $this->kpisLink         = site_url(ADMIN_AREA . '/settings/bsc/kpis/');
-        $this->thresholdsLink  = site_url(ADMIN_AREA . '/settings/bsc/thresholds/');
+        $this->thresholdsLink   = site_url(ADMIN_AREA . '/settings/bsc/thresholds/');
 
-        $this->thresholdService = service('thresholdService');
-
+        $this->thresholdService   = service('thresholdService');
+        $this->periodService      = service('periodService');
         $this->perspectiveService = service('perspectiveService');
 
         // Load models for direct access
@@ -60,6 +66,9 @@ class BscSettingsController extends AdminController
         // Hierarchy building moved to service
         $data = $this->perspectiveService->getBscHierarchy();
         $data['thresholds'] = $this->thresholdService->all();
+        $data['periods']    = $this->periodService->all();
+        $data['units']    = service('unitService')->all();
+        $data['formulas'] = service('formulaService')->all();
 
         return $this->render(
             $this->viewPrefix . 'bsc_settings',
