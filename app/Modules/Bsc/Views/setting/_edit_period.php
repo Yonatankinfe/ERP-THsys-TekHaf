@@ -72,7 +72,10 @@
                     </div>
                 </div>
                 <div class="modal-footer border-0 px-4 pb-4 pt-2">
-                    <button type="submit" id="updateBtn" class="btn btn-primary rounded-pill px-4 py-2 fw-semibold"><?= lang('Bsc.update') ?></button>
+                    <button type="submit" id="saveBtn" class="btn btn-primary rounded-pill px-4 py-2 fw-semibold">
+                        <span class="spinner-border spinner-border-sm me-2 d-none" role="status" aria-hidden="true"></span>
+                        <?= lang('Bsc.save') ?: 'Save' ?>
+                    </button>  
                     <button type="button" class="btn btn-light rounded-pill px-4 py-2 fw-semibold text-secondary" onclick="closeModal()"><?= lang('Bsc.cancel') ?></button>
                 </div>
             </form>
@@ -95,5 +98,32 @@
         const form = e.target;
         if (form.tagName === "FORM") form.querySelectorAll("input, textarea, select, button").forEach(el => el.disabled = false);
         alert("An error occurred: " + e.detail.xhr.statusText);
+    });
+</script>
+<script>
+    document.addEventListener("htmx:beforeRequest", function (e) { 
+        var f = e.target; 
+        if (f.tagName === "FORM") {
+            f.querySelectorAll("input, textarea, select, button").forEach(el => el.disabled = true);
+            var spinner = f.querySelector('.spinner-border');
+            if(spinner) spinner.classList.remove('d-none');
+        }
+    });
+    document.addEventListener("htmx:afterRequest", function (e) { 
+        var f = e.target; 
+        if (f.tagName === "FORM") {
+            f.querySelectorAll("input, textarea, select, button").forEach(el => el.disabled = false);
+            var spinner = f.querySelector('.spinner-border');
+            if(spinner) spinner.classList.add('d-none');
+        }
+    });
+    document.addEventListener("htmx:responseError", function (e) { 
+        var f = e.target; 
+        if (f.tagName === "FORM") {
+            f.querySelectorAll("input, textarea, select, button").forEach(el => el.disabled = false);
+            var spinner = f.querySelector('.spinner-border');
+            if(spinner) spinner.classList.add('d-none');
+            alert("An error occurred: " + e.detail.xhr.statusText); 
+        }
     });
 </script>

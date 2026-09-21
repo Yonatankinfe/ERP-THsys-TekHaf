@@ -11,33 +11,8 @@
 #periodsTable tbody tr:hover { background: #fcfcfd; }
 #periodsTable tbody tr:hover .drag-handle { color: #adb5bd; }
 #periodsTable td.td-drag { border-left: 3px solid transparent; transition: border-color 0.15s ease; }
-/*#periodsTable tbody tr:hover td.td-drag { border-left-color: var(--bs-primary); }*/
 #periodsTable td.td-drag .drag-handle { color: #dee2e6; cursor: grab; transition: color 0.2s; font-size: 13px; }
 #periodsTable td.td-drag .drag-handle:active { cursor: grabbing; }
-
-/* Flatpickr must open above Bootstrap modals (modal z-index 1055) */
-@media (min-width: 768px) {
-    #periodsTableView .table-responsive,
-    #thresholdsTableView .table-responsive,
-    #periodsTableView .threshold-table-wrap,
-    #thresholdsTableView .threshold-table-wrap { overflow: visible; }
-}
-
-/* Card view: period cards must not clip their dropdowns.
-   Scoped to periods only — threshold cards keep overflow:hidden
-   because their colored top bar needs the rounded-corner clip. */
-#periodsGrid .threshold-card { overflow: visible; }
-
-#periodsTable .dropdown-menu,
-#periodsGrid .dropdown-menu { z-index: 1060; }
-
-#periodsTable .dropdown-item,
-#periodsGrid .dropdown-item {
-    font-size: 13.5px;
-    display: flex;
-    align-items: center;
-}
-
 
 /* ── Units & Formulas tables (same look as Periods) ── */
 #unitsTable, #formulasTable { margin-bottom: 0; border-collapse: separate; border-spacing: 0; }
@@ -52,159 +27,48 @@
 #unitsTable tbody tr:hover, #formulasTable tbody tr:hover { background: #fcfcfd; }
 #unitsTable tbody tr:hover .drag-handle, #formulasTable tbody tr:hover .drag-handle { color: #adb5bd; }
 #unitsTable td.td-drag, #formulasTable td.td-drag { border-left: 3px solid transparent; transition: border-color 0.15s ease; }
-#unitsTable tbody tr:hover td.td-drag, #formulasTable tbody tr:hover td.td-drag { border-left-color: var(); }
 #unitsTable td.td-drag .drag-handle, #formulasTable td.td-drag .drag-handle { color: #dee2e6; cursor: grab; transition: color 0.2s; font-size: 13px; }
 
+/* ══════════════════════════════════════════════════════════════
+   FIX: Allow dropdown menus to overflow outside table wrappers.
+   All table-wrap containers and table-responsive divs must be
+   overflow:visible so Bootstrap dropdowns are not clipped.
+   ══════════════════════════════════════════════════════════════ */
 @media (min-width: 768px) {
+    #periodsTableView .table-responsive,
+    #thresholdsTableView .table-responsive,
     #unitsTableView .table-responsive,
-    #formulasTableView .table-responsive { overflow: visible; }
-}
-#unitsTable .dropdown-menu, #formulasTable .dropdown-menu { z-index: 1060; }
-#unitsTable .dropdown-item, #formulasTable .dropdown-item { font-size: 13.5px; display: flex; align-items: center; }
-
-
-.persp-accordion .accordion-item {
-    border: 1px solid #e9ecef;
-    border-radius: 12px !important;
-    margin-bottom: 1.25rem;
-    background: #fff;
-}
-.persp-accordion .accordion-button {
-    font-weight: 600;
-    padding: 1.25rem 1.5rem;
-    background: #fff;
-    transition: background 0.2s ease;
-    border-radius: 12px;
-}
-.persp-accordion .accordion-button:hover { background: #fcfcfd; }
-.persp-accordion .accordion-button:not(.collapsed) {
-    background: #fff; color: var(--bs-body-color); box-shadow: none;
-    border-radius: 12px 12px 0 0;
-}
-.persp-accordion .accordion-button:focus { box-shadow: none; }
-.persp-accordion .accordion-body {
-    padding: 1.5rem;
-    background: #fafbfc;
-    border-radius: 0 0 12px 12px;
+    #formulasTableView .table-responsive,
+    #periodsTableView .threshold-table-wrap,
+    #thresholdsTableView .threshold-table-wrap,
+    #unitsTableView .threshold-table-wrap,
+    #formulasTableView .threshold-table-wrap { overflow: visible; }
 }
 
-#thresholdsTable { table-layout: fixed; }
+/* Card view: cards must not clip their dropdowns */
+#periodsGrid .threshold-card,
+#thresholdsGrid .threshold-card { overflow: visible; }
 
-#thresholdsTable th:first-child,
-#thresholdsTable td.td-drag {
-    width: 52px !important;
-    max-width: 52px;
-    padding-right: 0 !important;
-}
+/* Dropdown z-index above everything */
+#periodsTable .dropdown-menu,
+#periodsGrid .dropdown-menu,
+#thresholdsTable .dropdown-menu,
+#thresholdsGrid .dropdown-menu,
+#unitsTable .dropdown-menu,
+#formulasTable .dropdown-menu { z-index: 1060; }
 
-#thresholdsTable td.td-drag .drag-handle {
-    cursor: grab;
-    margin: 0;
-}
-
-.obj-accordion .accordion-item {
-    border: 1px solid #f1f3f5;
-    border-radius: 10px !important;
-    margin-bottom: 1rem;
-    background: #fff;
-}
-.obj-accordion .accordion-button {
-    padding: 1rem 1.25rem;
-    background: #fff;
-    font-weight: 600;
-    font-size: 15px;
-    border-radius: 10px;
-}
-.obj-accordion .accordion-button:hover { background: #fcfcfd; }
-.obj-accordion .accordion-button:not(.collapsed) {
-    background: #fdfdff; color: var(--bs-body-color);
-    border-radius: 10px 10px 0 0;
-}
-.obj-accordion .accordion-body {
-    padding: 1.25rem;
-    background: #fff;
-    border-top: 1px solid #f1f3f5;
-    border-radius: 0 0 10px 10px;
+#periodsTable .dropdown-item,
+#periodsGrid .dropdown-item,
+#unitsTable .dropdown-item,
+#formulasTable .dropdown-item {
+    font-size: 13.5px;
+    display: flex;
+    align-items: center;
 }
 
-.kpi-accordion .accordion-item {
-    border: 1px solid #f1f3f5;
-    border-left: 3px solid #e0e6ed;
-    border-radius: 0 8px 8px 0 !important;
-    margin-bottom: 0.75rem;
-    background: #fdfdff;
-}
-.kpi-accordion .accordion-item:hover { border-left-color: #adb5bd; }
-.kpi-accordion .accordion-button {
-    padding: 0.75rem 1.25rem;
-    background: transparent;
-    font-weight: 500;
-    font-size: 14px;
-    border-radius: 0 8px 0 0;
-}
-.kpi-accordion .accordion-button:not(.collapsed) {
-    background: #fff; color: var(--bs-body-color);
-}
-.kpi-accordion .accordion-body {
-    padding: 1.25rem;
-    background: #fff;
-    border-top: 1px solid #f1f3f5;
-    border-radius: 0 0 0 8px;
-}
-
-.drag-handle { color: #dee2e6; cursor: grab; width: 32px; text-align: center; transition: color 0.2s; }
-.drag-handle:hover { color: #adb5bd; }
-.drag-handle:active { cursor: grabbing; }
-.sort-ghost { opacity: 0.4; background: #f8f9fa !important; border-radius: 8px; }
-
-.mini-progress { height: 4px; border-radius: 2px; background: #e9ecef; overflow: hidden; min-width: 60px; }
-.mini-progress .bar { height: 100%; border-radius: 2px; }
-
-.empty-state-box {
-    border: 2px dashed #e9ecef;
-    border-radius: 12px;
-    padding: 2rem 1rem;
-    text-align: center;
-    background: #fafbfc;
-}
-
-.dropdown-menu { z-index: 1050; box-shadow: 0 4px 12px rgba(0,0,0,0.05); border: 1px solid #e9ecef; }
-
-/* ── Threshold cards ── */
-.threshold-card {
-    border: 1px solid #e9ecef;
-    border-radius: 14px;
-    background: #fff;
-    overflow: hidden;
-    position: relative;
-}
-.threshold-card:hover {
-    transform: translateY(-2px);
-    
-}
-.threshold-card .threshold-bar {
-    height: 6px;
-    width: 100%;
-}
-.threshold-card .threshold-body {
-    padding: 1.25rem 1.5rem;
-}
-
-/* ── DataTables custom tweaks ── */
-.dataTables_wrapper .dataTables_filter input {
-    border: 1px solid #e9ecef;
-    border-radius: 8px;
-    padding: 0.375rem 0.75rem;
-    font-size: 14px;
-}
-.dataTables_wrapper .dataTables_filter input:focus {
-    border-color: var(--bs-primary);
-    box-shadow: 0 0 0 0.2rem rgba(var(--bs-primary-rgb), 0.15);
-}
-
-/* ── Threshold Table (refined) ── */
+/* ── Threshold table (refined) ── */
 .threshold-table-wrap {
-    overflow: hidden;
+    overflow: visible;
     background: #fff;
 }
 
@@ -212,6 +76,7 @@
     margin-bottom: 0;
     border-collapse: separate;
     border-spacing: 0;
+    table-layout: fixed;
 }
 
 #thresholdsTable thead th {
@@ -232,21 +97,26 @@
     vertical-align: middle;
 }
 
-#thresholdsTable tbody tr:last-child td {
-    border-bottom: none;
-}
+#thresholdsTable tbody tr:last-child td { border-bottom: none; }
 
 #thresholdsTable tbody tr {
     transition: background 0.15s ease, box-shadow 0.15s ease;
     position: relative;
 }
 
-#thresholdsTable tbody tr:hover {
-    background: #fcfcfd;
+#thresholdsTable tbody tr:hover { background: #fcfcfd; }
+#thresholdsTable tbody tr:hover .drag-handle { color: #adb5bd; }
+
+#thresholdsTable th:first-child,
+#thresholdsTable td.td-drag {
+    width: 52px !important;
+    max-width: 52px;
+    padding-right: 0 !important;
 }
 
-#thresholdsTable tbody tr:hover .drag-handle {
-    color: #adb5bd;
+#thresholdsTable td.td-drag .drag-handle {
+    cursor: grab;
+    margin: 0;
 }
 
 .td-drag {
@@ -364,3 +234,130 @@
     margin-right: 0.6rem;
     flex-shrink: 0;
 }
+
+/* ── Accordion: Perspectives ── */
+.persp-accordion .accordion-item {
+    border: 1px solid #e9ecef;
+    border-radius: 12px !important;
+    margin-bottom: 1.25rem;
+    background: #fff;
+}
+.persp-accordion .accordion-button {
+    font-weight: 600;
+    padding: 1.25rem 1.5rem;
+    background: #fff;
+    transition: background 0.2s ease;
+    border-radius: 12px;
+}
+.persp-accordion .accordion-button:hover { background: #fcfcfd; }
+.persp-accordion .accordion-button:not(.collapsed) {
+    background: #fff; color: var(--bs-body-color); box-shadow: none;
+    border-radius: 12px 12px 0 0;
+}
+.persp-accordion .accordion-button:focus { box-shadow: none; }
+.persp-accordion .accordion-body {
+    padding: 1.5rem;
+    background: #fafbfc;
+    border-radius: 0 0 12px 12px;
+}
+
+/* ── Accordion: Objectives ── */
+.obj-accordion .accordion-item {
+    border: 1px solid #f1f3f5;
+    border-radius: 10px !important;
+    margin-bottom: 1rem;
+    background: #fff;
+}
+.obj-accordion .accordion-button {
+    padding: 1rem 1.25rem;
+    background: #fff;
+    font-weight: 600;
+    font-size: 15px;
+    border-radius: 10px;
+}
+.obj-accordion .accordion-button:hover { background: #fcfcfd; }
+.obj-accordion .accordion-button:not(.collapsed) {
+    background: #fdfdff; color: var(--bs-body-color);
+    border-radius: 10px 10px 0 0;
+}
+.obj-accordion .accordion-body {
+    padding: 1.25rem;
+    background: #fff;
+    border-top: 1px solid #f1f3f5;
+    border-radius: 0 0 10px 10px;
+}
+
+/* ── Accordion: KPIs ── */
+.kpi-accordion .accordion-item {
+    border: 1px solid #f1f3f5;
+    border-left: 3px solid #e0e6ed;
+    border-radius: 0 8px 8px 0 !important;
+    margin-bottom: 0.75rem;
+    background: #fdfdff;
+}
+.kpi-accordion .accordion-item:hover { border-left-color: #adb5bd; }
+.kpi-accordion .accordion-button {
+    padding: 0.75rem 1.25rem;
+    background: transparent;
+    font-weight: 500;
+    font-size: 14px;
+    border-radius: 0 8px 0 0;
+}
+.kpi-accordion .accordion-button:not(.collapsed) {
+    background: #fff; color: var(--bs-body-color);
+}
+.kpi-accordion .accordion-body {
+    padding: 1.25rem;
+    background: #fff;
+    border-top: 1px solid #f1f3f5;
+    border-radius: 0 0 0 8px;
+}
+
+/* ── Drag & Drop ── */
+.drag-handle { color: #dee2e6; cursor: grab; width: 32px; text-align: center; transition: color 0.2s; }
+.drag-handle:hover { color: #adb5bd; }
+.drag-handle:active { cursor: grabbing; }
+.sort-ghost { opacity: 0.4; background: #f8f9fa !important; border-radius: 8px; }
+
+/* ── Mini progress bar ── */
+.mini-progress { height: 4px; border-radius: 2px; background: #e9ecef; overflow: hidden; min-width: 60px; }
+.mini-progress .bar { height: 100%; border-radius: 2px; }
+
+/* ── Empty state ── */
+.empty-state-box {
+    border: 2px dashed #e9ecef;
+    border-radius: 12px;
+    padding: 2rem 1rem;
+    text-align: center;
+    background: #fafbfc;
+}
+
+/* ── Global dropdown ── */
+.dropdown-menu { z-index: 1050; box-shadow: 0 4px 12px rgba(0,0,0,0.05); border: 1px solid #e9ecef; }
+
+/* ── Threshold cards ── */
+.threshold-card {
+    border: 1px solid #e9ecef;
+    border-radius: 14px;
+    background: #fff;
+    overflow: hidden;
+    position: relative;
+}
+.threshold-card:hover { transform: translateY(-2px); }
+.threshold-card .threshold-bar { height: 6px; width: 100%; }
+.threshold-card .threshold-body { padding: 1.25rem 1.5rem; }
+
+/* ── DataTables custom tweaks ── */
+.dataTables_wrapper .dataTables_filter input {
+    border: 1px solid #e9ecef;
+    border-radius: 8px;
+    padding: 0.375rem 0.75rem;
+    font-size: 14px;
+}
+.dataTables_wrapper .dataTables_filter input:focus {
+    border-color: var(--bs-primary);
+    box-shadow: 0 0 0 0.2rem rgba(var(--bs-primary-rgb), 0.15);
+}
+
+/* ── Flatpickr must open above Bootstrap modals ── */
+.flatpickr-calendar { z-index: 2000 !important; }

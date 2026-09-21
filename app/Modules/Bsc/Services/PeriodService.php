@@ -137,28 +137,9 @@ class PeriodService
             return ['Start date must be earlier than end date.'];
         }
 
-        // 2) Both dates must belong to the SAME Ethiopian quarter.
-        //    (Derived with andegna/calendar — nothing is stored.
-        //     Delete this block if free-form date ranges are wanted;
-        //     the overlap rule below still prevents duplicates.)
-        try {
-            $startEth = $this->ethQuarter($start);
-            $endEth   = $this->ethQuarter($end);
-        } catch (Exception $e) {
-            return ['Could not convert the dates to the Ethiopian calendar: ' . $e->getMessage()];
-        }
+        // 2) Ethiopian quarter restriction REMOVED to allow free-form date ranges.
 
-        if ($startEth['year'] !== $endEth['year'] || $startEth['quarter'] !== $endEth['quarter']) {
-            return [sprintf(
-                'The start and end dates must belong to the same Ethiopian quarter (start: Q%d of %d E.C., end: Q%d of %d E.C.).',
-                $startEth['quarter'],
-                $startEth['year'],
-                $endEth['quarter'],
-                $endEth['year']
-            )];
-        }
-
-        // 3) Periods may not overlap each other (prevents duplicate quarters).
+        // 3) Periods may not overlap each other (prevents duplicate periods).
         $errors = [];
         foreach ($this->model->findOverlapping($start, $end, $exceptId) as $other) {
             $errors[] = sprintf(

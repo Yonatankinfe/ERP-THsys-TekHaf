@@ -373,10 +373,6 @@
                     </button>
                 </div>
             <?php else: ?>
-
-
-                       
-                
                 <!-- Table View (Default) -->
                 <div id="thresholdsTableView">
                     <div class="threshold-table-wrap">
@@ -573,7 +569,6 @@
                                 <thead>
                                     <tr>
                                         <th style="width: 52px;"></th>
-                                        <th style="width: 70px; text-align: center;"><?= lang('Bsc.sortOrder') ?: 'Order' ?></th>
                                         <th><?= lang('Bsc.period') ?></th>
                                         <th style="width: 19%;"><?= lang('Bsc.startDate') ?></th>
                                         <th style="width: 19%;"><?= lang('Bsc.endDate') ?></th>
@@ -589,9 +584,7 @@
                                             <td class="td-drag">
                                                 <i class="fas fa-grip-vertical drag-handle"></i>
                                             </td>
-                                            <td class="text-center">
-                                                <span class="order-badge"><?= (int) $period->sort_order + 1 ?></span>
-                                            </td>
+                                           
                                             <td style="max-width:240px;">
                                                 <div class="d-flex align-items-center gap-2">
                                                     <span class="fw-bold text-truncate"><?= esc($period->name) ?></span>
@@ -614,12 +607,11 @@
                                             </td>
                                             <td class="small"><?= (int) $period->durationDays() ?></td>
                                             <td>
-                                                <form class="d-inline" hx-post="<?= url_to('bsc-period-toggle', $period->id) ?>" hx-swap="innerHTML">
-                                                    <?= csrf_field() ?>
-                                                    <button type="submit" class="btn btn-sm rounded-pill fw-semibold px-3 <?= $period->is_active ? 'btn-success' : 'btn-outline-secondary' ?>">
-                                                        <?= $period->is_active ? lang('Bsc.active') : lang('Bsc.inactive') ?>
-                                                    </button>
-                                                </form>
+                                                <?php if ($period->is_active): ?>
+                                                    <span class="badge bg-success rounded-pill px-3 py-2"><?= lang('Bsc.active') ?></span>
+                                                <?php else: ?>
+                                                    <span class="badge bg-secondary rounded-pill px-3 py-2"><?= lang('Bsc.inactive') ?></span>
+                                                <?php endif; ?>
                                             </td>
                                             <td class="text-end">
                                                 <div class="dropdown">
@@ -723,12 +715,11 @@
                                                 <span class="fw-bold"><?= (int) $period->durationDays() ?> <?= lang('Bsc.days') ?></span>
                                             </div>
                                             <div class="text-end">
-                                                <form class="d-inline" hx-post="<?= url_to('bsc-period-toggle', $period->id) ?>" hx-swap="innerHTML">
-                                                    <?= csrf_field() ?>
-                                                    <button type="submit" class="btn btn-sm rounded-pill fw-semibold px-3 <?= $period->is_active ? 'btn-success' : 'btn-outline-secondary' ?>">
-                                                        <?= $period->is_active ? lang('Bsc.active') : lang('Bsc.inactive') ?>
-                                                    </button>
-                                                </form>
+                                                <?php if ($period->is_active): ?>
+                                                    <span class="badge bg-success rounded-pill px-3 py-2"><?= lang('Bsc.active') ?></span>
+                                                <?php else: ?>
+                                                    <span class="badge bg-secondary rounded-pill px-3 py-2"><?= lang('Bsc.inactive') ?></span>
+                                                <?php endif; ?>
                                             </div>
                                         </div>
 
@@ -812,12 +803,11 @@
                                                     <td><span class="badge bg-light text-secondary border rounded-pill"><?= esc($unit->symbol) ?></span></td>
                                                     <td class="small text-muted text-truncate" style="max-width:260px;"><?= esc($unit->description ?? '—') ?></td>
                                                     <td>
-                                                        <form class="d-inline" hx-post="<?= url_to('bsc-unit-toggle', $unit->id) ?>" hx-swap="innerHTML">
-                                                            <?= csrf_field() ?>
-                                                            <button type="submit" class="btn btn-sm rounded-pill fw-semibold px-3 <?= $unit->is_active ? 'btn-success' : 'btn-outline-secondary' ?>">
-                                                                <?= $unit->is_active ? lang('Bsc.active') : lang('Bsc.inactive') ?>
-                                                            </button>
-                                                        </form>
+                                                        <?php if ($unit->is_active): ?>
+                                                            <span class="badge bg-success  rounded-pill px-3 py-2"><?= lang('Bsc.active') ?></span>
+                                                        <?php else: ?>
+                                                            <span class="badge bg-secondary rounded-pill px-3 py-2"><?= lang('Bsc.inactive') ?></span>
+                                                        <?php endif; ?>
                                                     </td>
                                                     <td class="text-end">
                                                         <div class="dropdown">
@@ -898,12 +888,11 @@
                                                         <?php endforeach; ?>
                                                     </td>
                                                     <td>
-                                                        <form class="d-inline" hx-post="<?= url_to('bsc-formula-toggle', $formula->id) ?>" hx-swap="innerHTML">
-                                                            <?= csrf_field() ?>
-                                                            <button type="submit" class="btn btn-sm rounded-pill fw-semibold px-3 <?= $formula->is_active ? 'btn-success' : 'btn-outline-secondary' ?>">
-                                                                <?= $formula->is_active ? lang('Bsc.active') : lang('Bsc.inactive') ?>
-                                                            </button>
-                                                        </form>
+                                                        <?php if ($formula->is_active): ?>
+                                                            <span class="badge bg-success  rounded-pill px-3 py-2"><?= lang('Bsc.active') ?></span>
+                                                        <?php else: ?>
+                                                            <span class="badge bg-secondary  rounded-pill px-3 py-2"><?= lang('Bsc.inactive') ?></span>
+                                                        <?php endif; ?>
                                                     </td>
                                                     <td class="text-end">
                                                         <div class="dropdown">
@@ -942,8 +931,7 @@
 <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
 
 <script>
-
-    // ── View Toggle Logic ──
+    // ── View Toggle Logic (Thresholds) ──
     const viewTableBtn = document.getElementById('viewTableBtn');
     const viewCardBtn = document.getElementById('viewCardBtn');
     const tableView = document.getElementById('thresholdsTableView');
@@ -951,73 +939,108 @@
 
     if (viewTableBtn && viewCardBtn) {
         viewTableBtn.addEventListener('click', function() {
-            tableView.classList.remove('d-none');
-            cardView.classList.add('d-none');
-            viewTableBtn.classList.add('active');
-            viewCardBtn.classList.remove('active');
-            lucide.createIcons();
+            tableView.classList.remove('d-none'); cardView.classList.add('d-none');
+            viewTableBtn.classList.add('active'); viewCardBtn.classList.remove('active');
+            if (typeof lucide !== 'undefined') lucide.createIcons();
         });
-
         viewCardBtn.addEventListener('click', function() {
-            tableView.classList.add('d-none');
-            cardView.classList.remove('d-none');
-            viewTableBtn.classList.remove('active');
-            viewCardBtn.classList.add('active');
-            lucide.createIcons();
+            tableView.classList.add('d-none'); cardView.classList.remove('d-none');
+            viewTableBtn.classList.remove('active'); viewCardBtn.classList.add('active');
+            if (typeof lucide !== 'undefined') lucide.createIcons();
         });
     }
 
-    // ── Initialize DataTable ──
-    var thrTable = null;
-    if (typeof $.fn.DataTable !== 'undefined' && $('#thresholdsTable').length) {
-        thrTable = $('#thresholdsTable').DataTable({
-            paging: true,
-            searching: true,
-            info: true,
-            dom: 'lrtip',
-            order: [],
-            autoWidth: false,               // ← stop DataTables from overriding your widths
-            columnDefs: [
-                { orderable: false, targets: [0, 5] },
-                { width: '52px',  targets: 0 },
-                { width: '70px',  targets: 4 },
-                { width: '90px',  targets: 5 }
-            ],
-            drawCallback: function () {
-                initThresholdTableDrag();
+    // ── View Toggle Logic (Periods) ──
+    const periodViewTableBtn = document.getElementById('periodViewTableBtn');
+    const periodViewCardBtn  = document.getElementById('periodViewCardBtn');
+    const periodTableView    = document.getElementById('periodsTableView');
+    const periodCardView     = document.getElementById('periodsCardView');
+
+    if (periodViewTableBtn && periodViewCardBtn) {
+        periodViewTableBtn.addEventListener('click', function () {
+            periodTableView.classList.remove('d-none'); periodCardView.classList.add('d-none');
+            periodViewTableBtn.classList.add('active'); periodViewCardBtn.classList.remove('active');
+        });
+        periodViewCardBtn.addEventListener('click', function () {
+            periodTableView.classList.add('d-none'); periodCardView.classList.remove('d-none');
+            periodViewTableBtn.classList.remove('active'); periodViewCardBtn.classList.add('active');
+        });
+    }
+
+    // ── Initialize DataTables ──
+    var thrTable = null, periodTable = null, unitTable = null, formulaTable = null;
+
+    if (typeof $.fn.DataTable !== 'undefined') {
+        if ($('#thresholdsTable').length) {
+            thrTable = $('#thresholdsTable').DataTable({
+                paging: true, searching: true, info: true, dom: 'lrtip', order: [], autoWidth: false,
+                columnDefs: [ { orderable: false, targets: [0, 5] }, { width: '52px', targets: 0 }, { width: '70px', targets: 4 }, { width: '90px', targets: 5 } ],
+                drawCallback: function () { initThresholdTableDrag(); }
+            });
+            $('#thr-search').on('keyup', function () { thrTable.search(this.value).draw(); });
+        }
+
+        if ($('#periodsTable').length) {
+            periodTable = $('#periodsTable').DataTable({
+                paging: true, searching: true, info: true, dom: 'lrtip', order: [], autoWidth: false,
+                columnDefs: [ { orderable: false, targets: [0, 6] }, { width: '52px', targets: 0 }, { width: '19%', targets: [2, 3] }, { width: '80px', targets: 4 }, { width: '120px', targets: 5 }, { width: '90px', targets: 6 } ],
+                drawCallback: function () { initPeriodTableDrag(); }
+            });
+            $('#period-search').on('keyup', function () { periodTable.search(this.value).draw(); });
+        }
+
+        if ($('#unitsTable').length) {
+            unitTable = $('#unitsTable').DataTable({
+                paging: true, searching: true, info: true, dom: 'lrtip', order: [], autoWidth: false,
+                columnDefs: [ { orderable: false, targets: [0, 6] }, { width: '52px', targets: 0 }, { width: '70px', targets: 1 }, { width: '100px', targets: 3 }, { width: '120px', targets: 5 }, { width: '90px', targets: 6 } ],
+                drawCallback: function () { initUfTableDrag('unitsTableBody', '<?= url_to('bsc-unit-reorder') ?>'); }
+            });
+            $('#unit-search').on('keyup', function () { unitTable.search(this.value).draw(); });
+        }
+
+        if ($('#formulasTable').length) {
+            formulaTable = $('#formulasTable').DataTable({
+                paging: true, searching: true, info: true, dom: 'lrtip', order: [], autoWidth: false,
+                columnDefs: [ { orderable: false, targets: [0, 6] }, { width: '52px', targets: 0 }, { width: '70px', targets: 1 }, { width: '120px', targets: 5 }, { width: '90px', targets: 6 } ],
+                drawCallback: function () { initUfTableDrag('formulasTableBody', '<?= url_to('bsc-formula-reorder') ?>'); }
+            });
+            $('#formula-search').on('keyup', function () { formulaTable.search(this.value).draw(); });
+        }
+    }
+
+    // ── Tab Events for DataTables columns adjustment ──
+    document.querySelectorAll('#bscSettingsTab button[data-bs-toggle="tab"]').forEach(function(btn) {
+        btn.addEventListener('shown.bs.tab', function (e) {
+            var target = e.target.getAttribute('data-bs-target');
+            if (target === '#thresholds-panel' && thrTable) thrTable.columns.adjust().draw();
+            if (target === '#periods-panel' && periodTable) periodTable.columns.adjust().draw();
+            if (target === '#units-formulas-panel') {
+                if (unitTable) unitTable.columns.adjust().draw();
+                if (formulaTable) formulaTable.columns.adjust().draw();
             }
         });
-
-        $('#thr-search').on('keyup', function () {
-            thrTable.search(this.value).draw();
+    });
+    
+    document.querySelectorAll('#units-formulas-panel button[data-bs-toggle="pill"]').forEach(function(btn) {
+        btn.addEventListener('shown.bs.tab', function (e) {
+            var target = e.target.getAttribute('data-bs-target');
+            if (target === '#uf-units-pane' && unitTable) unitTable.columns.adjust().draw();
+            if (target === '#uf-formulas-pane' && formulaTable) formulaTable.columns.adjust().draw();
         });
-    }
+    });
 
-    // ── Re-calculate widths when the Thresholds tab becomes visible ──
-    var thresholdsTabBtn = document.getElementById('thresholds-tab');
-    if (thresholdsTabBtn) {
-        thresholdsTabBtn.addEventListener('shown.bs.tab', function () {
-            if (thrTable) {
-                thrTable.columns.adjust().draw();
-            }
-        });
-    }
-
-    // ── Search: filter perspectives, objectives & KPIs ──────
+    // ── Search: filter perspectives, objectives & KPIs ──
     $('#bsc-search').on('keyup', function () {
         var term = this.value.toLowerCase().trim();
-
         document.querySelectorAll('.perspective-item').forEach(function (persp) {
             var perspNameEl = persp.querySelector('.accordion-button .fw-bold');
             var perspName   = perspNameEl ? perspNameEl.textContent.toLowerCase() : '';
             var perspMatch  = perspName.includes(term);
-
             var hasObjMatch = false;
             persp.querySelectorAll('.objective-item').forEach(function (obj) {
                 var objNameEl = obj.querySelector('.accordion-button .fw-semibold');
                 var objName   = objNameEl ? objNameEl.textContent.toLowerCase() : '';
                 var objMatch  = objName.includes(term);
-
                 var hasKpiMatch = false;
                 obj.querySelectorAll('.kpi-item').forEach(function (kpi) {
                     var kpiText = kpi.textContent.toLowerCase();
@@ -1025,11 +1048,9 @@
                     kpi.style.display = kpiMatch ? '' : 'none';
                     if (kpiMatch) hasKpiMatch = true;
                 });
-
                 var objShouldShow = objMatch || hasKpiMatch || term === '';
                 obj.style.display = objShouldShow ? '' : 'none';
                 if (objShouldShow) hasObjMatch = true;
-
                 if (term !== '' && (hasKpiMatch || objMatch)) {
                     var objCollapse = obj.querySelector('.accordion-collapse');
                     if (objCollapse && !objCollapse.classList.contains('show')) {
@@ -1037,10 +1058,8 @@
                     }
                 }
             });
-
             var perspShouldShow = perspMatch || hasObjMatch || term === '';
             persp.style.display = perspShouldShow ? '' : 'none';
-
             if (term !== '' && perspShouldShow) {
                 var perspCollapse = persp.querySelector('.accordion-collapse');
                 if (perspCollapse && !perspCollapse.classList.contains('show')) {
@@ -1050,84 +1069,43 @@
         });
     });
 
-    // ── Drag & drop: reorder Perspectives ─
-    var mainAccordion = document.getElementById('perspectivesAccordion');
-    if (mainAccordion) {
-        Sortable.create(mainAccordion, {
-            handle: '.drag-handle',
-            animation: 150,
-            ghostClass: 'sort-ghost',
-            draggable: '.perspective-item',
-            onEnd: function () { savePerspectiveOrder(); }
-        });
-    }
-
-    // ── Drag & drop: reorder Objectives ─
-    document.querySelectorAll('.obj-accordion').forEach(function (acc) {
-        Sortable.create(acc, {
-            handle: '.drag-handle',
-            animation: 150,
-            ghostClass: 'sort-ghost',
-            draggable: '.objective-item',
-            onEnd: function () { saveObjectiveOrder(); }
-        });
-    });
-
-    // ── Drag & drop: reorder KPIs ─
-    document.querySelectorAll('.kpi-accordion').forEach(function (acc) {
-        Sortable.create(acc, {
-            handle: '.drag-handle',
-            animation: 150,
-            ghostClass: 'sort-ghost',
-            draggable: '.kpi-item',
-            onEnd: function () { saveKpiOrder(); }
-        });
-    });
-
-    // ── Drag & drop: reorder Thresholds (Table) ──
-    // Wrapped in a function so it can be re-called after DataTables redraws
-    var thresholdTableSortable = null;
-
-    function initThresholdTableDrag() {
-        var thresholdsTableBody = document.getElementById('thresholdsTableBody');
-        if (!thresholdsTableBody) return;
-
-        // Destroy previous instance if exists
-        if (thresholdTableSortable) {
-            thresholdTableSortable.destroy();
+    // ── Drag & drop: Accordion (Perspectives, Objectives, KPIs) ──
+    if (typeof Sortable !== 'undefined') {
+        var mainAccordion = document.getElementById('perspectivesAccordion');
+        if (mainAccordion) {
+            Sortable.create(mainAccordion, { handle: '.drag-handle', animation: 150, ghostClass: 'sort-ghost', draggable: '.perspective-item', onEnd: function () { savePerspectiveOrder(); } });
         }
-
-        thresholdTableSortable = Sortable.create(thresholdsTableBody, {
-            handle: '.drag-handle',
-            animation: 150,
-            ghostClass: 'sort-ghost',
-            draggable: 'tr',
-            onEnd: function () {
-                syncViewOrder('thresholdsTableBody', 'thresholdsGrid');
-                saveThresholdOrder();
-            }
+        document.querySelectorAll('.obj-accordion').forEach(function (acc) {
+            Sortable.create(acc, { handle: '.drag-handle', animation: 150, ghostClass: 'sort-ghost', draggable: '.objective-item', onEnd: function () { saveObjectiveOrder(); } });
+        });
+        document.querySelectorAll('.kpi-accordion').forEach(function (acc) {
+            Sortable.create(acc, { handle: '.drag-handle', animation: 150, ghostClass: 'sort-ghost', draggable: '.kpi-item', onEnd: function () { saveKpiOrder(); } });
         });
     }
 
-    // Initialize on page load
-    initThresholdTableDrag();
-
-    // ── Drag & drop: reorder Thresholds (Cards) ─
-    var thresholdsGrid = document.getElementById('thresholdsGrid');
-    if (thresholdsGrid) {
-        Sortable.create(thresholdsGrid, {
-            handle: '.drag-handle',
-            animation: 150,
-            ghostClass: 'sort-ghost',
-            draggable: '.col-md-6',  // ← FIXED: match the actual card wrapper class
-            onEnd: function () {
-                syncViewOrder('thresholdsGrid', 'thresholdsTableBody');
-                saveThresholdOrder();
-            }
+    // ── Drag & drop: Thresholds ──
+    var thresholdTableSortable = null;
+    function initThresholdTableDrag() {
+        if (typeof Sortable === 'undefined') return;
+        var tbody = document.getElementById('thresholdsTableBody');
+        if (!tbody) return;
+        if (thresholdTableSortable) thresholdTableSortable.destroy();
+        thresholdTableSortable = Sortable.create(tbody, {
+            handle: '.drag-handle', animation: 150, ghostClass: 'sort-ghost', draggable: 'tr',
+            onEnd: function () { syncViewOrder('thresholdsTableBody', 'thresholdsGrid'); saveThresholdOrder(); }
         });
     }
+    
+    if (typeof Sortable !== 'undefined') {
+        var thresholdsGrid = document.getElementById('thresholdsGrid');
+        if (thresholdsGrid) {
+            Sortable.create(thresholdsGrid, {
+                handle: '.drag-handle', animation: 150, ghostClass: 'sort-ghost', draggable: '.col-md-6',
+                onEnd: function () { syncViewOrder('thresholdsGrid', 'thresholdsTableBody'); saveThresholdOrder(); }
+            });
+        }
+    }
 
-    // ── Helper to sync view order between Table and Card views ──
     function syncViewOrder(sourceContainerId, targetContainerId) {
         var sourceItems = document.querySelectorAll('#' + sourceContainerId + ' .threshold-item');
         var targetContainer = document.getElementById(targetContainerId);
@@ -1135,44 +1113,75 @@
         sourceItems.forEach(function(item) {
             var id = item.getAttribute('data-id');
             var targetItem = document.querySelector('#' + targetContainerId + ' .threshold-item[data-id="' + id + '"]');
-            if (targetItem) {
-                targetContainer.appendChild(targetItem);
+            if (targetItem) targetContainer.appendChild(targetItem);
+        });
+    }
+
+    // ── Drag & drop: Periods ──
+    var periodTableSortable = null;
+    function initPeriodTableDrag() {
+        if (typeof Sortable === 'undefined') return;
+        var tbody = document.getElementById('periodsTableBody');
+        if (!tbody) return;
+        if (periodTableSortable) periodTableSortable.destroy();
+        periodTableSortable = Sortable.create(tbody, {
+            handle: '.drag-handle', animation: 150, ghostClass: 'sort-ghost',
+            onEnd: function () {
+                savePeriodOrder(Array.from(tbody.querySelectorAll('tr.period-item')).map(function (r) { return r.getAttribute('data-id'); }));
             }
         });
     }
 
+    if (typeof Sortable !== 'undefined') {
+        var periodsGrid = document.getElementById('periodsGrid');
+        if (periodsGrid) {
+            Sortable.create(periodsGrid, {
+                handle: '.drag-handle', animation: 150, ghostClass: 'sort-ghost', draggable: '.period-item',
+                onEnd: function () {
+                    savePeriodOrder(Array.from(periodsGrid.querySelectorAll('.period-item')).map(function (c) { return c.getAttribute('data-id'); }));
+                }
+            });
+        }
+    }
+
+    // ── Drag & drop: Units & Formulas ──
+    function initUfTableDrag(tbodyId, url) {
+        if (typeof Sortable === 'undefined') return;
+        var tbody = document.getElementById(tbodyId);
+        if (!tbody) return;
+        if (tbody._sortable) tbody._sortable.destroy();
+        tbody._sortable = Sortable.create(tbody, {
+            handle: '.drag-handle', animation: 150, ghostClass: 'sort-ghost',
+            onEnd: function () {
+                saveUfOrder(url, Array.from(tbody.querySelectorAll('tr')).map(function (r) { return r.getAttribute('data-id'); }));
+            }
+        });
+    }
+
+    // ── Helper Functions for Saving Orders ──
     function savePerspectiveOrder() {
         var ids = [];
-        document.querySelectorAll('#perspectivesAccordion .perspective-item[data-id]').forEach(function (item) {
-            ids.push(item.getAttribute('data-id'));
-        });
+        document.querySelectorAll('#perspectivesAccordion .perspective-item[data-id]').forEach(function (item) { ids.push(item.getAttribute('data-id')); });
         fetch('<?= url_to("bsc-perspective-reorder") ?>', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', '<?= csrf_token() ?>': '<?= csrf_hash() ?>' },
+            method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', '<?= csrf_token() ?>': '<?= csrf_hash() ?>' },
             body: JSON.stringify({ ids: ids })
         }).catch(function (err) { console.error('Perspective reorder failed:', err); });
     }
 
     function saveObjectiveOrder() {
         var ids = [];
-        document.querySelectorAll('.obj-accordion .objective-item[data-id]').forEach(function (item) {
-            ids.push(item.getAttribute('data-id'));
-        });
+        document.querySelectorAll('.obj-accordion .objective-item[data-id]').forEach(function (item) { ids.push(item.getAttribute('data-id')); });
         fetch('<?= url_to("bsc-objective-reorder") ?>', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', '<?= csrf_token() ?>': '<?= csrf_hash() ?>' },
+            method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', '<?= csrf_token() ?>': '<?= csrf_hash() ?>' },
             body: JSON.stringify({ ids: ids })
         }).catch(function (err) { console.error('Objective reorder failed:', err); });
     }
 
     function saveKpiOrder() {
         var ids = [];
-        document.querySelectorAll('.kpi-accordion .kpi-item[data-id]').forEach(function (item) {
-            ids.push(item.getAttribute('data-id'));
-        });
+        document.querySelectorAll('.kpi-accordion .kpi-item[data-id]').forEach(function (item) { ids.push(item.getAttribute('data-id')); });
         fetch('<?= url_to("bsc-kpi-reorder") ?>', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', '<?= csrf_token() ?>': '<?= csrf_hash() ?>' },
+            method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', '<?= csrf_token() ?>': '<?= csrf_hash() ?>' },
             body: JSON.stringify({ ids: ids })
         }).catch(function (err) { console.error('KPI reorder failed:', err); });
     }
@@ -1181,203 +1190,47 @@
         var ids = [];
         var isTableView = !document.getElementById('thresholdsTableView').classList.contains('d-none');
         var selector = isTableView ? '#thresholdsTableBody .threshold-item' : '#thresholdsGrid .threshold-item';
-        document.querySelectorAll(selector).forEach(function (item) {
-            ids.push(item.getAttribute('data-id'));
-        });
+        document.querySelectorAll(selector).forEach(function (item) { ids.push(item.getAttribute('data-id')); });
         fetch('<?= url_to("bsc-threshold-reorder") ?>', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', '<?= csrf_token() ?>': '<?= csrf_hash() ?>' },
+            method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', '<?= csrf_token() ?>': '<?= csrf_hash() ?>' },
             body: JSON.stringify({ ids: ids })
         }).catch(function (err) { console.error('Threshold reorder failed:', err); });
     }
 
-        // ── Search: filter periods ──────────────────────────────
-    $('#period-search').on('keyup', function () {
-        var term = this.value.toLowerCase().trim();
-        document.querySelectorAll('#periodsTableBody tr').forEach(function (row) {
-            var haystack = row.getAttribute('data-search') || row.textContent.toLowerCase();
-            row.style.display = (term === '' || haystack.includes(term)) ? '' : 'none';
+    function savePeriodOrder(ids) {
+        $.ajax({
+            url: '<?= url_to('bsc-period-reorder') ?>', type: 'POST', contentType: 'application/json', dataType: 'json',
+            data: JSON.stringify({ ids: ids }), headers: { 'X-CSRF-TOKEN': '<?= csrf_hash() ?>' }
         });
-    });
+    }
 
-
-        /* ── Units & Formulas: search + drag ordering ── */
     function saveUfOrder(url, ids) {
         $.ajax({
             url: url, type: 'POST', contentType: 'application/json', dataType: 'json',
-            data: JSON.stringify({ ids: ids }),
-            headers: { 'X-CSRF-TOKEN': '<?= csrf_hash() ?>' }
+            data: JSON.stringify({ ids: ids }), headers: { 'X-CSRF-TOKEN': '<?= csrf_hash() ?>' }
         });
     }
 
-    function initUfTableDrag(tbodyId, url) {
-        var tbody = document.getElementById(tbodyId);
-        if (!tbody || tbody.dataset.sortableInit === '1') return;
-        tbody.dataset.sortableInit = '1';
-
-        Sortable.create(tbody, {
-            handle: '.drag-handle', animation: 150, ghostClass: 'sort-ghost',
-            onEnd: function () {
-                saveUfOrder(url, Array.from(tbody.querySelectorAll('tr')).map(function (r) {
-                    return r.getAttribute('data-id');
-                }));
-            }
-        });
-    }
-
-    if (typeof Sortable !== 'undefined') {
-        initUfTableDrag('unitsTableBody', '<?= url_to('bsc-unit-reorder') ?>');
-        initUfTableDrag('formulasTableBody', '<?= url_to('bsc-formula-reorder') ?>');
-    }
-
-    $('#unit-search').on('keyup', function () {
-        var term = this.value.toLowerCase().trim();
-        document.querySelectorAll('#unitsTableBody tr').forEach(function (row) {
-            var haystack = row.getAttribute('data-search') || row.textContent.toLowerCase();
-            row.style.display = (term === '' || haystack.includes(term)) ? '' : 'none';
-        });
-    });
-
-    $('#formula-search').on('keyup', function () {
-        var term = this.value.toLowerCase().trim();
-        document.querySelectorAll('#formulasTableBody tr').forEach(function (row) {
-            var haystack = row.getAttribute('data-search') || row.textContent.toLowerCase();
-            row.style.display = (term === '' || haystack.includes(term)) ? '' : 'none';
-        });
-    });
-</script>
-<!-- Flatpickr (period date pickers) -->
-
-<script>
-    // ════════════════════════════════════════════════════════════
-    // PERIODS — tab persistence, flatpickr, view toggle,
-    //          drag & drop ordering, search
-    // ════════════════════════════════════════════════════════════
-
-    /* ── Remember the active settings tab across refreshes ── */
+    // ── Remember Active Tab ──
     (function () {
         var KEY = 'bscSettingsActiveTab';
-
         document.querySelectorAll('#bscSettingsTab button[data-bs-toggle="tab"]').forEach(function (btn) {
-            btn.addEventListener('shown.bs.tab', function () {
-                try { localStorage.setItem(KEY, btn.getAttribute('data-bs-target')); } catch (e) {}
-            });
+            btn.addEventListener('shown.bs.tab', function () { try { localStorage.setItem(KEY, btn.getAttribute('data-bs-target')); } catch (e) {} });
         });
-
         var target = null;
         try { target = localStorage.getItem(KEY); } catch (e) {}
-
         if (target) {
             var btn = document.querySelector('#bscSettingsTab button[data-bs-target="' + target + '"]');
-            if (btn && !btn.classList.contains('active')) {
-                bootstrap.Tab.getOrCreateInstance(btn).show();
-            }
+            if (btn && !btn.classList.contains('active')) bootstrap.Tab.getOrCreateInstance(btn).show();
         }
     })();
 
-    /* ── Period date pickers (flatpickr) ──
-       Called by _add_period.php / _edit_period.php after HTMX loads them.
-       The input keeps the Y-m-d value sent to the server; the user
-       picks/sees "M j, Y" in the alt input. */
+    // ── Flatpickr ──
     function initPeriodDatePickers() {
-        if (typeof flatpickr === 'undefined') { return; }
-
-        var config = {
-            dateFormat: 'Y-m-d',   // value submitted to the server
-            altInput:   true,      // show a nicely formatted input
-            altFormat:  'M j, Y',
-            allowInput: true
-        };
-
-        if (document.getElementById('start_date')) { flatpickr('#start_date', Object.assign({}, config)); }
-        if (document.getElementById('end_date'))   { flatpickr('#end_date',   Object.assign({}, config)); }
+        if (typeof flatpickr === 'undefined') return;
+        var config = { dateFormat: 'Y-m-d', altInput: true, altFormat: 'M j, Y', allowInput: true };
+        if (document.getElementById('start_date')) flatpickr('#start_date', Object.assign({}, config));
+        if (document.getElementById('end_date')) flatpickr('#end_date', Object.assign({}, config));
     }
-
-    /* ── Periods: view toggle ── */
-    var periodViewTableBtn = document.getElementById('periodViewTableBtn');
-    var periodViewCardBtn  = document.getElementById('periodViewCardBtn');
-    var periodTableView    = document.getElementById('periodsTableView');
-    var periodCardView     = document.getElementById('periodsCardView');
-
-    if (periodViewTableBtn && periodViewCardBtn) {
-        periodViewTableBtn.addEventListener('click', function () {
-            periodTableView.classList.remove('d-none');
-            periodCardView.classList.add('d-none');
-            periodViewTableBtn.classList.add('active');
-            periodViewCardBtn.classList.remove('active');
-        });
-
-        periodViewCardBtn.addEventListener('click', function () {
-            periodTableView.classList.add('d-none');
-            periodCardView.classList.remove('d-none');
-            periodViewTableBtn.classList.remove('active');
-            periodViewCardBtn.classList.add('active');
-        });
-    }
-
-    /* ── Periods: drag & drop ordering ── */
-    function savePeriodOrder(ids) {
-        $.ajax({
-            url: '<?= url_to('bsc-period-reorder') ?>',
-            type: 'POST',
-            contentType: 'application/json',
-            dataType: 'json',
-            data: JSON.stringify({ ids: ids }),
-            headers: { 'X-CSRF-TOKEN': '<?= csrf_hash() ?>' }
-        });
-    }
-
-    function initPeriodTableDrag() {
-        var tbody = document.getElementById('periodsTableBody');
-        if (!tbody || tbody.dataset.sortableInit === '1') return;
-        tbody.dataset.sortableInit = '1';
-
-        Sortable.create(tbody, {
-            handle: '.drag-handle',
-            animation: 150,
-            ghostClass: 'sort-ghost',
-            onEnd: function () {
-                savePeriodOrder(
-                    Array.from(tbody.querySelectorAll('tr.period-item')).map(function (r) {
-                        return r.getAttribute('data-id');
-                    })
-                );
-            }
-        });
-    }
-
-    function initPeriodCardDrag() {
-        var grid = document.getElementById('periodsGrid');
-        if (!grid || grid.dataset.sortableInit === '1') return;
-        grid.dataset.sortableInit = '1';
-
-        Sortable.create(grid, {
-            handle: '.drag-handle',
-            animation: 150,
-            ghostClass: 'sort-ghost',
-            onEnd: function () {
-                savePeriodOrder(
-                    Array.from(grid.querySelectorAll('.period-item')).map(function (c) {
-                        return c.getAttribute('data-id');
-                    })
-                );
-            }
-        });
-    }
-
-    if (typeof Sortable !== 'undefined') {
-        initPeriodTableDrag();
-        initPeriodCardDrag();
-    }
-
-    /* ── Search: filter periods (rows + cards) ── */
-    $('#period-search').on('keyup', function () {
-        var term = this.value.toLowerCase().trim();
-
-        document.querySelectorAll('#periodsTableBody tr, #periodsGrid .period-item').forEach(function (el) {
-            var haystack = el.getAttribute('data-search') || el.textContent.toLowerCase();
-            el.style.display = (term === '' || haystack.includes(term)) ? '' : 'none';
-        });
-    });
 </script>
 <?php $this->endSection() ?>
