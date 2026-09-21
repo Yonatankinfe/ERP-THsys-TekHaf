@@ -918,7 +918,6 @@
                 plugins: ['remove_button'],
                 create: true,
                 hideSelected: true, // Built-in feature: hides selected options from the dropdown list
-                dropdownParent: 'body', // Appends dropdown to body to prevent z-index/overflow issues
                 closeAfterSelect: false, // Keep open for easier multiple selections
                 onItemAdd:function(){
                     this.setTextboxValue('');
