@@ -1000,105 +1000,96 @@ public function save()
      *
      */
     public function allClients()
-    {
-        $itsMe = auth()->user()->can('clients.list') && auth()->id() > 0;
-        $userId = auth()->id();
+{
+    $currentUser = auth()->user();
+    $userId      = auth()->id();
 
-        $currentUser = auth()->user();
-        $hasListPermission = $currentUser->can('clients.list');
-        $hasAllAccess      = $currentUser->can('clients.all_access');        
+    $itsMe             = $currentUser->can('clients.list') && $userId > 0;
+    $hasListPermission = $currentUser->can('clients.list');
+    $hasAllAccess      = $currentUser->can('clients.all_access');
 
-        $clientFilter = model($this->modelPrefix . 'ClientFilter');
+    if (!$hasListPermission && !$hasAllAccess && !$itsMe) {
+        return redirect()
+            ->to(ADMIN_AREA)
+            ->with('error', lang('Bonfire.notAuthorized'));
+    }
 
-        $users = new UserModel();
-        $user = $users->find($userId);
+    $clientFilter = model($this->modelPrefix . 'ClientFilter');
+    $users        = new UserModel();
+    $user         = $users->find($userId);
 
+    // Reference/dropdown data — rarely changes, safe to cache briefly.
+    $groups = cache()->remember('auth_groups_sorted', 300, function () {
         $groups = setting('AuthGroups.groups');
         asort($groups);
+        return $groups;
+    });
 
-        $agents = $users
+    $agents = cache()->remember('client_list_agents', 300, function () use ($users) {
+        return $users
             ->select('users.*')
             ->join('clients', 'clients.user_id = users.id', 'inner')
             ->where('clients.user_id >', 0)
             ->groupBy('users.id')
             ->orderBy('users.first_name', 'asc')
             ->findAll();
+    });
 
-        $regionsModel = new RegionsModel();
-        $regions = $regionsModel->orderBy('title', 'asc')->findAll();
+    $regions = cache()->remember('client_list_regions', 300, function () {
+        return (new RegionsModel())->orderBy('title', 'asc')->findAll();
+    });
 
-        if (!$hasListPermission && !$hasAllAccess && !$itsMe) {
-            return redirect()
-                ->to(ADMIN_AREA)
-                ->with('error', lang('Bonfire.notAuthorized'));
-        }
+    $filters = $this->request->getGet('filters') ?? [];
 
-        $filters = $this->request->getGet('filters') ?? [];
+    // Computed once, reused for both filter scoping and sales-rep display.
+    $isPrivilegedUser = $user->inGroup(
+        'admin',
+        'superadmin',
+        'manager',
+        'general_manager',
+        'general_management',
+        'marketing',
+        'marketing_manager',
+        'senior_marketing_dev',
+        'customersupport',
+        'financemanager',
+        'finance',
+        'senior_finance_officer',
+        'junior_finance_officer',
+        'auditor',
+    );
 
-        if (
-            !$user->inGroup(
-                'admin',
-                'superadmin',
-                'manager',
-                'general_manager',
-                'general_management',
-                'marketing',
-                'marketing_manager',
-                'senior_marketing_dev',
-                'customersupport',
-                'financemanager',
-                'finance',
-                'senior_finance_officer',
-                'junior_finance_officer',
-                'auditor',
-            )
-        ) {
-            $clientFilter->where('user_id', $userId);
-        }
-
-        $client = $clientFilter->filter($filters)->findAll();
-        $salesRepFirstName = esc($user->first_name);
-        $salesRepLastName = esc($user->last_name);
-
-        if (
-            $user->inGroup(
-                'admin',
-                'superadmin',
-                'manager',
-                'general_manager',
-                'general_management',
-                'marketing',
-                'marketing_manager',
-                'senior_marketing_dev',
-                'customersupport',
-                'financemanager',
-                'finance',
-                'senior_finance_officer',
-                'junior_finance_officer',
-                'auditor',
-            )
-        ) {
-            $result = $users->where('id', 1)->first();
-            $salesRepFirstName = 0;
-            $salesRepLastName = 0;
-        }
-
-        $view = $this->request->hasHeader('HX-Request')
-            ? $this->viewPrefix . '_all_customers_list'
-            : $this->viewPrefix . '_all_customers_list';
-
-        return $this->render($view, [
-            'client' => $client,
-            'salesRepFirstName' => $salesRepFirstName,
-            'salesRepLastName ' => $salesRepLastName,
-            'groups' => $groups,
-            'itsMe' => $itsMe,
-            'adminLink' => $this->adminLink,
-            'regions' => $regions,
-            'filters' => $filters,
-            'agents' => $agents,
-        ]);
+    if (!$isPrivilegedUser) {
+        $clientFilter->where('user_id', $userId);
     }
+
+    $client = $clientFilter->filter($filters)->findAll();
+
+    $salesRepFirstName = esc($user->first_name);
+    $salesRepLastName  = esc($user->last_name);
+
+    if ($isPrivilegedUser) {
+        $salesRepFirstName = 0;
+        $salesRepLastName  = 0;
+    }
+
+    // Both branches previously pointed at the same view name (dead check) —
+    // confirm whether $this->render() already strips the layout for
+    // HX-Request itself, or whether a dedicated partial view file is needed.
+    $view = $this->viewPrefix . '_all_customers_list';
+
+    return $this->render($view, [
+        'client'            => $client,
+        'salesRepFirstName' => $salesRepFirstName,
+        'salesRepLastName'  => $salesRepLastName,
+        'groups'            => $groups,
+        'itsMe'             => $itsMe,
+        'adminLink'         => $this->adminLink,
+        'regions'           => $regions,
+        'filters'           => $filters,
+        'agents'            => $agents,
+    ]);
+}
 
     /*
     
