@@ -869,7 +869,7 @@ function checkCellAttendance(cell, attendanceFilter) {
             return (cell.dataset.attendanceStatus || '') === 'Illegal Absent' || cell.querySelector('.bg-danger') !== null;
 
         case 'legal_absent':
-            return (cell.dataset.attendanceStatus || '') === 'Legal Absent' || cell.querySelector('.bg-warning') !== null;
+            return (cell.dataset.attendanceStatus || '') === 'Legal Absent' || cell.querySelector('div.bg-warning') !== null;
             
         case 'late':
             return parseInt(cell.dataset.lateMinutes || '0', 10) > 0;
@@ -878,7 +878,7 @@ function checkCellAttendance(cell, attendanceFilter) {
             return parseInt(cell.dataset.earlyMinutes || '0', 10) > 0;
             
         case 'overtime':
-            return cell.querySelector('.badge.bg-warning') !== null;
+            return (cell.dataset.hasOvertime || '') === 'true' || Array.from(cell.querySelectorAll('.badge.bg-warning')).some(b => (b.textContent || '').trim() === 'OT');
             
         case 'onhold':
             return Array.from(cell.querySelectorAll('.badge.bg-warning.text-dark')).some(b => (b.textContent || '').trim() === '!');
