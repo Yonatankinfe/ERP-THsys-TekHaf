@@ -110,114 +110,94 @@ $userModel = new UserModel();
 </div>
 </div>
 
-
 <script>
 
-var dataSet = [
-<?php if (isset($client) && count($client)): ?>
-<?php $clientResults = []; ?>
-
-<?php foreach ($client as $c): ?>
-
 <?php
-$user = $userModel->find($c->user_id);
-$loggedInUserId = auth()->id();
-$salesRepId = $c->user_id;
-$fullNameSalesRep = ($loggedInUserId === $c->user_id) ? 'Me' : 'Unassigned';
-$fullNameSalesRep = 'Unassigned';
+// --- Resolve sales-rep names in ONE query instead of one-or-two per row ---
+$agentIds = [];
+if (isset($client) && count($client)) {
+    $agentIds = array_filter(array_unique(array_map(function ($c) {
+        return $c->user_id;
+    }, $client)));
+}
 
- if ($salesRepId) {
+$agentsById = [];
+if (!empty($agentIds)) {
+    $foundAgents = $userModel->whereIn('id', $agentIds)->findAll();
+    $agentsById  = array_column($foundAgents, null, 'id');
+}
+
+$loggedInUserId  = auth()->id();
+$canEditClients  = auth()->user()->can('clients.edit');
+$displayEditStyle = $canEditClients ? '' : 'display:none;';
+
+$rows = [];
+
+if (isset($client) && count($client)) {
+    foreach ($client as $c) {
+        $salesRepId       = $c->user_id;
+        $fullNameSalesRep = 'Unassigned';
+
+        if ($salesRepId) {
             if ($salesRepId == $loggedInUserId) {
                 $fullNameSalesRep = 'Me';
-            } else {
-                
-                $salesRep = $userModel->find($c->user_id);
-
-                if ($salesRep) {
-                    $fullNameSalesRep = $user->first_name . ' ' . $user->last_name;
-                    $fullNameSalesRep = standardize_name($fullNameSalesRep);
-                }
+            } elseif (isset($agentsById[$salesRepId])) {
+                $agent            = $agentsById[$salesRepId];
+                $fullNameSalesRep = standardize_name($agent->first_name . ' ' . $agent->last_name);
             }
         }
 
-if (auth()->user()->can('clients.edit')) {
-    $displayEdit = '';
-} else {
-    $displayEdit = 'display:none;';
-}
+        $hashId  = $c->hash_id;
+        $buttons =
+            "<div class='dropdown'><button class='btn btn-default btn-sm dropdown-toggle btn-3-dots' type='button' data-bs-toggle='dropdown' aria-expanded='false'></button><ul class='dropdown-menu'><li style='$displayEditStyle'><a class='dropdown-item' href='" .
+            url_to('customer-edit', $hashId) .
+            "'>" .
+            lang('Bonfire.edit') .
+            '</a></li></ul></div>';
 
-$id = $c->id; // Original ID
-$hashId = $c->hash_id; // Original ID
-$buttons =
-    "<div class='dropdown'><button class='btn btn-default btn-sm dropdown-toggle btn-3-dots' type='button' data-bs-toggle='dropdown' aria-expanded='false'></button><ul class='dropdown-menu'><li style='$displayEdit'><a class='dropdown-item' href='" .
-    url_to('customer-edit', $hashId) .
-    "'>" .
-    lang('Bonfire.edit') .
-    '</a></li></ul></div>';
-$title = esc(mb_strtoupper(shorten_title($c->title)));
-$titleLink = $title;
-$titleLink =
-    "<a href='" . url_to('customer-show', $hashId) . "'>" . $title . '</a>';
+        $title     = esc(mb_strtoupper(shorten_title($c->title)));
+        $titleLink = "<a href='" . url_to('customer-show', $hashId) . "'>" . $title . '</a>';
 
-$locationParts = [];
-if (!empty($c->place)) {
-    $locationParts[] = standardize_name(esc($c->place));
-}
-if (!empty($c->city)) {
-    $locationParts[] = standardize_name(esc($c->city));
-}
-if (!empty($c->zone)) {
-    $locationParts[] = standardize_name(esc($c->zone));
-}
-if (!empty($c->wereda)) {
-    $locationParts[] = standardize_name(esc($c->wereda));
-}
-if (!empty($c->kebele)) {
-    $locationParts[] = standardize_name(esc($c->kebele));
-}
-if (!empty($c->address)) {
-    $locationParts[] = esc($c->address);
-}
-$location = trim(implode(' ', $locationParts));
-$createdRaw = date('Y-m-d', strtotime($c->created_at));
+        $locationParts = [];
+        if (!empty($c->place)) {
+            $locationParts[] = standardize_name(esc($c->place));
+        }
+        if (!empty($c->city)) {
+            $locationParts[] = standardize_name(esc($c->city));
+        }
+        if (!empty($c->zone)) {
+            $locationParts[] = standardize_name(esc($c->zone));
+        }
+        if (!empty($c->wereda)) {
+            $locationParts[] = standardize_name(esc($c->wereda));
+        }
+        if (!empty($c->kebele)) {
+            $locationParts[] = standardize_name(esc($c->kebele));
+        }
+        if (!empty($c->address)) {
+            $locationParts[] = esc($c->address);
+        }
+        $location   = trim(implode(' ', $locationParts));
+        $createdRaw = date('Y-m-d', strtotime($c->created_at));
 
+        $rows[] = [
+            $titleLink,
+            $c->tin,
+            standardize_name(esc($c->contact_person)),
+            $c->phone,
+            $fullNameSalesRep,
+            date('H:i - d-M-y', strtotime($c->created_at)),
+            $buttons,
+            $location,
+            $createdRaw,
+        ];
+    }
+}
 ?>
 
-<?php echo ' [ "' .
-    $titleLink .
-    '", 
-"' .
-    $c->tin .
-    '",
-"' .
-    standardize_name(esc($c->contact_person)) .
-    '",
-"' .
-    $c->phone .
-    '",
-"' .
-    $fullNameSalesRep .
-    '",
-"' .
-    date('H:i - d-M-y', strtotime($c->created_at)) .
-    '", 
-"' .
-    $buttons .
-    '",
-"' .
-    $location .
-    '",
-"' .
-    $createdRaw .
-    '" ],'; ?>
-
-<?php endforeach; ?>
-<?php endif; ?>
-
-];
+var dataSet = <?= json_encode($rows) ?>;
 
 console.log('All Customers dataSet length:', dataSet.length, dataSet);
-
 
 
 $(document).ready(function() {
@@ -252,8 +232,16 @@ if (agentSelect && typeof TomSelect !== 'undefined' && !agentSelect.tomselect) {
     });
 }
 
+// Destroy any prior DataTable instance on this node before re-initializing.
+// Matters because this whole partial gets re-swapped in via HTMX on every
+// filter change — without this, listeners/instances can pile up over a session.
+if ($.fn.DataTable.isDataTable('#allCustomersDatatable')) {
+    $('#allCustomersDatatable').DataTable().destroy();
+    $('#allCustomersDatatable').empty();
+}
+
 var allCustomersTable = new DataTable('#allCustomersDatatable', {
-    
+
     columns: [
         { title: '<?= lang('Clients.labelClientNameOrPerson') ?>' },
         { title: '<?= lang('Clients.labelClientTIN') ?>' },
@@ -265,7 +253,7 @@ var allCustomersTable = new DataTable('#allCustomersDatatable', {
         { visible: false, searchable: false },
         { visible: false, searchable: false }
     ],
-    pageLength: 25,    
+    pageLength: 25,
     layout: {
         topStart: {
             search: {
