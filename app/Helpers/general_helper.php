@@ -149,14 +149,14 @@ if (!function_exists("getMaintenanceRequestStatusBadge")) {
 
         // Get the class for the given status or fallback to 'bg-light'
         $badgeClass =
-            $badgeClasses[$status] ?? "bg-secondary text-bg-secondary";
+        $badgeClasses[$status] ?? "bg-secondary text-bg-secondary";
 
         // Return the formatted badge HTML
         return "<span class='badge rounded-pill px-3 " .
-            $badgeClass .
-            "'>" .
-            mb_strtoupper($status) .
-            "</span>";
+        $badgeClass .
+        "'>" .
+        mb_strtoupper($status) .
+        "</span>";
     }
 }
 
@@ -491,36 +491,36 @@ if (!function_exists("formatDuration")) {
 
             if ($interval->y > 0) {
                 $parts[] =
-                    $interval->y . " year" . ($interval->y > 1 ? "s" : "");
+                $interval->y . " year" . ($interval->y > 1 ? "s" : "");
             }
             if ($interval->m > 0) {
                 $parts[] =
-                    $interval->m . " month" . ($interval->m > 1 ? "s" : "");
+                $interval->m . " month" . ($interval->m > 1 ? "s" : "");
             }
             if ($interval->d > 0) {
                 $parts[] =
-                    $interval->d . " day" . ($interval->d > 1 ? "s" : "");
+                $interval->d . " day" . ($interval->d > 1 ? "s" : "");
             }
 
             // Only include hours if the duration is less than a day
             if (empty($parts) && $interval->h > 0) {
                 $parts[] =
-                    $interval->h . " hour" . ($interval->h > 1 ? "s" : "");
+                $interval->h . " hour" . ($interval->h > 1 ? "s" : "");
             }
 
             if (empty($parts)) {
                 // If no significant time found, return minutes/seconds
                 if ($interval->h > 0) {
                     return $prefix .
-                        $interval->h .
-                        " hour" .
-                        ($interval->h > 1 ? "s" : "");
+                    $interval->h .
+                    " hour" .
+                    ($interval->h > 1 ? "s" : "");
                 }
                 if ($interval->i > 0) {
                     return $prefix .
-                        $interval->i .
-                        " minute" .
-                        ($interval->i > 1 ? "s" : "");
+                    $interval->i .
+                    " minute" .
+                    ($interval->i > 1 ? "s" : "");
                 }
                 return "Less than a minute";
             }
@@ -555,8 +555,7 @@ if (!function_exists("renderStepper")) {
             "proformas" => [
                 "draft" => "Draft",
                 "pending" => "Pending Supervisor",
-                "approved" => "Approved",
-                "rejected" => "Rejected"
+                "approved" => "Approved"
             ],
             "sales_invoices" => [
                 "draft" => "Draft",
@@ -595,8 +594,7 @@ if (!function_exists("renderStepper")) {
                 "draft" => "Draft",
                 "received" => "Received",
                 "checked" => "Checked",
-                "approved" => "Approved",
-                "cancelled" => "Cancelled"
+                "approved" => "Approved"
             ],
             "store_issues" => [
                 "draft" => "Draft",
@@ -809,37 +807,37 @@ if (!function_exists("helperNumberToWords")) {
 
         switch (true) {
             case $number < 21:
-                $string = $dictionary[$number];
-                break;
+            $string = $dictionary[$number];
+            break;
             case $number < 100:
-                $tens = ((int) ($number / 10)) * 10;
-                $units = $number % 10;
-                $string = $dictionary[$tens];
-                if ($units) {
-                    $string .= $hyphen . $dictionary[$units];
-                }
-                break;
+            $tens = ((int) ($number / 10)) * 10;
+            $units = $number % 10;
+            $string = $dictionary[$tens];
+            if ($units) {
+                $string .= $hyphen . $dictionary[$units];
+            }
+            break;
             case $number < 1000:
-                $hundreds = (int) ($number / 100);
-                $remainder = $number % 100;
-                $string = $dictionary[$hundreds] . " " . $dictionary[100];
-                if ($remainder) {
-                    $string .= $conjunction . helperNumberToWords($remainder);
-                }
-                break;
+            $hundreds = (int) ($number / 100);
+            $remainder = $number % 100;
+            $string = $dictionary[$hundreds] . " " . $dictionary[100];
+            if ($remainder) {
+                $string .= $conjunction . helperNumberToWords($remainder);
+            }
+            break;
             default:
-                $baseUnit = pow(1000, floor(log($number, 1000)));
-                $numBaseUnits = (int) ($number / $baseUnit);
-                $remainder = $number % $baseUnit;
-                $string =
-                    helperNumberToWords($numBaseUnits) .
-                    " " .
-                    $dictionary[$baseUnit];
-                if ($remainder) {
-                    $string .= $remainder < 100 ? $conjunction : $separator;
-                    $string .= helperNumberToWords($remainder);
-                }
-                break;
+            $baseUnit = pow(1000, floor(log($number, 1000)));
+            $numBaseUnits = (int) ($number / $baseUnit);
+            $remainder = $number % $baseUnit;
+            $string =
+            helperNumberToWords($numBaseUnits) .
+            " " .
+            $dictionary[$baseUnit];
+            if ($remainder) {
+                $string .= $remainder < 100 ? $conjunction : $separator;
+                $string .= helperNumberToWords($remainder);
+            }
+            break;
         }
         return $string;
     }
@@ -868,8 +866,8 @@ function getUomSelectOptions(
 
     // Build name attribute based on use case
     $nameAttribute = $useArrayName
-        ? "itemunitofmeasure[" . $rowIdentifier . "]"
-        : "itemunitofmeasure[]";
+    ? "itemunitofmeasure[" . $rowIdentifier . "]"
+    : "itemunitofmeasure[]";
 
     // Merge default attributes
     $defaultAttrs = [

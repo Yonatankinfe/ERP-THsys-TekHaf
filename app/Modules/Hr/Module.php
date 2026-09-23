@@ -40,7 +40,7 @@ class Module extends BaseModule
             'permission' => 'disciplines.list',
         ]);
 
-        $sidebar->menu('sidebar')->collection('content')->addItem($disciplines);
+        //$sidebar->menu('sidebar')->collection('content')->addItem($disciplines);
 
         // personnels
         $personnels = new MenuItem([
@@ -50,18 +50,18 @@ class Module extends BaseModule
             'permission' => 'personnels.view',
         ]);
 
-        $sidebar->menu('sidebar')->collection('content')->addItem($personnels);
+        //$sidebar->menu('sidebar')->collection('content')->addItem($personnels);
 
 
         // performances
-        $performances = new MenuItem([
-            'title' => lang('Hr.performanceTitle'),
-            'namedRoute' => 'performances-list',
-            'fontAwesomeIcon' => 'fa-solid fa-gauge',
-            'permission' => 'performances.view',
-        ]);
+       // $performances = new MenuItem([
+        //    'title' => lang('Hr.performanceTitle'),
+        //    'namedRoute' => 'performances-list',
+        //    'fontAwesomeIcon' => 'fa-solid fa-gauge',
+        //    'permission' => 'performances.view',
+        //]);
 
-        $sidebar->menu('sidebar')->collection('content')->addItem($performances);
+       // $sidebar->menu('sidebar')->collection('content')->addItem($performances);
 
         // grievances
         $grievances = new MenuItem([
@@ -71,7 +71,7 @@ class Module extends BaseModule
             'permission' => 'grievances.view',
         ]);
 
-        $sidebar->menu('sidebar')->collection('content')->addItem($grievances);
+        //$sidebar->menu('sidebar')->collection('content')->addItem($grievances);
 
         //training
         $trainings = new MenuItem([

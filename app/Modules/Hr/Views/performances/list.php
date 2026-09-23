@@ -11,7 +11,7 @@
                         auth()->user()->inGroup('admin') ||
                         auth()->user()->inGroup('ceo')): ?>
                             <button
-                                class="btn btn-primary d-flex align-items-center gap-2 rounded-pill"
+                                class="btn btn-primary d-flex align-items-center gap-2 rounded-pill px-4"
                                 hx-get="<?= url_to('performance-newPerformance') ?>"
                                 hx-target="#modals-container"
                                 hx-swap="innerHTML"
@@ -201,7 +201,7 @@
                     </div>
                 </div>
                 <div id="all-filter-panel" x-show="open" class="w-100 w-md-75 w-lg-50 ms-auto mt-2">
-                    <div class="card shadow-lg">
+                    <div class="card shadow-sm">
                         <div class="card-body p-4">
                             <h5 class="card-title mb-3"><?= lang('Hr.filter') ?></h5>
                             <div class="row g-3">
@@ -296,10 +296,10 @@
                                 </td>
                                 <td class="text-end px-4 py-2">
                                     <div class="dropdown">
-                                        <button class="btn btn-sm btn-light dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                                            <i class="fas fa-ellipsis-v"></i>
-                                        </button>
-                                        <ul class="dropdown-menu">
+                                        <button class="btn btn-default btn-sm dropdown-toggle btn-3-dots" data-bs-toggle="dropdown"></button>
+                                            <ul class="dropdown-menu dropdown-menu-end">
+
+                    
                                              <?php if (auth()->user()->inGroup('ceo') || auth()->user()->inGroup('superadmin') || auth()->user()->inGroup('admin') && !(auth()->user()->inGroup('employee_user'))): ?>
                                                
                                                 <li>
@@ -386,7 +386,7 @@
                     </div>
                 </div>
                 <div id="completed-filter-panel" x-show="open" class="w-100 w-md-75 w-lg-50 ms-auto mt-2">
-                    <div class="card shadow-lg">
+                    <div class="card shadow-sm">
                         <div class="card-body p-4">
                             <h5 class="card-title mb-3"><?= lang('Hr.filter') ?></h5>
                             <div class="row g-3">
@@ -461,7 +461,7 @@
                     </div>
                 </div>
                 <div id="draft-filter-panel" x-show="open" class="w-100 w-md-75 w-lg-50 ms-auto mt-2">
-                    <div class="card shadow-lg">
+                    <div class="card shadow-sm">
                         <div class="card-body p-4">
                             <h5 class="card-title mb-3"><?= lang('Hr.filter') ?></h5>
                             <div class="row g-3">
@@ -528,7 +528,7 @@
 <style>
     :root {
         --card-hover-transform: translateY(-4px);
-        --card-hover-shadow: 0 12px 24px rgba(0,0,0,0.1);
+        /*--card-hover-shadow: 0 12px 24px rgba(0,0,0,0.1);*/
     }
     .stats-card {
         transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
@@ -536,8 +536,8 @@
         overflow: hidden;
     }
     .stats-card:hover {
-        transform: var(--card-hover-transform);
-        box-shadow: var(--card-hover-shadow);
+        /*transform: var(--card-hover-transform);*/
+        /*box-shadow: var(--card-hover-shadow);*/
     }
     .stats-card .icon-wrapper {
         width: 56px;
@@ -546,7 +546,7 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        /*box-shadow: 0 4px 8px rgba(0,0,0,0.1);*/
     }
     .stats-card h3 {
         font-size: 2rem;
@@ -616,7 +616,7 @@
         const allTable = $('#all-performances-table').DataTable({
             "searching": true,
             "dom": 'lrtip',
-            "responsive": true,
+            "responsive": false,
             "autoWidth": false,
             "pageLength": 25,
             "order": [[3, 'desc']],
@@ -625,7 +625,7 @@
         const completedTable = $('#completed-performances-table').DataTable({
             "searching": true,
             "dom": 'lrtip',
-            "responsive": true,
+            "responsive": false,
             "autoWidth": false,
             "pageLength": 25,
             "order": [[3, 'desc']],
@@ -634,7 +634,7 @@
         const draftTable = $('#draft-performances-table').DataTable({
             "searching": true,
             "dom": 'lrtip',
-            "responsive": true,
+            "responsive": false,
             "autoWidth": false,
             "pageLength": 25,
             "order": [[3, 'desc']],

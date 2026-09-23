@@ -24,7 +24,7 @@ class Module extends BaseModule
             'fontAwesomeIcon' => 'fas fa-cube',
             'permission'      => 'parts.view',
         ]);
-        $sidebar->menu('sidebar')->collection('content')->addItem($item);       
+        //$sidebar->menu('sidebar')->collection('content')->addItem($item);    
         
     }
 }

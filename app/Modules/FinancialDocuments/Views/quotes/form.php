@@ -1,14 +1,28 @@
 <?php $this->extend('master') ?>
 <?php $this->section('main') ?>
 
+<?php
+$isEditable = !isset($financialDocument) || (isset($financialDocument) && $financialDocument->approval_status !== 'approved');
+?>
+
 <x-page-head>
 <div class="row">
 <div class="col">
-<a href="<?= site_url(ADMIN_AREA . '/proformas') ?>"
+<a href="<?= $backLink ?>"
 class="back">&larr;
 <?= lang('FinancialDocuments.quoteTitle') ?></a>
 <h2><?= ! is_null($financialDocument->id) ? lang('FinancialDocuments.editQuote') : lang('FinancialDocuments.newQuote') ?></h2>
 </div>
+
+<div class="col-auto">
+<?php if (isset($financialDocument->id)): ?>
+<?= renderStepper($financialDocument->approval_status, 'proformas') ?>
+
+<?php else: ?>
+<?= renderStepper('draft', 'proformas') ?>  
+<?php endif ?>
+</div>
+
 <?php if (is_null($financialDocument->id)) : ?>
 <div class="col-auto">
 <a href="<?= url_to('quote-new') ?>" class="btn btn-secondary text-decoration-none px-3 rounded-pill"><?= lang('FinancialDocuments.new') ?></a>
@@ -25,9 +39,42 @@ class="back">&larr;
 
 <div id="hx_response"></div>
 
-<form id="myForm" method="post" autocomplete="off" hx-post="<?= $adminLink . 'save' ?>" hx-target="#hx_response" hx-swap="innerHTML">
+<form id="quote-form" 
+    method="post" 
+    autocomplete="off" 
+    hx-post="<?= $adminLink . 'save' ?>" 
+    hx-target="#hx_response" 
+    hx-swap="innerHTML"
+    hx-indicator="#quote-submit-indicator">
 
 <?= csrf_field() ?>
+
+<?php if (!$isEditable): ?>
+    <div class="alert alert-warning border-left-warning shadow-sm" role="alert">
+        <div class="d-flex align-items-start">
+            <!-- Large icon for immediate visual impact -->
+            <i class="fas fa-lock mr-3 mt-1 fa-2x text-warning me-3"></i>
+            <div>
+                <h4 class="alert-heading font-weight-bold">
+                    <?= lang('FinancialDocuments.restrictedAccessTitle') ?>
+                </h4>
+                <p class="mb-2">
+                    <?= lang('FinancialDocuments.restrictedAccessBodyProforma', ['status' => strtoupper($financialDocument->approval_status)]) ?>
+                    <strong><?= strtoupper($financialDocument->approval_status) ?></strong>.
+                </p>
+                <p>
+                    <?= lang('FinancialDocuments.restrictedAccessBody2') ?>
+                </p>
+                <hr>
+                <p class="mb-0 small">
+                    <strong><?= lang('FinancialDocuments.note') ?>:</strong> 
+                    <?= lang('FinancialDocuments.restrictedAccessNote') ?>
+                </p>
+            </div>
+        </div>
+    </div>
+<?php endif; ?>
+
 
 <?php if (! is_null($financialDocument->id)) : ?>
     <input type="hidden" name="id" value="<?= $financialDocument->id ?>">
@@ -40,6 +87,8 @@ class="back">&larr;
 <?php if (! is_null($financialDocument->user_id)) : ?>
     <input type="hidden" name="user_id" value="<?= $financialDocument->user_id ?>">
 <?php endif; ?>
+
+<input type="hidden" id="approval_status" name="approval_status" value="<?= old('approval_status', $financialDocument->approval_status ?? 'draft') ?>">
 
 <div class="card bg-white p-2 p-sm-2 mb-4 border rounded-3 shadow-sm">
   <div class="card-body"> 
@@ -231,11 +280,20 @@ class="back">&larr;
 <span id="span_item_details"></span>
 
 </div>
-
+<?php if ($isEditable): ?>
 <!-- Add New Item Button -->
 <div class="mt-3 text-center">
     <button name="addmore" id='addmore' class="btn btn-light px-4 rounded-pill" type="button"><span class="fas fa-plus me-2"></span><?= lang('FinancialDocuments.labelAddItem') ?></button>
 </div>
+
+<?php else: ?> 
+<div class="mt-4 text-center">
+    <button type="button" class="btn btn-secondary rounded-pill px-4" disabled>
+        <span class="fas fa-plus me-2"></span><?= lang('FinancialDocuments.labelAddItem') ?> <?= lang('FinancialDocuments.labelLocked') ?>
+    </button>
+</div>    
+<?php endif; ?>
+
 
 <!-- Subtotal and Grand Total -->
 <div class="row mt-3 mb-3">
@@ -289,17 +347,12 @@ class="back">&larr;
             <div class="col-md-8">
             <select class="form-select" id="delivery_time" name="delivery_time" required>
             <option value=""><?= lang('FinancialDocuments.labelSelectDeliveryTime') ?></option>
-            <option value="1_2_days" <?= old('delivery_time', $financialDocument->delivery_time ?? '') == '1_2_days' ? 'selected' : '' ?>>1-2 days</option>
-            <option value="2_3_days" <?= old('delivery_time', $financialDocument->delivery_time ?? '') == '2_3_days' ? 'selected' : '' ?>>2-3 days</option>
-            <option value="3_5_days" <?= old('delivery_time', $financialDocument->delivery_time ?? '') == '3_5_days' ? 'selected' : '' ?>>3-5 days</option>
-            <option value="5_7_days" <?= old('delivery_time', $financialDocument->delivery_time ?? '') == '5_7_days' ? 'selected' : '' ?>>5-7 days</option>
-            <option value="7_10_days" <?= old('delivery_time', $financialDocument->delivery_time ?? '') == '7_10_days' ? 'selected' : '' ?>>7-10 days</option>
-            <option value="10_14_days" <?= old('delivery_time', $financialDocument->delivery_time ?? '') == '10_14_days' ? 'selected' : '' ?>>10-14 days</option>
-            <option value="2_4_weeks" <?= old('delivery_time', $financialDocument->delivery_time ?? '') == '2_4_weeks' ? 'selected' : '' ?>>2-4 weeks</option>        
-            <option value="1_2_months" <?= old('delivery_time', $financialDocument->delivery_time ?? '') == '1_2_months' ? 'selected' : '' ?>>1-2 months</option>
-            <option value="2_4_months" <?= old('delivery_time', $financialDocument->delivery_time ?? '') == '2_4_months' ? 'selected' : '' ?>>2-4 months</option>
-            <option value="from_stock" <?= old('delivery_time', $financialDocument->delivery_time ?? '') == 'from_stock' ? 'selected' : '' ?>>From Stock, but on First Comes First Served basis.</option>
-             <option value="stock" <?= old('delivery_time', $financialDocument->delivery_time ?? '') == 'stock' ? 'selected' : '' ?>>Stock</option>            
+
+                    <?php foreach ($deliveryTimeOptions as $value => $label): ?>
+                    <option value="<?= esc($value) ?>" <?= old('delivery_time', $financialDocument->delivery_time ?? '') == $value ? 'selected' : '' ?>>
+                    <?= esc($label) ?>
+                    </option>
+                    <?php endforeach; ?>
             
             </select>
             </div>
@@ -310,11 +363,14 @@ class="back">&larr;
             <div class="col-md-8">
                 <select class="form-select" aria-label="Payment method" id="payment_method" name="payment_method" required>
                     <option value=""><?= lang('FinancialDocuments.labelSelectPaymentMethod') ?></option>
-                    <option value="bank_transfer" <?= old('payment_method', $financialDocument->payment_method ?? '') == 'bank_transfer' ? 'selected' : '' ?>>Bank transfer</option>
-                    <option value="cash" <?= old('payment_method', $financialDocument->payment_method ?? '') == 'cash' ? 'selected' : '' ?>>Cash</option>
-                    <option value="cheque" <?= old('payment_method', $financialDocument->payment_method ?? '') == 'cheque' ? 'selected' : '' ?>>Cheque</option>
-                    <option value="online_payment" <?= old('payment_method', $financialDocument->payment_method ?? '') == 'online_payment' ? 'selected' : '' ?>>Online payment</option>
-                    <option value="other" <?= old('payment_method', $financialDocument->payment_method ?? '') == 'other' ? 'selected' : '' ?>>Other</option>
+                   
+                    <?php foreach ($paymentMethodOptions as $value => $label): ?>
+                    <option value="<?= esc($value) ?>" <?= old('payment_method', $financialDocument->payment_method ?? '') == $value ? 'selected' : '' ?>>
+                    <?= esc($label) ?>
+                    </option>
+                    <?php endforeach; ?>
+
+
                 </select>
             </div>
         </div>
@@ -322,7 +378,7 @@ class="back">&larr;
         <div class="row mb-3">
             <label for="payment_terms" class="col-md-4 form-label">VI. <?= lang('FinancialDocuments.labelPaymentTerms') ?></label>
             <div class="col-md-8">
-                <textarea class="form-control" id="payment_terms" name="payment_terms" rows="3" required><?= old('payment_terms', $financialDocument->payment_terms ?? 'Price is calculated on todays exchange rate. Final price will be based on the exchange rate on the date of contract sign in') ?></textarea>
+                <textarea class="form-control" id="payment_terms" name="payment_terms" rows="3" placeholder="<?= lang('FinancialDocuments.addPaymentTerms') ?>" required><?= old('payment_terms', $financialDocument->payment_terms ?? 'Price is calculated on todays exchange rate. Final price will be based on the exchange rate on the date of contract sign in') ?></textarea>
             </div>
         </div>
 
@@ -344,26 +400,39 @@ class="back">&larr;
         <div class="row mb-3">
             <label for="after_sales_service_text" class="col-md-4 form-label">VIII. <?= lang('FinancialDocuments.labelAfterSalesService') ?></label>
             <div class="col-md-8">
-                <textarea class="form-control" id="after_sales_service_text" name="after_sales_service_text"><?= old('after_sales_service_text', $financialDocument->after_sales_service_text ?? '') ?></textarea>
+                <textarea class="form-control" id="after_sales_service_text" name="after_sales_service_text" placeholder="<?= lang('FinancialDocuments.addAfterSalesService') ?>"><?= old('after_sales_service_text', $financialDocument->after_sales_service_text ?? '') ?></textarea>
             </div>
         </div>
 
         <div class="row mb-3">
             <label for="training_text" class="col-md-4 form-label">IX. <?= lang('FinancialDocuments.labelTraining') ?></label>
             <div class="col-md-8">
-                <textarea class="form-control" id="training_text" name="training_text"><?= old('training_text', $financialDocument->training_text ?? '') ?></textarea>
+                <textarea class="form-control" id="training_text" name="training_text" placeholder="<?= lang('FinancialDocuments.addTraining') ?>"><?= old('training_text', $financialDocument->training_text ?? '') ?></textarea>
             </div>
         </div>                
 
-               
-           
-</div>
+    </div>
 </div>
 
-<x-button-container>
-<button type="submit" id="saveProformaBtn" class="btn btn-primary btn-lg px-4 rounded-pill"><?= lang('FinancialDocuments.save') ?></button>
-</x-button-container>
 </x-admin-box>
+
+<!-- Stick box -->
+<x-admin-stick-box>
+
+<?php if ($isEditable): ?>    
+    <button type="submit" class="btn btn-primary btn-lg px-4 rounded-pill" id="quote-submit">
+        <span id="quote-submit-indicator" class="htmx-indicator spinner-border spinner-border-sm me-1 d-none" role="status"></span>
+        <?= lang('FinancialDocuments.save') ?>
+    </button>    
+<?php else: ?>
+
+    <button type="submit" class="btn btn-primary btn-lg rounded-pill px-4 me-2">
+        <i class="fas fa-lock"></i> <?= lang('FinancialDocuments.save') ?> <?= lang('FinancialDocuments.labelLocked') ?></button>
+<?php endif; ?>
+
+<a href="<?= $backLink ?>" class="btn btn-outline-secondary btn-lg text-decoration-none px-4 rounded-pill"><?= lang('FinancialDocuments.cancel') ?></a>
+
+</x-admin-stick-box>
 
 </form>
 
@@ -601,7 +670,7 @@ $(document).ready(function () {
         "<input required type='text' min='0' placeholder='<?= lang('FinancialDocuments.labelItemUnitPrice') ?>' class='form-control itemprice changesNo' name='itemprice[]' id='itemprice_" + index + "'>" +
         "</div>" +
         "<div class='form-group col-md-2 mb-2'>" +
-        "<input required type='text' placeholder='<?= lang('FinancialDocuments.labelItemQuantity') ?>' value='1.00' class='form-control itemquantity changesNo' name='itemquantity[]' id='itemquantity_" + index + "'>" +
+        "<input required type='text' placeholder='<?= lang('FinancialDocuments.labelItemQuantity') ?>' value='1' class='form-control itemquantity changesNo' name='itemquantity[]' id='itemquantity_" + index + "'>" +
         "</div>" +
         "<div class='form-group col-md-2 mb-2'>" +
         "<input type='text' placeholder='<?= lang('FinancialDocuments.labelItemLineTotal') ?>' class='form-control amount' name='line_total[]' readonly id='amount_" + index + "'>" +
@@ -801,6 +870,50 @@ $(document).ready(function () {
     });
 </script>
 
+
+
+<script>
+// Handle form submission button state
+document.getElementById('quote-form')?.addEventListener('htmx:configRequest', function(evt) {
+    
+    // Show loading state on button
+    const submitBtn = document.getElementById('quote-submit');
+    const indicator = document.getElementById('quote-submit-indicator');
+    if (submitBtn && indicator) {
+        submitBtn.disabled = true;
+        indicator.classList.remove('d-none');
+        const icon = submitBtn.querySelector('i');
+        if (icon) icon.style.display = 'none';
+    }
+});
+
+// Reset button state after request
+document.getElementById('quote-form')?.addEventListener('htmx:afterRequest', function(evt) {
+    const submitBtn = document.getElementById('quote-submit');
+    const indicator = document.getElementById('quote-submit-indicator');
+    if (submitBtn && indicator) {
+        submitBtn.disabled = false;
+        indicator.classList.add('d-none');
+        const icon = submitBtn.querySelector('i');
+        if (icon) icon.style.display = 'inline-block';
+    }
+    
+    // Check if response is JSON
+    const contentType = evt.detail.xhr.getResponseHeader('Content-Type');
+    if (contentType && contentType.includes('application/json')) {
+        try {
+            const response = JSON.parse(evt.detail.xhr.response);
+            if (response.success) {
+                // Close modal and reload after delay
+                setTimeout(closeModal, 1500);
+                setTimeout(() => window.location.reload(), 2000);
+            }
+        } catch(e) {
+            // Not JSON, keep HTML response
+        }
+    }
+});
+</script>
 
 
 <?php $this->endSection() ?>

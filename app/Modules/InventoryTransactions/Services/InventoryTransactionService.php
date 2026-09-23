@@ -34,41 +34,80 @@ class InventoryTransactionService
         $this->itemLedgerModel = new ItemLedgerModel();        
     }
 
-   
+       
     /**
      * Process Goods Receiving Note (GRN) - Stock IN
      */
     public function processGoodsReceipt($grnId, $items, $referenceNumber)
     {
         try {
+            // Debug: Log the items to see what's being passed
+            log_message('debug', 'GRV Items: ' . print_r($items, true));
+            
             foreach ($items as $item) {
+                // Ensure we have the quantity field
+                $quantity = is_object($item) ? $item->quantity_received : ($item['quantity_received'] ?? 0);
+                
+                if ($quantity <= 0) {
+                    continue; // Skip zero quantity items
+                }
+                
+                // Get item ID - handle both object and array
+                $itemId = is_object($item) ? $item->item_id : ($item['item_id'] ?? 0);
+                
+                // Get warehouse location - with fallback
+                $warehouseLocationId = is_object($item) ? 
+                    ($item->warehouse_location_id ?? 1) : 
+                    ($item['warehouse_location_id'] ?? 1);
+                
                 // Increase stock
-                $this->updateItemStock($item->item_id, $item->quantity, 'add');
+                $stockUpdated = $this->updateItemStock($itemId, $quantity, 'add');
+                
+                if (!$stockUpdated) {
+                    throw new \Exception("Failed to update stock for item ID: {$itemId}");
+                }
                 
                 // Create inventory transaction
-                $this->createTransaction([
-                    'item_id' => $item->item_id,
-                    'quantity' => $item->quantity, // Positive for stock in
+                $transactionData = [
+                    'item_id' => $itemId,
+                    'quantity' => $quantity, // Positive for stock in
                     'transaction_type' => self::TYPE_PURCHASE,
                     'reference_id' => $grnId,
                     'reference' => $referenceNumber,
-                    'transaction_date' => date('Y-m-d'),
+                    'transaction_date' => date('Y-m-d H:i:s'),
                     'remarks' => "Goods Receipt Voucher #{$referenceNumber}"
-                ]);
+                    //'warehouse_location_id' => $warehouseLocationId
+                ];
+                
+                $transactionCreated = $this->createTransaction($transactionData);
+                
+                if (!$transactionCreated) {
+                    throw new \Exception("Failed to create transaction for item ID: {$itemId}");
+                }
                 
                 // Create ledger entry
-                $this->createLedgerEntry([
-                    'item_id' => $item->item_id,
-                    'warehouse_location_id' => $item->warehouse_location_id ?? 1,
+                $ledgerData = [
+                    'item_id' => $itemId,
+                    'warehouse_location_id' => $warehouseLocationId,
                     'movement_type' => 'Receipt',
-                    'quantity' => $item->quantity,
+                    'quantity' => $quantity,
                     'source_document' => $referenceNumber,
                     'reference_id' => $grnId
-                ]);
+                ];
+                
+                $ledgerCreated = $this->createLedgerEntry($ledgerData);
+                
+                if (!$ledgerCreated) {
+                    throw new \Exception("Failed to create ledger entry for item ID: {$itemId}");
+                }
             }
             
             return ['success' => true, 'message' => 'Goods received successfully'];
         } catch (\Exception $e) {
+            // Log the error properly
+            log_message('error', 'GRV Processing Error: ' . $e->getMessage());
+            log_message('error', 'Stack trace: ' . $e->getTraceAsString());
+            
             return ['success' => false, 'message' => $e->getMessage()];
         }
     }
@@ -273,23 +312,42 @@ class InventoryTransactionService
      */
     protected function updateItemStock($itemId, $quantity, $operation)
     {
-        $item = $this->itemModel->find($itemId);
-        if (!$item) return false;
-        
-        $currentStock = $item->current_quantity ?? 0;
-        
-        if ($operation == 'add') {
-            $newStock = $currentStock + $quantity;
-        } elseif ($operation == 'subtract') {
-            $newStock = max(0, $currentStock - $quantity);
-        } else {
-            return true;
+        try {
+            $item = $this->itemModel->find($itemId);
+            
+            if (!$item) {
+                log_message('error', "Item not found for ID: {$itemId}");
+                return false;
+            }
+            
+            $currentStock = $item->current_quantity ?? 0;
+            
+            if ($operation == 'add') {
+                $newStock = $currentStock + $quantity;
+            } elseif ($operation == 'subtract') {
+                $newStock = max(0, $currentStock - $quantity);
+            } else {
+                return true;
+            }
+            
+            // Debug: Log stock changes
+            log_message('debug', "Updating stock: Item {$itemId}, Current: {$currentStock}, New: {$newStock}, Operation: {$operation}, Quantity: {$quantity}");
+            
+            $result = $this->itemModel->update($itemId, [
+                'current_quantity' => $newStock,
+                'quantity' => $newStock
+            ]);
+            
+            if (!$result) {
+                log_message('error', "Failed to update item stock: " . print_r($this->itemModel->errors(), true));
+            }
+            
+            return $result;
+            
+        } catch (\Exception $e) {
+            log_message('error', 'updateItemStock error: ' . $e->getMessage());
+            return false;
         }
-        
-        return $this->itemModel->update($itemId, [
-            'current_quantity' => $newStock,
-            'quantity' => $newStock
-        ]);
     }
 
 

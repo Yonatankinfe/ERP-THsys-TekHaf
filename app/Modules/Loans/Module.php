@@ -28,7 +28,7 @@ class Module extends BaseModule
             'permission'      => 'loans.view',
         ]);
 
-        $sidebar->menu('sidebar')->collection('content')->addItem($item);
+        //$sidebar->menu('sidebar')->collection('content')->addItem($item);
 
         $widgets = service('widgets');
 
@@ -40,8 +40,8 @@ class Module extends BaseModule
             'faIcon'  => 'fas fa-hand-holding-usd',
         ]);
 
-        $statsItem->addValue('loans');
+        //$statsItem->addValue('loans');
 
-        $widgets->widget('stats')->collection('stats')->addItem($statsItem);
+        //$widgets->widget('stats')->collection('stats')->addItem($statsItem);
     }
 }

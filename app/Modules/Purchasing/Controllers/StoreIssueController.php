@@ -2,26 +2,21 @@
 
 namespace App\Modules\Purchasing\Controllers;
 
-use CodeIgniter\Controller;
-use CodeIgniter\HTTP\CLIRequest;
-use CodeIgniter\HTTP\IncomingRequest;
 use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
 use Psr\Log\LoggerInterface;
-
 use Bonfire\Users\Models\UserModel;
 use App\Modules\Purchasing\Models\StoreIssueModel;
 use App\Modules\Purchasing\Models\StoreIssueItemModel;
-use App\Modules\Purchasing\Models\StockLedgerModel;
 use App\Modules\Items\Models\ItemModel;
 use App\Modules\Departments\Models\DepartmentsModel;
 use App\Modules\Purchasing\Models\StoreRequisitionModel;
 use App\Modules\Inventory\Models\WarehouseLocationModel;
 use App\Modules\Clients\Models\ClientModel;
 use App\Modules\Company\Models\CompanyModel;
-
+use App\Modules\Vehicles\Models\VehiclesModel;
 use Bonfire\Core\AdminController;
-use CodeIgniter\HTTP\RedirectResponse;
+use CodeIgniter\I18n\Time;
 use Config\Services;
 use App\Modules\Purchasing\Entities\StoreIssue;
 
@@ -35,7 +30,8 @@ class StoreIssueController extends AdminController
     protected $itemModel;
     protected $departmentModel;
     protected $productionOrderModel;
-    protected $warehouseLocationModel;
+    protected $wlModel;
+    protected $vehicleModel;
     protected $rawMaterialLedgerModel;
     protected $clientModel;
     protected $userModel;
@@ -65,7 +61,8 @@ class StoreIssueController extends AdminController
         $this->departmentModel = new DepartmentsModel();
         $this->userModel = new UserModel();
         $this->srModel = new StoreRequisitionModel();
-        $this->warehouseLocationModel = new WarehouseLocationModel();
+        $this->wlModel = new WarehouseLocationModel();
+        $this->vehicleModel = new VehiclesModel();
         $this->clientModel = new ClientModel();
         $this->companyModel = new CompanyModel();
         $this->now = date("Y-m-d H:i:s");
@@ -74,6 +71,13 @@ class StoreIssueController extends AdminController
         /** user code below */
         $this->adminLink = site_url(ADMIN_AREA . "/purchasing/store-issues/");
         $this->backLink = site_url(ADMIN_AREA . "/purchasing/store-issues");
+
+        $this->commonData = [
+            "adminLink" => $this->adminLink,
+            "backLink" => $this->backLink,
+            "now" => Time::now()->toDateTimeString(),
+            "today" => Time::now()->toDateString()
+        ];
     }
 
     /**
@@ -87,7 +91,7 @@ class StoreIssueController extends AdminController
                 ->back()
                 ->with(
                     "error",
-                    "You do not have permission to view store issue vouchers."
+                    "You do not have permission to view Store Issues."
                 );
         }
 
@@ -438,9 +442,9 @@ class StoreIssueController extends AdminController
                 $referenceNumberLink,
                 esc($record->issue_date),
                 $typeBadge,
-                $issuedTo,
-                getApprovalBadge($record->status),
+                $this->buildIssueToLink($record),
                 number_format($record->grand_total_amount ?? 0, 2),
+                getApprovalBadge($record->status),
                 $actionButtons
             ];
         }
@@ -605,6 +609,32 @@ class StoreIssueController extends AdminController
     }
 
     /**
+     * Helper method to get Issue to data
+     */
+    private function buildIssueToLink($record): string
+    {
+        $isInternal = ($record->transaction_type ?? '') === 'internal';
+
+        if ($isInternal) {
+            $issuedTo = esc(mb_strtoupper($record->dept_name ?? "N/A"));
+            $phone = '';
+            $tin = '';
+        } else {
+            $issuedTo = esc($record->customer_name ?? "N/A");
+            $phone = !empty($record->customer_phone) ? "Phone: " . esc($record->customer_phone) : "";
+            $tin = !empty($record->customer_tin) ? "TIN: " . esc($record->customer_tin) : "";
+        }
+
+        return sprintf(
+            '<div class="fw-medium">%s</div><div class="small text-muted">%s%s%s</div>',
+            $issuedTo,
+            $phone,
+            !empty($phone) && !empty($tin) ? '<br>' : '',
+            $tin
+        );
+    }
+
+    /**
      * Helper method to get issue reason badge
      */
     private function getIssueReasonBadge($reason)
@@ -629,7 +659,7 @@ class StoreIssueController extends AdminController
     /**
      * Display the form to create a new SIV.
      */
-    public function create(): string
+    public function create()
     {
         // For now, we will assume you have a way to select a work order.
         // We will pass an empty object for a new form.
@@ -655,7 +685,8 @@ class StoreIssueController extends AdminController
         $approvedSRs = [];
 
         $departments = $this->departmentModel->getActiveDepartments();
-        $locations = $this->warehouseLocationModel->getLocations();
+        $locations = $this->wlModel->getLocations();
+        $vehicles = $this->vehicleModel->getAllVehicles();
         $currentUser = $this->userModel->find($userId);
 
         $view = $this->viewPrefix . "store_issue_vouchers/form";
@@ -667,6 +698,7 @@ class StoreIssueController extends AdminController
             "currentUser" => $currentUser,
             "approvedSRs" => $approvedSRs,
             "locations" => $locations,
+            "vehicles" => $vehicles,
             "now" => $this->now,
             "today" => $this->today,
             "adminLink" => $this->adminLink,
@@ -720,7 +752,8 @@ class StoreIssueController extends AdminController
         }
 
         $departments = $this->departmentModel->getActiveDepartments();
-        $locations = $this->warehouseLocationModel->getLocations();
+        $locations = $this->wlModel->getLocations();
+        $vehicles = $this->vehicleModel->getAllVehicles();
 
         $view = $this->viewPrefix . "store_issue_vouchers/form";
 
@@ -730,6 +763,7 @@ class StoreIssueController extends AdminController
             "items" => $items,
             "departments" => $departments,
             "locations" => $locations,
+            "vehicles" => $vehicles,
             "now" => $this->now,
             "today" => $this->today,
             "adminLink" => $this->adminLink,
@@ -844,13 +878,15 @@ class StoreIssueController extends AdminController
         $nextIndex = $index + 1;
 
         // Fetch warehouse locations for dropdown
-        $locations = $this->warehouseLocationModel->getLocations();
+        $locations = $this->wlModel->getLocations();
+        $vehicles = $this->vehicleModel->getAllVehicles();
 
         $view = $this->viewPrefix . "store_issue_vouchers/_item_row";
         $data = [
             "index" => $currentIndex,
             "nextIndex" => $nextIndex,
-            "locations" => $locations
+            "locations" => $locations,
+            "vehicles" => $vehicles
         ];
 
         // Render the item row
@@ -952,6 +988,10 @@ class StoreIssueController extends AdminController
             "itemdescription.*" => [
                 "label" => "Item description",
                 "rules" => "required|string"
+            ],
+            "vehicleid.*" => [
+                "label" => "Vehicle",
+                "rules" => "permit_empty|integer|greater_than[0]"
             ],
             "itemunitofmeasure.*" => [
                 "label" => "Unit of Measurement",
@@ -1143,8 +1183,10 @@ class StoreIssueController extends AdminController
             $itemIds = $this->request->getPost("itemid");
 
             if (!empty($itemIds) && is_array($itemIds)) {
+
                 $itemCode = $this->request->getPost("itemcode");
                 $itemDescription = $this->request->getPost("itemdescription");
+                $vehicleId = $this->request->getPost("vehicleid");
                 $itemQuantity = $this->request->getPost("itemquantity");
                 $itemUnitCost = $this->request->getPost("unitcost");
                 $itemUnitOfMeasure = $this->request->getPost(
@@ -1159,6 +1201,12 @@ class StoreIssueController extends AdminController
                         continue;
                     }
 
+                    // Handle vehicle_id explicitly
+                    $vehicleIdValue = null;
+                    if (isset($vehicleId[$key]) && $vehicleId[$key] !== '' && $vehicleId[$key] !== null) {
+                        $vehicleIdValue = (int)$vehicleId[$key];
+                    }
+
                     $quantity = floatval($itemQuantity[$key]);
                     $unitCost = floatval($itemUnitCost[$key] ?? 0);
                     $totalCost = $quantity * $unitCost;
@@ -1168,11 +1216,12 @@ class StoreIssueController extends AdminController
                         "item_id" => $itemId,
                         "item_code" => $itemCode[$key] ?? "",
                         "item_description" => $itemDescription[$key] ?? "",
+                        "vehicle_id" => $vehicleIdValue,
                         "quantity_issued" => $quantity,
                         "unit_cost" => $unitCost,
                         "unit_price" => $unitCost,
                         "total_cost" => $totalCost,
-                        "unit_of_measure" => $itemUnitOfMeasure[$key] ?? "",
+                        "unit_of_measure" => $itemUnitOfMeasure[$key] ?? "PCS",
                         "warehouse_location_id" =>
                             $warehouseLocation[$key] ?? null,
                         "created_at" => date("Y-m-d H:i:s"),
@@ -1763,8 +1812,8 @@ class StoreIssueController extends AdminController
         }
 
         throw new \CodeIgniter\Exceptions\PageNotFoundException();
-    }    
-    
+    }
+
 
     /**
      * Autocomplete item search for use in dynamic form fields.

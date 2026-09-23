@@ -1,5 +1,6 @@
-<?php 
+<?php
 use App\Modules\FinancialDocuments\Models\FinancialDocumentModel;
+
 $financialDocumentModel = new FinancialDocumentModel();
 $offerLabel = $financialDocumentModel->getOfferValidityLabel($financialDocument->offer_validity);
 $deliveryTimeLabel = $financialDocumentModel->getDeliveryTimeLabel($financialDocument->delivery_time);
@@ -24,7 +25,7 @@ $getWarrantyPeriodLabel = $financialDocumentModel->getWarrantyPeriodLabel($finan
 <?= csrf_field() ?> 
 
 <div class="modal-header border-0">
-<h5 class="modal-title">Request for approval - Proforma number: <?= $financialDocument->reference_number ?></h5>
+<h5 class="modal-title">Request for approval - Proforma number: <span class="text-primary"><?= $financialDocument->reference_number ?></span></h5>
 <button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" data-bs-dismiss="modal" aria-label="Close" onclick="closeModal()"></button>
 </div>
 

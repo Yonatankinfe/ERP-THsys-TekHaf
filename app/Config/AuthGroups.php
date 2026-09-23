@@ -62,7 +62,7 @@ class AuthGroups extends BonfireAuthGroups
                 "Access to manage teams, assign tasks, review performance, and approve budgets."
         ],
         "salesrepresentative" => [
-            "title" => "Sales Representative",
+            "title" => "Sales Representative (Sales Engineer)",
             "description" =>
                 "Access to customer relationship management (CRM) tools, sales pipeline management, and reporting."
         ],
@@ -86,7 +86,7 @@ class AuthGroups extends BonfireAuthGroups
             "description" =>
                 "Oversees market expansion strategies, analyzes sales performance, and manages high-level client and quote data."
         ],
-        "after_sales" => [
+        "aftersales" => [
             "title" => "After Sales",
             "description" =>
                 "The After Sales team is responsible for providing post-sale customer support, handling service requests, managing warranties and repairs, ensuring customer satisfaction, and maintaining ongoing customer relationships."
@@ -253,6 +253,7 @@ class AuthGroups extends BonfireAuthGroups
         "logs.manage" => "Can manage the logs",
         "me.edit" => "Can edit user's own settings",
         "me.security" => "Can change user's own password",
+
         /*
         |--------------------------------------------------------------------------
         | Employees Permissions
@@ -419,8 +420,10 @@ class AuthGroups extends BonfireAuthGroups
         "clients.all_access" =>
             "Can view all clients across the entire system (Super View)",
         "clients.view" => "Can view client details",
+        "clients.view_all" => "Can view client details (bypass ownership check)", 
         "clients.create" => "Can create new client",
         "clients.edit" => "Can edit existing client",
+        "clients.edit_all" => "Can edit all client (bypass ownership check)",
         "clients.delete" => "Can delete existing clients",
         "clients.settings" => "Can manage clients settings in admin area",
         // Departments module related permissions:
@@ -477,6 +480,7 @@ class AuthGroups extends BonfireAuthGroups
             "Can delete existing quality performance measurement (QPM) measurements",
         "qpmmeasurements.settings" =>
             "Can manage quality performance measurement (QPM) measurements settings in admin area",
+
         // Inventory (items) module related permissions:
         "items.list" => "Can view list of inventory items",
         "items.view" => "Can view inventory items details",
@@ -492,6 +496,7 @@ class AuthGroups extends BonfireAuthGroups
         "parts.edit" => "Can edit existing parts",
         "parts.delete" => "Can delete existing parts",
         "parts.settings" => "Can manage parts settings in admin area",
+        
         // Sales representatives module related permissions:
         "salesrepresentatives.list" => "Can view list of sales representatives",
         "salesrepresentatives.view" => "Can view sales representatives details",
@@ -502,6 +507,7 @@ class AuthGroups extends BonfireAuthGroups
             "Can delete existing sales representatives",
         "salesrepresentatives.settings" =>
             "Can manage sales representatives settings in admin area",
+        
         // Regions module related permissions:
         "regions.list" => "Can view list of regions",
         "regions.view" => "Can view regions details",
@@ -509,6 +515,12 @@ class AuthGroups extends BonfireAuthGroups
         "regions.edit" => "Can edit existing regions",
         "regions.delete" => "Can delete existing regions",
         "regions.settings" => "Can manage regions settings in admin area",
+        //After sales module related permissions:
+        "aftersales.list" => "Can view list of after sales",
+        "aftersales.view" => "Can view after sales details",
+        "aftersales.create" => "Can create new after sales",
+        "aftersales.edit" => "Can edit existing after sales",
+        "aftersales.delete" => "Can delete existing after sales",
         // Predefined feedback module related permissions:
         "predefinedfeedback.list" => "Can view list of predefined feedback",
         "predefinedfeedback.view" => "Can view predefined feedback details",
@@ -551,27 +563,36 @@ class AuthGroups extends BonfireAuthGroups
             "Can view all status reports across the entire system (Super View)",
         "statusreports.settings" =>
             "Can manage status reports settings in admin area",
+        
         // Quotes module related permissions:
         "quotes.list" => "Can view list of quotes",
         "quotes.all_access" =>
             "Can view all quotes across the entire system (Super View)",
         "quotes.view" => "Can view quote details",
+        "quotes.view_all" => "Can view quote details (bypass ownership check)",         
         "quotes.create" => "Can create new quote",
         "quotes.edit" => "Can edit existing quote",
+        "quotes.edit_all" => "Can edit all quote (bypass ownership check)",
         "quotes.delete" => "Can delete existing quote",
         "quotes.settings" => "Can manage quotes settings in admin area",
         "quotes.approve" => "Can approve the quote",
+        "quotes.print" => "Can print quote",
+        
         // Sales invoices module related permissions:
         "salesinvoices.list" => "Can view list of sales invoices",
         "salesinvoices.all_access" =>
             "Can view all sales invoices across the entire system (Super View)",
         "salesinvoices.view" => "Can view sales invoice details",
+        "salesinvoices.view_all" => "Can view sales invoice details (bypass ownership check)",        
         "salesinvoices.create" => "Can create new sales invoice",
         "salesinvoices.edit" => "Can edit existing sales invoice",
+        "salesinvoices.edit_all" => "Can edit all sales invoice (bypass ownership check)",        
         "salesinvoices.delete" => "Can delete existing sales invoice",
         "salesinvoices.settings" =>
             "Can manage sales invoices settings in admin area",
         "salesinvoices.approve" => "Can approve the sales invoice",
+        "salesinvoices.print" => "Can print sales invoice",
+
         // Banks module related permissions:
         "banks.list" => "Can view list of banks",
         "banks.view" => "Can view banks details",
@@ -687,6 +708,7 @@ class AuthGroups extends BonfireAuthGroups
         "pages.edit" => "Can edit existing pages",
         "pages.delete" => "Can delete existing pages",
         "pages.settings" => "Can manage pages settings in admin area",
+        
         /*
         |--------------------------------------------------------------------------
         | Store Requisitions (SR) Permissions
@@ -743,6 +765,20 @@ class AuthGroups extends BonfireAuthGroups
             "Can reject a pending purchase requisition",
         "purchaserequisitions.settings" =>
             "Can manage purchase requisition settings in admin area",
+
+        "purchaserequisitions.view_stage_gm" =>
+            "Can view purchase requisitions from GM approval stage onward",
+        "purchaserequisitions.view_stage_procurement" =>
+            "Can view purchase requisitions from procurement workflow stage onward",
+
+        "purchaserequisitions.convert_to_po" =>
+            "Can convert an approved purchase requisition to a purchase order",
+        "purchaserequisitions.approve_stage_procurement" =>
+            "Can return-to-draft or forward a purchase requisition at the procurement approval stage",
+        "purchaserequisitions.approve_stage_gm" =>
+            "Can return-to-draft or give final approval to a purchase requisition at the GM approval stage",            
+
+
         /*
         |--------------------------------------------------------------------------
         | Purchase Orders (PO) Permissions
@@ -774,11 +810,16 @@ class AuthGroups extends BonfireAuthGroups
             "Can view all goods receiving vouchers across the entire system (Super View)",
         "goodsreceiving.view" =>
             "Can view details of a goods receiving voucher",
+        "goodsreceiving.view_all" => "Can view goods receiving voucher details (bypass ownership check)",
         "goodsreceiving.create" => "Can create a new goods receiving voucher",
         "goodsreceiving.edit" => "Can edit an existing goods receiving voucher",
+        "goodsreceiving.edit_all" => "Can edit all goods receiving voucher (bypass ownership check)",
         "goodsreceiving.delete" => "Can delete a goods receiving voucher",
+        "goodsreceiving.delete_all" => "Can delete all goods receiving voucher (bypass ownership check)",
         "goodsreceiving.approve" => "Can approve a goods receiving voucher",
+        "goodsreceiving.print" => "Can print goods receiving voucher",
         "goodsreceiving.reject" => "Can reject a goods receiving voucher",
+        "goodsreceiving.export" => "Can export a goods receiving voucher",
         "goodsreceiving.settings" =>
             "Can manage goods receiving voucher settings in admin area",
         /*
@@ -799,6 +840,7 @@ class AuthGroups extends BonfireAuthGroups
         "storeissuevouchers.reject"     => "Can reject a store issue voucher (Returns to Draft/Cancelled)",
         "storeissuevouchers.issue"      => "Can issue items and finalize the voucher (Moves to Issued)",
         "storeissuevouchers.settings"   => "Can manage store issue voucher settings in admin area",
+
         /*
         |--------------------------------------------------------------------------
         | Suppliers Permissions
@@ -965,13 +1007,6 @@ class AuthGroups extends BonfireAuthGroups
             "suppliers.*",
             "itemsadjustment.*",
             "employees.*",
-            //"employees.all_access",
-            //"employees.view",
-            //"employees.create",
-            //"employees.edit",
-            //"employees.edit_restricted_fields",
-            //"employees.delete",
-            //"employees.settings",
             "jobs.*",
             "positions.*",
             "personnels.*",
@@ -985,11 +1020,11 @@ class AuthGroups extends BonfireAuthGroups
             "trainings.*",
             "transfers.*",
             "documents.*",
+            "aftersales.*",
             "loans.*",
             "exits.*",
             "workentries.*"
         ],
-
        
         "admin" => [
             "admin.access",
@@ -1356,11 +1391,11 @@ class AuthGroups extends BonfireAuthGroups
             "me.security",
             "clients.*",
             "quotes.list",
+            "quotes.all_access",
             "quotes.view",
             "quotes.create",
             "quotes.edit",
             "quotes.print",
-            "quotes.all_access",
             "salesinvoices.list",
             "salesinvoices.view",
             "salesinvoices.all_access",
@@ -1386,7 +1421,6 @@ class AuthGroups extends BonfireAuthGroups
             "statusreports.*",
             "inventoryreport.*"
         ],
-
         "financemanager" => [
             "admin.access",
             "me.security",
@@ -1406,6 +1440,7 @@ class AuthGroups extends BonfireAuthGroups
             "quotes.list",
             "quotes.all_access",
             "quotes.view",
+            "quotes.print",
             "salesinvoices.*",
             "vehicleidentification.list",
             "vehicleidentification.view",
@@ -1460,6 +1495,7 @@ class AuthGroups extends BonfireAuthGroups
             "quotes.list",
             "quotes.all_access",
             "quotes.view",
+            "quotes.print",
             "salesinvoices.*",
             "quotereports.*",
             "salesreports.*",
@@ -1504,6 +1540,7 @@ class AuthGroups extends BonfireAuthGroups
             "quotes.list",
             "quotes.all_access",
             "quotes.view",
+            "quotes.print",
             "clients.list",
             "clients.all_access",
             "clients.view",
@@ -1539,6 +1576,9 @@ class AuthGroups extends BonfireAuthGroups
             "fpiv.view",
             "departments.list",
             "departments.view",
+            "workentries.list",
+            "workentries.all_access",
+            "workentries.view",            
             "payroll.list",
             "payroll.all_access",
             "payroll.view",
@@ -1556,6 +1596,7 @@ class AuthGroups extends BonfireAuthGroups
             "salesinvoices.*",
             "quotes.list",
             "quotes.view",
+            "quotes.print",
             "clients.list",
             "clients.all_access",
             "clients.view",
@@ -1604,6 +1645,7 @@ class AuthGroups extends BonfireAuthGroups
             "quotes.list",
             "quotes.all_access",
             "quotes.view",
+            "quotes.print",
             "salesinvoices.*",
             "quotereports.*",
             "salesreports.*",
@@ -1646,7 +1688,6 @@ class AuthGroups extends BonfireAuthGroups
             "payroll.verify",
             "payroll.bulk_actions"
         ],
-
         "procurement" => [
             "admin.access",
             "me.security",
@@ -1776,8 +1817,7 @@ class AuthGroups extends BonfireAuthGroups
             "exits.list",
             "exits.view",
             "exits.create",
-            "exits.edit"            
-
+            "exits.edit",
         ],
         "store_keeper" => [
             "admin.access",
@@ -1975,10 +2015,13 @@ class AuthGroups extends BonfireAuthGroups
             "clients.view",
             "clients.create",
             "clients.edit",
+            
             "quotes.list",
             "quotes.view",
             "quotes.create",
             "quotes.edit",
+            "quotes.print",
+
             "salesinvoices.list",
             "salesinvoices.view",
             "items.list",
@@ -2253,6 +2296,7 @@ class AuthGroups extends BonfireAuthGroups
             "quotes.view",
             "quotes.create",
             "quotes.edit",
+            "quotes.print",
             "salesinvoices.list",
             "salesinvoices.all_access",
             "salesinvoices.view",
@@ -2397,7 +2441,7 @@ class AuthGroups extends BonfireAuthGroups
             "vehicles.view",
             "documents.list",
             "documents.all_access",
-            "documents.view"
+            "documents.view",
         ],
     ];
 }

@@ -157,14 +157,14 @@
                                     <div class="col">
                                         <div class="d-flex align-items-center">
                                             <div class="icon-shape bg-soft-primary icon-sm fw-bold">
-                                                <?= substr($assignment->employee_first_name, 0, 1) ?>
+                                                <?= substr($assignment->department_name, 0, 1) ?>
                                             </div>
                                             <div>
-                                                <h6 class="mb-0 fw-bold"><?= esc($assignment->employee_first_name . ' ' . $assignment->employee_last_name) ?></h6>
+                                                <h6 class="mb-0 fw-bold"><?= esc($assignment->department_name) ?> </h6>
                                                 <div class="small text-muted">
-                                                    <i data-lucide="briefcase" class="me-1" style="width:12px"></i> <?= esc($assignment->department_name) ?> 
-                                                    <span class="mx-2">|</span> 
-                                                    <i data-lucide="shield" class="me-1" style="width:12px"></i> <?= lang('Hr.supervisor') ?>: <?= esc($assignment->supervisor_first_name) ?>
+                                                    <i data-lucide="briefcase" class="me-1" style="width:12px"></i> <?= esc($assignment->employee_first_name . ' ' . $assignment->employee_last_name) ?> 
+                                                    <!-- <span class="mx-2">|</span> -->
+                                                    <!--<i data-lucide="shield" class="me-1" style="width:12px"></i> lang('Hr.supervisor') ?>:  //esc($assignment->supervisor_first_name) ?> -->
                                                 </div>
                                             </div>
                                         </div>

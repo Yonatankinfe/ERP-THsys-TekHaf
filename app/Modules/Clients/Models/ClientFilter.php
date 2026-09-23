@@ -17,14 +17,14 @@ class ClientFilter extends ClientModel
      */
     protected $filters = [];
 
-    function __construct()
+    public function __construct()
     {
         parent::__construct();
 
         $this->filters = [
             'created_at' => [
                 'title'   => lang('Clients.headingCreated'),
-                'type'    => 'radio', //or 'checkbox'
+                'type'    => 'radio',
                 'options' => [
                     1   => '1 ' . lang('Clients.labelDay'),
                     2   => '2 ' . lang('Clients.labelDays'),
@@ -50,7 +50,7 @@ class ClientFilter extends ClientModel
      */
     public function filter(?array $params = null)
     {
-        $this->select('clients.*');      
+        $this->select('clients.*');
 
         if (
             isset($params['created_at'])

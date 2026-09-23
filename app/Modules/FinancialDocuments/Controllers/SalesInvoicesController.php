@@ -1040,6 +1040,8 @@ class SalesInvoicesController extends AdminController
             // $itsMe = auth()->user()->can('quotes.create') && auth()->id() > 0;
             $userId = auth()->id();
 
+            
+
             $users = new UserModel();
             $user = $users->find($userId);
             $groups = setting('AuthGroups.groups');

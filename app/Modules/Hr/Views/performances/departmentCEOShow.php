@@ -132,6 +132,7 @@
             <i data-lucide="users" class="text-primary me-2"></i>
             <h5 class="fw-bold m-0 text-dark"><?= lang('Hr.assignedEmployees') ?></h5>
         </div>
+
         <?php if (!empty($assignments)): ?>
             <?php foreach ($assignments as $assignment): ?>
                 <?php if($assignment->department_name == $department->title): ?>
@@ -141,13 +142,15 @@
                                 <div class="col">
                                     <div class="d-flex align-items-center">
                                         <div class="icon-shape bg-soft-primary icon-sm fw-bold">
-                                            <?= substr($assignment->employee_first_name, 0, 1) ?>
+                                            <?= substr($assignment->department_name, 0, 1) ?>
                                         </div>
                                         <div>
-                                            <h6 class="mb-0 fw-bold"><?= esc($assignment->employee_first_name . ' ' . $assignment->employee_last_name) ?></h6>
+                                            <h6 class="mb-0 fw-bold">
+                                                <?= esc(mb_strtoupper($assignment->department_name)) ?>
+                                            </h6>
                                             <?php $assinedID = $assignment->id ?>
                                             <div class="small text-muted">
-                                                <i data-lucide="briefcase" class="me-1" style="width:12px"></i> <?= esc($assignment->department_name) ?>
+                                                <i data-lucide="briefcase" class="me-1" style="width:12px"></i> <?= esc($assignment->employee_first_name . ' ' . $assignment->employee_last_name) ?>
                                                 <span class="mx-2">|</span>
                                                 <i data-lucide="shield" class="me-1" style="width:12px"></i> <?= lang('Hr.supervisor') ?>: <?= esc($assignment->supervisor_first_name) ?>
                                             </div>
@@ -177,7 +180,7 @@
                                         <th class="ps-4"><?= lang('Hr.goalDescription') ?></th>
                                         <th class="text-center"><?= lang('Hr.target') ?></th>
                                         <th class="text-center"><?= lang('Hr.score') ?></th>
-                                        <th><?= lang('Hr.Comments') ?></th>
+                                        <th><?= lang('Hr.comments') ?></th>
                                         <th class="text-end pe-4"><?= lang('Hr.evidence') ?></th>
                                         <?php if($assignment->status == 'in_review' && (auth()->user()->inGroup('superadmin') ||
                                                                                         auth()->user()->inGroup('admin') ||
@@ -644,11 +647,6 @@
                             <?php endforeach; ?>
                         </div>
 
-                        
-                      
-                    
-
-
                         <script src="https://cdnjs.cloudflare.com/ajax/libs/nestedSortable/2.0.0/jquery.mjs.nestedSortable.min.js"></script> 
                         <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
                         <script>
@@ -912,7 +910,7 @@
     lucide.createIcons();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
 <script>
     $(document).ready(function() {
     // Submit Performance with Confirmation

@@ -162,7 +162,6 @@ class StoreRequisitionModel extends Model
             ->first();
     }
 
-
     /**
      * Fetches SR with optional filters.
      *
@@ -204,8 +203,9 @@ class StoreRequisitionModel extends Model
                 u.first_name,
                 u.last_name,
                 d.title as dept_name, 
-                v.plate_number,
-                sri.description as item_description,
+                GROUP_CONCAT(DISTINCT v.plate_number SEPARATOR ", ") as plate_number,
+                GROUP_CONCAT(DISTINCT sri.description SEPARATOR ", ") as item_description,              
+                
                 SUM(sri.quantity) AS sr_total
             '
             )
@@ -326,7 +326,7 @@ class StoreRequisitionModel extends Model
                 ->groupEnd();
         }
 
-        $builder->groupBy("sr.id");
+        $builder->groupBy(["sr.id"]);
         $builder->orderBy("sr.request_date", "DESC");
 
         return $builder->get()->getResult();
@@ -368,7 +368,7 @@ class StoreRequisitionModel extends Model
                 u.first_name,
                 u.last_name,
                 d.title as dept_name, 
-                sri.description as item_description,
+                GROUP_CONCAT(DISTINCT sri.description SEPARATOR ", ") as item_description,
                 SUM(sri.quantity) AS sr_total
             '
             )

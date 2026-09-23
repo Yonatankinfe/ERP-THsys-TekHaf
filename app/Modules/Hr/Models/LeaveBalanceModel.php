@@ -70,7 +70,7 @@ class LeaveBalanceModel extends Model
         ];
     }
 
-    /**
+        /**
      * Get employees without leave balance, including their latest position title.
      *
      * @return array Array of employees with position details
@@ -99,7 +99,6 @@ class LeaveBalanceModel extends Model
             ->join('(' . $subQuerySql . ') latest_ep', 'ep.employee_id = latest_ep.employee_id AND ep.start_date = latest_ep.max_start_date AND ep.id = latest_ep.max_id', 'left')
             ->join('positions p', 'ep.position_id = p.id', 'left')
             ->where('lb.employee_id IS NULL')
-            ->groupBy('e.id') // Ensures one row per employee
             ->orderBy('u.first_name', 'ASC')
             ->get()
             ->getResult();

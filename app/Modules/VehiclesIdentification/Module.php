@@ -21,7 +21,7 @@ class Module extends BaseModule
             'fontAwesomeIcon' => 'fas fa-tractor',
             'permission'      => 'vehicleidentification.list',
         ]);
-        $sidebar->menu('sidebar')->collection('content')->addItem($item);
+        //$sidebar->menu('sidebar')->collection('content')->addItem($item);
         
 
        

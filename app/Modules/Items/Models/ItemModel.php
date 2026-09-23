@@ -11,7 +11,6 @@ class ItemModel extends Model
     protected $primaryKey = "id";
     protected $returnType = \App\Modules\Items\Entities\Item::class;
     protected $useSoftDeletes = true;
-  
 
     // should match the categories rule in_list
     public $itemCategories = [];
@@ -68,9 +67,9 @@ class ItemModel extends Model
 
     public $validationRules = [];
     protected $useTimestamps = true;
-    protected $createdField = 'created_at';
-    protected $updatedField = 'updated_at';
-    protected $deletedField = 'deleted_at';
+    protected $createdField = "created_at";
+    protected $updatedField = "updated_at";
+    protected $deletedField = "deleted_at";
 
     public function __construct()
     {
@@ -115,18 +114,23 @@ class ItemModel extends Model
         ];
 
         $this->itemStockingUnitMeasurements = [
-            "Pcs" => lang("Items.labelPcs"),
-            "Box" => lang("Items.labelBox"),
-            "Set" => lang("Items.labelSet"),
-            "Mtr" => lang("Items.labelMtr"),
-            "Kg" => lang("Items.labelKg"),
-            "Reem" => lang("Items.labelReem"),
-            "Ltr" => lang("Items.labelLtr"),
-            "Pkt" => lang("Items.labelPkt"),
-            "Each" => lang("Items.labelEach"),
-            "Bag" => lang("Items.labelBag"),
-            "Bottle" => lang("Items.labelBottle"),
-            "Hour" => lang("Items.labelHour")
+            "PCS" => "PCS (Pieces)",
+            "UNIT" => "UNIT",
+            "SET" => "SET",
+            "PKT" => "PKT (Packet)",
+            "BOX" => "BOX",
+            "BAG" => "BAG",
+            "LTR" => "LTR (Liter)",
+            "CAN" => "CAN",
+            "DRUM" => "DRUM",
+            "BOTTLE" => "BOTTLE",
+            "KG" => "KG (Kilogram)",
+            "METER" => "METER",
+            "ROLL" => "ROLL",
+            "PAIR" => "PAIR",
+            "TON" => "TON",
+            "REEM" => "REEM",
+            "HOUR" => "HOUR"
         ];
 
         $this->categoriesTypesKeys = implode(
@@ -157,7 +161,6 @@ class ItemModel extends Model
             "id" => [
                 "rules" => "permit_empty|numeric"
             ],
-
             "code" => [
                 "label" => lang("Items.itemCode"),
                 "rules" =>
@@ -240,6 +243,75 @@ class ItemModel extends Model
 
         return $query->getResultArray();
     }
+
+    /**
+     * Fetches items with optional filters.
+     *
+     * @param array $filters An associative array of filters (e.g., 'order_date', 'end_date', 'transaction_type', 'item_search').
+     * @return array Of objects representing transaction records.
+     */
+    public function getItemsByFilters(array $filters = []) {
+
+        $builder = $this->db->table("items as i");
+
+        // Explicitly list ALL columns from items — this satisfies ONLY_FULL_GROUP_BY
+        $builder->select(
+            '
+            i.*,
+            ic.name AS category_name,
+            ic.description AS category_description
+        ',
+            false
+        );
+        $builder->join("item_categories as ic", "ic.id = i.category_id", "left");            
+
+        if (!empty($filters["category_type"])) {
+            if (is_array($filters["category_type"])) {
+                $builder->whereIn("ic.name", $filters["category_type"]);
+            } else {
+                $builder->where("ic.name", $filters["category_type"]);
+            }
+        }        
+
+        if (!empty($filters["type"])) {
+            $builder = $builder->where("i.type", $filters["type"]);
+        }
+
+        // Handle stock status filter
+        if (!empty($filters["stock_status"])) {
+            switch ($filters["stock_status"]) {
+                case "in_stock":
+                    $builder = $builder->where("i.current_quantity >", 10);
+                    break;
+                case "low_stock":
+                    $builder = $builder
+                        ->where("i.current_quantity <=", 10)
+                        ->where("i.current_quantity >", 0);
+                    break;
+                case "out_of_stock":
+                    $builder = $builder->where("i.current_quantity", 0);
+                    break;
+            }
+        }
+
+        if (!empty($filters["search"])) {
+            $search = $filters["search"];
+            $builder = $builder
+                ->groupStart()
+                ->like("i.code", $search)
+                ->orLike("i.title", $search)
+                ->orLike("i.description", $search)
+                ->orLike("ic.name", $search)
+                ->orLike("ic.description", $search)
+                ->groupEnd();
+        }
+
+        $builder->orderBy("i.code", "DESC");
+        return $builder->get()->getResult();
+    }
+
+
+
 
     // Count code
     public function countCode(string $value, int $id = 0)
@@ -939,6 +1011,26 @@ class ItemModel extends Model
         return $this->where("code", $code)->orderBy("title", "ASC")->findAll();
     }
 
+
+    /**
+     * Retrieves the total amount of purchase orders for a specific period.
+     *
+     */
+    public function getCategoriesForFilters()
+    {
+        return $this->db
+            ->table("items i")
+            ->distinct()
+            ->select("i.category_id, ic.name as category_name")
+            ->join("item_categories ic", "ic.id = i.category_id", "left")
+            ->where("i.category_id >= 1")
+            ->where("i.category_id IS NOT NULL")
+            ->orderBy("ic.name", "ASC")
+            ->get()
+            ->getResult();
+    }
+
+
     /**
      *
      *
@@ -1231,7 +1323,7 @@ class ItemModel extends Model
      * @param int $limit Maximum results to return
      * @return array
      */
-    public function searchItems($query, $deptId = null, $limit = 15)
+    public function searchItems($query, $deptId = null, $limit = 10)
     {
         $builder = $this->db->table("items");
         $escapedQuery = $this->db->escapeString($query);
@@ -1597,7 +1689,7 @@ class ItemModel extends Model
      * Simplified version: Hybrid search using both database and PHP fuzzy matching
      * This is easier to use and maintain
      */
-    public function searchItemsSimple($query, $deptId = null, $limit = 15)
+    public function searchItemsSimple($query, $deptId = null, $limit = 10)
     {
         // First, try database search
         $dbResults = $this->searchItemsDatabase($query, $deptId, $limit * 2);
@@ -1625,7 +1717,7 @@ class ItemModel extends Model
     /**
      * Database search only (original method)
      */
-    private function searchItemsDatabase($query, $deptId = null, $limit = 15)
+    private function searchItemsDatabase($query, $deptId = null, $limit = 10)
     {
         $builder = $this->db->table("items");
         $escapedQuery = $this->db->escapeString($query);
@@ -1722,11 +1814,11 @@ class ItemModel extends Model
     {
         do {
             $hashId = bin2hex(random_bytes(9)); // 16 characters
-        } while ($this->where('hash_id', $hashId)->first());
-        
+        } while ($this->where("hash_id", $hashId)->first());
+
         return $hashId;
     }
-   /**
+    /**
      * Custom batch insert with validation
      * This doesn't override the parent method
      */
@@ -1743,42 +1835,46 @@ class ItemModel extends Model
             // Validate each record
             foreach ($data as $row) {
                 // Check if required fields exist
-                if (empty($row['code'])) {
-                    throw new \Exception('Code is required for each row');
+                if (empty($row["code"])) {
+                    throw new \Exception("Code is required for each row");
                 }
-                
+
                 // Check for duplicate codes in the batch itself
-                $codesInBatch = array_column($data, 'code');
+                $codesInBatch = array_column($data, "code");
                 $uniqueCodes = array_unique($codesInBatch);
                 if (count($codesInBatch) !== count($uniqueCodes)) {
-                    throw new \Exception('Duplicate codes found in the same batch');
+                    throw new \Exception(
+                        "Duplicate codes found in the same batch"
+                    );
                 }
 
                 // Ensure hash_id exists
-                if (empty($row['hash_id'])) {
-                    $row['hash_id'] = $this->generateUniqueHashId();
-                    $row['slug'] = $row['hash_id'];
+                if (empty($row["hash_id"])) {
+                    $row["hash_id"] = $this->generateUniqueHashId();
+                    $row["slug"] = $row["hash_id"];
                 }
             }
 
             // Use the parent's insertBatch method
             if (!$this->insertBatch($data)) {
-                throw new \Exception('Failed to insert batch');
+                throw new \Exception("Failed to insert batch");
             }
 
             // Complete transaction
             $this->db->transComplete();
-            
+
             if ($this->db->transStatus() === false) {
-                throw new \Exception('Transaction failed');
+                throw new \Exception("Transaction failed");
             }
 
             return true;
-
         } catch (\Exception $e) {
             // Rollback transaction on error
             $this->db->transRollback();
-            log_message('error', 'insertBatchWithValidation failed: ' . $e->getMessage());
+            log_message(
+                "error",
+                "insertBatchWithValidation failed: " . $e->getMessage()
+            );
             throw $e;
         }
     }
@@ -1794,19 +1890,23 @@ class ItemModel extends Model
         foreach ($data as $row) {
             try {
                 // Ensure hash_id exists
-                if (empty($row['hash_id'])) {
-                    $row['hash_id'] = $this->generateUniqueHashId();
-                    $row['slug'] = $row['hash_id'];
+                if (empty($row["hash_id"])) {
+                    $row["hash_id"] = $this->generateUniqueHashId();
+                    $row["slug"] = $row["hash_id"];
                 }
 
                 // Try to insert
                 if ($this->insert($row)) {
                     $inserted++;
                 } else {
-                    $errors[] = 'Failed to insert: ' . json_encode($this->errors());
+                    $errors[] =
+                        "Failed to insert: " . json_encode($this->errors());
                 }
             } catch (\Exception $e) {
-                log_message('error', 'Individual insert failed: ' . $e->getMessage());
+                log_message(
+                    "error",
+                    "Individual insert failed: " . $e->getMessage()
+                );
             }
         }
 
@@ -1817,8 +1917,12 @@ class ItemModel extends Model
      * Override parent insertBatch to add custom logic
      * This matches the parent method signature
      */
-    public function insertBatch(?array $set = null, ?bool $escape = null, int $batchSize = 100, bool $testing = false)
-    {
+    public function insertBatch(
+        ?array $set = null,
+        ?bool $escape = null,
+        int $batchSize = 100,
+        bool $testing = false
+    ) {
         if ($set === null) {
             return false;
         }
@@ -1838,5 +1942,4 @@ class ItemModel extends Model
         // Call parent insertBatch with cleaned data
         return parent::insertBatch($cleanedData, $escape, $batchSize, $testing);
     }
-
 }

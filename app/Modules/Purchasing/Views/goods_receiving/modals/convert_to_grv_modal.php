@@ -111,11 +111,8 @@
             </tfoot>
 
             </table>
-          </div>
-
-        
+          </div>        
       </div>
-
 
     <div class="modal-footer border-top-0">
     

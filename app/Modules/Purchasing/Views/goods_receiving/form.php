@@ -24,19 +24,19 @@ class="back">&larr;
 <?php endif ?>
 </div>
 
-<?php if (isset($purchaseOrder)): ?>
 <div class="col-auto">
+<?php if (isset($purchaseOrder)): ?>    
     <a href="<?= url_to('purchaseorder-show', $purchaseOrder->hash_id) ?>" 
        class="d-inline-flex align-items-center btn btn-outline-primary text-decoration-none px-3 me-1 rounded-pill">
         <?= lang('Purchasing.viewPO') ?>
     </a>
+<?php endif; ?>
 
 <?php if (! is_null($grv->id)) : ?>
 <a href="<?= url_to('grv-show', $grv->hash_id) ?>" class="d-inline-flex align-items-center btn btn-outline-primary text-decoration-none px-3 me-1 rounded-pill"><?= lang('Purchasing.show') ?></a>
 <?php endif ?>
 
 </div>
-<?php endif; ?>
 
 </div>
 </x-page-head>
@@ -58,6 +58,40 @@ class="back">&larr;
 <!-- PO Reference -->
 <?php if (!is_null($purchaseOrder)): ?>
     <input type="hidden" name="purchase_order_id" value="<?= $purchaseOrder->id ?>">
+<?php endif; ?>
+
+
+<?php 
+    // Determine if this is a NEW record or an EXISTING one
+    $isNew = !isset($grv) || empty($grv->id);
+    
+    // The form is editable if it's NEW OR if the status is DRAFT
+    $isEditable = $isNew || (in_array($grv->status, ['draft','pending_inspection']));
+?>
+
+
+<?php if (!$isEditable): ?>
+    <div class="alert alert-warning border-left-warning shadow-sm" role="alert">
+        <div class="d-flex align-items-start">
+            <!-- Large icon for immediate visual impact -->
+            <i class="fas fa-lock mr-3 mt-1 fa-2x text-warning me-3"></i>
+            <div>
+                <h4 class="alert-heading font-weight-bold">Restricted Access: Record Finalized</h4>
+                <p class="mb-2">
+                    This <strong>Good Receiving Voucher</strong> has been processed and is currently in 
+                    <strong><?= strtoupper($grv->status) ?></strong> status.
+                </p>
+                <p>
+                    To maintain the integrity of the audit trail, modifications to finalized records are strictly prohibited. 
+                    The form is now in <strong>Read-Only</strong> mode.
+                </p>
+                <hr>
+                <p class="mb-0 small">
+                    <strong>Note:</strong> If an urgent correction is required, please contact the <strong>ICT Department</strong> or a System Administrator for an authorized override.
+                </p>
+            </div>
+        </div>
+    </div>
 <?php endif; ?>
 
 <x-admin-box>
@@ -152,7 +186,7 @@ class="back">&larr;
 
 <div class="row mt-3 mb-3">
 
-    <div class="col-sm-3">
+    <div class="col-sm-3 d-none">
     <div class="form-group">
         <label for="po_selector" class="form-label"><?= lang('Purchasing.labelSelectPurchaseOrder') ?></label>
         <select id="po_selector" name="purchase_order_id" class="form-control" 
@@ -171,7 +205,7 @@ class="back">&larr;
 
     <div class="col-sm-3">
     <div class="form-group">
-    <label for="terms" class="form-label"><?= lang('Purchasing.labelSupplierDeliveryNoteNumber') ?></label>
+    <label for="supplier_delivery_note_number" class="form-label"><?= lang('Purchasing.labelSupplierDeliveryNoteNumber') ?></label>
     <input type="text" class="form-control" id="supplier_delivery_note_number" name="supplier_delivery_note_number" placeholder="<?= lang('Purchasing.labelSupplierDeliveryNoteNumber') ?>" value="<?= old('supplier_delivery_note_number', $grv->supplier_delivery_note_number ?? '') ?>">
     </div>
     </div>
@@ -179,7 +213,7 @@ class="back">&larr;
     <!-- Delivery Note Number -->
     <div class="col-sm-3">
     <div class="form-group">
-    <label for="terms" class="form-label"><?= lang('Purchasing.labelDeliveryNoteNumber') ?></label>
+    <label for="delivery_note_number" class="form-label"><?= lang('Purchasing.labelDeliveryNoteNumber') ?></label>
     <input type="text" class="form-control" id="delivery_note_number" 
                    name="delivery_note_number" 
                    value="<?= old('delivery_note_number', $grv->delivery_note_number ?? '') ?>"
@@ -190,7 +224,7 @@ class="back">&larr;
     <!-- Carrier Name -->
     <div class="col-sm-3">
     <div class="form-group">
-    <label for="terms" class="form-label"><?= lang('Purchasing.labelCarrierName') ?></label>
+    <label for="carrier_name" class="form-label"><?= lang('Purchasing.labelCarrierName') ?></label>
     <input type="text" class="form-control" id="carrier_name" 
                                name="carrier_name" 
                                value="<?= old('carrier_name', $grv->carrier_name ?? '') ?>"
@@ -209,7 +243,6 @@ class="back">&larr;
 </div>
 </div>
 
-
 <div class="col-sm-3">
 <div class="form-group">
 <label for="terms" class="form-label"><?= lang('Purchasing.labelTerms') ?></label>
@@ -218,28 +251,28 @@ class="back">&larr;
 </div>
 </div>
 
-        <!-- Previous GRVs Alert (if any) -->
-        <?php if (!empty($existingGRVs)): ?>
-        <div class="alert alert-info mt-3">
-            <i class="fas fa-info-circle"></i> 
-            <strong><?= lang('Purchasing.previousGRVs') ?>:</strong>
-            <?php foreach ($existingGRVs as $existingGRV): ?>
-                <a href="<?= url_to('grv-show', $existingGRV->hash_id) ?>" target="_blank" class="badge bg-primary">
-                    <?= esc($existingGRV->reference_number) ?> 
-                    (<?= date('M d, Y', strtotime($existingGRV->receipt_date)) ?>)
-                </a>
-            <?php endforeach; ?>
-        </div>
-        <?php endif; ?>
+<!-- Previous GRVs Alert (if any) -->
+<?php if (!empty($existingGRVs)): ?>
+<div class="alert alert-info mt-3">
+    <i class="fas fa-info-circle"></i> 
+    <strong><?= lang('Purchasing.previousGRVs') ?>:</strong>
+    <?php foreach ($existingGRVs as $existingGRV): ?>
+        <a href="<?= url_to('grv-show', $existingGRV->hash_id) ?>" target="_blank" class="badge bg-primary">
+            <?= esc($existingGRV->reference_number) ?> 
+            (<?= date('M d, Y', strtotime($existingGRV->receipt_date)) ?>)
+        </a>
+    <?php endforeach; ?>
+</div>
+<?php endif; ?>
 
 <x-admin-box class="mt-3">
 <h5 class="mb-3"><?= lang('Purchasing.receivedItems') ?></h5>
 
 <div class="row pb-2 mb-2 border-bottom">
 <div class="col-md-2"><label class="form-label text-uppercase"><?= lang('Purchasing.labelCode') ?></label></div>        
-<div class="col-md-3"><label class="form-label text-uppercase"><?= lang('Purchasing.labelDescription') ?></label></div>     
-<div class="col-md-1"><label class="form-label text-uppercase"><?= lang('Purchasing.labelUnitOfMeasurementShort2') ?></label></div>            
-<div class="col-md-1"><label class="form-label text-uppercase"><?= lang('Purchasing.labelOrderedQty') ?></label></div>
+<div class="col-md-3"><label class="form-label text-uppercase"><?= lang('Purchasing.labelDescription') ?></label></div> 
+<div class="col-md-1"><label class="form-label text-uppercase"><?= lang('Purchasing.labelPlateNumber') ?></label></div>
+<div class="col-md-1"><label class="form-label text-uppercase"><?= lang('Purchasing.labelUom') ?></label></div> 
 <div class="col-md-1"><label class="form-label text-uppercase"><?= lang('Purchasing.labelReceived') ?></label></div>
 <div class="col-md-1"><label class="form-label text-uppercase"><?= lang('Purchasing.labelUnitPrice') ?></label></div>
 <div class="col-md-1"><label class="form-label text-uppercase"><?= lang('Purchasing.labelLineTotal') ?></label></div>
@@ -256,47 +289,55 @@ class="back">&larr;
 
             <div class="row tr_input align-items-center border-bbottom">
                 
-                <div class="col-md-2 mb-2">
-                    <input type="hidden" class="itemid" name="itemid[<?= $index + 1 ?>]" id="itemid_<?= $index + 1 ?>" value="<?= esc($item->item_id ?? '') ?>" placeholder="Item ID" readonly>
+                <div class="col-md-2 mb-1">
+                    <input type="hidden" class="itemid" name="itemid[<?= $index + 1 ?>]" id="itemid_<?= $index + 1 ?>" value="<?= esc($item->item_id ?? '') ?>" readonly placeholder="Item ID">
 
-                    <input type="hidden" name="poitemid[]" id="poitemid_<?= $index + 1 ?>" value="<?= esc($item->po_item_id ?? '') ?>">
+                    <input type="hidden" class="poitemid" name="poitemid[<?= $index + 1 ?>]" id="poitemid_<?= $index + 1 ?>" value="<?= esc($item->po_item_id ?? '') ?>">
 
-                    <input type="text" class="form-control itemcode" name="itemcode[<?= $index + 1 ?>]" id="itemcode_<?= $index + 1 ?>" placeholder="<?= lang('Purchasing.searchCode') ?>" value="<?= esc($item->item_code ?? '') ?>" required>
+                    <input type="text" class="form-control itemcode" name="itemcode[<?= $index + 1 ?>]" id="itemcode_<?= $index + 1 ?>" value="<?= esc($item->item_code ?? '') ?>" required placeholder="<?= lang('Purchasing.searchCode') ?>">
                 </div>
 
-                <div class="col-md-3 mb-2">                    
-                <input type="text" class="form-control itemdescription" name="itemdescription[<?= $index + 1 ?>]" id="itemdescription_<?= $index + 1 ?>" placeholder="<?= lang('Purchasing.labelMaterialDescription') ?>" value="<?= esc($item->item_description ?? '') ?>" required>               
-                </div>
-                <div class="col-md-1 mb-2">
-                <input type="text" class="form-control itemunitofmeasure" name="itemunitofmeasure[<?= $index + 1 ?>]" id="itemunitofmeasure_<?= $index + 1 ?>" placeholder="<?= lang('Purchasing.labelUnitOfMeasurementShort2') ?>" value="<?= esc($item->unit_of_measure ?? '') ?>">
-                </div>
-                <div class="col-md-1 mb-2">
-                <input type="number" readonly class="form-control itemquantity" name="itemquantity[<?= $index + 1 ?>]" id="itemquantity_<?= $index + 1 ?>" placeholder="<?= lang('Purchasing.labelOrderedQty') ?>" value="<?= esc(intval($item->quantity_ordered) ?? '1') ?>">
+                <div class="col-md-3 mb-1">                    
+                <input type="text" class="form-control itemdescription" name="itemdescription[<?= $index + 1 ?>]" id="itemdescription_<?= $index + 1 ?>" value="<?= esc($item->item_description ?? '') ?>" required placeholder="<?= lang('Purchasing.labelMaterialDescription') ?>">               
                 </div>
 
-                <div class="col-md-1 mb-2">
-                <input type="number" class="form-control receivedquantity" name="receivedquantity[<?= $index + 1 ?>]" id="receivedquantity_<?= $index + 1 ?>" placeholder="<?= lang('Purchasing.labelReceived') ?>" value="<?= esc(intval($item->quantity_received) ?? '1') ?>" min="1" max="<?= $item->quantity_ordered ?>" required>
+                <div class="col-md-1 mb-1">
+                <select class="form-control vehicleid vehicle-select" name="vehicleid[<?= $index + 1 ?>]" id="vehicleid_<?= $index + 1 ?>">
+                    <option value="">Select...</option>
+                    <?php foreach ($vehicles as $vehicle) : ?>
+                        <option value="<?= $vehicle->id ?>" <?php if (isset($item) && $item->vehicle_id == $vehicle->id) : ?>
+                            selected <?php endif ?>>
+                            <?= $vehicle->plate_number ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>                
                 </div>
 
-                <div class="col-md-1 mb-2">
-                <input type="text" class="form-control itemunitprice" name="itemunitprice[<?= $index + 1 ?>]" id="itemunitprice_<?= $index + 1 ?>" placeholder="<?= lang('Purchasing.labelUnitPrice') ?>" value="<?= esc($item->unit_price) ?? '1.00' ?>" min="1" required>
+                <div class="col-md-1 mb-1">
+                <?= getUomSelectOptions($item->unit_of_measure, $index + 1, [], true) ?>
+                </div>
+
+                <div class="col-md-1 mb-1">
+                    <input type="number" class="form-control receivedquantity" name="receivedquantity[<?= $index + 1 ?>]" id="receivedquantity_<?= $index + 1 ?>" value="<?= esc(intval($item->quantity_received) ?? '1') ?>" min="1" max="<?= $item->quantity_ordered ?>" required placeholder="<?= lang('Purchasing.labelReceived') ?>">
+                </div>
+
+                <div class="col-md-1 mb-1">
+                    <input type="number" class="form-control itemunitprice" name="itemunitprice[<?= $index + 1 ?>]" id="itemunitprice_<?= $index + 1 ?>"  value="<?= esc($item->unit_price) ?? '1.00' ?>" min="1" required placeholder="<?= lang('Purchasing.labelUnitPrice') ?>">
                 </div>  
 
-                <div class="col-md-1 mb-2">
-                <input type="text" class="form-control itemlinetotal" name="itemlinetotal[<?= $index + 1 ?>]" id="itemlinetotal_<?= $index + 1 ?>" placeholder="<?= lang('Purchasing.labelLineTotal') ?>" value="<?= esc($item->line_total) ?? '0.00' ?>" readonly>
-
-                <input readonly type="hidden" class="form-control itemtaxrate" name="itemtaxrate[<?= $index + 1 ?>]" id="itemtaxrate_<?= $index + 1 ?>" placeholder="Tax rate id" value="<?= esc($item->tax_rate ?? '0.15') ?>">
-
-                <input readonly type="hidden" class="form-control linetaxamount" name="linetaxamount[<?= $index + 1 ?>]" id="linetaxamount_<?= $index + 1 ?>" placeholder="Line tax amount" value="<?= esc($item->line_tax_amount ?? '') ?>">
-
-                <input readonly type="hidden" class="form-control itemdefaulttaxrateamount" name="itemdefaulttaxrateamount[<?= $index + 1 ?>]" id="itemdefaulttaxrateamount_<?= $index + 1 ?>" value="<?= esc($item->tax_rate ?? '0.15') ?>" placeholder="Tax rate amount">
-
+                <div class="col-md-1 mb-1">
+                    
+                    <input type="number" class="form-control itemlinetotal" name="itemlinetotal[<?= $index + 1 ?>]" id="itemlinetotal_<?= $index + 1 ?>" placeholder="<?= lang('Purchasing.labelLineTotal') ?>" value="<?= esc($item->line_total) ?? '0.00' ?>" readonly>
+                    
+                    <input type="hidden" class="form-control itemtaxrateamount" name="itemtaxrateamount[<?= $index + 1 ?>]" id="itemtaxrateamount_<?= $index + 1 ?>" value="<?= esc($item->tax_rate ?? '0.15') ?>" placeholder="Tax rate amount">
+                    
+                    <input type="hidden" class="form-control itemlinetaxamount" name="itemlinetaxamount[<?= $index + 1 ?>]" id="itemlinetaxamount_<?= $index + 1 ?>" value="<?= esc($item->line_tax_amount ?? '0.00') ?>" placeholder="Line tax amount">
                 </div>
 
-                <div class="col-md-1 mb-2">
+                <div class="col-md-1 mb-1">
                
                     <select class="form-control warehouselocation" name="warehouselocation[<?= $index + 1 ?>]" id="warehouselocation_<?= $index + 1 ?>">
-                        <option value="">Warehouse</option>
+                        <option value=""><?= lang('Purchasing.labelWarehouse') ?></option>
                         <?php if (!empty($locations)): ?>
                             <?php foreach ($locations as $location): ?>
                                 <?php
@@ -304,7 +345,7 @@ class="back">&larr;
                                     $selected = (isset($item->warehouse_location_id) && $item->warehouse_location_id == $location->id) ? 'selected' : '';
                                 ?>
                                 <option value="<?= esc($location->id) ?>" <?= $selected ?>>
-                                    <?= esc($location->name) ?> - <?= esc($location->location_type) ?>
+                                    <?= esc($location->name) ?>
                                 </option>
                             <?php endforeach; ?>
                         <?php endif; ?>
@@ -313,8 +354,8 @@ class="back">&larr;
                 </div>
                 <div class="col-md-1 mb-2">
                 <button type="button" class="btn btn-sm btn-danger remove-row" onclick="removeRow(this)">
-                <span class="fas fa-trash-alt"></span>
-            </button>                
+                    <span class="fas fa-trash-alt"></span>
+                </button>
                 </div>
                 </div>
 
@@ -324,49 +365,55 @@ class="back">&larr;
         <?php else: ?>
 
         <?php $rowIndex = 1; ?>
-    <span id="row<?= $rowIndex ?>">
+        
+        <span id="row<?= $rowIndex ?>">
 
-        <div class="row tr_input mb-2 align-items-center" data-row-id="<?= $rowIndex ?>">
+        <div class="row tr_input mb-1 align-items-center" data-row-id="<?= $rowIndex ?>">
                 
-            <div class="col-md-2 mb-2">
-                <input type="hidden" class="itemid" name="itemid[]" id="itemid_1" value="" placeholder="Item ID" readonly>
-                <input type="text" class="form-control itemcode" name="itemcode[]" id="itemcode_1" placeholder="<?= lang('Purchasing.searchCode') ?>" value="" required>
-            </div>
-
-                <div class="col-md-3 mb-2">                    
-                <input type="text" class="form-control itemdescription" name="itemdescription[]" id="itemdescription_1" placeholder="<?= lang('Purchasing.labelDescription') ?>" value="" required>               
+                <div class="col-md-2 mb-1">
+                    <input type="hidden" class="itemid" name="itemid[]" value="" placeholder="Item ID" readonly>
+                    <input type="text" class="form-control itemcode" name="itemcode[]" placeholder="<?= lang('Purchasing.searchCode') ?>" value="" required>
                 </div>
-                <div class="col-md-1 mb-2">
+
+                <div class="col-md-3 mb-1">                    
+                <input type="text" class="form-control itemdescription" name="itemdescription[]" placeholder="<?= lang('Purchasing.labelDescription') ?>" value="" required>               
+                </div>
+
+                <div class="col-md-1 mb-1">                
+                    <select class="form-control vehicleid vehicle-select" name="vehicleid[]" style="width: 100%;">
+                        <option value="">Select...</option>
+                        <?php foreach ($vehicles as $vehicle): ?>
+                        <option value="<?= $vehicle->id ?>">
+                             <?= $vehicle->plate_number ?>
+                        </option>
+                    <?php endforeach; ?>
+                    </select>
+                <input type="hidden" class="form-control itemquantity" name="itemquantity[]" placeholder="<?= lang('Purchasing.labelOrderedQty') ?>" value="" min="1">                    
+                </div>
+
+                <div class="col-md-1 mb-1">
                 <?= getUomSelectOptions(null, $rowIndex) ?>
-                </div>
-                <div class="col-md-1 mb-2">
-                    <!-- I will replace by quantityordered for itemquantity later -->
-                <input type="text" class="form-control itemquantity" name="itemquantity[]" id="itemquantity_1" placeholder="<?= lang('Purchasing.labelOrderedQty') ?>" value="1" min="1">
+                </div>             
+
+                <div class="col-md-1 mb-1">
+                <input type="number" class="form-control receivedquantity" name="receivedquantity[]" placeholder="<?= lang('Purchasing.labelReceived') ?>" value="" min="1" required>
                 </div>
 
-                <div class="col-md-1 mb-2">
-                <input type="text" class="form-control receivedquantity" name="receivedquantity[]" id="receivedquantity_1" placeholder="<?= lang('Purchasing.labelReceived') ?>" value="1" min="1" required>
-                </div>
-
-                <div class="col-md-1 mb-2">
-                <input type="text" class="form-control itemunitprice" name="itemunitprice[]" id="itemunitprice_1" placeholder="<?= lang('Purchasing.labelUnitPrice') ?>" value="1.00" min="1" required>
+                <div class="col-md-1 mb-1">
+                <input type="number" class="form-control itemunitprice" name="itemunitprice[]" placeholder="<?= lang('Purchasing.labelUnitPrice') ?>" value="" min="1" required>
                 </div>  
 
-                <div class="col-md-1 mb-2">
-                <input type="text" class="form-control itemlinetotal" name="itemlinetotal[]" id="itemlinetotal_1" placeholder="<?= lang('Purchasing.labelLineTotal') ?>" value="1.00" readonly>
+                <div class="col-md-1 mb-1">
+                <input type="number" class="form-control itemlinetotal" name="itemlinetotal[]" placeholder="<?= lang('Purchasing.labelLineTotal') ?>" value="1.00" readonly>
 
-                <input readonly type="hidden" class="form-control itemtaxrate" name="itemtaxrate[]" id="itemtaxrate_1" placeholder="Tax rate id" value="0.15">
-
-                <input readonly type="hidden" class="form-control linetaxamount" name="linetaxamount[]" id="linetaxamount_1" placeholder="Line tax amount" value="0.00">
-
-                <input readonly type="hidden" class="form-control itemdefaulttaxrateamount" name="itemdefaulttaxrateamount[]" id="itemdefaulttaxrateamount_1" value="0.15" placeholder="Tax rate amount">
+                <input readonly type="hidden" class="form-control itemtaxrateamount" name="itemtaxrateamount[]" value="0.15" placeholder="Tax rate amount">
+                <input readonly type="hidden" class="form-control itemlinetaxamount" name="itemlinetaxamount[]" placeholder="Line tax amount" value="0.00">
 
                 </div>
 
-                <div class="col-md-1 mb-2">
-               
-                    <select class="form-control warehouselocation" name="warehouselocation[]" id="warehouselocation_1">
-                        <option value="">Warehouse</option>
+                <div class="col-md-1 mb-1">               
+                    <select class="form-control warehouselocation" name="warehouselocation[]" required>
+                        <option value=""><?= lang('Purchasing.labelWarehouse') ?></option>
                         <?php if (!empty($locations)): ?>
                             <?php foreach ($locations as $location): ?>
                                 <?php
@@ -374,18 +421,15 @@ class="back">&larr;
                                     $selected = (isset($item->warehouse_location_id) && $item->warehouse_location_id == $location->id) ? 'selected' : '';
                                 ?>
                                 <option value="<?= esc($location->id) ?>" <?= $selected ?>>
-                                    <?= esc($location->name) ?> - <?= esc($location->location_type) ?>
+                                    <?= esc($location->name) ?>
                                 </option>
                             <?php endforeach; ?>
                         <?php endif; ?>
                     </select>  
 
-                </div> 
-
-
-                <div class="col-md-1 mb-2">
-                
                 </div>
+
+                <div class="col-md-1 mb-1"></div>
                 </div>
         </span>   
                 
@@ -409,6 +453,14 @@ class="back">&larr;
         <span class="fas fa-plus me-2"></span><?= lang('Purchasing.labelAddItem') ?>
     </button>
 </div>  
+<?php else: ?> 
+
+<div class="mt-3 text-center">
+        <button type="button" class="btn btn-secondary rounded-pill px-4" disabled>
+            <span class="fas fa-plus me-2"></span><?= lang('Purchasing.labelAddItem') ?> <?= lang('Purchasing.labelLocked') ?>
+        </button>
+</div>    
+
 <?php endif; ?>
 
 <!-- Subtotal and Grand total -->
@@ -428,7 +480,7 @@ class="back">&larr;
     <input type="text" id="sub_total_amount" name="sub_total_amount" value="<?= old('sub_total_amount', $grv->sub_total_amount ?? '0.00') ?>" class="form-control" placeholder="<?= mb_strtoupper(lang('Purchasing.subTotal')) ?>" readonly>
     </div>
 </div>
-<div class="row mb-3 d-none"> 
+<div class="row mb-3 d-n9one"> 
     <div class="col-md-7"></div>
     <div class="col-md-2"><span><?= mb_strtoupper(lang('Purchasing.vatPercent')) ?></span></div>
     <div class="col-md-2">
@@ -436,7 +488,7 @@ class="back">&larr;
     <div class="col-md-4"></div>
     </div>
 
-<div class="row mt-2 d-none">
+<div class="row mt-2 d-n9one">
     <div class="col-md-7"></div>
     <div class="col-md-2"><span><?= mb_strtoupper(lang('Purchasing.grandTotal')) ?></span></div>
     <div class="col-md-2">
@@ -444,10 +496,19 @@ class="back">&larr;
     </div>
 </div>  
 
-<x-button-container>
+</x-admin-box>
 
+<!-- Stick box -->
+<x-admin-stick-box>
+   
     <?php if ($isEditable): ?>
         <x-button><?= lang('Purchasing.save') ?></x-button>
+    <?php else: ?>
+
+        <button type="button" class="btn btn-secondary btn-lg px-4 rounded-pill me-2" disabled title="Editing is disabled for finalized records">
+            <i class="fas fa-lock"></i> <?= lang('Inventory.save') ?> <?= lang('Purchasing.labelLocked') ?>
+        </button>         
+
     <?php endif; ?>
 
     <a href="<?= $backLink ?>" 
@@ -455,8 +516,9 @@ class="back">&larr;
         <?= lang('Purchasing.cancel') ?>
         </a>
 
-</x-button-container>
-</x-admin-box>    
+</x-admin-stick-box>
+
+
 </form>        
 
 <div id="modals-container"></div>
@@ -541,8 +603,11 @@ window.removeRow = function(button) {
 window.updateRowTotal = function($row) {
     var qty = parseFloat($row.find('.receivedquantity').val()) || 0;
     var unitCost = parseFloat($row.find('.itemunitprice').val()) || 0;
+    var unitTaxRate = parseFloat($row.find('.itemtaxrateamount').val()) || 0;
     var total = qty * unitCost;
+    var totalTaxAmount = total * unitTaxRate;
     $row.find('.itemlinetotal').val(total.toFixed(2));
+    $row.find('.itemlinetaxamount').val(totalTaxAmount.toFixed(2));
     if (typeof updateTotals === 'function') {
         updateTotals();
     }
@@ -551,25 +616,31 @@ window.updateRowTotal = function($row) {
 // Update grand totals
 window.updateTotals = function() {
     var totalQty = 0;
+    var totalTax = 0;
+    var grandTaxTotal = 0;
     var grandTotal = 0;
     
     $('.tr_input').each(function() {
         var qty = parseFloat($(this).find('.receivedquantity').val()) || 0;
         var total = parseFloat($(this).find('.itemlinetotal').val()) || 0;
+        var totalTaxAmount = parseFloat($(this).find('.itemlinetaxamount').val()) || 0;
         totalQty += qty;
         grandTotal += total;
+        grandTaxTotal += totalTaxAmount;
     });
     
-    var vat = grandTotal * 0;
+    var vat = grandTaxTotal;
     var finalTotal = grandTotal + vat;
-    
+    // grand_total_amount
     $('#total_quantity_display').text(totalQty.toFixed(2));
     $('#sub_total_amount').text(grandTotal.toFixed(2));
-    $('#vat_display').text(vat.toFixed(2));
+    
     $('#final_total_display').text(finalTotal.toFixed(2));
     
     $('#total_quantity').val(totalQty.toFixed(2));
-    $('#sub_total_amount').val(finalTotal.toFixed(2));
+    $('#sub_total_amount').val(grandTotal.toFixed(2));
+    $('#tax_amount').val(grandTaxTotal.toFixed(2));
+    $('#grand_total_amount').val(finalTotal.toFixed(2));
 };
 
 $(document).ready(function() {
@@ -636,7 +707,9 @@ $(document).ready(function() {
                             $row.find('.itemid').val(response[0].itemid);
                             $row.find('.itemdescription').val(response[0].itemdescription);
                             $row.find('.itemunitofmeasure').val(response[0].itemunitofmeasure);
-                            $row.find('.itemunitprice').val(response[0].weightedaveragecost || 0.00);
+                            //$row.find('.itemunitprice').val(response[0].weightedaveragecost || 0.00);
+                            $row.find('.itemtaxrateamount').val(response[0].itemtaxrateamount);
+                            
                             updateRowTotal($row);
                         }
                     }
@@ -720,6 +793,53 @@ document.addEventListener("htmx:responseError", function(event) {
         event.target.querySelectorAll("input, textarea, select, button").forEach(el => el.disabled = false);
     }
     alert("Error: " + (event.detail.xhr.statusText || "Something went wrong"));
+});
+
+</script>
+
+
+
+<script>
+
+function initTomSelect(el) {
+    if (!el || el.tagName !== 'SELECT') return;
+    if (el.tomselect) return;
+
+    try {
+        const ts = new TomSelect(el, {
+            allowEmptyOption: true,
+            create: false,
+            placeholder: "Select a vehicle...",
+            hideSelected: false,
+            maxOptions: null,
+            // Optional: Keep this if you want to log when user opens it manually
+            onDropdownOpen: function(dropdown) {
+                console.log('Dropdown opened, items count:', dropdown.children.length);
+            }
+        });
+        
+        // REMOVE or COMMENT OUT this entire block:
+        // setTimeout(() => {
+        //     console.log('Trying to open dropdown...');
+        //     ts.open();
+        // }, 1000);
+        
+    } catch (e) {
+        console.warn("TomSelect failed:", e);
+    }
+}
+
+// HTMX Listener
+document.body.addEventListener('htmx:afterProcessNode', function(evt) {
+    const newSelects = evt.detail.elt.querySelectorAll('.vehicle-select');
+    newSelects.forEach(el => {
+        requestAnimationFrame(() => initTomSelect(el));
+    });
+});
+
+// Initialize existing selects on page load (add this if not already present)
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('.vehicle-select').forEach(initTomSelect);
 });
 
 </script>

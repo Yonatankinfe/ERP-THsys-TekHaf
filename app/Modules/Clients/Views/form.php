@@ -279,12 +279,13 @@ echo error('primary_email');
 </div>  
 </fieldset>
         
-
-<x-button-container>
-<x-button><?= lang('Clients.save') ?></x-button>
-</x-button-container>
-
 </x-admin-box>
+
+<!-- Stick box -->
+<x-admin-stick-box>
+    <x-button><?= lang('Clients.save') ?></x-button>
+    <a href="<?= site_url(ADMIN_AREA . '/customers') ?>" class="btn btn-light btn-lg text-decoration-none px-4 rounded-pill"><?= lang('Purchasing.cancel') ?></a>    
+</x-admin-stick-box>
 
 </form>
 

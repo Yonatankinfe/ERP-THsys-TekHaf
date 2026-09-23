@@ -173,4 +173,29 @@ return [
     'selectInterestLevel' => 'Select interest level',
     'selectQuantity' => 'Select quantity',
     'selectItemCode' => 'Select item code',
+
+    // ==================== Client Form ====================
+    'generalSection' => 'General',
+    'contactInformationSection' => 'Contact information',
+    'labelRegionPlaceholder' => 'Choose...',
+    'labelRemarks' => 'Remarks',
+    'labelAddress' => 'Address',
+    'labelZone' => 'Zone',
+    'labelWereda' => 'Wereda',
+    'labelKebele' => 'Kebele',
+    'labelCity' => 'City',
+    'labelPlace' => 'Place',
+    'labelPhonePlaceholder' => '+251 00 000 0000',
+    'btnNew' => 'New',
+
+
+    'generalSection' => 'General',
+    'contactInformationSection' => 'Contact information',
+    'labelRegionPlaceholder' => 'Choose...',
+    'labelRemarks' => 'Remarks',
+    'labelPhonePlaceholder' => '+251 00 000 0000',
+    'btnNew' => 'New',
+    'cancel' => 'Cancel',
+
+
 ];

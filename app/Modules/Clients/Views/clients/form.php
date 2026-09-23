@@ -20,7 +20,7 @@ class="back">&larr;
 </div>
 <?php if (is_null($client->id)) : ?>
 <div class="col-auto">
-<a href="<?= url_to('customer-new') ?>" class="btn btn-secondary text-decoration-none px-3 rounded-pill">New</a>
+<a href="<?= url_to('customer-new') ?>" class="btn btn-secondary text-decoration-none px-3 rounded-pill"><?= lang('Clients.btnNew') ?></a>
 </div>
 <?php endif ?>
 
@@ -43,7 +43,13 @@ href="<?= url_to('recycler-restore', 'salesrep', $client->id) ?>"><?= lang('Clie
 
 <div id="hx_response"></div>    
 
-<form id="myForm" method="post" autocomplete="off" hx-post="<?= $adminLink . 'save' ?>" hx-target="#hx_response" hx-swap="innerHTML">
+<form id="client-form" 
+method="post" 
+autocomplete="off" 
+hx-post="<?= $adminLink . 'save' ?>" 
+hx-target="#hx_response" 
+hx-swap="innerHTML"
+hx-indicator="#client-submit-indicator">
 
 <x-admin-box>
 
@@ -64,7 +70,7 @@ href="<?= url_to('recycler-restore', 'salesrep', $client->id) ?>"><?= lang('Clie
              
 <div class="col-md-12"> 
 <div class="mb-3 row d-none">
-<label for="code" class="col-sm-3 form-label">Code</label>
+<label for="code" class="col-sm-3 form-label"><?= lang('Clients.labelCode') ?></label>
 <div class="col-sm-9">
 
 <input type="text" hx-target="#code_error" hx-trigger="keyup changed delay:500ms"
@@ -105,7 +111,7 @@ echo error('title');
 <fieldset class="first">
 <div class="row">
 <div class="col-12 col-sm-6">
-<h5>General</h5>
+<h5><?= lang('Clients.generalSection') ?></h5>
 
 <div class="form-floating mb-3">
 <input type="tel" name="tin" id="tin" class="form-control" minlength="10" maxlength="10" placeholder="" autocomplete="off" 
@@ -121,7 +127,7 @@ echo error('tin');
 
 <div class="form-floating  ts-floating mb-3">
 <select name="region_id" id="region_id" class="form-control">
-    <option value="">Choose...</option>
+    <option value=""><?= lang('Clients.labelRegionPlaceholder') ?></option>
             <?php foreach ($regions as $region) : ?>
                 <option value="<?= $region->id ?>" <?php if (isset($client) && $client->region_id == $region->id) : ?>
                             selected <?php endif ?>>
@@ -130,17 +136,17 @@ echo error('tin');
             <?php endforeach; ?>
 </select>
 
-<label for="region_id">Region</label>
+<label for="region_id"><?= lang('Clients.labelClientRegion') ?></label>
 </div>
 
 <div class="form-floating mb-3">
 <input type="text" class="form-control" id="city" name="city" placeholder="" value="<?= old('city', trim($client->city) ?? '') ?>">
-<label for="city">City</label>
+<label for="city"><?= lang('Clients.labelClientCity') ?></label>
 </div>
 
 <div class="form-floating mb-3">
 <input type="text" class="form-control" id="place" name="place" placeholder="" value="<?= old('place', trim($client->place) ?? '') ?>">
-<label for="place" class="required">Place</label>
+<label for="place" class="required"><?= lang('Clients.labelClientPlace') ?></label>
 </div>
 
 <div class="row">
@@ -148,7 +154,7 @@ echo error('tin');
 <!-- Zone -->
 <div class="form-floating mb-3">
 <input type="text" class="form-control" id="zone" name="zone" placeholder="" value="<?= old('zone', trim($client->zone) ?? '') ?>">
-<label for="zone">Zone</label>
+<label for="zone"><?= lang('Clients.labelClientZone') ?></label>
 </div>
 </div>
 
@@ -156,7 +162,7 @@ echo error('tin');
 <!-- Wereda  -->
 <div class="form-floating mb-3">
 <input type="text" class="form-control" id="wereda" name="wereda" placeholder="" value="<?= old('wereda', trim($client->wereda) ?? '') ?>">
-<label for="wereda">Wereda</label>
+<label for="wereda"><?= lang('Clients.labelClientWereda') ?></label>
 </div>
 </div>
 
@@ -165,7 +171,7 @@ echo error('tin');
 <!-- Kebele -->
 <div class="form-floating mb-3">
 <input type="text" class="form-control" id="kebele" name="kebele" placeholder="" value="<?= old('kebele', trim($client->kebele) ?? '') ?>">
-<label for="kebele">Kebele</label>
+<label for="kebele"><?= lang('Clients.labelClientKebele') ?></label>
 </div>
 </div>
 
@@ -173,18 +179,18 @@ echo error('tin');
 
 <div class="form-floating mb-3">
 <input type="text" class="form-control" id="address" name="address" placeholder="" value="<?= old('address', trim($client->address) ?? '') ?>">
-<label for="address">Address</label>
+<label for="address"><?= lang('Clients.labelClientAddress') ?></label>
 </div>
 
 <div class="form-floating">
   <textarea class="form-control" id="notes" name="notes" style="height: 80px"><?= old('notes', trim($client->notes) ?? '') ?></textarea>
-  <label for="notes">Remarks</label>
+  <label for="notes"><?= lang('Clients.labelRemarks') ?></label>
 </div>
 
 
 </div>
 <div class="col-xs-12 col-sm-6">
-<h5>Contact information</h5>
+<h5><?= lang('Clients.contactInformationSection') ?></h5>
 
 <div class="form-floating mb-3">
 <input type="text" class="form-control" id="position" name="position" placeholder="<?= lang('Clients.labelClientPosition') ?>" autocomplete="off" value="<?= old('position', esc($client->position) ?? '') ?>">
@@ -200,7 +206,7 @@ value="<?= old('contact_person', trim($client->contact_person) ?? '') ?>">
 
 <div class="form-floating mb-3">
 
-<input type="tel" id="phone" name="phone" class="form-control" placeholder="+251 00 000 0000" autocomplete="off"
+<input type="tel" id="phone" name="phone" class="form-control" placeholder="<?= lang('Clients.labelPhonePlaceholder') ?>" autocomplete="off"
 hx-target="#cell_phone_error" hx-trigger="keyup changed delay:500ms" 
 hx-post="<?= $adminLink . 'validateField/phone' ?>"
 value="<?= old('phone', trim($client->phone) ?? '') ?>" <?= !$isSuperAdmin && ! is_null($client->id) ? 'readonly' : '' ?>>
@@ -214,7 +220,7 @@ echo error('phone');
 </div>
 
 <div class="form-floating mb-3">
-<input type="tel" id="phone2" name="phone2" class="form-control" placeholder="+251 00 000 0000" autocomplete="off"
+<input type="tel" id="phone2" name="phone2" class="form-control" placeholder="<?= lang('Clients.labelPhonePlaceholder') ?>" autocomplete="off"
 hx-target="#cell_phone2_error" hx-trigger="keyup changed delay:500ms" 
 hx-post="<?= $adminLink . 'validateField/phone2' ?>"
 value="<?= old('phone2', trim($client->phone2) ?? '') ?>">
@@ -228,7 +234,7 @@ echo error('phone2');
 </div>
 
 <div class="form-floating mb-3">
-<input type="tel" id="phone3" name="phone3" class="form-control" placeholder="+251 00 000 0000" autocomplete="off"
+<input type="tel" id="phone3" name="phone3" class="form-control" placeholder="<?= lang('Clients.labelPhonePlaceholder') ?>" autocomplete="off"
 hx-target="#cell_phone3_error" hx-trigger="keyup changed delay:500ms" 
 hx-post="<?= $adminLink . 'validateField/phone3' ?>"
 value="<?= old('phone3', trim($client->phone3) ?? '') ?>">
@@ -246,7 +252,7 @@ echo error('phone3');
 hx-target="#email_error" hx-trigger="keyup changed delay:500ms" 
 hx-post="<?= $adminLink . 'validateField/primary_email' ?>"
 value="<?= old('primary_email', $client->primary_email ?? '') ?>">
-<label for="primary_email"><?= lang('Clients.primaryEmail') ?></label>
+<label for="primary_email"><?= lang('Clients.labelClientPrimaryEmail') ?></label>
 <div id="email_error" class="text-danger">
 <?php if (has_error('primary_email')) {
 echo error('primary_email');
@@ -264,21 +270,25 @@ echo error('primary_email');
 </div>  
 </fieldset>
         
-
-<x-button-container>
-<x-button><?= lang('Clients.save') ?></x-button>
-</x-button-container>
-
 </x-admin-box>
+
+
+<!-- Stick box -->
+<x-admin-stick-box>
+    <button type="submit" class="btn btn-primary btn-lg px-4 rounded-pill" id="client-submit">
+        <span id="client-submit-indicator" class="htmx-indicator spinner-border spinner-border-sm me-1 d-none" role="status"></span>
+        <?= lang('Clients.save') ?>
+    </button>
+
+    <a href="<?= site_url(ADMIN_AREA . '/customers') ?>" class="btn btn-outline-secondary btn-lg text-decoration-none px-4 rounded-pill"><?= lang('Clients.cancel') ?></a>    
+</x-admin-stick-box>
 
 </form>
 
 
 <?php $this->endSection() ?>
 
-
 <?php $this->section('scripts') ?>
-
 
 <script>
     // Add event listener for `hx:beforeRequest`
@@ -315,11 +325,63 @@ echo error('primary_email');
 document.querySelectorAll('.ts-floating select').forEach((el) => {
     new TomSelect(el, {
         controlClass: 'ts-control form-control',
+        controlInput: null,
         copyClassesToDropdown: false,
         allowEmptyOption: true
     });
 });
 
+</script>
+
+
+
+<script>
+// Handle form submission button state
+document.getElementById('client-form')?.addEventListener('htmx:configRequest', function(evt) {
+    
+    // Show loading state on button
+    const form = event.target; // The form being submitted
+    if (form.tagName === "FORM") {
+    const submitBtn = document.getElementById('client-submit');
+    const indicator = document.getElementById('client-submit-indicator');
+    if (submitBtn && indicator) {
+        submitBtn.disabled = true;
+        indicator.classList.remove('d-none');
+        const icon = submitBtn.querySelector('i');
+        if (icon) icon.style.display = 'none';
+    }        
+
+    }
+
+
+});
+
+// Reset button state after request
+document.getElementById('client-form')?.addEventListener('htmx:afterRequest', function(evt) {
+    const submitBtn = document.getElementById('client-submit');
+    const indicator = document.getElementById('client-submit-indicator');
+    if (submitBtn && indicator) {
+        submitBtn.disabled = false;
+        indicator.classList.add('d-none');
+        const icon = submitBtn.querySelector('i');
+        if (icon) icon.style.display = 'inline-block';
+    }
+    
+    // Check if response is JSON
+    const contentType = evt.detail.xhr.getResponseHeader('Content-Type');
+    if (contentType && contentType.includes('application/json')) {
+        try {
+            const response = JSON.parse(evt.detail.xhr.response);
+            if (response.success) {
+                // Close modal and reload after delay
+                setTimeout(closeModal, 1500);
+                setTimeout(() => window.location.reload(), 2000);
+            }
+        } catch(e) {
+            // Not JSON, keep HTML response
+        }
+    }
+});
 </script>
 
 

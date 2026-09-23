@@ -41,8 +41,10 @@ class GoodsReceivingModel extends Model
         "notes",
         "inspection_notes",
         "rejection_reason",
+        "approved_at",
+        "approved_by",        
         "updated_by",
-        "created_by"
+        "created_by",
     ];
 
     // Dates
@@ -55,8 +57,8 @@ class GoodsReceivingModel extends Model
     // Callback to generate the GRV number
     //protected $beforeInsert = ['generateGRVNumber'];
 
-    protected $beforeInsert = ["calculateTotals"];
-    protected $beforeUpdate = ["calculateTotals"];
+    //protected $beforeInsert = ["calculateTotals"];
+    //protected $beforeUpdate = ["calculateTotals"];
 
     /**
      * Calculate financial totals for the goods receiving document
@@ -96,17 +98,17 @@ class GoodsReceivingModel extends Model
             ) {
                 $discountPercentage = $data["data"]["discount_percentage"];
                 $discountAmount =
-                    ($totalBeforeDiscount * $discountPercentage) / 100;
+                ($totalBeforeDiscount * $discountPercentage) / 100;
             }
 
             $data["data"]["discount_amount"] = $discountAmount;
             $data["data"]["total_amount"] =
-                $totalBeforeDiscount - $discountAmount;
+            $totalBeforeDiscount - $discountAmount;
 
             // Grand total (could include shipping, handling, etc.)
             $additionalCharges = $data["data"]["additional_charges"] ?? 0;
             $data["data"]["grand_total_amount"] =
-                $data["data"]["total_amount"] + $additionalCharges;
+            $data["data"]["total_amount"] + $additionalCharges;
         }
 
         return $data;
@@ -172,7 +174,7 @@ class GoodsReceivingModel extends Model
         if ($discountType === "percentage") {
             // Calculate discount amount from percentage
             $totalBeforeDiscount =
-                $document["sub_total_amount"] + $document["tax_amount"];
+            $document["sub_total_amount"] + $document["tax_amount"];
             $discountAmount = ($totalBeforeDiscount * $discountAmount) / 100;
         }
 
@@ -190,9 +192,9 @@ class GoodsReceivingModel extends Model
         $prefix = "GRV-" . $year . "-";
 
         $lastGRV = $this->select("reference_number")
-            ->like("reference_number", $prefix, "after")
-            ->orderBy("id", "DESC")
-            ->first();
+        ->like("reference_number", $prefix, "after")
+        ->orderBy("id", "DESC")
+        ->first();
 
         $number = 1;
         if ($lastGRV) {
@@ -239,8 +241,12 @@ class GoodsReceivingModel extends Model
             u.last_name,
             po.reference_number AS po_number,
             s.name AS supp_name,
+            s.phone AS supp_phone,
+            s.tin AS supp_tin,
+            COUNT(DISTINCT grvi.id) as items_count,
+            SUM(grv.grand_total_amount) AS grand_total_amount,
             COALESCE(SUM(grvi.quantity_received * grvi.unit_price), 0) AS grv_total
-        ',
+            ',
             false
         );
 
@@ -256,6 +262,7 @@ class GoodsReceivingModel extends Model
         );
         $builder->join("users as u", "u.id = grv.received_by", "left");
         $builder->join("suppliers as s", "s.id = grv.supplier_id", "left");
+        $builder->join("vehicles as v", "v.id = grvi.vehicle_id", "left");
 
         // Filters
         if (!empty($filters["start_date"])) {
@@ -273,27 +280,49 @@ class GoodsReceivingModel extends Model
             }
         }
 
+        if (!empty($filters["vehicle_id"])) {
+            if (is_array($filters["vehicle_id"])) {
+                $builder->whereIn("v.id", $filters["vehicle_id"]);
+            } else {
+                $builder->where("v.id", $filters["vehicle_id"]);
+            }
+        }   
+
         if (!empty($filters["approval_status"])) {
             if (is_array($filters["approval_status"])) {
                 $builder->whereIn("grv.status", $filters["approval_status"]);
             } else {
                 $builder->where("grv.status", $filters["approval_status"]);
             }
-        }
+        }             
+
+
+        // Filter by reference number
+        if (!empty($filters["reference_number"])) {
+            $builder->like(
+                "grv.reference_number",
+                $filters["reference_number"]
+            );
+        }        
 
         if (!empty($filters["item_search"])) {
             $search = $filters["item_search"];
             $builder
-                ->groupStart()
-                ->like("u.first_name", $search)
-                ->orLike("u.last_name", $search)
-                ->orLike("s.name", $search)
-                ->orLike("grv.reference_number", $search)
-                ->orLike("grv.supplier_delivery_note_number", $search)
-                ->orLike("grv.terms", $search)
-                ->orLike("grv.memos", $search)
-                ->orLike("grv.status", $search)
-                ->groupEnd();
+            ->groupStart()
+            ->like("u.first_name", $search)
+            ->orLike("u.last_name", $search)
+            ->orLike("s.name", $search)
+            ->orLike("s.tin", $search)
+            ->orLike("s.phone", $search)
+            ->orLike("v.plate_number", $search)
+            ->orLike("grv.reference_number", $search)
+            ->orLike("grv.supplier_delivery_note_number", $search)
+            ->orLike("grv.terms", $search)
+            ->orLike("grv.memos", $search)
+            ->orLike("grv.status", $search)
+            ->orLike("grvi.item_code", $search)
+            ->orLike("grvi.item_description", $search)                
+            ->groupEnd();
         }
 
         $builder->groupBy("grv.id");
@@ -322,7 +351,7 @@ class GoodsReceivingModel extends Model
             u.first_name,
             u.last_name,
             COALESCE(SUM(grvi.quantity_received * grvi.unit_price), 0) AS grv_total
-        ',
+            ',
             false
         ); // false = don't escape this select (important!)
 
@@ -366,13 +395,16 @@ class GoodsReceivingModel extends Model
             $builder->groupStart();
             $search = $filters["item_search"];
             $builder
-                ->like("u.first_name", $search)
-                ->orLike("u.last_name", $search)
-                ->orLike("grv.reference_number", $search)
-                ->orLike("grv.supplier_delivery_note_number", $search)
-                ->orLike("grv.terms", $search)
-                ->orLike("grv.memos", $search)
-                ->orLike("s.name", $search);
+            ->like("u.first_name", $search)
+            ->orLike("u.last_name", $search)
+            ->orLike("grv.reference_number", $search)
+            ->orLike("grv.supplier_delivery_note_number", $search)
+            ->orLike("grv.terms", $search)
+            ->orLike("grv.memos", $search)
+            ->orLike("grv.notes", $search)
+            ->orLike("grv.inspection_notes", $search)
+            ->orLike("s.name", $search)
+            ->orLike("s.phone", $search);
             $builder->groupEnd();
         }
 
@@ -384,16 +416,21 @@ class GoodsReceivingModel extends Model
     }
 
     /**
-     * Calculates the grand total amount for a specific GRV.
+     * Calculates the grand total amount for a specific GRV including tax.
      *
      * @param int $grvId The ID of the goods receiving voucher.
-     * @return float The calculated grand total amount.
+     * @return float The calculated grand total amount including tax.
      */
     public function getGrandTotalAmount(int $grvId): float
     {
         $builder = $this->db->table("goods_receiving_items");
 
-        $builder->select("SUM(quantity_received * unit_price) AS grand_total");
+        $builder->select("
+            SUM(
+            (quantity_received * unit_price) + 
+            ((quantity_received * unit_price) * COALESCE(tax_rate, 0))
+            ) AS grand_total
+            ");
         $builder->where("grv_id", $grvId);
         $query = $builder->get();
         $result = $query->getRow();
@@ -471,15 +508,32 @@ class GoodsReceivingModel extends Model
     public function getSuppliersForFilters()
     {
         return $this->db
-            ->table("goods_receiving grv")
-            ->distinct()
-            ->select("grv.supplier_id, s.name as supp_name")
-            ->join("suppliers s", "s.id = grv.supplier_id", "left")
-            ->where("grv.supplier_id IS NOT NULL")
-            ->orderBy("s.name", "ASC")
-            ->get()
-            ->getResult();
+        ->table("goods_receiving grv")
+        ->distinct()
+        ->select("grv.supplier_id, s.name as supp_name")
+        ->join("suppliers s", "s.id = grv.supplier_id", "left")
+        ->where("grv.supplier_id IS NOT NULL")
+        ->orderBy("s.name", "ASC")
+        ->get()
+        ->getResult();
     }
+
+    /**
+     * Get Vehicles For Filters
+     */
+    public function getVehiclesForFilters()
+    {
+        return $this->db
+        ->table("goods_receiving_items grvi")
+        ->distinct()
+        ->select("grvi.vehicle_id, v.plate_number")
+        ->join("vehicles v", "v.id = grvi.vehicle_id", "left")
+        ->where("grvi.vehicle_id > ", 0)
+        ->orderBy("v.plate_number", "ASC")
+        ->get()
+        ->getResult();
+    }
+
 
     /**
      * Sums the total amount of GRVs based on their type and the associated supplier ID.
@@ -524,11 +578,11 @@ class GoodsReceivingModel extends Model
     public function getGRVItems(int $grvId)
     {
         return $this->db
-            ->table("goods_receiving_items")
-            ->select("item_id, quantity_received, warehouse_location_id")
-            ->where("grv_id", $grvId)
-            ->get()
-            ->getResult();
+        ->table("goods_receiving_items")
+        ->select("item_id, quantity_received, warehouse_location_id")
+        ->where("grv_id", $grvId)
+        ->get()
+        ->getResult();
     }
 
     /**
@@ -676,8 +730,8 @@ class GoodsReceivingModel extends Model
 
         // Get current receiving status
         $status = $receivingStatusModel
-            ->where("purchase_order_item_id", $poItemId)
-            ->first();
+        ->where("purchase_order_item_id", $poItemId)
+        ->first();
 
         if ($status) {
             // Update existing status
@@ -712,12 +766,12 @@ class GoodsReceivingModel extends Model
 
         // Check if all items are fully received
         $receivingStatus = $receivingStatusModel
-            ->select(
-                'SUM(ordered_quantity) as total_ordered, 
-                      SUM(received_quantity) as total_received'
-            )
-            ->where("purchase_order_id", $purchaseOrderId)
-            ->first();
+        ->select(
+            'SUM(ordered_quantity) as total_ordered, 
+            SUM(received_quantity) as total_received'
+        )
+        ->where("purchase_order_id", $purchaseOrderId)
+        ->first();
 
         $po = $poModel->find($purchaseOrderId);
 
@@ -727,9 +781,9 @@ class GoodsReceivingModel extends Model
 
         // Calculate total ordered from PO items (in case receiving status is not yet initialized)
         $poItems = $poItemModel
-            ->selectSum("quantity", "total_ordered")
-            ->where("purchase_order_id", $purchaseOrderId)
-            ->first();
+        ->selectSum("quantity", "total_ordered")
+        ->where("purchase_order_id", $purchaseOrderId)
+        ->first();
 
         $totalOrdered = $poItems->total_ordered ?? 0;
         $totalReceived = $receivingStatus->total_received ?? 0;
@@ -777,8 +831,8 @@ class GoodsReceivingModel extends Model
     public function getLatestReferenceNumber()
     {
         return $this->select("reference_number")
-            ->orderBy("id", "DESC")
-            ->first();
+        ->orderBy("id", "DESC")
+        ->first();
     }
 
     /**
@@ -865,9 +919,9 @@ class GoodsReceivingModel extends Model
 
         // Check if an entry exists for the type
         $query = $db
-            ->table("purchasing_number_tracker")
-            ->where(["type" => $type])
-            ->get();
+        ->table("purchasing_number_tracker")
+        ->where(["type" => $type])
+        ->get();
 
         if ($query->getNumRows() > 0) {
             // Increment the last number
@@ -876,8 +930,8 @@ class GoodsReceivingModel extends Model
 
             // Update the last number
             $db->table("purchasing_number_tracker")
-                ->where(["type" => $type])
-                ->update(["last_number" => $newNumber]);
+            ->where(["type" => $type])
+            ->update(["last_number" => $newNumber]);
         } else {
             // Create an entry for the new type and year
             $newNumber = 1;

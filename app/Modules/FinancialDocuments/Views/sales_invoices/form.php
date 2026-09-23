@@ -293,11 +293,17 @@ class="form-label"><?= lang('FinancialDocuments.notes') ?></label>
 
 </div>
 
-<x-button-container>
-<button type="submit" id="saveSalesInvoiceBtn" class="btn btn-primary btn-lg px-4 rounded-pill"><?= lang('FinancialDocuments.save') ?></button>
-</x-button-container>
-
 </x-admin-box>
+
+<!-- Stick box -->
+<x-admin-stick-box>
+
+<button type="submit" id="saveSalesInvoiceBtn" class="btn btn-primary btn-lg px-4 rounded-pill"><?= lang('FinancialDocuments.save') ?></button>
+
+<a href="<?= site_url(ADMIN_AREA . '/sales-invoices') ?>" class="btn btn-outline-secondary btn-lg text-decoration-none px-4 rounded-pill"><?= lang('FinancialDocuments.cancel') ?></a>
+
+</x-admin-stick-box>
+
 
 </form>
 <?php $this->endSection() ?>
