@@ -39,19 +39,12 @@ class EmployeePositionsModel extends Model
                 "grades.code as grade_code, grades.name as grade_name, " .
                 "levels.level_number, levels.salary as level_salary"
         )
-            ->join(
-                "positions",
-                "positions.id = employee_positions.position_id",
-                "left"
-            )
-            ->join("grades", "grades.id = employee_positions.grade_id", "left")
-            ->join("levels", "levels.id = employee_positions.level_id", "left")
-            ->where("employee_positions.employee_id", $employeeId)
-            ->groupStart()
-            ->where("employee_positions.end_date", null)
-            ->orWhere("YEAR(employee_positions.end_date) = 0")
-            ->groupEnd()
-            ->orderBy("employee_positions.id", "DESC")
+            ->join('positions', 'positions.id = employee_positions.position_id', 'left')
+            ->join('grades', 'grades.id = employee_positions.grade_id', 'left')
+            ->join('levels', 'levels.id = employee_positions.level_id', 'left')
+            ->where('employee_positions.employee_id', $employeeId)
+            ->where('employee_positions.end_date', null)
+            ->orderBy('employee_positions.id', 'DESC')
             ->first();
     }
 

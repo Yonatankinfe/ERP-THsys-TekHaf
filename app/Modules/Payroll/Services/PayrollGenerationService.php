@@ -1809,11 +1809,7 @@ class PayrollGenerationService
             ->select('ep.salary, levels.salary as level_salary')
             ->join('levels', 'levels.id = ep.level_id', 'left')
             ->where('ep.employee_id', $employeeId)
-            ->groupStart()
-                ->where('ep.end_date', null)
-                ->orWhere('ep.end_date', '0000-00-00')
-                ->orWhere('ep.end_date >=', date('Y-m-d'))
-            ->groupEnd()
+            ->where('ep.end_date', null)
             ->orderBy('ep.id', 'DESC')
             ->get()
             ->getRow();
