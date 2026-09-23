@@ -131,13 +131,24 @@
                                 </tr>
                                 <?php endforeach; ?>
                                 <?php endif; ?>
+
                                 <?php if ($benefitsAmount > 0): 
                                 ?>
-                                <tr>
-                                    <td class="text-muted"><?= lang('PayrollPeriods.benefitsAllowances') ?></td>
+                                <!-- No need to display the Total benefit allowance  -->
+                                <tr class="d-none">
+                                    <td class="text-muted">Total <?= lang('PayrollPeriods.benefitsAllowances') ?></td>
                                     <td class="text-end fw-semibold"><?= number_format($benefitsAmount, 2) ?></td>
                                 </tr>
                                 <?php endif; ?>
+
+                                <?php $employerPension = (float) ($sheet->pension_employer_amount ?? $sheet->pension_employer ?? 0); ?>
+                                <?php if ($employerPension > 0): ?>
+                                <tr>
+                                    <td class="text-muted">Employer Pension</td>
+                                    <td class="text-end fw-semibold"><?= number_format($employerPension, 2) ?></td>
+                                </tr>
+                                <?php endif; ?>
+
                                 <tr class="border-top">
                                     <td class="fw-bold text-success"><?= lang('PayrollPeriods.grossPay') ?></td>
                                     <td class="text-end fw-bold text-success fs-5"><?= number_format($sheet->gross_pay, 2) ?></td>
