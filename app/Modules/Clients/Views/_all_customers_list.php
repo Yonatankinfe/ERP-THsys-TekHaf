@@ -197,8 +197,6 @@ if (isset($client) && count($client)) {
 
 var dataSet = <?= json_encode($rows) ?>;
 
-console.log('All Customers dataSet length:', dataSet.length, dataSet);
-
 
 $(document).ready(function() {
 
