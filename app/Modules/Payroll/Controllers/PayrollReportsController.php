@@ -904,9 +904,8 @@ class PayrollReportsController extends AdminController
      */
     public function export(string $hashId)
     {
-        ini_set('display_errors', 1);
-        ini_set('display_startup_errors', 1);
-        error_reporting(E_ALL);
+        ini_set('display_errors', '0');
+        ini_set('display_startup_errors', '0');
 
         if (! auth()->user()->can('payroll.view')) {
             return redirect()->to(ADMIN_AREA)->with('error', lang('Bonfire.notAuthorized'));
@@ -1138,11 +1137,20 @@ class PayrollReportsController extends AdminController
             $this->addSignatureSection($sheet, $signatureInfo);
         }
 
-        $filename = $reportType . '_' . $period->period_name . '_' . date('Y-m-d') . '.xlsx';
+        // Clean all active output buffers so no whitespace/BOM/HTML corrupts the Excel binary
+        while (ob_get_level() > 0) {
+            ob_end_clean();
+        }
+
+        ini_set('display_errors', '0');
+
+        $safePeriodName = preg_replace('/[^a-zA-Z0-9_-]+/', '_', (string) ($period->period_name ?? 'period'));
+        $filename = $reportType . '_' . $safePeriodName . '_' . date('Y-m-d') . '.xlsx';
 
         header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-        header('Content-Disposition: attachment;filename="' . $filename . '"');
+        header('Content-Disposition: attachment; filename="' . $filename . '"');
         header('Cache-Control: max-age=0');
+        header('Pragma: public');
 
         $writer = new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($spreadsheet);
         $writer->save('php://output');
@@ -1220,9 +1228,14 @@ class PayrollReportsController extends AdminController
 
     private function outputCsv(string $filename, array $headers, array $rows): void
     {
+        while (ob_get_level() > 0) {
+            ob_end_clean();
+        }
+
         header('Content-Type: text/csv');
-        header('Content-Disposition: attachment;filename="' . $filename . '"');
+        header('Content-Disposition: attachment; filename="' . $filename . '"');
         header('Cache-Control: max-age=0');
+        header('Pragma: public');
 
         $output = fopen('php://output', 'w');
         fputcsv($output, $headers);

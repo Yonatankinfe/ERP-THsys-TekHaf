@@ -54,7 +54,7 @@ class PositionsModel extends Model
         $counts = $this->db->table('employee_positions ep')
             ->select('ep.position_id, COUNT(DISTINCT ep.employee_id) as emp_count')
             ->join('employees e', 'e.id = ep.employee_id AND e.deleted_at IS NULL', 'inner')
-            ->where('ep.end_date IS NULL OR ep.end_date = "0000-00-00"')
+            ->where('ep.end_date IS NULL', null, false)
             ->groupBy('ep.position_id')
             ->get()->getResultArray();
 

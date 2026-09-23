@@ -1404,9 +1404,14 @@ public function massUnapprove()
 
             $filename = 'attendance_import_template_' . date('Y-m-d') . '.csv';
 
+            while (ob_get_level() > 0) {
+                ob_end_clean();
+            }
+
             header('Content-Type: text/csv');
-            header('Content-Disposition: attachment;filename="' . $filename . '"');
+            header('Content-Disposition: attachment; filename="' . $filename . '"');
             header('Cache-Control: max-age=0');
+            header('Pragma: public');
 
             $output = fopen('php://output', 'w');
             fputcsv($output, $headers);
