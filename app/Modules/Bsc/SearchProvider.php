@@ -3,7 +3,7 @@
 namespace App\Modules\Bsc;
 
 use App\Modules\Bsc\Entities\Employee;
-use App\Modules\Bsc\Models\EmployeesModel;
+use App\Modules\Hr\Models\EmployeesModel;
 use Bonfire\Core\Traits\SearchInMeta;
 use Bonfire\Search\Interfaces\SearchProviderInterface;
 
