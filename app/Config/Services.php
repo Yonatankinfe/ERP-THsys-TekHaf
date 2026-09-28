@@ -170,5 +170,18 @@ class Services extends BaseService
             model('App\Modules\Bsc\Models\BscFormulasModel')
         );
     }
-    
+
+    public static function scorecardService($getShared = true)
+    {
+        if ($getShared) {
+            return static::getSharedInstance('scorecardService');
+        }
+
+        return new \App\Modules\Bsc\Services\ScorecardService(
+            service('perspectiveService'),
+            service('thresholdService'),
+            service('periodService'),
+            service('unitService')
+        );
+    }
 }

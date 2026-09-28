@@ -492,7 +492,7 @@
 
         <!-- BSC Group -->
         <li class="nav-item">
-            <a class="nav-link <?= is_active_url(["bsc", "hr/bsc"]) ?>" href="<?= site_url(ADMIN_AREA . "/hr/bsc") ?>">
+            <a class="nav-link <?= is_active_url(["bsc", "bsc"]) ?>" href="<?= site_url(ADMIN_AREA . "/bsc") ?>">
                 <i class="fas fa-chart-line"></i><span>BSC</span>
             </a>
         </li>

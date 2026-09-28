@@ -197,73 +197,113 @@
 <script>
     lucide.createIcons();
 
-    //  Working Day Config 
-    const workingDays  = <?= json_encode($workingDays) ?>;
-    const holidayDates = <?= json_encode($holidayDates ?? []) ?>;
+    // ── Working Day Config ──────────────────────────────────────────────────────
+    const workingDays     = <?= json_encode($workingDays ?? []) ?>;
+    const holidayDates    = <?= json_encode($holidayDates ?? []) ?>;
     const halfDaySettings = <?= json_encode($halfDaySettings ?? []) ?>;
-
 
     const dayNameToIndex = {
         'Sun': 0, 'Mon': 1, 'Tue': 2, 'Wed': 3,
         'Thu': 4, 'Fri': 5, 'Sat': 6
     };
+    const dayIndexToCode = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-    const workingDayIndexes = new Set(workingDays.map(d => dayNameToIndex[d]));
+    // ✅ Normalize working days so 'mon', 'MONDAY', 'Mon' all work.
+    const workingDayIndexes = new Set(
+        (Array.isArray(workingDays) ? workingDays : [])
+            .map(d => String(d).trim())
+            .filter(Boolean)
+            .map(d => d.charAt(0).toUpperCase() + d.slice(1, 3).toLowerCase())
+            .map(code => dayNameToIndex[code])
+            .filter(i => i !== undefined)
+    );
+    // Safety: if config arrives empty/broken, don't disable every single day
+    if (workingDayIndexes.size === 0) {
+        [1, 2, 3, 4, 5].forEach(i => workingDayIndexes.add(i)); // default Mon–Fri
+    }
+
+    // ✅ FIXED: normalize holidays into a Set of 'YYYY-MM-DD' strings.
+    // Works whether PHP sends plain strings, datetimes, or objects with a date key.
+    const holidaySet = new Set(
+        (Array.isArray(holidayDates) ? holidayDates : [])
+            .map(d => {
+                if (!d) return '';
+                if (typeof d === 'string') return d.slice(0, 10);
+                if (typeof d === 'object') return String(d.date ?? d.start_date ?? '').slice(0, 10);
+                return '';
+            })
+            .filter(Boolean)
+    );
+
+    // Normalize half-day settings into a Set of day codes, e.g. {'Sat'}
+    const halfDayCodes = new Set(
+        (halfDaySettings && typeof halfDaySettings === 'object' && !Array.isArray(halfDaySettings))
+            ? Object.keys(halfDaySettings).filter(code => halfDaySettings[code]?.is_half_day === true)
+            : []
+    );
+
+    function isHalfDayDate(date) {
+        return halfDayCodes.has(dayIndexToCode[date.getDay()]);
+    }
+
+    // ── FIXED: timezone-safe date helpers ───────────────────────────────────────
+    // The old code used date.toISOString(), which converts to UTC. In UTC+3 that
+    // shifts local midnight back 3 hours → holidays were checked/disabled on the
+    // WRONG (previous) day. Always build the string from LOCAL components.
+    function toLocalDateString(date) {
+        const y = date.getFullYear();
+        const m = String(date.getMonth() + 1).padStart(2, '0');
+        const d = String(date.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+    }
+
+    // new Date('2025-01-07') parses as UTC midnight — parse as LOCAL instead.
+    function parseLocalDate(str) {
+        const [y, m, d] = String(str).split('-').map(Number);
+        return new Date(y, m - 1, d);
+    }
 
     function isDisabledDate(date) {
         if (!workingDayIndexes.has(date.getDay())) return true;
-        const dateStr = date.toISOString().split('T')[0];
-        return holidayDates.includes(dateStr);
+        return holidaySet.has(toLocalDateString(date));   // ✅ local-safe comparison
     }
 
     /**
-     * Count working days between two dates (inclusive).
-     * A day configured as half-day in halfDaySettings counts as 0.5.
+     * Count working-day units between two dates (inclusive).
+     * Accepts Date objects or 'YYYY-MM-DD' strings. Half-days count as 0.5.
      */
     function countWorkingDays(startDate, endDate) {
         if (!startDate || !endDate) return 0;
-        let count   = 0;
-        let current = new Date(startDate);
-        current.setHours(0, 0, 0, 0);
-        const end = new Date(endDate);
+
+        const start = startDate instanceof Date ? new Date(startDate) : parseLocalDate(startDate);
+        const end   = endDate instanceof Date   ? new Date(endDate)   : parseLocalDate(endDate);
+        start.setHours(0, 0, 0, 0);
         end.setHours(0, 0, 0, 0);
 
-        const dayIndexToCode = {
-            0: 'Sun', 1: 'Mon', 2: 'Tue', 3: 'Wed',
-            4: 'Thu', 5: 'Fri', 6: 'Sat'
-        };
-
+        let count   = 0;
+        let current = new Date(start);
         while (current <= end) {
             if (!isDisabledDate(current)) {
-                const dayCode = dayIndexToCode[current.getDay()];
-                const isHalf  = halfDaySettings[dayCode]?.is_half_day === true;
-                count += isHalf ? 0.5 : 1;
+                count += isHalfDayDate(current) ? 0.5 : 1;
             }
             current.setDate(current.getDate() + 1);
         }
-        return count;
+        return Math.round(count * 100) / 100; // avoid float drift
     }
 
     /**
-     * Advance from startDate by exactly `daysToAdd` working-day units,
-     * where half-day days contribute 0.5 per calendar day.
+     * Advance from startDate by exactly `daysToAdd` working-day units.
+     * (Kept for compatibility — currently unused, auto-fill uses getEndDate.)
      */
     function addWorkingDays(startDate, daysToAdd) {
-        let date      = new Date(startDate);
+        const date = startDate instanceof Date ? new Date(startDate) : parseLocalDate(startDate);
         date.setHours(0, 0, 0, 0);
         let remaining = daysToAdd;
 
-        const dayIndexToCode = {
-            0: 'Sun', 1: 'Mon', 2: 'Tue', 3: 'Wed',
-            4: 'Thu', 5: 'Fri', 6: 'Sat'
-        };
-
-        while (remaining > 0) {
+        while (remaining > 0.001) {
             date.setDate(date.getDate() + 1);
             if (!isDisabledDate(date)) {
-                const dayCode  = dayIndexToCode[date.getDay()];
-                const isHalf   = halfDaySettings[dayCode]?.is_half_day === true;
-                remaining     -= isHalf ? 0.5 : 1;
+                remaining = Math.round((remaining - (isHalfDayDate(date) ? 0.5 : 1)) * 100) / 100;
             }
         }
         return date;
@@ -278,11 +318,14 @@
         return next;
     }
 
-    //  Flatpickr Config
+    // ── Flatpickr Config ────────────────────────────────────────────────────────
     const flatpickrConfig = {
         dateFormat : "Y-m-d",
         locale     : { firstDayOfWeek: 1 },
         disable    : [date => isDisabledDate(date)],
+        // ✅ Native mobile pickers ignore `disable` entirely — force flatpickr
+        //    on phones so holidays/weekends are actually unselectable.
+        disableMobile: true,
     };
 
     const startDatePicker = flatpickr("#start_date", {
@@ -329,40 +372,36 @@
      * and return the date where the total exactly reaches `totalDays`.
      */
     function getEndDate(startDate, totalDays) {
-        const dayIndexToCode = {
-            0: 'Sun', 1: 'Mon', 2: 'Tue', 3: 'Wed',
-            4: 'Thu', 5: 'Fri', 6: 'Sat'
-        };
-        let current     = new Date(startDate);
+        const current = startDate instanceof Date ? new Date(startDate) : parseLocalDate(startDate);
         current.setHours(0, 0, 0, 0);
         let accumulated = 0;
+        let safety = 0;
 
-        while (true) {
+        // ✅ Safety cap (~4 years of calendar days) — prevents an infinite loop
+        // if working days/holidays are misconfigured (e.g. all days disabled).
+        while (safety++ < 1500) {
             if (!isDisabledDate(current)) {
-                const dayCode      = dayIndexToCode[current.getDay()];
-                const contribution = halfDaySettings[dayCode]?.is_half_day === true ? 0.5 : 1;
-                accumulated        = Math.round((accumulated + contribution) * 100) / 100; // avoid float drift
+                accumulated = Math.round((accumulated + (isHalfDayDate(current) ? 0.5 : 1)) * 100) / 100;
                 if (accumulated >= totalDays) return current;
             }
-            const next = new Date(current);
-            next.setDate(next.getDate() + 1);
-            current = next;
+            current.setDate(current.getDate() + 1);
         }
+        return current;
     }
 
     function autoFillEndAndReturn() {
-        const days  = parseFloat(daysNeeded.value);
+        const days = parseFloat(daysNeeded.value);
         if (isNaN(days) || days < 0.5) return;
 
         const start = startDatePicker.selectedDates[0];
         if (!start) return;
 
-        const end = getEndDate(start, days);  // ← always exact now
+        const end = getEndDate(start, days);
         endDatePicker.setDate(end);
         returnDatePicker.setDate(nextWorkingDay(end));
     }
 
-    //  Date Calculation Display 
+    // ── Date Calculation Display ────────────────────────────────────────────────
     function updateDateCalculation() {
         const startVal = startDatePicker.element.value;
         const endVal   = endDatePicker.element.value;
@@ -385,9 +424,10 @@
             return;
         }
 
-        const calcDays     = countWorkingDays(new Date(startVal), new Date(endVal));
-        const diff         = Math.round((calcDays - daysValue) * 100) / 100; // avoid float drift
-        const isExact      = Math.abs(diff) < 0.01;
+        // ✅ FIXED: parse as LOCAL dates (new Date('Y-m-d') was UTC)
+        const calcDays = countWorkingDays(parseLocalDate(startVal), parseLocalDate(endVal));
+        const diff     = Math.round((calcDays - daysValue) * 100) / 100;
+        const isExact  = Math.abs(diff) < 0.01;
 
         // Always show "X of Y days" so the user sees both numbers
         calcDaysEl.textContent = `${calcDays} of ${daysValue} day(s)`;
@@ -409,22 +449,26 @@
         validateRequest();
     }
 
-    //  PHP → JS data  
+    // ── PHP → JS data ───────────────────────────────────────────────────────────
     const leaveBalance  = <?= json_encode($leaveBalance ?? 0) ?>;
     const leaveTypes    = <?= json_encode($leaveTypes) ?>;
     const morningLeave  = <?= json_encode($morningLeave ?? null) ?>;
     const marriageLeave = <?= json_encode($marriageLeave ?? null) ?>;
 
-    //  Form elements  
+    // ── Form elements ───────────────────────────────────────────────────────────
     const confirmBtn = document.getElementById('confirmApprovalBtn');
     const leaveType  = document.getElementById('leave_type');
     const daysNeeded = document.getElementById('days_needed');
-    const gender     = document.getElementById('gender').value;
+    const gender     = document.getElementById('gender')?.value ?? '';
 
-    confirmBtn.disabled = true;
+    // ✅ GUARD: button doesn't exist when approver is 'N/B' —
+    // the old code crashed here and killed all the date logic below it.
+    if (confirmBtn) confirmBtn.disabled = true;
 
-    //  Validation  
+    // ── Validation ──────────────────────────────────────────────────────────────
     function validateRequest() {
+        if (!confirmBtn) return; // no submit button → nothing to validate
+
         const typeSelected = leaveType.value.trim() !== '';
         const daysValue    = parseFloat(daysNeeded.value);
         const daysEntered  = !isNaN(daysValue) && daysValue >= 0.5;
@@ -443,19 +487,21 @@
         const selectedText      = leaveType.options[leaveType.selectedIndex]?.text.toLowerCase() ?? '';
         const selectedLeaveType = leaveTypes.find(t => t.id == leaveType.value);
 
-        // ── Block if calendar span exceeds requested days 
+        // ── Block if calendar span covers MORE than requested days ──────────────
         const startVal = startDatePicker.element.value;
         const endVal   = endDatePicker.element.value;
         if (startVal && endVal) {
-            const calcDays     = countWorkingDays(new Date(startVal), new Date(endVal));
-            const requiredSpan = Math.ceil(daysValue);
-            if (calcDays > requiredSpan) {
-                confirmBtn.disabled = false;  
+            const calcDays = countWorkingDays(parseLocalDate(startVal), parseLocalDate(endVal));
+            const diff     = Math.round((calcDays - daysValue) * 100) / 100;
+            if (diff > 0.01) {
+                // ✅ FIXED: this was `confirmBtn.disabled = false;` which let
+                // over-length ranges through. Must be `true`.
+                confirmBtn.disabled = true;
                 return;
             }
         }
 
-        //  Maternity 
+        // ── Maternity ───────────────────────────────────────────────────────────
         if (selectedText.includes('maternity')) {
             if (gender.toLowerCase() === 'male') {
                 confirmBtn.disabled = true;
@@ -472,7 +518,7 @@
             }
         }
 
-        //  Paternity 
+        // ── Paternity ───────────────────────────────────────────────────────────
         if (selectedText.includes('paternity')) {
             if (gender.toLowerCase() === 'female') {
                 confirmBtn.disabled = true;
@@ -489,7 +535,7 @@
             }
         }
 
-        //  Annual leave balance 
+        // ── Annual leave balance ────────────────────────────────────────────────
         if (selectedText === 'annual leave' && daysValue > parseFloat(leaveBalance)) {
             confirmBtn.disabled = true;
             return;
@@ -505,7 +551,7 @@
             }
         }
 
-        //  Marriage leave cap 
+        // ── Marriage leave cap ──────────────────────────────────────────────────
         if (selectedLeaveType && marriageLeave && selectedLeaveType.id === marriageLeave.id) {
             const maxDays = parseFloat(selectedLeaveType.max_days_per_year);
             if (!isNaN(maxDays) && daysValue > maxDays) {
@@ -518,7 +564,7 @@
         confirmBtn.disabled = false;
     }
 
-    //  Event listeners 
+    // ── Event listeners ─────────────────────────────────────────────────────────
     leaveType.addEventListener('change', validateRequest);
 
     daysNeeded.addEventListener('input', () => {
@@ -527,7 +573,7 @@
         validateRequest();
     });
 
-    //  Init  
+    // ── Init ────────────────────────────────────────────────────────────────────
     updateDateCalculation();
     validateRequest();
 </script>

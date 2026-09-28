@@ -198,4 +198,10 @@ return [
     'startFirstFormula'   => 'Define the calculation formulas used by your KPIs.',
     'formulaDeleteTitle'  => 'Delete formula',
     'formulaDeleteConf'   => 'Are you sure you want to delete this formula?',
+    'balancedScorecards'   => 'Balanced Scorecards',
+    'reviewPerformance'   => 'Review performance across your scorecards',
+    'newScorecard'   => 'New scorecard',
+    'scorecards'   => 'Scorecards',
+    'average'   => 'Average',
+    
 ];

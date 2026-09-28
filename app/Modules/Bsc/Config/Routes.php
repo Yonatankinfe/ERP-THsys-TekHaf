@@ -3,7 +3,16 @@
 use CodeIgniter\Router\RouteCollection;
 
  $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Bsc\Controllers'], static function ($routes) {
-    
+
+  $routes->group('bsc', static function ($routes): void {
+        $routes->match(['GET', 'POST'], '/', 'BscController::list', ['as' => 'bsc-list']);
+        $routes->get('new', 'BscController::new', ['as' => 'bsc-new']);
+        $routes->post('store', 'BscController::store', ['as' => 'bsc-store']);
+    });
+     
+
+ 
+ 
     // BSC Settings group
     $routes->group('settings/bsc', static function ($routes) {
         
