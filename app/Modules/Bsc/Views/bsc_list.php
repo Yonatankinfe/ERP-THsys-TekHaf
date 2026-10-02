@@ -1,4 +1,8 @@
-<?php $this->extend('master') ?>
+﻿<?php
+
+use App\Modules\Bsc\Constants\ScorecardStatus;
+
+$this->extend('master') ?>
 
 <?php $this->section('styles') ?>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -11,7 +15,7 @@
 
 <style>
 /* =====================================================================
-   Balanced Scorecards — design system
+   Balanced Scorecards â€” design system
    ===================================================================== */
 .bsc-md {
     --md-primary: var(--bs-primary);
@@ -119,7 +123,7 @@
     padding: 12px 16px;
     border-bottom: 1px solid var(--md-outline-variant);
 }
-/* LONGER search bar — raise 560px if you want it even wider */
+/* LONGER search bar â€” raise 560px if you want it even wider */
 .bsc-toolbar .bsc-search { flex: 1 1 280px; max-width: 560px; }
 .bsc-toolbar .bsc-chips { flex-basis: 100%; }
 
@@ -180,14 +184,23 @@
 .bsc-md table.dataTable > tbody > tr.child > td { background: var(--md-surface-container-low); }
 .bsc-md table.dataTable > tbody > tr[data-bsc-id] { cursor: pointer; }
 .bsc-md table.dataTable > tbody > tr[data-bsc-id]:hover > td { background: var(--md-state); }
-.bsc-md table.dataTable > tbody > tr[data-bsc-id].is-selected > td { background: var(--md-secondary-container); }
+/* Selection reads as a thin accent edge, not a full-row colour wash. */
+.bsc-md table.dataTable > tbody > tr[data-bsc-id].is-selected > td { background: transparent; }
+.bsc-md table.dataTable > tbody > tr[data-bsc-id].is-selected:hover > td { background: var(--md-state); }
 .bsc-md table.dataTable > tbody > tr[data-bsc-id].is-selected > td:first-child {
-    box-shadow: inset 3px 0 0 var(--md-primary);
+    box-shadow: inset 3px 0 0 var(--bsc-row-color, var(--md-primary));
 }
 .bsc-md table.dataTable .dataTables_empty { padding: 48px 16px; color: var(--md-on-surface-variant); }
 
-/* table cells */
+/* table cells. Rows are never flooded with the threshold colour. */
 .bsc-td-name { max-width: 380px; }
+/* The title is the primary way to select a scorecard, so it reads as a target
+   rather than plain text, and shows a clear focus ring for keyboard users. */
+.bsc-row-title { cursor: pointer; }
+.bsc-row-title:hover { text-decoration: underline; text-underline-offset: 3px; }
+.bsc-row-title:focus-visible {
+    outline: 2px solid var(--md-primary); outline-offset: 2px; border-radius: 4px;
+}
 .bsc-td-muted { color: var(--md-on-surface-variant); font-size: .8125rem; }
 .bsc-td-num { font-variant-numeric: tabular-nums; }
 .bsc-td-score { text-align: right; }
@@ -204,7 +217,7 @@
     display: inline-flex; align-items: center; justify-content: center;
     font-size: .8125rem; font-weight: 500; letter-spacing: .02em;
 }
-.bsc-avatar-sm { width: 32px; height: 32px; font-size: .75rem; }
+.bsc-avatar-sm { width: 28px; height: 28px; font-size: .6875rem; }
 
 .bsc-assist {
     display: inline-flex; align-items: center;
@@ -212,6 +225,20 @@
     border-radius: var(--md-radius-pill);
     font-size: .75rem; font-weight: 500; white-space: nowrap;
 }
+
+/* Publish state of the scorecard itself â€” Active once published, Draft while
+   it is still being edited. Deliberately independent of the performance band
+   colour in the Score column, so the two never get confused. */
+.bsc-td-status { white-space: nowrap; }
+.bsc-status-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    height: 26px; padding: 0 10px;
+    border-radius: var(--md-radius-pill);
+    font-size: .75rem; font-weight: 500; white-space: nowrap;
+}
+.bsc-status-badge i, .bsc-status-badge svg { width: 14px; height: 14px; }
+.bsc-status-badge.is-live  { background: #dcfce7; color: #166534; }
+.bsc-status-badge.is-draft { background: #eef0f3; color: #5a6472; }
 
 .bsc-icon-btn {
     width: 32px; height: 32px; border-radius: var(--md-radius-pill); border: 0;
@@ -255,12 +282,64 @@
 }
 
 /* ---------- detail panel ---------- */
-.bsc-sticky { position: sticky; top: 1.25rem; }
-@media (max-width: 991.98px) { .bsc-sticky { position: static; } }
+/* The side panel is taller than the viewport. Pinning only the first card left
+   the Distribution card stranded below the fold, so the whole column sticks and
+   scrolls on its own instead. */
+.bsc-sticky-col {
+    position: sticky; top: 1.25rem;
+    max-height: calc(100vh - 2.5rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-right: 4px;
+}
+@media (max-width: 991.98px) {
+    .bsc-sticky-col { position: static; max-height: none; overflow: visible; padding-right: 0; }
+}
 .bsc-detail-pad { padding: 18px 20px 20px; }
 
+/* ---------- shared semicircular dial ---------- */
+/* Mirrored from assets/new.css so this page does not have to pull in the whole
+   builder stylesheet. Fluid width so the dial scales with the side column
+   instead of sitting at one fixed size until it overflows on narrow screens. */
+.bsc-dial {
+    width: 100%;
+    max-width: clamp(150px, 46vw, 240px);
+    margin: 10px auto 0;
+}
+.bsc-dial-svg { width: 100%; height: auto; display: block; overflow: visible; }
+/* Below lg the panel is no longer a sidebar, so the dial gets the full column
+   and stops competing with the rest of the card. */
+@media (max-width: 991.98px) {
+    .bsc-dial { max-width: 320px; }
+}
+@media (max-width: 575.98px) {
+    .bsc-dial { max-width: 100%; }
+}
+.bsc-dial-tick {
+    font-size: 11px; font-weight: 500; font-family: Roboto, sans-serif;
+    fill: var(--md-on-surface-variant);
+}
+/* The needle is white so it reads as a pointer sitting ON the coloured bands
+   rather than another band. A soft drop shadow keeps it visible on the pale
+   bands too, which white-on-white would otherwise lose. */
+.bsc-dial-needle {
+    transform-box: view-box;
+    transition: transform .55s cubic-bezier(.2, 0, 0, 1);
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .45));
+}
+.bsc-dial-needle line { stroke: #fff; stroke-width: 3.5; stroke-linecap: round; }
+.bsc-dial-hub { fill: #fff; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .45)); }
+.bsc-dial-value {
+    font-size: 19px; font-weight: 700; font-family: Roboto, sans-serif;
+    font-variant-numeric: tabular-nums;
+}
+.bsc-dial-caption {
+    font-size: 11px; font-weight: 500; font-family: Roboto, sans-serif;
+    fill: var(--md-on-surface-variant);
+}
+
 /* Gauge: colored band, pointer on the band, value + status inside the hole.
-   viewBox starts at 0 so CSS transform-origin maps 1:1 onto user units —
+   viewBox starts at 0 so CSS transform-origin maps 1:1 onto user units â€”
    the old "-8" offset shifted the rotation pivot off-centre. */
 .bsc-gauge-wrap { position: relative; width: 100%; max-width: 240px; margin: 12px auto 0; }
 .bsc-gauge-svg { width: 100%; height: auto; display: block; overflow: visible; }
@@ -284,6 +363,15 @@
     color: var(--md-on-surface);
 }
 .bsc-gauge-cap { font-size: .75rem; line-height: 1rem; color: var(--md-on-surface-variant); }
+
+/* numeric range of the matched threshold, straight from BSC Settings */
+.bsc-gauge-range {
+    display: block; width: fit-content; margin: 10px auto 0; padding: 3px 10px;
+    border-radius: var(--md-radius-pill);
+    background: var(--md-surface-container); color: var(--md-on-surface-variant);
+    font-size: .6875rem; font-weight: 500; letter-spacing: .02em;
+    font-variant-numeric: tabular-nums;
+}
 
 .bsc-desc:empty { display: none; }
 
@@ -336,6 +424,90 @@
 @media (max-width: 575.98px) {
     .bsc-p-name { flex-basis: 96px; }
 }
+
+/* ---------- scorecard versions (mirrored from assets/new.css) ----------
+   This page mirrors the shared stylesheet instead of loading it whole, so the
+   version caret, pill and dropdown have to be declared here as well — without
+   them the caret rendered as an unstyled button and the panel had no styling. */
+.bsc-ver-caret {
+    width: 20px; height: 20px; flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    border: 0; border-radius: 6px; padding: 0;
+    background: var(--md-surface-container);
+    color: var(--md-on-surface-variant);
+    cursor: pointer;
+    transition: transform .18s ease, background .15s ease, color .15s ease;
+}
+.bsc-ver-caret:hover { background: var(--md-state); color: var(--md-on-surface); }
+.bsc-ver-caret:focus-visible { outline: 2px solid var(--md-primary); outline-offset: 1px; }
+.bsc-ver-caret i { transition: transform .18s ease; }
+.bsc-ver-caret.is-open i { transform: rotate(90deg); }
+
+.bsc-ver-pill {
+    flex-shrink: 0;
+    font-size: .625rem; font-weight: 600; letter-spacing: .03em;
+    padding: 2px 7px; border-radius: 999px;
+    background: var(--md-surface-container); color: var(--md-on-surface-variant);
+    border: 1px solid var(--md-outline-variant);
+}
+
+/* The version list is a dropdown inside the name cell: a second <tr> would
+   break DataTables ("Incorrect column count"). */
+.bsc-ver-panel {
+    margin-top: 6px;
+    border: 1px solid var(--md-outline-variant);
+    border-radius: 10px;
+    background: var(--md-surface-container-low, #f8fafd);
+    overflow: hidden;
+    max-width: 460px;
+}
+.bsc-ver-panel[hidden] { display: none; }
+
+.bsc-ver-item {
+    display: flex; align-items: center; gap: 8px;
+    padding: 7px 10px; text-decoration: none; color: inherit;
+    transition: background .12s ease;
+}
+.bsc-ver-item + .bsc-ver-item { border-top: 1px solid var(--md-outline-variant); }
+.bsc-ver-item:hover { background: var(--md-state); text-decoration: none; }
+.bsc-ver-item:focus-visible { outline: 2px solid var(--md-primary); outline-offset: -2px; }
+
+.bsc-ver-item-label {
+    font-size: .75rem; font-weight: 600; min-width: 42px;
+    font-variant-numeric: tabular-nums;
+}
+
+.bsc-ver-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+.bsc-ver-dot.is-draft { background: #f59e0b; }
+.bsc-ver-dot.is-live  { background: #16a34a; }
+
+.bsc-ver-item-date {
+    font-size: .6875rem; color: var(--md-on-surface-variant);
+    font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+
+.bsc-ver-item-reason {
+    font-size: .6875rem; color: var(--md-on-surface-variant);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    min-width: 0; flex: 1;
+}
+
+.bsc-ver-item-go {
+    margin-left: auto; font-size: .625rem;
+    color: var(--md-on-surface-variant); flex-shrink: 0;
+    transition: transform .15s ease;
+}
+.bsc-ver-item:hover .bsc-ver-item-go { transform: translateX(2px); color: var(--md-primary); }
+
+.bsc-ver-panel-all {
+    display: flex; align-items: center; gap: 6px;
+    padding: 8px 10px;
+    border-top: 1px solid var(--md-outline-variant);
+    background: var(--md-surface);
+    font-size: .6875rem; font-weight: 500; color: var(--md-primary);
+    text-decoration: none;
+}
+.bsc-ver-panel-all:hover { background: var(--md-state); text-decoration: none; }
 </style>
 <?php $this->endSection() ?>
 
@@ -365,11 +537,11 @@
  $scale    = $gauge['scale'] ?? ['min' => 0.0, 'max' => 100.0];
 
 /*
- | Needle angle — computed HERE, from the value and the scale, so the pointer
+ | Needle angle â€” computed HERE, from the value and the scale, so the pointer
  | direction always agrees with the number on the dial. The needle is drawn
  | pointing straight up (mid-scale):
- |   -90deg = min (hard left) · 0deg = mid · +90deg = max (hard right)
- | Values above/below the scale are clamped, so 135% on a 0–100 dial pegs right.
+ |   -90deg = min (hard left) Â· 0deg = mid Â· +90deg = max (hard right)
+ | Values above/below the scale are clamped, so 135% on a 0â€“100 dial pegs right.
  */
  $needleOf = static function ($value) use ($scale): float {
     $min = (float) ($scale['min'] ?? 0);
@@ -378,6 +550,23 @@
         return 0.0;
     }
     $f = ((float) $value - $min) / ($max - $min);
+
+    return round(max(0.0, min(1.0, $f)) * 180.0 - 90.0, 2);
+};
+
+/*
+ * Dial needle angle. The semicircular dial sweeps only 180deg (-90 = scale min,
+ * 0 = mid, +90 = scale max). It previously reused a 360deg "watch" angle that
+ * no longer matched the rendered dial, so the needle pointed at the wrong spot
+ * and stopped tracking the selected scorecard. Must stay in sync with $gAngle in
+ * partials/_performance_gauge.php.
+ */
+$dialAngle = static function ($value) use ($scale): float {
+    $min  = (float) ($scale['min'] ?? 0.0);
+    $max  = (float) ($scale['max'] ?? 100.0);
+    $span = max(0.0001, $max - $min);
+
+    $f = ((float) $value - $min) / $span;
 
     return round(max(0.0, min(1.0, $f)) * 180.0 - 90.0, 2);
 };
@@ -436,7 +625,8 @@ foreach ($distribution as $d) {
     <?php if ($stats['best'] !== null): ?>
         <div class="col-6 col-xl-3">
             <div class="bsc-metric is-clickable h-100 d-flex align-items-center justify-content-between gap-3"
-                 data-stat-filter="thr:<?= (int) end($thresholds)['id'] ?>" role="button" tabindex="0">
+                 data-stat-filter="thr:<?= (int) $stats['best']['id'] ?>" role="button" tabindex="0"
+                 title="<?= esc(($stats['best']['range'] ?? '') !== '' ? $stats['best']['label'] . ' Â· ' . $stats['best']['range'] : $stats['best']['label']) ?>">
                 <div class="min-w-0">
                     <div class="bsc-label"><?= esc($stats['best']['label']) ?></div>
                     <div class="bsc-metric-value" style="color:<?= esc($stats['best']['color']) ?>"><?= (int) $stats['best']['count'] ?></div>
@@ -450,7 +640,8 @@ foreach ($distribution as $d) {
     <?php if ($stats['worst'] !== null): ?>
         <div class="col-6 col-xl-3">
             <div class="bsc-metric is-clickable h-100 d-flex align-items-center justify-content-between gap-3"
-                 data-stat-filter="thr:<?= (int) $thresholds[0]['id'] ?>" role="button" tabindex="0">
+                 data-stat-filter="thr:<?= (int) $stats['worst']['id'] ?>" role="button" tabindex="0"
+                 title="<?= esc(($stats['worst']['range'] ?? '') !== '' ? $stats['worst']['label'] . ' Â· ' . $stats['worst']['range'] : $stats['worst']['label']) ?>">
                 <div class="min-w-0">
                     <div class="bsc-label"><?= esc($stats['worst']['label']) ?></div>
                     <div class="bsc-metric-value" style="color:<?= esc($stats['worst']['color']) ?>"><?= (int) $stats['worst']['count'] ?></div>
@@ -481,7 +672,7 @@ foreach ($distribution as $d) {
                 <div class="bsc-toolbar">
                     <div class="bsc-search">
                         <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-                        <input type="search" id="bsc-search" placeholder="Search scorecards, owners, periods…" aria-label="Search scorecards">
+                        <input type="search" id="bsc-search" placeholder="Search scorecards, owners, periodsâ€¦" aria-label="Search scorecards">
                     </div>
                     <button type="button" id="bsc-clear" class="bsc-text-btn d-none">Clear</button>
                     <div class="bsc-chips" id="bsc-pills">
@@ -518,8 +709,10 @@ foreach ($distribution as $d) {
                             $color = $row['color'];
                             $sel   = $first !== null && (int) $first['id'] === (int) $row['id'];
                             $persp = json_encode($row['perspectives']);
+                            $isDraftRow = (string) ($row['status'] ?? ScorecardStatus::DRAFT) === ScorecardStatus::DRAFT;
                             ?>
                             <tr class="<?= $sel ? 'is-selected' : '' ?>"
+                                style="--bsc-row-color:<?= esc($color) ?>"
                                 data-bsc-id="<?= (int) $row['id'] ?>"
                                 data-threshold-id="<?= (int) ($th['id'] ?? 0) ?>"
                                 data-name="<?= esc($row['name']) ?>"
@@ -529,21 +722,86 @@ foreach ($distribution as $d) {
                                 data-kpis="<?= (int) $row['kpis'] ?>"
                                 data-persp-count="<?= count($row['perspectives']) ?>"
                                 data-overall="<?= $fmt($row['overall']) ?>"
-                                data-needle="<?= $needleOf($row['overall']) ?>"
+                                data-needle="<?= (float) $dialAngle((float) $row['overall']) ?>"
                                 data-color="<?= esc($color) ?>"
                                 data-label="<?= esc($th['label'] ?? 'No threshold') ?>"
+                                data-range="<?= esc($th['range'] ?? '') ?>"
                                 data-description="<?= esc($th['description'] ?? '') ?>"
                                 data-pill-bg="<?= esc($tint($color)) ?>"
                                 data-best-name="<?= esc($row['best']['name'] ?? '') ?>"
                                 data-best-ach="<?= $fmt($row['best']['achievement'] ?? 0) ?>"
                                 data-best-color="<?= esc($row['best']['color'] ?? '#6c757d') ?>"
                                 data-perspectives="<?= esc($persp) ?>"
+                                data-show-url="<?= esc(($row['hashId'] ?? '') !== '' ? site_url(ADMIN_AREA . '/bsc/show/' . (string) $row['hashId']) : '') ?>"
                                 tabindex="0">
                                 <td class="bsc-td-name">
                                     <div class="d-flex align-items-center gap-2 min-w-0">
+                                        <?php /* One scorecard = many versions. The caret reveals its
+                                                 earlier versions underneath, so a new version never
+                                                 reads as a separate scorecard. */ ?>
+                                        <?php if (($row['versions'] ?? []) !== []): ?>
+                                            <button type="button" class="bsc-ver-caret" data-ver-toggle
+                                                    aria-expanded="false"
+                                                    aria-label="<?= esc(lang('Bsc.showVersions')) ?>">
+                                                <i class="fas fa-chevron-right fa-12"></i>
+                                            </button>
+                                        <?php endif; ?>
+
                                         <span class="bsc-avatar bsc-avatar-sm" style="background:<?= esc($tint($color)) ?>;color:<?= esc($color) ?>"><?= esc($initials($row['owner'])) ?></span>
-                                        <span class="bsc-title-md text-truncate d-block min-w-0"><?= esc($row['name']) ?></span>
+                                        <?php if (($row['hashId'] ?? '') !== ''): ?>
+                                            <?php /* The title is the primary way into the scorecard, so it is a
+                                                     real anchor: middle-click, ctrl-click and "open in new
+                                                     tab" all work, and it stays reachable without JS. */ ?>
+                                            <a class="bsc-title-md bsc-row-title text-truncate d-block min-w-0"
+                                               data-bsc-title
+                                               href="<?= esc(site_url(ADMIN_AREA . '/bsc/show/' . (string) $row['hashId'])) ?>"
+                                               title="Show <?= esc($row['name']) ?>"><?= esc($row['name']) ?></a>
+                                        <?php else: ?>
+                                            <span class="bsc-title-md bsc-row-title text-truncate d-block min-w-0"
+                                                  data-bsc-title
+                                                  title="Show <?= esc($row['name']) ?>"><?= esc($row['name']) ?></span>
+                                        <?php endif; ?>
+
+                                        <span class="bsc-ver-pill" title="<?= esc(lang('Bsc.versionHistory')) ?>">
+                                            <?= esc($row['label'] ?? 'v1.0') ?>
+                                        </span>
                                     </div>
+
+                                    <?php /* Earlier versions live INSIDE this cell, not in an
+                                             extra <tr>. A second row would break DataTables:
+                                             it counts <td> elements and ignores colspan, so a
+                                             1-cell row against 7 columns raises "Incorrect
+                                             column count". Keeping it here also means the
+                                             versions survive sorting, paging and Responsive. */ ?>
+                                    <?php if (($row['versions'] ?? []) !== []): ?>
+                                        <div class="bsc-ver-panel" data-ver-panel hidden>
+                                            <?php foreach ($row['versions'] as $subVersion): ?>
+                                                <a class="bsc-ver-item"
+                                                   href="<?= esc(site_url(ADMIN_AREA . '/bsc/show/' . (string) $subVersion['hashId'])) ?>">
+                                                    <span class="bsc-ver-item-label"><?= esc($subVersion['label']) ?></span>
+
+                                                    <span class="bsc-ver-dot <?= (string) $subVersion['status'] === ScorecardStatus::DRAFT ? 'is-draft' : 'is-live' ?>"
+                                                          title="<?= esc((string) $subVersion['status'] === ScorecardStatus::DRAFT ? lang('Bsc.draft') : lang('Bsc.published')) ?>"></span>
+
+                                                    <span class="bsc-ver-item-date">
+                                                        <?= esc($subVersion['createdAt'] !== '' ? substr((string) $subVersion['createdAt'], 0, 10) : 'â€”') ?>
+                                                    </span>
+
+                                                    <?php if ((string) $subVersion['reason'] !== ''): ?>
+                                                        <span class="bsc-ver-item-reason"><?= esc($subVersion['reason']) ?></span>
+                                                    <?php endif; ?>
+
+                                                    <i class="fas fa-chevron-right bsc-ver-item-go" aria-hidden="true"></i>
+                                                </a>
+                                            <?php endforeach; ?>
+
+                                            <a class="bsc-ver-panel-all"
+                                               href="<?= esc(site_url(ADMIN_AREA . '/bsc/versions/' . (string) $row['hashId'])) ?>">
+                                                <i class="fas fa-code-branch fa-12"></i>
+                                                <?= esc(lang('Bsc.versionHistory')) ?>
+                                            </a>
+                                        </div>
+                                    <?php endif; ?>
                                 </td>
                                 <td class="bsc-td-muted"><?= esc($row['owner']) ?></td>
                                 <td class="bsc-td-muted"><?= esc($row['period']) ?></td>
@@ -554,18 +812,24 @@ foreach ($distribution as $d) {
                                         <span style="width:<?= $barOf($row['pct']) ?>%;background:<?= esc($color) ?>"></span>
                                     </span>
                                 </td>
-                                <td data-order="<?= (int) ($th['id'] ?? 0) ?>">
-                                    <span class="bsc-assist" style="background:<?= esc($tint($color)) ?>;color:<?= esc($color) ?>"><?= esc($th['label'] ?? 'No threshold') ?></span>
+                                <td class="bsc-td-status" data-order="<?= $isDraftRow ? 0 : 1 ?>">
+                                    <span class="bsc-status-badge <?= $isDraftRow ? 'is-draft' : 'is-live' ?>">
+                                        <i data-lucide="<?= $isDraftRow ? 'pencil-line' : 'check-circle-2' ?>"></i>
+                                        <span><?= esc($isDraftRow ? lang('Bsc.draft') : lang('Bsc.active')) ?></span>
+                                    </span>
                                 </td>
                                 <td class="bsc-td-actions">
-                                    <div class="dropdown" onclick="event.stopPropagation();">
+                                    <div class="dropdown">
                                         <button class="bsc-icon-btn" data-bs-toggle="dropdown" aria-label="More actions">
                                             <i data-lucide="more-vertical" style="width:18px;height:18px;"></i>
                                         </button>
                                         <ul class="dropdown-menu dropdown-menu-end">
-                                            <li><a class="dropdown-item" href="#"><i data-lucide="eye" class="icon-sm me-2"></i>View details</a></li>
-                                            <li><a class="dropdown-item" href="#"><i data-lucide="pencil" class="icon-sm me-2"></i>Edit</a></li>
-                                            <li><hr class="dropdown-divider"></li>
+                                            <?php if (($row['hashId'] ?? '') !== ''): ?>
+                                                <li><a class="dropdown-item" href="<?= esc(site_url(ADMIN_AREA . '/bsc/show/' . (string) $row['hashId'])) ?>"><i data-lucide="eye" class="icon-sm me-2"></i>View details</a></li>
+                                                <li><a class="dropdown-item" href="<?= esc(site_url(ADMIN_AREA . '/bsc/edit/' . (string) $row['hashId'])) ?>"><i data-lucide="pencil" class="icon-sm me-2"></i>Edit</a></li>
+                                                <li><hr class="dropdown-divider"></li>
+                                                <li><a class="dropdown-item" href="<?= esc(site_url(ADMIN_AREA . '/bsc/versions/' . (string) $row['hashId'])) ?>"><i data-lucide="git-branch" class="icon-sm me-2"></i><?= esc(lang('Bsc.versionHistory')) ?></a></li>
+                                            <?php endif; ?>
                                             <li><a class="dropdown-item text-danger" href="#"><i data-lucide="trash-2" class="icon-sm me-2"></i>Delete</a></li>
                                         </ul>
                                     </div>
@@ -579,18 +843,9 @@ foreach ($distribution as $d) {
     </div>
 
     <div class="col-12 col-lg-5 col-xl-4">
+        <div class="bsc-sticky-col">
         <?php if ($first !== null): ?>
-            <?php
-            $gCx   = (float) ($gauge['cx'] ?? 120);
-            $gCy   = (float) ($gauge['cy'] ?? 120);
-            $gHole = 62.0;   // donut hole radius
-            $gNa   = 66.0;   // pointer inner radius (rides on the band)
-            $gNb   = 100.0;  // pointer outer radius
-            $rLbl  = 110.0;
-            $minA  = deg2rad(180);
-            $maxA  = deg2rad(0);
-            ?>
-            <div class="bsc-surface bsc-sticky" id="bsc-side" aria-live="polite">
+            <div class="bsc-surface" id="bsc-side" aria-live="polite">
                 <div class="bsc-detail-pad">
                     <div class="min-w-0 mb-1">
                         <div class="bsc-label mb-1">Performance</div>
@@ -598,36 +853,18 @@ foreach ($distribution as $d) {
                         <div class="bsc-body-sm" id="bsc-period"><?= esc($first['period']) ?></div>
                     </div>
 
-                    <div class="bsc-gauge-wrap">
-                        <svg class="bsc-gauge-svg" viewBox="0 0 240 130" role="img" aria-label="Overall performance">
-                            <?php foreach ($gauge['bands'] as $band): ?>
-                                <path fill="<?= esc($band['color']) ?>" d="<?= esc($band['path']) ?>"></path>
-                            <?php endforeach; ?>
+                    <!-- shared semicircular dial (also used on show + edit) -->
+                    <?= view('App\Modules\Bsc\Views\partials\_performance_gauge', [
+                        'gauge'      => $gauge,
+                        'gaugeValue' => (float) $first['overall'],
+                        'gaugeLabel' => (string) ($fTh['label'] ?? lang('Bsc.none')),
+                        'gaugeColor' => (string) $fColor,
+                        'gaugeId'    => 'bsc-dial-needle',
+                    ]) ?>
 
-                            <circle cx="<?= $gCx ?>" cy="<?= $gCy ?>" r="<?= $gHole ?>" fill="var(--md-surface)"></circle>
-
-                            <?php foreach ($gauge['marks'] as $m): ?>
-                                <text class="bsc-gauge-label" x="<?= $m['x'] ?>" y="<?= $m['y'] ?>"
-                                      text-anchor="middle" dominant-baseline="central"><?= (int) $m['value'] ?></text>
-                            <?php endforeach; ?>
-
-                            <text class="bsc-gauge-label" x="<?= round($gCx + $rLbl * cos($minA), 1) ?>" y="<?= round($gCy - $rLbl * sin($minA), 1) ?>"
-                                  text-anchor="middle" dominant-baseline="central"><?= (int) $scale['min'] ?></text>
-                            <text class="bsc-gauge-label" x="<?= round($gCx + $rLbl * cos($maxA), 1) ?>" y="<?= round($gCy - $rLbl * sin($maxA), 1) ?>"
-                                  text-anchor="middle" dominant-baseline="central"><?= (int) $scale['max'] ?></text>
-
-                            <g id="bsc-needle" class="bsc-gauge-needle"
-                               style="transform: rotate(<?= $needleOf($first['overall']) ?>deg); transform-origin: <?= $gCx ?>px <?= $gCy ?>px;">
-                                <line class="bsc-needle-halo" x1="<?= $gCx ?>" y1="<?= $gCy - $gNa ?>" x2="<?= $gCx ?>" y2="<?= $gCy - $gNb ?>"></line>
-                                <line x1="<?= $gCx ?>" y1="<?= $gCy - $gNa ?>" x2="<?= $gCx ?>" y2="<?= $gCy - $gNb ?>"></line>
-                            </g>
-                        </svg>
-
-                        <div class="bsc-gauge-readout">
-                            <div class="bsc-gauge-value"><span id="bsc-score-num"><?= $fmt($first['overall']) ?>%</span></div>
-                            <div class="bsc-gauge-cap" id="bsc-gauge-cap"><?= esc($fTh['label'] ?? 'No threshold') ?></div>
-                        </div>
-                    </div>
+                    <?php if (($fTh['range'] ?? '') !== ''): ?>
+                        <div class="bsc-gauge-range" id="bsc-gauge-range"><?= esc($fTh['range']) ?></div>
+                    <?php endif; ?>
 
                     <div class="bsc-body-sm text-center mt-2 bsc-desc" id="bsc-desc"><?= esc($fTh['description'] ?? '') ?></div>
 
@@ -693,7 +930,7 @@ foreach ($distribution as $d) {
                 </div>
             </div>
         <?php else: ?>
-            <div class="bsc-surface bsc-sticky">
+            <div class="bsc-surface">
                 <div class="bsc-empty">
                     <div class="bsc-empty-icon"><i data-lucide="gauge" style="width:22px;height:22px;"></i></div>
                     <div class="bsc-title-md mb-1">No performance to show</div>
@@ -701,9 +938,8 @@ foreach ($distribution as $d) {
                 </div>
             </div>
         <?php endif; ?>
+        </div>
     </div>
-</div>
-
 </div>
 
 <?php $this->endSection() ?>
@@ -726,7 +962,7 @@ foreach ($distribution as $d) {
         return d.innerHTML;
     }
 
-    // Row nodes in original DOM order — DataTables data indexes match this order.
+    // Row nodes in original DOM order â€” DataTables data indexes match this order.
     var rowNodes  = Array.prototype.slice.call(document.querySelectorAll('#bsc-table tbody tr[data-bsc-id]'));
     var search    = byId('bsc-search');
     var clearBtn  = byId('bsc-clear');
@@ -746,11 +982,24 @@ foreach ($distribution as $d) {
         byId('bsc-name').textContent   = d.name;
         byId('bsc-period').textContent = d.period;
 
-        byId('bsc-score-num').textContent = d.overall + '%';
-        byId('bsc-gauge-cap').textContent = d.label;
+        byId('bsc-dial-needle-value').textContent = d.overall + '%';
+        byId('bsc-dial-needle-value').setAttribute('fill', d.color);
+        byId('bsc-dial-needle-caption').textContent = d.label;
 
-        // d.needle is pre-computed per row in PHP: -90 = min … +90 = max (clamped).
-        byId('bsc-needle').style.transform = 'rotate(' + d.needle + 'deg)';
+        // The numeric range comes from BSC Settings (operator + min/max).
+        var rangeEl = byId('bsc-gauge-range');
+        if (rangeEl) {
+            if (d.range) {
+                rangeEl.textContent = d.range;
+                rangeEl.classList.remove('d-none');
+            } else {
+                rangeEl.classList.add('d-none');
+            }
+        }
+
+        // d.needle is the dial angle, pre-computed per row in PHP from the
+        // same threshold segments that colour the wedges.
+        byId('bsc-dial-needle').style.transform = 'rotate(' + d.needle + 'deg)';
 
         byId('bsc-desc').textContent        = d.description;
         byId('bsc-kpis').textContent        = d.kpis;
@@ -784,26 +1033,73 @@ foreach ($distribution as $d) {
             li.classList.toggle('is-active', li.dataset.thresholdId === d.thresholdId);
         });
 
-        // On phones the detail panel sits below the list — bring it into view.
+        // On phones the detail panel sits below the list â€” bring it into view.
         if (reveal && window.innerWidth < 992) {
             var side = byId('bsc-side');
             if (side) side.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         }
     }
 
-    // Row selection via delegation — survives DataTables paging/reordering.
-    var tbody = document.querySelector('#bsc-table tbody');
-    if (tbody) {
-        tbody.addEventListener('click', function (e) {
-            if (e.target.closest('.dropdown, .dtr-control, .child')) return;
-            var tr = e.target.closest('tr[data-bsc-id]');
-            if (tr) select(tr, true);
+    // Row selection via delegation â€” survives DataTables paging/reordering.
+    // Deliberately bound to the table (not tbody): Responsive swaps the tbody
+    // element when it collapses columns, which would orphan a tbody listener.
+    var tableEl = document.getElementById('bsc-table');
+
+    if (tableEl) {
+        /*
+         * Only genuinely interactive bits are skipped. The previous guard also
+         * bailed on anything inside `.child`, which is where Responsive moves
+         * cell content once columns collapse â€” so clicking the scorecard title
+         * silently did nothing on narrow screens.
+         */
+        function pickRow(e) {
+            if (e.target.closest('.dropdown, .dtr-control, a[href], button, input, label, select, textarea')) {
+                return null;
+            }
+
+            return e.target.closest('tr[data-bsc-id]');
+        }
+
+        tableEl.addEventListener('click', function (e) {
+            /* The version caret lives inside the row, so it is handled BEFORE
+               row selection â€” pickRow() ignores buttons, which keeps this from
+               also changing the side panel. */
+            var caret = e.target.closest('[data-ver-toggle]');
+            if (caret) {
+                e.preventDefault();
+                e.stopPropagation();
+
+                // The panel is a SIBLING of the caret's flex row, both inside the same
+                // name cell — so it is looked up from the <td>, not the caret's
+                // own parentNode (which only holds the title line).
+                var cell  = caret.closest('td');
+                var panel = cell ? cell.querySelector('[data-ver-panel]') : null;
+                if (panel) {
+                    var open = panel.hidden;
+                    panel.hidden = !open;
+                    caret.setAttribute('aria-expanded', open ? 'true' : 'false');
+                    caret.classList.toggle('is-open', open);
+                }
+
+                return;
+            }
+
+            var tr = pickRow(e);
+            if (tr) { select(tr, true); }
         });
-        tbody.addEventListener('keydown', function (e) {
-            if (e.key !== 'Enter' && e.key !== ' ') return;
-            if (e.target.tagName !== 'TR') return;
-            e.preventDefault();
-            select(e.target, true);
+
+        tableEl.addEventListener('keydown', function (e) {
+            if (e.key !== 'Enter' && e.key !== ' ') { return; }
+
+            // The title is a real link â€” let the browser follow it instead of
+            // hijacking the key, otherwise Enter on it would only select the row.
+            if (e.target.closest('a[href]')) { return; }
+
+            // Let the row itself handle its own keydown so the two paths agree.
+            if (e.target.tagName === 'TR' || e.target.hasAttribute('data-bsc-title')) {
+                e.preventDefault();
+                select(e.target.closest('tr[data-bsc-id]'), true);
+            }
         });
     }
 
@@ -898,7 +1194,7 @@ foreach ($distribution as $d) {
     function initDataTable() {
         if (!document.getElementById('bsc-table')) return;
         if (!(window.jQuery && jQuery.fn.DataTable)) {
-            if (window.console) console.warn('DataTables not loaded — table renders without search/sort/paging.');
+            if (window.console) console.warn('DataTables not loaded â€” table renders without search/sort/paging.');
             return;
         }
         var $ = window.jQuery;
@@ -916,7 +1212,7 @@ foreach ($distribution as $d) {
             paging: rowNodes.length > 10,
             pageLength: 10,
             order: [],
-            responsive: true,          // columns collapse into +/– rows on small screens
+            responsive: true,          // columns collapse into +/â€“ rows on small screens
             columnDefs: [
                 { targets: 'bsc-col-actions', orderable: false, searchable: false },
                 { targets: 'bsc-col-score',   type: 'num' },   // sorts by td[data-order]
@@ -924,11 +1220,11 @@ foreach ($distribution as $d) {
                 { targets: 'bsc-col-kpis',    type: 'num' }
             ],
             language: {
-                info:       'Showing _START_–_END_ of _TOTAL_',
-                infoFiltered: ' · from _MAX_',
+                info:       'Showing _START_â€“_END_ of _TOTAL_',
+                infoFiltered: ' Â· from _MAX_',
                 infoEmpty:  'No scorecards to show',
-                zeroRecords: 'No matching scorecards — try a different search or filter.',
-                paginate:   { previous: '‹', next: '›' }
+                zeroRecords: 'No matching scorecards â€” try a different search or filter.',
+                paginate:   { previous: 'â€¹', next: 'â€º' }
             }
         });
 

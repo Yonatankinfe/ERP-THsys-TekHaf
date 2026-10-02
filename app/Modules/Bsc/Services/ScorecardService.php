@@ -17,6 +17,7 @@ use App\Modules\Bsc\Models\BscThresholdsModel;
 use App\Modules\Bsc\Models\BscUnitsModel;
 use App\Modules\Bsc\Models\BscVersionAttachmentsModel;
 use App\Modules\Bsc\Models\BscVersionsModel;
+use CodeIgniter\HTTP\Files\UploadedFile;
 use Config\Database;
 use Throwable;
 
@@ -54,10 +55,10 @@ class ScorecardService
     /** @return array<string, mixed> */
     public function getScorecardListData(): array
     {
-        $thresholds = $this->thresholdsModel->getAllOrdered();
+        $segments = $this->thresholdSegments($this->thresholdsModel->getAllOrdered());
 
         if (! $this->versionsReady()) {
-            return $this->emptyListData($thresholds);
+            return $this->emptyListData($segments);
         }
 
         $hierarchy       = $this->buildHierarchy();
@@ -66,8 +67,24 @@ class ScorecardService
             $departmentNames[(int) $department['id']] = (string) $department['name'];
         }
 
-        $versions   = model(BscVersionsModel::class)->findNewestFirst();
-        $versionIds = array_map(static fn (array $v): int => (int) $v['id'], $versions);
+        // One row per scorecard (lineage), showing its CURRENT version. The
+        // other versions are attached for the inline expander instead of being
+        // rendered as separate scorecards.
+        $currentVersions = model(BscVersionsModel::class)->findLatestPerLineage();
+
+        $rootIds = [];
+        foreach ($currentVersions as $version) {
+            $rootIds[] = $version['lineage_root_id'] !== null
+                ? (int) $version['lineage_root_id']
+                : (int) $version['id'];
+        }
+
+        $versionsByRoot = [];
+        foreach (model(BscVersionsModel::class)->findByLineageRoots($rootIds) as $version) {
+            $versionsByRoot[(int) $version['lineage_root_id'] ?? 0][] = $version;
+        }
+
+        $versionIds = array_map(static fn (array $v): int => (int) $v['id'], $currentVersions);
 
         $targetsByVersion = $this->loadTargetsGroupedByVersion($versionIds);
 
@@ -80,23 +97,49 @@ class ScorecardService
         $actuals = $this->loadActualsByKpi(array_keys($kpiIds));
 
         $rows = [];
-        foreach ($versions as $version) {
-            $rows[] = $this->buildVersionRow(
+        foreach ($currentVersions as $version) {
+            $root = $version['lineage_root_id'] !== null
+                ? (int) $version['lineage_root_id']
+                : (int) $version['id'];
+
+            $row = $this->buildVersionRow(
                 $version,
                 $hierarchy,
                 $targetsByVersion[(int) $version['id']] ?? [],
                 $actuals,
-                $thresholds,
+                $segments,
                 $departmentNames
             );
+
+            // Older versions of the SAME scorecard, for the inline expander.
+            $siblings = [];
+            foreach ($versionsByRoot[$root] ?? [] as $sibling) {
+                if ((int) $sibling['id'] === (int) $version['id']) {
+                    continue;
+                }
+
+                $siblings[] = [
+                    'id'        => (int) $sibling['id'],
+                    'hashId'    => (string) $sibling['hash_id'],
+                    'label'     => (string) (($sibling['label'] ?? '') !== '' ? $sibling['label'] : 'v1.0'),
+                    'status'    => (string) $sibling['status'],
+                    'createdAt' => (string) ($sibling['created_at'] ?? ''),
+                    'reason'    => (string) ($sibling['change_reason'] ?? ''),
+                ];
+            }
+
+            $row['versionCount'] = count($siblings) + 1;
+            $row['versions']     = $siblings;
+            $rows[]              = $row;
         }
 
         return [
             'rows'         => $rows,
-            'stats'        => $this->buildStats($rows, $thresholds),
-            'gauge'        => $this->buildGauge($thresholds),
-            'thresholds'   => $this->thresholdList($thresholds),
-            'distribution' => $this->buildDistribution($rows, $thresholds),
+            'stats'        => $this->buildStats($rows, $segments),
+            'gauge'        => $this->buildGauge($segments),
+            'watch'        => $this->buildWatch($segments),
+            'thresholds'   => $this->thresholdList($segments),
+            'distribution' => $this->buildDistribution($rows, $segments),
         ];
     }
 
@@ -141,9 +184,11 @@ class ScorecardService
      * Validates and persists a scorecard baseline with its targets, cascade
      * links and uploads in one transaction (standards §11.6).
      *
-     * Versioning: each distinct scorecard (matched by title) owns its own
-     * lineage — two different scorecards are both v1.0; re-creating the same
-     * title produces v2.0 linked to the previous version via parent_version_id.
+     * Versioning: every new scorecard starts as v1.0 and roots its own lineage
+     * (`lineage_root_id` = its own id). Further versions are created explicitly
+     * with createVersionFrom(), which clones a version to v(N+1) inside the
+     * same lineage — see the VERSIONING section below. Two unrelated
+     * scorecards that share a title are still both v1.0.
      *
      * Department shares: stored verbatim in bsc_kpi_links.cascaded_weight as
      * the department's own percentage (ICT 20% → 20.00). Shares are
@@ -179,11 +224,12 @@ class ScorecardService
 
         $departments = $this->buildDepartmentOptions();
         $validKpiIds = $this->hierarchyKpiIds();
+        $validPeriodIds = $this->activePeriodIds();
         $validation  = $this->validateScorecardInput(
             $input,
             array_map(static fn (array $d): int => (int) $d['id'], $departments),
             $validKpiIds,
-            $this->activePeriodIds()
+            $validPeriodIds
         );
 
         if ($validation['hard'] !== []) {
@@ -200,9 +246,19 @@ class ScorecardService
         $status = $input['status'];
         $notice = null;
 
-        if ($validation['soft'] !== [] && $status !== ScorecardStatus::DRAFT) {
-            $status = ScorecardStatus::DRAFT;
-            $notice = 'Scorecard saved as draft — ' . implode(' ', $validation['soft']);
+        // A publish request carrying validation problems is REJECTED, not
+        // quietly downgraded to a draft: silently changing the requested state
+        // hides the failure from the user (standards §8.1, §16). Saving is
+        // still available explicitly through the "Save as draft" action.
+        if ($validation['soft'] !== [] && $status === ScorecardStatus::PUBLISHED) {
+            return [
+                'success'  => false,
+                'errors'   => $validation['soft'],
+                'status'   => $input['status'],
+                'kpiCount' => 0,
+                'id'       => 0,
+                'notice'   => null,
+            ];
         }
 
         $fileErrors = [];
@@ -227,18 +283,16 @@ class ScorecardService
         try {
             $versions = model(BscVersionsModel::class);
 
-            $lineage       = $versions->where('title', $input['title'])->orderBy('id', 'DESC')->findAll();
-            $versionNumber = count($lineage) + 1;
-            $parentVersion = $lineage !== [] ? (int) $lineage[0]['id'] : null;
-
+            // A brand new scorecard is always v1.0 and roots its own lineage.
             $versionId = (int) $versions->insert([
                 'title'             => $input['title'],
                 'description'       => $input['description'] !== '' ? $input['description'] : null,
                 'department_id'     => $input['departmentId'] > 0 ? $input['departmentId'] : null,
                 'scope_year'        => $input['scopeYear'],
                 'status'            => $status,
-                'label'             => sprintf('v%d.0', $versionNumber),
-                'parent_version_id' => $parentVersion,
+                'label'             => 'v1.0',
+                'parent_version_id' => null,
+                'lineage_root_id'   => null, // set to its own id once inserted
                 'strategic_map'     => $files['map'],
                 'created_by'        => $input['userId'],
             ]);
@@ -246,6 +300,10 @@ class ScorecardService
             if ($versionId === 0) {
                 throw new \RuntimeException('Version insert failed.');
             }
+
+            // The first version of a lineage points at itself, so a history
+            // query is a single indexed match on lineage_root_id.
+            $versions->update($versionId, ['lineage_root_id' => $versionId]);
 
             $targets  = model(BscKpiTargetsModel::class);
             $links    = model(BscKpiLinksModel::class);
@@ -262,6 +320,9 @@ class ScorecardService
                     if ($target === '' || $target === null || ! is_numeric($target)) {
                         continue;
                     }
+                    if (! in_array((int) $periodId, $validPeriodIds, true)) {
+                        continue; // unknown/inactive periods are never stored
+                    }
 
                     $targets->insert([
                         'version_id' => $versionId,
@@ -272,11 +333,20 @@ class ScorecardService
                     $hasData = true;
                 }
 
+                $storedDepartments = [];
+
                 foreach ((array) ($kpi['departments'] ?? []) as $allocation) {
                     $departmentId = (int) ($allocation['department_id'] ?? 0);
-                    if ($departmentId === 0) {
-                        continue; // untouched "Select department…" rows store nothing
+
+                    // Skip placeholders and keep the FIRST entry only: the
+                    // same department must never be stored twice for a KPI.
+                    if ($departmentId === 0 || isset($storedDepartments[$departmentId])) {
+                        continue;
                     }
+                    $storedDepartments[$departmentId] = true;
+
+                    $weight = $allocation['weight'] ?? 0;
+                    $weight = ($weight === '' || $weight === null || ! is_numeric($weight)) ? 0.0 : (float) $weight;
 
                     $links->insert([
                         'version_id'      => $versionId,
@@ -284,7 +354,7 @@ class ScorecardService
                         'kpi_id'          => null,
                         'level'           => BscKpiLinkLevel::DEPARTMENT,
                         'department_id'   => $departmentId,
-                        'cascaded_weight' => round((float) ($allocation['weight'] ?? 0), 2), // independent share %
+                        'cascaded_weight' => round($weight, 2), // independent share %
                     ]);
                 }
 
@@ -305,6 +375,7 @@ class ScorecardService
                 'status'   => $status,
                 'kpiCount' => $kpiCount,
                 'id'       => $versionId,
+                'hashId'   => (string) ($versions->find($versionId)['hash_id'] ?? ''),
                 'notice'   => $notice,
             ];
         } catch (Throwable $e) {
@@ -323,6 +394,812 @@ class ScorecardService
         }
     }
 
+    // ═══════════════════ SHOW / EDIT ═══════════════════
+
+    /**
+     * Resolves a public hash_id to the stored scorecard row.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function findVersionByHashId(string $hashId): ?array
+    {
+        if (! $this->versionsReady()) {
+            return null;
+        }
+
+        return model(BscVersionsModel::class)->findByHashId($hashId);
+    }
+
+    /**
+     * Data for the edit screen.
+     *
+     * Returns the same shape the builder already consumes, so `edit` can
+     * render the very same view as `new` instead of a second, divergent form.
+     * The stored targets and department shares are reshaped into the
+     * kpiId-keyed prefill the builder expects.
+     *
+     * @return array<string, mixed>
+     */
+    public function getScorecardEditData(string $hashId): array
+    {
+        $detail = $this->getScorecardDetailData((int) ($this->findVersionByHashId($hashId)['id'] ?? 0));
+
+        if (($detail['found'] ?? false) !== true) {
+            return $detail;
+        }
+
+        $kpiValues = [];
+        foreach ($detail['metricsByKpi'] as $kpiId => $metric) {
+            $kpiValues[(int) $kpiId] = [
+                'targets'     => $metric['targets'] ?? [],
+                'allocations' => $metric['allocations'] ?? [],
+            ];
+        }
+
+        return array_merge($detail, [
+            'kpiValues'       => $kpiValues,
+            'selectedYear'    => $detail['scorecard']['scopeYear'] ?? null,
+            'totalWeight'     => 100.0,
+            'objectiveCount'  => array_sum(array_map('count', array_column($detail['groupedObjectives'], 'objectives'))),
+            'kpiCount'        => count($kpiValues),
+        ]);
+    }
+
+    // ═══════════════════ VERSIONING ═══════════════════
+
+    /**
+     * The first version of the lineage this version belongs to.
+     *
+     * Every version of one scorecard shares a `lineage_root_id`, so a lineage
+     * is a single indexed lookup instead of a walk up `parent_version_id`.
+     * Versions written before the column existed fall back to walking the
+     * chain, depth-guarded against a corrupt or circular reference.
+     */
+    public function lineageRootId(int $versionId): int
+    {
+        $version = model(BscVersionsModel::class)->find($versionId);
+
+        if ($version === null) {
+            return 0;
+        }
+
+        $root = $version['lineage_root_id'];
+
+        if ($root !== null && (int) $root > 0) {
+            return (int) $root;
+        }
+
+        $current = $version;
+        $seen    = [];
+        $guard   = 0;
+
+        while ($current['parent_version_id'] !== null && $guard < 100) {
+            $parentId = (int) $current['parent_version_id'];
+
+            if (isset($seen[$parentId])) {
+                break; // circular reference — stop at the last safe node
+            }
+
+            $seen[$parentId] = true;
+            $parent          = model(BscVersionsModel::class)->find($parentId);
+
+            if ($parent === null) {
+                break;
+            }
+
+            $current = $parent;
+            $guard++;
+        }
+
+        return (int) $current['id'];
+    }
+
+    /**
+     * The label the next version of this lineage will carry (v1.0, v2.0, …).
+     *
+     * Derived from the LINEAGE, never from the title: counting same-title rows
+     * numbered a brand-new scorecard "v2.0" simply because an unrelated
+     * scorecard happened to share its name.
+     */
+    public function nextVersionLabel(int $versionId): string
+    {
+        $rootId = $this->lineageRootId($versionId);
+
+        if ($rootId === 0) {
+            return 'v1.0';
+        }
+
+        $count = (int) Database::connect()
+            ->table('bsc_versions')
+            ->where('lineage_root_id', $rootId)
+            ->countAllResults();
+
+        return sprintf('v%d.0', $count + 1);
+    }
+
+    /**
+     * Full version history for a scorecard, newest first.
+     *
+     * @return array<string, mixed>
+     */
+    public function getVersionHistory(string $hashId): array
+    {
+        $current = $this->findVersionByHashId($hashId);
+
+        if ($current === null) {
+            return ['found' => false, 'versions' => [], 'current' => null];
+        }
+
+        $rootId    = $this->lineageRootId((int) $current['id']);
+        $currentId = (int) $current['id'];
+
+        $rows = Database::connect()
+            ->table('bsc_versions')
+            ->where('lineage_root_id', $rootId)
+            ->orderBy('id', 'DESC')
+            ->get()
+            ->getResultArray();
+
+        $versions = [];
+
+        foreach ($rows as $row) {
+            $versions[] = [
+                'id'           => (int) $row['id'],
+                'hashId'       => (string) $row['hash_id'],
+                'label'        => (string) (($row['label'] ?? '') !== '' ? $row['label'] : 'v1.0'),
+                'status'       => (string) $row['status'],
+                'changeReason' => (string) ($row['change_reason'] ?? ''),
+                'createdAt'    => (string) ($row['created_at'] ?? ''),
+                'isCurrent'    => (int) $row['id'] === $currentId,
+                'canRestore'   => (int) $row['id'] !== $currentId,
+            ];
+        }
+
+        return [
+            'found'    => true,
+            'versions' => $versions,
+            'current'  => [
+                'id'        => $currentId,
+                'hashId'    => (string) $current['hash_id'],
+                'label'     => (string) (($current['label'] ?? '') !== '' ? $current['label'] : 'v1.0'),
+                'status'    => (string) $current['status'],
+                'nextLabel' => $this->nextVersionLabel($currentId),
+            ],
+        ];
+    }
+
+    /**
+     * Clones a version into a new v(N+1) row of the same lineage.
+     *
+     * The source version is never modified, so the lineage keeps a full,
+     * auditable history. Targets, department shares and attachment rows are
+     * copied; the strategic map file is shared by reference (one file, two
+     * versions) so cloning costs no extra disk space.
+     *
+     * @return array{success: bool, errors: list<string>, id: int, hashId: string, label: string}
+     */
+    public function createVersionFrom(string $hashId, string $changeReason, ?int $userId = null): array
+    {
+        $fail = static fn (string $m): array => ['success' => false, 'errors' => [$m], 'id' => 0, 'hashId' => '', 'label' => ''];
+
+        $source = $this->findVersionByHashId($hashId);
+
+        if ($source === null) {
+            return $fail('That scorecard could not be found.');
+        }
+
+        $sourceId = (int) $source['id'];
+        $rootId   = $this->lineageRootId($sourceId);
+        $label    = $this->nextVersionLabel($sourceId);
+
+        $db = Database::connect();
+        $db->transBegin();
+
+        try {
+            $newId = (int) model(BscVersionsModel::class)->insert([
+                'title'             => (string) $source['title'],
+                'description'       => $source['description'],
+                'department_id'     => $source['department_id'],
+                'scope_year'        => (int) $source['scope_year'],
+                'status'            => (string) $source['status'],
+                'label'             => $label,
+                'parent_version_id' => $sourceId,
+                'lineage_root_id'   => $rootId,
+                'change_reason'     => $changeReason !== '' ? $changeReason : null,
+                'strategic_map'     => $source['strategic_map'],
+                'created_by'        => $userId,
+            ]);
+
+            // Snapshot the plan: targets and department accountability.
+            foreach (Database::connect()->table('bsc_kpi_targets')->where('version_id', $sourceId)->get()->getResultArray() as $target) {
+                Database::connect()->table('bsc_kpi_targets')->insert([
+                    'version_id' => $newId,
+                    'kpi_id'     => (int) $target['kpi_id'],
+                    'period_id'  => (int) $target['period_id'],
+                    'target'     => $target['target'],
+                ]);
+            }
+
+            foreach (Database::connect()->table('bsc_kpi_links')->where('version_id', $sourceId)->get()->getResultArray() as $link) {
+                Database::connect()->table('bsc_kpi_links')->insert([
+                    'version_id'      => $newId,
+                    'parent_kpi_id'   => $link['parent_kpi_id'],
+                    'kpi_id'          => $link['kpi_id'],
+                    'level'           => $link['level'],
+                    'department_id'   => $link['department_id'],
+                    'cascaded_weight' => $link['cascaded_weight'],
+                ]);
+            }
+
+            // Documents follow the version; the files themselves are shared.
+            foreach (Database::connect()->table('bsc_version_attachments')->where('version_id', $sourceId)->get()->getResultArray() as $file) {
+                Database::connect()->table('bsc_version_attachments')->insert([
+                    'version_id' => $newId,
+                    'file_name'  => $file['file_name'],
+                    'file_path'  => $file['file_path'],
+                    'file_size'  => $file['file_size'],
+                    'file_type'  => $file['file_type'],
+                ]);
+            }
+
+            $db->transCommit();
+
+            $created = model(BscVersionsModel::class)->find($newId);
+
+            return [
+                'success' => true,
+                'errors'  => [],
+                'id'      => $newId,
+                'hashId'  => (string) ($created['hash_id'] ?? ''),
+                'label'   => $label,
+            ];
+        } catch (Throwable $e) {
+            $db->transRollback();
+            log_message('error', 'BSC version clone failed: {m}', ['m' => $e->getMessage()]);
+
+            return $fail('The new version could not be created. Please try again.');
+        }
+    }
+
+    /**
+     * "Go back" to an earlier version.
+     *
+     * Non-destructive: the chosen version's plan is copied FORWARD as a brand
+     * new current version, so the lineage keeps its full history and the
+     * action is always auditable. Nothing is overwritten or deleted.
+     *
+     * @return array{success: bool, errors: list<string>, id: int, hashId: string, label: string}
+     */
+    public function restoreVersion(string $hashId, string $targetHashId, ?int $userId = null): array
+    {
+        $current = $this->findVersionByHashId($hashId);
+        $target  = $this->findVersionByHashId($targetHashId);
+
+        if ($current === null || $target === null) {
+            return ['success' => false, 'errors' => ['That version could not be found.'], 'id' => 0, 'hashId' => '', 'label' => ''];
+        }
+
+        // A restore may only ever replay a version from the same lineage,
+        // otherwise a tampered id could graft unrelated data onto a scorecard.
+        if ($this->lineageRootId((int) $current['id']) !== $this->lineageRootId((int) $target['id'])) {
+            return ['success' => false, 'errors' => ['That version belongs to a different scorecard.'], 'id' => 0, 'hashId' => '', 'label' => ''];
+        }
+
+        return $this->createVersionFrom(
+            $targetHashId,
+            sprintf('Restored from %s.', (string) ($target['label'] ?? 'an earlier version')),
+            $userId
+        );
+    }
+
+    /**
+     * Loads one stored scorecard with everything the detail and edit screens
+     * need: the header, the hierarchy annotated with the stored targets and
+     * department shares, plus the live performance figures.
+     *
+     * @return array<string, mixed>
+     */
+    public function getScorecardDetailData(int $id): array
+    {
+        $segments = $this->thresholdSegments($this->thresholdsModel->getAllOrdered());
+
+        if (! $this->versionsReady()) {
+            return ['found' => false, 'notFound' => true, 'reason' => 'missing'];
+        }
+
+        $version = model(BscVersionsModel::class)->find($id);
+
+        if ($version === null) {
+            return ['found' => false, 'notFound' => true, 'reason' => 'missing'];
+        }
+        $hierarchy       = $this->buildHierarchy();
+        $departmentNames = [];
+        foreach ($this->buildDepartmentOptions() as $department) {
+            $departmentNames[(int) $department['id']] = (string) $department['name'];
+        }
+
+        $targetRows = model(BscKpiTargetsModel::class)->findForVersions([$id]);
+        $actuals    = $this->loadActualsByKpi(
+            array_values(array_unique(array_map(static fn (array $r): int => (int) $r['kpi_id'], $targetRows)))
+        );
+
+        $targets = [];
+        foreach ($targetRows as $row) {
+            $targets[(int) $row['kpi_id']][(int) $row['period_id']] = (float) $row['target'];
+        }
+
+        $allocations = [];
+        foreach (model(BscKpiLinksModel::class)->findForVersion($id) as $link) {
+            if ((int) $link['department_id'] === 0) {
+                continue;
+            }
+            $allocations[(int) $link['parent_kpi_id']][] = [
+                'department_id' => (int) $link['department_id'],
+                'name'          => $departmentNames[(int) $link['department_id']] ?? '—',
+                'weight'        => (float) $link['cascaded_weight'],
+            ];
+        }
+
+        $metricsByKpi = $this->kpiMetrics($hierarchy, $targets, $allocations, $actuals, $segments);
+
+        $row = $this->buildVersionRow($version, $hierarchy, $targetRows, $actuals, $segments, $departmentNames);
+
+        return [
+            'found'             => true,
+            'notFound'          => false,
+            'scorecard'         => $this->detailHeader($version, $departmentNames),
+            'groupedObjectives' => $hierarchy,
+            'metricsByKpi'      => $metricsByKpi,
+            'periods'           => $this->resolvePeriodScope(null)['targets'],
+            'departments'       => $this->buildDepartmentOptions(),
+            'thresholds'        => $this->thresholdList($segments),
+            'gauge'             => $this->buildGauge($segments),
+            'watch'             => $this->buildWatch($segments),
+            'attachments'       => $this->decorateAttachments(
+                Database::connect()
+                    ->table('bsc_version_attachments')
+                    ->where('version_id', $id)
+                    ->orderBy('id', 'ASC')
+                    ->get()
+                    ->getResultArray(),
+                $id
+            ),
+            'metrics'           => [
+                'overall'      => $row['overall'],
+                'pct'          => $row['pct'],
+                'color'        => $row['color'],
+                'threshold'    => $row['threshold'],
+                'kpiCount'     => $row['kpis'],
+                'perspectives' => $row['perspectives'],
+                'best'         => $row['best'],
+            ],
+        ];
+    }
+
+
+    /**
+     * Per-KPI stored targets, department shares and live achievement,
+     * keyed by KPI id so the views can look a KPI up in one hop.
+     *
+     * @param  array<int, array{perspective: object, objectives: array<int, array{data: object, kpis: list<object>}>}> $hierarchy
+     * @param  array<int, array<int, float>>                                            $targets
+     * @param  array<int, list<array{department_id: int, name: string, weight: float}>>  $allocations
+     * @param  array<int, array<int, array<string, mixed>>>                              $actuals
+     * @param  list<array<string, mixed>>                                                 $segments
+     * @return array<int, array<string, mixed>>
+     */
+    private function kpiMetrics(array $hierarchy, array $targets, array $allocations, array $actuals, array $segments): array
+    {
+        $metrics = [];
+
+        foreach ($hierarchy as $group) {
+            $fallback = (string) ($group['perspective']->color ?: '#6c757d');
+
+            foreach ($group['objectives'] as $objective) {
+                foreach ($objective['kpis'] as $kpi) {
+                    $kpiId = (int) $kpi->id;
+
+                    $pairs = [];
+                    foreach ($targets[$kpiId] ?? [] as $periodId => $target) {
+                        $pairs[] = ['target' => $target, 'actual' => $actuals[$kpiId][$periodId]['actual'] ?? null];
+                    }
+
+                    $achievement = $this->kpiAchievement($kpi, $pairs);
+
+                    $metrics[$kpiId] = [
+                        'targets'     => $targets[$kpiId] ?? [],
+                        'allocations' => $allocations[$kpiId] ?? [],
+                        'achievement' => $achievement === null ? null : round($achievement, 1),
+                        'color'       => $achievement === null
+                            ? '#6c757d'
+                            : $this->thresholdColorFor($achievement, $segments, $fallback),
+                    ];
+                }
+            }
+        }
+
+        return $metrics;
+    }
+
+    /**
+     * @param  array<string, mixed> $version
+     * @param  array<int, string>   $departmentNames
+     * @return array<string, mixed>
+     */
+    private function detailHeader(array $version, array $departmentNames): array
+    {
+        $departmentId = $version['department_id'] !== null ? (int) $version['department_id'] : null;
+
+        return [
+            'id'              => (int) $version['id'],
+            'hashId'          => (string) ($version['hash_id'] ?? ''),
+            'title'           => (string) $version['title'],
+            'description'     => (string) ($version['description'] ?? ''),
+            'status'          => (string) ($version['status'] ?? ScorecardStatus::DRAFT),
+            'label'           => (string) ($version['label'] ?? ''),
+            'scopeYear'       => (int) $version['scope_year'],
+            'parentVersionId' => $version['parent_version_id'] !== null ? (int) $version['parent_version_id'] : null,
+            'createdAt'       => (string) ($version['created_at'] ?? ''),
+            'owner'           => $this->resolveOwnerName(
+                $version['created_by'] !== null ? (int) $version['created_by'] : null,
+                $departmentId,
+                $departmentNames
+            ),
+            'departmentName'  => $departmentId !== null ? ($departmentNames[$departmentId] ?? '—') : 'Unassigned',
+            'strategicMap'    => (string) ($version['strategic_map'] ?? ''),
+        ];
+    }
+
+    /**
+     * Persists edits to an existing scorecard in place. Targets and department
+     * shares are replaced wholesale so removed rows really disappear.
+     *
+     * @param  array<string, mixed> $input
+     * @return array{success: bool, errors: list<string>, status: string, kpiCount: int, id: int, notice: string|null}
+     */
+    public function updateScorecard(int $id, array $input): array
+    {
+        $input += [
+            'description' => '',
+            'scopeYear'   => (int) date('Y'),
+            'status'      => ScorecardStatus::DRAFT,
+            'kpis'        => [],
+            'userId'      => null,
+            'removeMap'   => false,
+            'removeFiles' => [],
+            'files'       => [],
+        ];
+
+        if (! $this->versionsReady()) {
+            return [
+                'success' => false, 'errors' => ['Scorecard storage is not installed yet — run "php spark migrate".'],
+                'status' => $input['status'], 'kpiCount' => 0, 'id' => 0, 'notice' => null,
+            ];
+        }
+
+        $versions = model(BscVersionsModel::class);
+        $version  = $versions->find($id);
+
+        if ($version === null) {
+            return [
+                'success' => false, 'errors' => ['That scorecard no longer exists.'],
+                'status' => $input['status'], 'kpiCount' => 0, 'id' => 0, 'notice' => null,
+            ];
+        }
+
+        $validPeriodIds = $this->activePeriodIds();
+        $validation     = $this->validateScorecardInput(
+            $input + ['title' => (string) $version['title']],
+            array_map(static fn (array $d): int => (int) $d['id'], $this->buildDepartmentOptions()),
+            $this->hierarchyKpiIds(),
+            $validPeriodIds
+        );
+
+        if ($validation['hard'] !== []) {
+            return [
+                'success' => false, 'errors' => $validation['hard'],
+                'status' => $input['status'], 'kpiCount' => 0, 'id' => 0, 'notice' => null,
+            ];
+        }
+
+        $status = $input['status'];
+        $notice = null;
+
+        // Reject rather than silently downgrade — see createScorecard().
+        if ($validation['soft'] !== [] && $status === ScorecardStatus::PUBLISHED) {
+            return [
+                'success' => false, 'errors' => $validation['soft'],
+                'status' => $input['status'], 'kpiCount' => 0, 'id' => 0, 'notice' => null,
+            ];
+        }
+
+        // Uploads are stored before the transaction so a rejected file never
+        // leaves the targets/links half-written; on any failure they are
+        // unlinked again, exactly as createScorecard() does.
+        $fileErrors = [];
+        $files      = $this->storeUploadedFiles((array) $input['files'], $fileErrors);
+
+        if ($fileErrors !== []) {
+            $this->deleteStoredFiles($files);
+
+            return [
+                'success' => false, 'errors' => $fileErrors,
+                'status' => $status, 'kpiCount' => 0, 'id' => 0, 'notice' => null,
+            ];
+        }
+
+        $db = Database::connect();
+        $db->transBegin();
+
+        try {
+            $versions->update($id, [
+                'description' => $input['description'] !== '' ? $input['description'] : null,
+                'scope_year'  => $input['scopeYear'],
+                'status'      => $status,
+                'updated_by'  => $input['userId'],
+            ]);
+
+            $targets = model(BscKpiTargetsModel::class);
+            $links   = model(BscKpiLinksModel::class);
+
+            $targets->where('version_id', $id)->delete();
+            $links->where('version_id', $id)->delete();
+
+            $kpiCount = 0;
+
+            foreach ($input['kpis'] as $kpiId => $kpi) {
+                $kpiId   = (int) $kpiId;
+                $hasData = false;
+
+                foreach ((array) ($kpi['targets'] ?? []) as $periodId => $target) {
+                    if ($target === '' || $target === null || ! is_numeric($target)) {
+                        continue;
+                    }
+                    if (! in_array((int) $periodId, $validPeriodIds, true)) {
+                        continue;
+                    }
+
+                    $targets->insert([
+                        'version_id' => $id,
+                        'kpi_id'     => $kpiId,
+                        'period_id'  => (int) $periodId,
+                        'target'     => (float) $target,
+                    ]);
+                    $hasData = true;
+                }
+
+                $storedDepartments = [];
+
+                foreach ((array) ($kpi['departments'] ?? []) as $allocation) {
+                    $departmentId = (int) ($allocation['department_id'] ?? 0);
+
+                    // Placeholders skipped; the same department is stored once.
+                    if ($departmentId === 0 || isset($storedDepartments[$departmentId])) {
+                        continue;
+                    }
+                    $storedDepartments[$departmentId] = true;
+
+                    $weight = $allocation['weight'] ?? 0;
+                    $weight = ($weight === '' || $weight === null || ! is_numeric($weight)) ? 0.0 : (float) $weight;
+
+                    $links->insert([
+                        'version_id'      => $id,
+                        'parent_kpi_id'   => $kpiId,
+                        'kpi_id'          => null,
+                        'level'           => BscKpiLinkLevel::DEPARTMENT,
+                        'department_id'   => $departmentId,
+                        'cascaded_weight' => round($weight, 2),
+                    ]);
+                }
+
+                if ($hasData) {
+                    $kpiCount++;
+                }
+            }
+
+            // Strategic map: a new upload wins; otherwise honour an explicit
+            // removal. Leaving both empty keeps the stored image.
+            $removeMap    = (bool) $input['removeMap'];
+            $previousMap  = (string) ($version['strategic_map'] ?? '');
+            $strategicMap = $version['strategic_map'] ?? null;
+
+            if ($files['map'] !== null) {
+                $strategicMap = $files['map'];
+            } elseif ($removeMap) {
+                $strategicMap = null;
+            }
+
+            if ($strategicMap !== ($version['strategic_map'] ?? null)) {
+                $versions->update($id, ['strategic_map' => $strategicMap]);
+            }
+
+            // The replaced/removed map file is only unlinked once the row has
+            // been committed, so a rollback can never orphan the record.
+            if ($previousMap !== '' && $previousMap !== $strategicMap) {
+                $orphanedMap = $previousMap;
+            } else {
+                $orphanedMap = null;
+            }
+
+            $doomed    = [];
+            $removeIds = array_values(array_unique(array_filter(
+                array_map('intval', (array) $input['removeFiles']),
+                static fn (int $id): bool => $id > 0
+            )));
+
+            if ($removeIds !== []) {
+                // Scope the delete to this version so a tampered id cannot
+                // remove another scorecard's attachment.
+                $doomed = Database::connect()
+                    ->table('bsc_version_attachments')
+                    ->where('version_id', $id)
+                    ->whereIn('id', $removeIds)
+                    ->get()
+                    ->getResultArray();
+
+                if ($doomed !== []) {
+                    Database::connect()
+                        ->table('bsc_version_attachments')
+                        ->where('version_id', $id)
+                        ->whereIn('id', $removeIds)
+                        ->delete();
+                }
+            }
+
+            $attachmentsModel = model(BscVersionAttachmentsModel::class);
+
+            foreach ($files['attachments'] as $attachment) {
+                $attachmentsModel->insert($attachment + ['version_id' => $id]);
+            }
+
+            $db->transCommit();
+
+            // Deferred clean-up — only now that the new state is durable.
+            if ($orphanedMap !== null) {
+                $this->deleteStoredFiles(['map' => $orphanedMap, 'attachments' => []]);
+            }
+
+            if ($removeIds !== []) {
+                $this->deleteStoredFiles(['map' => null, 'attachments' => $doomed ?? []]);
+            }
+
+            return [
+                'success' => true, 'errors' => [], 'status' => $status,
+                'kpiCount' => $kpiCount, 'id' => $id, 'notice' => $notice,
+            ];
+        } catch (Throwable $e) {
+            $db->transRollback();
+            // The transaction never committed, so the orphaned rows/files are
+            // unreferenced — drop the freshly written uploads too.
+            $this->deleteStoredFiles($files);
+            log_message('error', 'BSC scorecard update failed: {m}', ['m' => $e->getMessage()]);
+
+            return [
+                'success' => false, 'errors' => ['The scorecard could not be updated. Please try again.'],
+                'status' => $status, 'kpiCount' => 0, 'id' => 0, 'notice' => null,
+            ];
+        }
+    }
+
+    // ═══════════════════ FILES ═══════════════════
+
+    /**
+     * Resolves a stored upload to an absolute, readable path on disk.
+     *
+     * Uploads live outside the public document root, so they must be streamed
+     * through an authorized controller action rather than linked directly
+     * (standards §19, §20.4). The stored path is re-validated against the
+     * upload base directory to defeat path traversal.
+     *
+     * @return array{path: string, name: string, mime: string}|null
+     */
+    public function resolveStoredFile(int $versionId, string $kind, int $attachmentId = 0): ?array
+    {
+        $version = model(BscVersionsModel::class)->find($versionId);
+
+        if ($version === null) {
+            return null;
+        }
+
+        $storedPath = null;
+        $clientName = '';
+        $mime       = 'application/octet-stream';
+
+        if ($kind === 'map') {
+            $storedPath = (string) ($version['strategic_map'] ?? '');
+            $clientName = 'strategic-map';
+            $mime       = (string) ($version['strategic_map'] !== null
+                ? $this->guessImageMime($storedPath)
+                : 'application/octet-stream');
+        } elseif ($kind === 'attachment') {
+            $row = Database::connect()
+                ->table('bsc_version_attachments')
+                ->where('version_id', $versionId)
+                ->where('id', $attachmentId)
+                ->get()
+                ->getRowArray();
+
+            if ($row === null) {
+                return null;
+            }
+
+            $storedPath = (string) $row['file_path'];
+            $clientName = (string) $row['file_name'];
+            $mime       = (string) ($row['file_type'] ?: 'application/octet-stream');
+        }
+
+        if ($storedPath === '') {
+            return null;
+        }
+
+        $base = realpath(WRITEPATH . 'uploads');
+        $full = realpath(WRITEPATH . 'uploads' . DIRECTORY_SEPARATOR . $storedPath);
+
+        // Must exist, be a regular file, and stay inside the upload directory.
+        if ($base === false || $full === false || ! is_file($full) || ! str_starts_with($full, $base . DIRECTORY_SEPARATOR)) {
+            return null;
+        }
+
+        return ['path' => $full, 'name' => $clientName, 'mime' => $mime];
+    }
+
+    private function guessImageMime(string $path): string
+    {
+        return match (strtolower(pathinfo($path, PATHINFO_EXTENSION))) {
+            'png'  => 'image/png',
+            'gif'  => 'image/gif',
+            'webp' => 'image/webp',
+            'svg'  => 'image/svg+xml',
+            default => 'image/jpeg',
+        };
+    }
+
+    /**
+     * @param  list<array<string, mixed>> $attachments
+     * @return list<array<string, mixed>>
+     */
+    private function decorateAttachments(array $attachments, int $versionId): array
+    {
+        $decorated = [];
+
+        foreach ($attachments as $attachment) {
+            $extension   = strtolower((string) pathinfo((string) ($attachment['file_name'] ?? ''), PATHINFO_EXTENSION));
+            $decorated[] = $attachment + [
+                'id'       => (int) ($attachment['id'] ?? 0),
+                'isImage'  => in_array($extension, ['png', 'jpg', 'jpeg', 'gif', 'webp'], true),
+                'icon'     => $this->fileIcon($extension),
+                'sizeText' => $this->humanFileSize((int) ($attachment['file_size'] ?? 0)),
+            ];
+        }
+
+        return $decorated;
+    }
+
+    private function fileIcon(string $extension): string
+    {
+        return match ($extension) {
+            'pdf'                 => 'fa-file-pdf',
+            'xls', 'xlsx', 'csv'  => 'fa-file-excel',
+            'doc', 'docx'         => 'fa-file-word',
+            'ppt', 'pptx'         => 'fa-file-powerpoint',
+            'png', 'jpg', 'jpeg', 'gif', 'webp', 'svg' => 'fa-file-image',
+            'zip', 'rar', '7z'    => 'fa-file-zipper',
+            default               => 'fa-file',
+        };
+    }
+
+    private function humanFileSize(int $bytes): string
+    {
+        if ($bytes >= 1048576) {
+            return round($bytes / 1048576, 1) . ' MB';
+        }
+        if ($bytes >= 1024) {
+            return round($bytes / 1024) . ' KB';
+        }
+
+        return $bytes . ' B';
+    }
+
     // ═══════════════════ PRIVATE — list metrics ═══════════════════
 
     private function versionsReady(): bool
@@ -331,15 +1208,16 @@ class ScorecardService
             && Database::connect()->tableExists('bsc_versions');
     }
 
-    /** @param list<object> $thresholds @return array<string, mixed> */
-    private function emptyListData(array $thresholds): array
+    /** @param list<array<string, mixed>> $segments @return array<string, mixed> */
+    private function emptyListData(array $segments): array
     {
         return [
             'rows'         => [],
-            'stats'        => $this->buildStats([], $thresholds),
-            'gauge'        => $this->buildGauge($thresholds),
-            'thresholds'   => $this->thresholdList($thresholds),
-            'distribution' => $this->buildDistribution([], $thresholds),
+            'stats'        => $this->buildStats([], $segments),
+            'gauge'        => $this->buildGauge($segments),
+            'watch'        => $this->buildWatch($segments),
+            'thresholds'   => $this->thresholdList($segments),
+            'distribution' => $this->buildDistribution([], $segments),
         ];
     }
 
@@ -347,12 +1225,12 @@ class ScorecardService
      * @param array<string, mixed>       $version
      * @param list<array<string, mixed>> $targetRows
      * @param array<int, array<int, array<string, mixed>>> $actuals [kpiId][periodId] => row
-     * @param list<object>               $thresholds
+     * @param list<array<string, mixed>> $segments
      * @param array<int, string>         $departmentNames
      *
      * @return array<string, mixed>
      */
-    private function buildVersionRow(array $version, array $hierarchy, array $targetRows, array $actuals, array $thresholds, array $departmentNames): array
+    private function buildVersionRow(array $version, array $hierarchy, array $targetRows, array $actuals, array $segments, array $departmentNames): array
     {
         $targetsByKpi = [];
         foreach ($targetRows as $targetRow) {
@@ -397,7 +1275,7 @@ class ScorecardService
                         $best = [
                             'name'        => (string) $kpi->name,
                             'achievement' => round($achievement, 1),
-                            'color'       => $this->thresholdColorFor($achievement, $thresholds, $perspectiveColor),
+                            'color'       => $this->thresholdColorFor($achievement, $segments, $perspectiveColor),
                         ];
                     }
                 }
@@ -420,7 +1298,7 @@ class ScorecardService
         }
 
         $overall   = $this->weightedAverage($perspectiveItems);
-        $threshold = $overall !== null ? $this->matchThreshold($overall, $thresholds) : null;
+        $threshold = $overall !== null ? $this->matchThreshold($overall, $segments) : null;
 
         $perspectives = [];
         foreach ($perspectiveItems as $item) {
@@ -434,7 +1312,9 @@ class ScorecardService
 
         return [
             'id'     => (int) $version['id'],
+            'hashId' => (string) ($version['hash_id'] ?? ''),
             'name'   => (string) $version['title'],
+            'label'  => (string) (($version['label'] ?? '') !== '' ? $version['label'] : 'v1.0'),
             'period' => (string) $version['scope_year'],
             'owner'  => $this->resolveOwnerName(
                 $version['created_by'] !== null ? (int) $version['created_by'] : null,
@@ -445,10 +1325,12 @@ class ScorecardService
             'pct'          => $overall === null ? 0.0 : max(0.0, min(100.0, $overall)),
             'overall'      => $overall === null ? 0.0 : round($overall, 1),
             'color'        => (string) ($threshold->color ?? '#6c757d'),
+            'status'       => (string) ($version['status'] ?? ScorecardStatus::DRAFT),
             'threshold'    => [
-                'id'          => (int) ($threshold->id ?? 0),
-                'label'       => (string) ($threshold->label ?? 'No threshold'),
-                'description' => (string) ($threshold->description ?? ''),
+                'id'          => (int) ($threshold['id'] ?? 0),
+                'label'       => (string) ($threshold['label'] ?? 'No threshold'),
+                'description' => (string) ($threshold['description'] ?? ''),
+                'range'       => (string) ($threshold['range'] ?? ''),
             ],
             'perspectives' => $perspectives,
             'best'         => $best ?? ['name' => '—', 'achievement' => 0.0, 'color' => '#6c757d'],
@@ -548,21 +1430,25 @@ class ScorecardService
         return 'Unassigned';
     }
 
-    /** @param list<array<string, mixed>> $rows @param list<object> $thresholds @return array<string, mixed> */
-    private function buildStats(array $rows, array $thresholds): array
+    /**
+     * @param list<array<string, mixed>> $rows
+     * @param list<array<string, mixed>> $segments
+     * @return array<string, mixed>
+     */
+    private function buildStats(array $rows, array $segments): array
     {
         $scored = array_values(array_filter($rows, static fn (array $row): bool => $row['threshold']['id'] !== 0));
 
         if ($scored === []) {
             $avg          = 0.0;
-            $avgThreshold = ['id' => 0, 'label' => '', 'color' => '#0275d8'];
+            $avgThreshold = ['id' => 0, 'label' => '', 'color' => '#6c757d'];
         } else {
             $avg          = round(array_sum(array_column($scored, 'overall')) / count($scored), 1);
-            $matched      = $this->matchThreshold($avg, $thresholds);
+            $matched      = $this->matchThreshold($avg, $segments);
             $avgThreshold = [
-                'id'    => (int) ($matched->id ?? 0),
-                'label' => (string) ($matched->label ?? ''),
-                'color' => (string) ($matched->color ?? '#0275d8'),
+                'id'    => (int) ($matched['id'] ?? 0),
+                'label' => (string) ($matched['label'] ?? ''),
+                'color' => (string) ($matched['color'] ?? '#6c757d'),
             ];
         }
 
@@ -577,68 +1463,205 @@ class ScorecardService
         $best  = null;
         $worst = null;
 
-        if ($thresholds !== []) {
-            $bestEntity  = $thresholds[count($thresholds) - 1];
-            $worstEntity = $thresholds[0];
+        if ($segments !== []) {
+            // Highest band = best, lowest band = worst — by VALUE, not by the
+            // order the rules happen to be stored in.
+            $ordered = $segments;
+            usort($ordered, static fn (array $a, array $b): int => ($a['to'] <=> $b['to']) ?: ($a['from'] <=> $b['from']));
+
+            $worstEntity = $ordered[0];
+            $bestEntity  = $ordered[count($ordered) - 1];
 
             $best = [
-                'id'    => (int) $bestEntity->id,
-                'label' => (string) ($bestEntity->label ?: 'Best'),
-                'color' => (string) ($bestEntity->color ?: '#16a34a'),
-                'count' => $counts[(int) $bestEntity->id] ?? 0,
+                'id'    => (int) $bestEntity['id'],
+                'label' => (string) ($bestEntity['label'] ?: 'Best'),
+                'color' => (string) ($bestEntity['color'] ?: '#16a34a'),
+                'range' => (string) $bestEntity['range'],
+                'count' => $counts[(int) $bestEntity['id']] ?? 0,
             ];
             $worst = [
-                'id'    => (int) $worstEntity->id,
-                'label' => (string) ($worstEntity->label ?: 'Worst'),
-                'color' => (string) ($worstEntity->color ?: '#dc2626'),
-                'count' => $counts[(int) $worstEntity->id] ?? 0,
+                'id'    => (int) $worstEntity['id'],
+                'label' => (string) ($worstEntity['label'] ?: 'Worst'),
+                'color' => (string) ($worstEntity['color'] ?: '#dc2626'),
+                'range' => (string) $worstEntity['range'],
+                'count' => $counts[(int) $worstEntity['id']] ?? 0,
             ];
         }
 
         return ['total' => count($rows), 'avg' => $avg, 'avgThreshold' => $avgThreshold, 'best' => $best, 'worst' => $worst];
     }
 
-    /** @param list<object> $thresholds @return array<string, mixed> */
-    private function buildGauge(array $thresholds): array
+    /**
+     * Builds the performance dial from the configured threshold segments.
+     *
+     * The dial used to be hard-coded to a 0–100 scale with fixed 25/50/75
+     * ticks, so any scale defined in BSC Settings (e.g. 0–120) was drawn
+     * against the wrong axis. The scale is now taken from the segments and
+     * every band/tick is normalised onto the 180° sweep, so the colour band
+     * under the needle always matches the label shown next to the value.
+     *
+     * @param  list<array<string, mixed>> $segments
+     * @return array<string, mixed>
+     */
+    private function buildWatch(array $segments): array
     {
-        $cx     = 120.0;
-        $cy     = 120.0;
-        $outer  = 100.0;
+        $cx = 100.0;
+        $cy = 100.0;
+        $r  = 78.0;   // band radius
+        $rt = 92.0;   // tick radius
+
+        $min = 0.0;
+        $max = 100.0;
+
+        if ($segments !== []) {
+            $min = (float) $segments[0]['from'];
+            $max = (float) $segments[count($segments) - 1]['to'];
+
+            if ($max <= $min) {
+                $max = $min + 100.0;
+            }
+        }
+
+        $span = $max - $min;
+
+        // Map a real score onto a 360° sweep starting at 7 o'clock.
+        $angleOf = static fn (float $value): float => (($value - $min) / $span) * 360.0 - 90.0;
+
+        $arcs = [];
+        foreach ($segments as $segment) {
+            $a1 = $angleOf(max((float) $segment['from'], $min));
+            $a2 = $angleOf(min((float) $segment['to'], $max));
+
+            if ($a2 <= $a1) {
+                $a2 = $a1 + 0.6; // keep a hairline so a narrow band stays visible
+            }
+
+            $arcs[] = [
+                'color' => (string) ($segment['color'] ?: '#6c757d'),
+                'path'  => $this->ringArc($cx, $cy, $r, $a1, $a2),
+            ];
+        }
+
+        if ($arcs === []) {
+            $arcs[] = ['color' => '#e3e6e8', 'path' => $this->ringArc($cx, $cy, $r, -90.0, 270.0)];
+        }
+
+        return [
+            'cx'    => $cx,
+            'cy'    => $cy,
+            'r'     => $r,
+            'rt'    => $rt,
+            'scale' => ['min' => round($min, 2), 'max' => round($max, 2)],
+            'arcs'  => $arcs,
+            'angle' => static fn (float $value): float => round($angleOf($value), 2),
+        ];
+    }
+
+    /**
+     * SVG path for a ring segment between two angles (degrees, 0 = 12 o'clock).
+     */
+    private function ringArc(float $cx, float $cy, float $r, float $fromDeg, float $toDeg): string
+    {
+        $a1 = deg2rad($fromDeg - 90.0);
+        $a2 = deg2rad($toDeg - 90.0);
+
+        $x1 = $cx + $r * cos($a1);
+        $y1 = $cy + $r * sin($a1);
+        $x2 = $cx + $r * cos($a2);
+        $y2 = $cy + $r * sin($a2);
+
+        $large = abs($toDeg - $fromDeg) > 180.0 ? 1 : 0;
+
+        return sprintf('M %.2f %.2f A %.2f %.2f 0 %d 1 %.2f %.2f', $x1, $y1, $r, $r, $large, $x2, $y2);
+    }
+
+    /**
+     * Half-dial variant kept for the narrow side panel.
+     *
+     * @param  list<array<string, mixed>> $segments
+     * @return array<string, mixed>
+     */
+    private function buildGauge(array $segments): array
+    {
+        $cx    = 120.0;
+        $cy    = 120.0;
+        $outer = 100.0;
+
+        $min = 0.0;
+        $max = 100.0;
+
+        if ($segments !== []) {
+            $min = (float) $segments[0]['from'];
+            $max = (float) $segments[count($segments) - 1]['to'];
+            if ($max <= $min) {
+                $max = $min + 100.0;
+            }
+        }
+
+        // Map a real score onto the 0–100 drawing space.
+        $norm = static fn (float $value): float => ($value - $min) / ($max - $min) * 100.0;
+
         $bands  = [];
         $cursor = 0.0;
 
-        foreach ($thresholds as $threshold) {
-            $from = max(0.0, min(100.0, $threshold->min_value !== null ? (float) $threshold->min_value : 0.0));
-            $to   = max(0.0, min(100.0, $threshold->max_value !== null ? (float) $threshold->max_value : 100.0));
+        foreach ($segments as $segment) {
+            $from = max(0.0, min(100.0, $norm((float) $segment['from'])));
+            $to   = max(0.0, min(100.0, $norm((float) $segment['to'])));
 
-            if ($to <= $cursor) {
-                continue;
+            if ($to <= $from) {
+                $to = min(100.0, $from + 0.1); // keep a hairline so the band is visible
             }
             if ($from > $cursor) {
                 $bands[] = ['color' => '#e3e6e8', 'path' => $this->arcPath($cursor, $from, $cx, $cy, $outer)];
             }
 
-            $bandFrom = max($from, $cursor);
-            if ($to > $bandFrom) {
-                $bands[] = [
-                    'color' => (string) ($threshold->color ?: '#6c757d'),
-                    'path'  => $this->arcPath($bandFrom, $to, $cx, $cy, $outer),
-                ];
-            }
+            $bands[] = [
+                'color' => (string) ($segment['color'] ?: '#6c757d'),
+                'path'  => $this->arcPath($from, $to, $cx, $cy, $outer),
+            ];
             $cursor = $to;
         }
 
-        if ($cursor < 100.0) {
+        if ($segments === []) {
+            $bands[] = ['color' => '#e3e6e8', 'path' => $this->arcPath(0.0, 100.0, $cx, $cy, $outer)];
+        } elseif ($cursor < 100.0) {
             $bands[] = ['color' => '#e3e6e8', 'path' => $this->arcPath($cursor, 100.0, $cx, $cy, $outer)];
         }
 
+        // Scale labels: six evenly spaced values across the real range. The two
+        // end labels sit just below the arc ends; the interior ones sit just
+        // outside the band, so nothing collides with the needle sweep.
         $marks = [];
-        foreach ([25, 50, 75] as $value) {
-            $angle = deg2rad(180.0 - 1.8 * $value);
-            $marks[] = ['x' => round($cx + 110.0 * cos($angle), 1), 'y' => round($cy - 110.0 * sin($angle), 1), 'value' => $value];
+
+        foreach ([0.0, 0.2, 0.4, 0.6, 0.8, 1.0] as $fraction) {
+            $value = $min + ($max - $min) * $fraction;
+            $isEnd = $fraction === 0.0 || $fraction === 1.0;
+
+            if ($isEnd) {
+                $x = $cx + ($fraction === 0.0 ? -$outer : $outer);
+                $y = $cy + 16.0;
+            } else {
+                $angle  = deg2rad(180.0 - 1.8 * $fraction * 100.0);
+                $radius = $outer + 13.0;
+                $x      = $cx + $radius * cos($angle);
+                $y      = $cy - $radius * sin($angle);
+            }
+
+            $marks[] = [
+                'x'     => round($x, 1),
+                'y'     => round($y, 1),
+                'value' => $value == floor($value) ? (int) $value : round($value, 1),
+            ];
         }
 
-        return ['cx' => $cx, 'cy' => $cy, 'scale' => ['min' => 0, 'max' => 100], 'bands' => $bands, 'marks' => $marks];
+        return [
+            'cx'    => $cx,
+            'cy'    => $cy,
+            'r'     => $outer,
+            'scale' => ['min' => round($min, 2), 'max' => round($max, 2)],
+            'bands' => $bands,
+            'marks' => $marks,
+        ];
     }
 
     private function arcPath(float $fromValue, float $toValue, float $cx, float $cy, float $radius): string
@@ -656,8 +1679,12 @@ class ScorecardService
         return sprintf('M %.2f %.2f L %.2f %.2f A %.2f %.2f 0 %d 1 %.2f %.2f Z', $cx, $cy, $x1, $y1, $radius, $radius, $largeArc, $x2, $y2);
     }
 
-    /** @param list<array<string, mixed>> $rows @param list<object> $thresholds @return list<array<string, string|int>> */
-    private function buildDistribution(array $rows, array $thresholds): array
+    /**
+     * @param  list<array<string, mixed>> $rows
+     * @param  list<array<string, mixed>> $segments
+     * @return list<array<string, string|int>>
+     */
+    private function buildDistribution(array $rows, array $segments): array
     {
         $counts = [];
         foreach ($rows as $row) {
@@ -668,28 +1695,32 @@ class ScorecardService
         }
 
         $list = [];
-        foreach ($thresholds as $threshold) {
+        foreach ($segments as $segment) {
             $list[] = [
-                'id'    => (int) $threshold->id,
-                'label' => (string) ($threshold->label ?: 'Threshold'),
-                'range' => $this->thresholdRangeLabel($threshold),
-                'color' => (string) ($threshold->color ?: '#6c757d'),
-                'count' => $counts[(int) $threshold->id] ?? 0,
+                'id'    => (int) $segment['id'],
+                'label' => (string) $segment['label'],
+                'range' => (string) $segment['range'],
+                'color' => (string) $segment['color'],
+                'count' => $counts[(int) $segment['id']] ?? 0,
             ];
         }
 
         return $list;
     }
 
-    /** @param list<object> $thresholds @return list<array<string, string|int>> */
-    private function thresholdList(array $thresholds): array
+    /**
+     * @param  list<array<string, mixed>> $segments
+     * @return list<array<string, string|int>>
+     */
+    private function thresholdList(array $segments): array
     {
         $list = [];
-        foreach ($thresholds as $threshold) {
+        foreach ($segments as $segment) {
             $list[] = [
-                'id'    => (int) $threshold->id,
-                'label' => (string) ($threshold->label ?: 'Threshold'),
-                'color' => (string) ($threshold->color ?: '#6c757d'),
+                'id'    => (int) $segment['id'],
+                'label' => (string) $segment['label'],
+                'color' => (string) $segment['color'],
+                'range' => (string) $segment['range'],
             ];
         }
 
@@ -718,25 +1749,117 @@ class ScorecardService
         return (string) ($threshold->operator ?: '');
     }
 
-    private function matchThreshold(float $value, array $thresholds): ?object
+    /**
+     * Normalizes the thresholds configured in BSC Settings into ordered,
+     * non-overlapping score segments.
+     *
+     * The stored thresholds use an operator + min/max pair, and NOT every
+     * operator fills both bounds ("≥ 90" has no max, "< 60" has no min).
+     * Matching on min/max alone therefore left holes — a score of 40 never
+     * matched a "≥ 90" rule and fell through to the grey fallback. Here each
+     * rule is widened to a full [from, to] band, the bands are stitched
+     * together without gaps or overlaps, and everything downstream (badge
+     * colour, gauge bands, distribution) reads from the SAME segments, so the
+     * colour and the value can never disagree.
+     *
+     * @param  list<object> $thresholds
+     * @return list<array{id:int,label:string,color:string,description:string,from:float,to:float,range:string}>
+     */
+    private function thresholdSegments(array $thresholds): array
     {
-        foreach ($thresholds as $threshold) {
-            $from = $threshold->min_value !== null ? (float) $threshold->min_value : -INF;
-            $to   = $threshold->max_value !== null ? (float) $threshold->max_value : INF;
+        if ($thresholds === []) {
+            return [];
+        }
 
-            if ($value >= $from && $value <= $to) {
-                return $threshold;
+        $raw = [];
+        foreach ($thresholds as $threshold) {
+            $min = $threshold->min_value !== null ? (float) $threshold->min_value : null;
+            $max = $threshold->max_value !== null ? (float) $threshold->max_value : null;
+
+            [$from, $to] = match ((string) ($threshold->operator ?: 'between')) {
+                '<', '<=' => [$min ?? 0.0, $max ?? 0.0],
+                '>', '>=' => [$min ?? 0.0, $max ?? $min ?? 0.0],
+                '='      => [$min ?? 0.0, $min ?? 0.0],
+                default  => [$min ?? 0.0, $max ?? $min ?? 0.0],
+            };
+
+            $raw[] = [
+                'id'          => (int) $threshold->id,
+                'label'       => (string) ($threshold->label ?: 'Threshold'),
+                'color'       => (string) ($threshold->color ?: '#6c757d'),
+                'description' => (string) ($threshold->description ?? ''),
+                'range'       => $this->thresholdRangeLabel($threshold),
+                'from'        => $from,
+                'to'          => $to,
+            ];
+        }
+
+        // A single-ended rule ("≥ 90") only defines one edge — the last band
+        // always reaches the top of the scale so the dial is never cut short.
+        $scaleMax = 0.0;
+        foreach ($raw as $band) {
+            $scaleMax = max($scaleMax, $band['from'], $band['to']);
+        }
+        $scaleMax = $scaleMax > 0 ? $scaleMax : 100.0;
+
+        // Stitch: pull the start of each band back to the previous end so the
+        // scale has no gaps, and let the final band run to the top of the dial.
+        // The top band must always be given real width — an open-ended rule
+        // such as ">= 90" only names its floor, so without this it would be
+        // left as a 1-unit sliver and the best band would be invisible.
+        $top     = max($scaleMax, 100.0);
+        $cursor  = 0.0;
+        $count   = count($raw);
+        foreach ($raw as $i => $band) {
+            $from = $i === 0 ? max(0.0, min($band['from'], $band['to'])) : $cursor;
+            $to   = $band['to'];
+
+            if ($i === $count - 1) {
+                $to = max($to, $top);
+            }
+            $to = max($to, $from);
+
+            $raw[$i]['from'] = $from;
+            $raw[$i]['to']   = $to;
+            $cursor          = $to;
+        }
+
+        return $raw;
+    }
+
+    /**
+     * Finds the configured threshold band a score falls into.
+     *
+     * @param  list<array{id:int,label:string,color:string,description:string,from:float,to:float,range:string}> $segments
+     * @return array{id:int,label:string,color:string,description:string,from:float,to:float,range:string}|null
+     */
+    private function matchThreshold(float $value, array $segments): ?array
+    {
+        $last = null;
+
+        foreach ($segments as $segment) {
+            $last = $segment;
+            if ($value >= $segment['from'] && $value <= $segment['to']) {
+                return $segment;
             }
         }
 
-        return null;
+        // Below the lowest band → clamp to the first; above the highest → the last.
+        if ($segments === []) {
+            return null;
+        }
+
+        return $value < $segments[0]['from'] ? $segments[0] : $last;
     }
 
-    private function thresholdColorFor(float $value, array $thresholds, string $fallback): string
+    /**
+     * @param  list<array{id:int,label:string,color:string,description:string,from:float,to:float,range:string}> $segments
+     */
+    private function thresholdColorFor(float $value, array $segments, string $fallback): string
     {
-        $threshold = $this->matchThreshold($value, $thresholds);
+        $segment = $this->matchThreshold($value, $segments);
 
-        return $threshold !== null ? (string) ($threshold->color ?: $fallback) : $fallback;
+        return $segment !== null ? (string) ($segment['color'] ?: $fallback) : $fallback;
     }
 
     // ═══════════════════ PRIVATE — shared settings access ═══════════════════
@@ -906,25 +2029,51 @@ class ScorecardService
         return $units;
     }
 
-    /** @return list<array<string, int|string>> */
+    /**
+     * Active departments offered in the builder.
+     *
+     * De-duplicated by name: the departments master data can hold repeated
+     * titles, which produced two identical entries in the dropdown. Picking
+     * "the same department" twice then looked like a duplicate allocation
+     * while actually being two different ids, so the allocation was rejected
+     * as incomplete (standards §12 — lookups must be unambiguous).
+     *
+     * @return list<array<string, int|string>>
+     */
     private function buildDepartmentOptions(): array
     {
         $departments = [];
 
-        if (class_exists('\App\Modules\Departments\Models\DepartmentsModel')) {
-            try {
-                $model = new \App\Modules\Departments\Models\DepartmentsModel();
-                $rows  = $model->select('id, title')->orderBy('title', 'ASC')->findAll();
+        if (! class_exists('\App\Modules\Departments\Models\DepartmentsModel')) {
+            return $departments;
+        }
 
-                foreach ($rows as $row) {
-                    $departments[] = [
-                        'id'   => (int) (is_object($row) ? $row->id : $row['id']),
-                        'name' => (string) (is_object($row) ? ($row->title ?? $row->name) : ($row['title'] ?? $row['name'])),
-                    ];
+        try {
+            $model = new \App\Modules\Departments\Models\DepartmentsModel();
+            $rows  = $model->select('id, title')->orderBy('title', 'ASC')->findAll();
+
+            $seenIds   = [];
+            $seenNames = [];
+
+            foreach ($rows as $row) {
+                $id   = (int) (is_object($row) ? $row->id : $row['id']);
+                $name = trim((string) (is_object($row) ? ($row->title ?? $row->name) : ($row['title'] ?? $row['name'])));
+
+                if ($id === 0 || $name === '' || isset($seenIds[$id])) {
+                    continue;
                 }
-            } catch (Throwable $e) {
-                log_message('debug', 'BSC departments lookup failed: {m}', ['m' => $e->getMessage()]);
+
+                $key = mb_strtolower($name);
+                if (isset($seenNames[$key])) {
+                    continue; // same department listed more than once
+                }
+
+                $seenIds[$id]     = true;
+                $seenNames[$key]  = true;
+                $departments[]    = ['id' => $id, 'name' => $name];
             }
+        } catch (Throwable $e) {
+            log_message('debug', 'BSC departments lookup failed: {m}', ['m' => $e->getMessage()]);
         }
 
         return $departments;
@@ -934,13 +2083,11 @@ class ScorecardService
 
     /**
      * Hard errors block the save entirely (title/status/year).
-     * Soft errors (incomplete allocations, malformed targets) only block
-     * publishing — the service downgrades those submissions to drafts so
-     * the user's data is preserved.
-     *
      * Department shares are independent per KPI and are deliberately NOT
-     * validated against a 100% total — ICT 20% + General Management 50%
-     * is a perfectly valid allocation.
+     * validated against a 100% total — ICT 20% + General Management 50% is a
+     * perfectly valid allocation. A row is only incomplete when it names a
+     * department missing from the master data; placeholder rows, a repeated
+     * department and a blank share are all tolerated and normalised on insert.
      *
      * @param array<string, mixed> $input
      * @param list<int>            $validDepartmentIds
@@ -995,14 +2142,19 @@ class ScorecardService
             foreach ($departments as $allocation) {
                 $departmentId = (int) ($allocation['department_id'] ?? 0);
 
-                if ($departmentId === 0
-                    || ($validDepartmentIds !== [] && ! in_array($departmentId, $validDepartmentIds, true))
-                    || isset($seen[$departmentId])) {
-                    $invalidDepts++;
-
-                    continue;
+                // An untouched "Select department…" row is a PLACEHOLDER, not
+                // an error. The builder always renders one per KPI, and the
+                // insert loop skips it, so counting it as an incomplete
+                // allocation downgraded every publish to a draft.
+                if ($departmentId === 0 || isset($seen[$departmentId])) {
+                    continue; // placeholder, or the same department twice
                 }
+
                 $seen[$departmentId] = true;
+
+                if ($validDepartmentIds !== [] && ! in_array($departmentId, $validDepartmentIds, true)) {
+                    $invalidDepts++;
+                }
             }
         }
 
@@ -1028,7 +2180,7 @@ class ScorecardService
         $result = ['map' => null, 'attachments' => []];
 
         $map = $files['strategicMap'] ?? null;
-        if ($map !== null && $map->isValid()) {
+        if ($map !== null && $this->uploadWasAttempted($map) && $map->isValid()) {
             if ($map->getSizeByUnit('kb') > 4096) {
                 $errors[] = 'The strategic map must be 4 MB or smaller.';
             } elseif (! in_array($map->getMimeType(), ['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml'], true)) {
@@ -1052,19 +2204,73 @@ class ScorecardService
         ];
 
         foreach ((array) ($files['attachments'] ?? []) as $file) {
-            if ($file === null || ! $file->isValid()) {
+            if ($file === null) {
                 continue;
             }
 
             $clientName = (string) $file->getClientName();
+
+            /* An UNTOUCHED file input still posts an entry, with an empty name
+               and UPLOAD_ERR_NO_FILE. That is "the user chose nothing", not a
+               failed upload: reporting it aborted the entire save — which is
+               why adding a strategic map failed while the attachments box sat
+               untouched. Only a real transfer failure is reported. */
+            if (! $this->uploadWasAttempted($file)) {
+                continue;
+            }
+
+            /* A rejected upload must be REPORTED, never skipped. Silently
+               dropping it is what made "Add document" look like it saved
+               nothing: the form posted the file and the update was reported
+               as successful, but the file never arrived (PHP limit, partial
+               transfer) so nothing was stored and no error was shown.
+
+               getErrorString() reports the *PHP* error code, which stays
+               UPLOAD_ERR_OK when PHP itself is happy and the file simply is
+               not a genuine HTTP upload. Quoting it there would produce
+               "was not uploaded: the file uploaded with success", so the
+               reason is only used when PHP actually recorded a failure. */
+            if (! $file->isValid()) {
+                $reason = $file->getError() === UPLOAD_ERR_OK
+                    ? 'the file was not received by the server'
+                    : $file->getErrorString();
+
+                $errors[] = 'Attachment "' . ($clientName !== '' ? $clientName : 'file')
+                    . '" was not uploaded: ' . $reason . '.';
+
+                continue;
+            }
+
             $sizeBytes  = (int) $file->getSize();
+
+            /* The hard ceiling is whatever PHP accepts. Files above it never
+               reach the app at all, so advertising a larger limit in the UI
+               would let the user pick a file that is then dropped. */
+            $phpLimitBytes = $this->phpUploadLimitBytes();
+
+            if ($phpLimitBytes > 0 && $sizeBytes > $phpLimitBytes) {
+                $errors[] = 'Attachment "' . $clientName . '" exceeds the '
+                    . $this->humanFileSize($phpLimitBytes) . ' upload limit.';
+
+                continue;
+            }
 
             if ($file->getSizeByUnit('kb') > 10240) {
                 $errors[] = 'Attachment "' . $clientName . '" exceeds the 10 MB limit.';
 
                 continue;
             }
-            if (! in_array($file->getMimeType(), $allowedMimes, true)) {
+
+            /* Validate against BOTH the detected and the browser-reported type:
+               some clients send application/octet-stream for perfectly valid
+               Office/PDF files, which would reject them on the detected mime
+               alone. */
+            $mimes = array_unique(array_filter([
+                (string) $file->getMimeType(),
+                (string) $file->getClientMimeType(),
+            ]));
+
+            if (array_intersect($mimes, $allowedMimes) === []) {
                 $errors[] = 'Attachment "' . $clientName . '" has an unsupported file type.';
 
                 continue;
@@ -1082,6 +2288,80 @@ class ScorecardService
         }
 
         return $result;
+    }
+
+    /**
+     * Whether the user actually chose a file for this input.
+     *
+     * A file input that was left alone still appears in the request with an
+     * empty name and UPLOAD_ERR_NO_FILE. That is the absence of a choice, not
+     * a failed upload, so it must never be reported as an error — treating it
+     * as one aborts the whole save (and made the strategic map impossible to
+     * replace while the attachments box was untouched).
+     *
+     * @param UploadedFile $file
+     */
+    private function uploadWasAttempted(UploadedFile $file): bool
+    {
+        if ($file->getError() === UPLOAD_ERR_NO_FILE) {
+            return false;
+        }
+
+        return (string) $file->getClientName() !== '';
+    }
+
+    /**
+     * The attachment size limit actually enforced, ready for display.
+     *
+     * The UI must not advertise more than PHP accepts, otherwise a user picks a
+     * file the server will never receive.
+     */
+    public function getAttachmentLimitLabel(): string
+    {
+        $bytes = $this->phpUploadLimitBytes();
+
+        return $this->humanFileSize($bytes > 0 ? min($bytes, 10 * 1024 * 1024) : 10 * 1024 * 1024);
+    }
+
+    /**
+     * The largest single upload PHP will accept, in bytes.
+     *
+     * `upload_max_filesize` is the limit that actually rejects the transfer;
+     * `post_max_size` only caps the whole request. Returns 0 when neither is
+     * set, so the caller skips the check rather than blocking every file.
+     */
+    private function phpUploadLimitBytes(): int
+    {
+        $limit = 0;
+
+        foreach (['upload_max_filesize', 'post_max_size'] as $directive) {
+            $raw = trim((string) ini_get($directive));
+            if ($raw === '') {
+                continue;
+            }
+
+            $bytes = $this->iniSizeToBytes($raw);
+            if ($bytes > $limit) {
+                $limit = $bytes;
+            }
+        }
+
+        return $limit;
+    }
+
+    /** Converts a php.ini shorthand size (2M, 512K, 1G) to bytes. */
+    private function iniSizeToBytes(string $raw): int
+    {
+        $raw   = trim($raw);
+        $unit  = strtoupper(substr($raw, -1));
+        $value = (float) $raw;
+
+        return (int) match ($unit) {
+            'G'     => $value * 1024 * 1024 * 1024,
+            'M'     => $value * 1024 * 1024,
+            'K'     => $value * 1024,
+            default => $value,
+        };
     }
 
     /** @param array{map: string|null, attachments: list<array<string, mixed>>} $files */

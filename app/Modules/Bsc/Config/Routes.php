@@ -8,6 +8,23 @@ use CodeIgniter\Router\RouteCollection;
         $routes->match(['GET', 'POST'], '/', 'BscController::list', ['as' => 'bsc-list']);
         $routes->get('new', 'BscController::new', ['as' => 'bsc-new']);
         $routes->post('store', 'BscController::store', ['as' => 'bsc-store']);
+
+        // Public opaque hash_id in the URL — never the auto-increment id.
+        $routes->get('show/(:any)', 'BscController::show/$1', ['as' => 'bsc-show']);
+        $routes->get('edit/(:any)', 'BscController::edit/$1', ['as' => 'bsc-edit']);
+        $routes->post('update/(:any)', 'BscController::update/$1', ['as' => 'bsc-update']);
+        $routes->get('file/(:any)/(:any)', 'BscController::file/$1/$2', ['as' => 'bsc-file']);
+        $routes->get('file/(:any)/(:any)/(:num)', 'BscController::file/$1/$2/$3', ['as' => 'bsc-file-attachment']);
+
+        // Versioning — a scorecard is ONE lineage of versions. The current one is
+        // edited in place; older ones can be forked or restored forward. The
+        // *-modal endpoints serve the dialogs the project's htmx modal standard
+        // expects (swapped into #modals-container).
+        $routes->get('versions/(:any)', 'BscController::versions/$1', ['as' => 'bsc-versions']);
+        $routes->get('versions/(:any)/create-modal', 'BscController::createVersionModal/$1', ['as' => 'bsc-version-create-modal']);
+        $routes->post('versions/(:any)/create', 'BscController::createVersion/$1', ['as' => 'bsc-version-create']);
+        $routes->get('versions/(:any)/restore-modal/(:any)', 'BscController::restoreVersionModal/$1/$2', ['as' => 'bsc-version-restore-modal']);
+        $routes->post('versions/(:any)/restore', 'BscController::restoreVersion/$1', ['as' => 'bsc-version-restore']);
     });
      
 
