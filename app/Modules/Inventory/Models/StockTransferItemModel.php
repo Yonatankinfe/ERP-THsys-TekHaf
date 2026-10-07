@@ -1,91 +1,108 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Modules\Inventory\Models;
 
+use App\Modules\Inventory\Entities\StockTransferItemEntity;
 use CodeIgniter\Model;
 
+/**
+ * Class StockTransferItemModel
+ *
+ * Query builder and data mapping for the `stock_transfer_items` table.
+ * Adheres to TEKHAF v3.0: Query construction and entity mapping only.
+ */
 class StockTransferItemModel extends Model
 {
-    protected $table = 'stock_transfer_items';
-    protected $primaryKey = 'id';
-    protected $returnType = 'object';
-    protected $useSoftDeletes = false;
-    protected $protectFields = true;
-    
+    protected $table            = 'stock_transfer_items';
+    protected $primaryKey       = 'id';
+    protected $useAutoIncrement = true;
+    protected $returnType       = StockTransferItemEntity::class;
+    protected $useSoftDeletes   = false;
+    protected $protectFields    = true;
+
     protected $allowedFields = [
-        'stv_id',
-        'item_type',
+        'stock_transfer_id',
         'item_id',
-        'item_code',
-        'item_description',
-        'quantity',
-        'unit_cost',
-        'total_cost',
-        'unit_of_measure',
-        'source_location_id',
-        'destination_location_id',
-        'remarks',
+        'requested_qty',
+        'dispatched_qty',
+        'received_qty',
+        'bin_id',
     ];
 
-
-    // Dates
+    // Dates & Audit timestamps
     protected $useTimestamps = true;
     protected $dateFormat    = 'datetime';
     protected $createdField  = 'created_at';
     protected $updatedField  = 'updated_at';
 
+    // Validation
+    protected $validationRules = [
+        'stock_transfer_id' => [
+            'label' => 'Stock Transfer',
+            'rules' => 'required|is_natural_no_zero',
+        ],
+        'item_id' => [
+            'label' => 'Item',
+            'rules' => 'required|is_natural_no_zero',
+        ],
+        'requested_qty' => [
+            'label' => 'Requested Quantity',
+            'rules' => 'required|numeric|greater_than[0]',
+        ],
+        'dispatched_qty' => [
+            'label' => 'Dispatched Quantity',
+            'rules' => 'permit_empty|numeric|greater_than_equal_to[0]',
+        ],
+        'received_qty' => [
+            'label' => 'Received Quantity',
+            'rules' => 'permit_empty|numeric|greater_than_equal_to[0]',
+        ],
+        'bin_id' => [
+            'label' => 'Storage Bin',
+            'rules' => 'permit_empty|is_natural_no_zero',
+        ],
+    ];
 
-    /*
-    *
-
-    */
-
-    public function getItemsForSTV($stvId)
-    {
-        return $this->where('stv_id', $stvId)->findAll();
-    }    
-
-
-
-    /**
-     * Calculates the total stock transfer quantity for a stock transfer.
-     *
-     * This method computes the total quantity by adding `quantity`
-     * for all stock transfer associated with a specific stock transfer.
-     *
-     * @param int $stv The ID of the stock transfer.
-     *
-     * @return array|null Returns an associative array containing the total quantity
-     *                    as ['quantity' => value] or null if no records are found.
-     */
-    public function getTotalQuantityByTransferId(int $stvId): int
-    {
-        $transfers = $this->where('stv_id', $stvId)->findAll();
-
-        $totalTransfersQuantity = 0;
-
-        foreach ($transfers as $transfer) {
-            if (isset($transfer->quantity)) {
-                $quantity = $transfer->quantity;
-                $totalTransfersQuantity += $quantity;
-            }
-        }
-
-        return (int) $totalTransfersQuantity;
-    }
-    
-
+    protected $validationMessages   = [];
+    protected $skipValidation       = false;
+    protected $cleanValidationRules = true;
 
     /**
-     * Deletes all items associated with a given goods receiving voucher.
+     * Retrieve all items belonging to a stock transfer with joined item details.
      *
-     * @param int $grvId The ID of the goods receiving voucher.
-     * @return bool True if the deletion was successful, false otherwise.
+     * @return list<StockTransferItemEntity>
      */
-    public function deleteItemsBySTVId(int $stvId): bool
+    public function getItemsByTransfer(int $transferId): array
     {
-        return $this->where('stv_id', $stvId)->delete();
+        $builder = $this->builder();
+        $builder->select('
+            stock_transfer_items.*,
+            i.code AS item_code,
+            i.title AS item_title,
+            wb.code AS bin_code
+        ');
+
+        $builder->join('items AS i', 'i.id = stock_transfer_items.item_id', 'left');
+        $builder->join('warehouse_bins AS wb', 'wb.id = stock_transfer_items.bin_id', 'left');
+
+        $builder->where('stock_transfer_items.stock_transfer_id', $transferId)
+            ->orderBy('stock_transfer_items.id', 'ASC');
+
+        $rows = $builder->get()->getResult();
+
+        return array_map(
+            static fn (object $row): StockTransferItemEntity => new StockTransferItemEntity((array) $row),
+            $rows
+        );
     }
 
-
+    /**
+     * Delete all items belonging to a stock transfer.
+     */
+    public function deleteByTransfer(int $transferId): bool
+    {
+        return (bool) $this->where('stock_transfer_id', $transferId)->delete();
+    }
 }

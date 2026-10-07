@@ -10,13 +10,8 @@ class CreateWorkEntryBatches extends Migration
     {
         $db = \Config\Database::connect();
 
-        $row = $db->query("SELECT TABLE_NAME
-            FROM INFORMATION_SCHEMA.TABLES
-            WHERE TABLE_SCHEMA = DATABASE()
-              AND TABLE_NAME = 'work_entry_batches'")
-            ->getRowArray();
-
-        if ($row) {
+        // Check if the table already exists before trying to create it
+        if ($db->tableExists('work_entry_batches')) {
             return;
         }
 
@@ -41,13 +36,8 @@ class CreateWorkEntryBatches extends Migration
     {
         $db = \Config\Database::connect();
 
-        $row = $db->query("SELECT TABLE_NAME
-            FROM INFORMATION_SCHEMA.TABLES
-            WHERE TABLE_SCHEMA = DATABASE()
-              AND TABLE_NAME = 'work_entry_batches'")
-            ->getRowArray();
-
-        if (! $row) {
+        // Check if the table exists before trying to drop it
+        if (! $db->tableExists('work_entry_batches')) {
             return;
         }
 

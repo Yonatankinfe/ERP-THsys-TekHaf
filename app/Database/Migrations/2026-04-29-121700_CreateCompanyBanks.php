@@ -10,13 +10,8 @@ class CreateCompanyBanks extends Migration
     {
         $db = \Config\Database::connect();
 
-        $row = $db->query("SELECT TABLE_NAME
-            FROM INFORMATION_SCHEMA.TABLES
-            WHERE TABLE_SCHEMA = DATABASE()
-              AND TABLE_NAME = 'company_bank'")
-            ->getRowArray();
-
-        if ($row) {
+        // Check if the table already exists before trying to create it
+        if ($db->tableExists('company_bank')) {
             return;
         }
 
@@ -40,13 +35,8 @@ class CreateCompanyBanks extends Migration
     {
         $db = \Config\Database::connect();
 
-        $row = $db->query("SELECT TABLE_NAME
-            FROM INFORMATION_SCHEMA.TABLES
-            WHERE TABLE_SCHEMA = DATABASE()
-              AND TABLE_NAME = 'company_bank'")
-            ->getRowArray();
-
-        if (! $row) {
+        // Check if the table exists before trying to drop it
+        if (! $db->tableExists('company_bank')) {
             return;
         }
 

@@ -8,6 +8,11 @@ class CreateWorkEntryGenerationLogs extends Migration
 {
     public function up()
     {
+        // Check if the table already exists before trying to create it
+        if ($this->db->tableExists('work_entry_generation_logs')) {
+            return;
+        }
+
         $this->forge->addField([
             'id' => [
                 'type'           => 'INT',
@@ -50,6 +55,9 @@ class CreateWorkEntryGenerationLogs extends Migration
 
     public function down()
     {
-        $this->forge->dropTable('work_entry_generation_logs');
+        // Check if the table exists before trying to drop it
+        if ($this->db->tableExists('work_entry_generation_logs')) {
+            $this->forge->dropTable('work_entry_generation_logs');
+        }
     }
 }

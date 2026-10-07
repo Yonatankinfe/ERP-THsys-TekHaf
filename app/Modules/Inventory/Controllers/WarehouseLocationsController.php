@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Modules\RawMaterials\Controllers;
+namespace App\Modules\Inventory\Controllers;
 
 use CodeIgniter\Controller;
 use CodeIgniter\HTTP\CLIRequest;
@@ -11,11 +11,11 @@ use CodeIgniter\HTTP\RedirectResponse;
 use Psr\Log\LoggerInterface;
 
 use Bonfire\Users\Models\UserModel;
-use App\Modules\RawMaterials\Models\WarehouseLocationModel;
+use App\Modules\Inventory\Models\WarehouseLocationModel;
 
 use Bonfire\Core\AdminController;
 use CodeIgniter\I18n\Time;
-use App\Modules\RawMaterials\Entities\WarehouseLocation;
+use App\Modules\Inventory\Entities\WarehouseLocation;
 
 class WarehouseLocationsController extends AdminController
 {
@@ -26,8 +26,8 @@ class WarehouseLocationsController extends AdminController
     protected $adminLink;
     
     protected $theme = 'Admin';
-    protected $viewPrefix = 'App\Modules\RawMaterials\Views\\';
-    protected $modelPrefix = 'App\Modules\RawMaterials\Models\\';
+    protected $viewPrefix = 'App\Modules\Inventory\Views\\';
+    protected $modelPrefix = 'App\Modules\Inventory\Models\\';
 
     public function initController(
         RequestInterface $request,

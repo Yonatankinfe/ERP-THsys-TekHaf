@@ -38,7 +38,34 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Inventory\Controllers'],
         $routes->post('validateField/(:any)', 'WarehouseLocationsController::validateField/$1');
 
     });    
-    
-    
-    
+
+    // --- Warehouses Master Routes (TEKHAF v3.0 / HTMX) ---
+    $routes->group('inventory/warehouses', static function ($routes) {
+        $routes->get('/', 'WarehousesController::index', ['as' => 'warehouses-list']);
+        $routes->get('new', 'WarehousesController::new', ['as' => 'warehouse-new']);
+        $routes->get('edit/(:num)', 'WarehousesController::edit/$1', ['as' => 'warehouse-edit']);
+        $routes->post('save', 'WarehousesController::save', ['as' => 'warehouse-save']);
+        $routes->post('toggle-status/(:num)', 'WarehousesController::toggleStatus/$1', ['as' => 'warehouse-toggle-status']);
+        $routes->delete('delete/(:num)', 'WarehousesController::delete/$1', ['as' => 'warehouse-delete']);
+        $routes->get('show/(:num)', 'WarehousesController::show/$1', ['as' => 'warehouse-show']);
+    });
+
+    // --- Stock Transfers Master Routes (TEKHAF v3.0 / HTMX) ---
+    $routes->group('inventory/transfers', static function ($routes) {
+        $routes->get('/', 'StockTransfersController::index', ['as' => 'transfers-list']);
+        $routes->get('create', 'StockTransfersController::create', ['as' => 'transfer-create']);
+        $routes->post('store', 'StockTransfersController::store', ['as' => 'transfer-store']);
+        $routes->get('show/(:num)', 'StockTransfersController::show/$1', ['as' => 'transfer-show']);
+        $routes->get('add-item-row', 'StockTransfersController::addItemRow', ['as' => 'transfer-add-item-row']);
+        $routes->get('status-modal/(:num)', 'StockTransfersController::statusModal/$1', ['as' => 'transfer-status-modal']);
+        $routes->post('submit-approval/(:num)', 'StockTransfersController::submitApproval/$1', ['as' => 'transfer-submit-approval']);
+        $routes->post('approve/(:num)', 'StockTransfersController::approve/$1', ['as' => 'transfer-approve']);
+        $routes->post('reject/(:num)', 'StockTransfersController::reject/$1', ['as' => 'transfer-reject']);
+        $routes->post('dispatch/(:num)', 'StockTransfersController::dispatch/$1', ['as' => 'transfer-dispatch']);
+        $routes->post('receive/(:num)', 'StockTransfersController::receive/$1', ['as' => 'transfer-receive']);
+        $routes->delete('delete/(:num)', 'StockTransfersController::delete/$1', ['as' => 'transfer-delete']);
+    });
+
 });
+
+

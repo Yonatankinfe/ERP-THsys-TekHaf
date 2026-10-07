@@ -1,0 +1,428 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Inventory\Controllers;
+
+use App\Modules\Inventory\Entities\StockTransferEntity;
+use App\Modules\Inventory\Services\StockTransferService;
+use App\Modules\Inventory\Services\WarehouseService;
+use Bonfire\Core\AdminController;
+use CodeIgniter\HTTP\RequestInterface;
+use CodeIgniter\HTTP\ResponseInterface;
+use Psr\Log\LoggerInterface;
+use Throwable;
+
+/**
+ * Class StockTransfersController
+ *
+ * Thin Controller handling HTTP requests, permission checks, workflow transitions,
+ * and HTMX interactions for Stock Transfers per TEKHAF Standards v3.0.
+ */
+class StockTransfersController extends AdminController
+{
+    protected string $viewPrefix = 'App\Modules\Inventory\Views\stock_transfers\\';
+    protected string $adminLink;
+
+    private StockTransferService $transferService;
+    private WarehouseService $warehouseService;
+
+    public function initController(
+        RequestInterface $request,
+        ResponseInterface $response,
+        LoggerInterface $logger,
+    ): void {
+        parent::initController($request, $response, $logger);
+
+        $this->transferService  = new StockTransferService();
+        $this->warehouseService = new WarehouseService();
+        $this->adminLink        = site_url(ADMIN_AREA . '/inventory/transfers/');
+    }
+
+    /**
+     * Display paginated transfer vouchers list or filtered HTMX table partial.
+     */
+    public function index(): ResponseInterface|string
+    {
+        if (! $this->authorize('stocktransfers.view')) {
+            return $this->unauthorizedResponse();
+        }
+
+        $search  = trim((string) ($this->request->getGet('search') ?? ''));
+        $status  = trim((string) ($this->request->getGet('status') ?? ''));
+        $page    = (int) ($this->request->getGet('page') ?? 1);
+        $perPage = 15;
+
+        $filters = [
+            'search' => $search,
+            'status' => $status,
+        ];
+
+        $result = $this->transferService->listTransfers($filters, $perPage, $page);
+
+        $data = [
+            'transfers'   => $result['items'],
+            'total'       => $result['total'],
+            'perPage'     => $result['perPage'],
+            'currentPage' => $result['currentPage'],
+            'totalPages'  => $result['totalPages'],
+            'search'      => $search,
+            'status'      => $status,
+            'adminLink'   => $this->adminLink,
+        ];
+
+        if ($this->request->hasHeader('HX-Request') && $this->request->getGet('target') === 'table') {
+            return view($this->viewPrefix . 'partials/table', $data);
+        }
+
+        return $this->render($this->viewPrefix . 'index', $data);
+    }
+
+    /**
+     * Display create requisition form with header controls and initial item row.
+     */
+    public function create(): ResponseInterface|string
+    {
+        if (! $this->authorize('stocktransfers.create')) {
+            return $this->unauthorizedResponse();
+        }
+
+        $warehouses     = $this->warehouseService->getActiveWarehousesList();
+        $availableItems = $this->transferService->getAvailableItems();
+
+        return $this->render($this->viewPrefix . 'create', [
+            'warehouses'     => $warehouses,
+            'availableItems' => $availableItems,
+            'bins'           => [],
+            'adminLink'      => $this->adminLink,
+        ]);
+    }
+
+    /**
+     * Store a newly created stock transfer requisition in DRAFT status.
+     */
+    public function store(): ResponseInterface
+    {
+        if (! $this->authorize('stocktransfers.create')) {
+            return $this->unauthorizedResponse();
+        }
+
+        $userId = (int) (auth()->id() ?? 1);
+
+        $header = [
+            'source_warehouse_id' => $this->request->getPost('source_warehouse_id'),
+            'target_warehouse_id' => $this->request->getPost('target_warehouse_id'),
+            'transfer_date'       => $this->request->getPost('transfer_date'),
+            'notes'               => $this->request->getPost('notes'),
+        ];
+
+        $items = (array) ($this->request->getPost('items') ?? []);
+
+        try {
+            $transfer = $this->transferService->createRequisition($header, $items, $userId);
+
+            return redirect()->to($this->adminLink . 'show/' . (int) $transfer->id)
+                ->with('message', "Stock Transfer Requisition #{$transfer->transfer_number} created successfully.");
+        } catch (Throwable $e) {
+            return redirect()->back()
+                ->withInput()
+                ->with('error', $e->getMessage());
+        }
+    }
+
+    /**
+     * Show detailed transfer voucher view.
+     */
+    public function show(int $id): ResponseInterface|string
+    {
+        if (! $this->authorize('stocktransfers.view')) {
+            return $this->unauthorizedResponse();
+        }
+
+        $transfer = $this->transferService->getTransferWithItems($id);
+        if ($transfer === null) {
+            return redirect()->to($this->adminLink)->with('error', "Stock Transfer #{$id} not found.");
+        }
+
+        return $this->render($this->viewPrefix . 'show', [
+            'transfer'  => $transfer,
+            'adminLink' => $this->adminLink,
+        ]);
+    }
+
+    /**
+     * HTMX endpoint: dynamically return a new line item row.
+     */
+    public function addItemRow(): string
+    {
+        $index          = (int) ($this->request->getGet('next_item_index') ?? time());
+        $availableItems = $this->transferService->getAvailableItems();
+
+        return view($this->viewPrefix . 'partials/item_row', [
+            'index'          => $index,
+            'availableItems' => $availableItems,
+            'bins'           => [],
+            'item'           => null,
+        ]);
+    }
+
+    /**
+     * HTMX endpoint: submit draft transfer for approval.
+     */
+    public function submitApproval(int $id): ResponseInterface|string
+    {
+        if (! $this->authorize('stocktransfers.create')) {
+            return $this->unauthorizedResponse();
+        }
+
+        $userId = (int) (auth()->id() ?? 1);
+
+        try {
+            $this->transferService->submitForApproval($id, $userId);
+            $transfer = $this->transferService->getTransferWithItems($id);
+
+            $alertHtml = $this->renderOobAlert('success', "Transfer #{$transfer->transfer_number} submitted for managerial approval.");
+            $rowHtml   = view($this->viewPrefix . 'partials/table_row', [
+                'transfer'  => $transfer,
+                'adminLink' => $this->adminLink,
+            ]);
+
+            return $this->response->setBody($rowHtml . $alertHtml);
+        } catch (Throwable $e) {
+            return $this->response->setStatusCode(400)->setBody($this->renderOobAlert('danger', $e->getMessage()));
+        }
+    }
+
+    /**
+     * HTMX endpoint: approve requested transfer.
+     */
+    public function approve(int $id): ResponseInterface|string
+    {
+        if (! $this->authorize('stocktransfers.approve')) {
+            return $this->unauthorizedResponse();
+        }
+
+        $userId = (int) (auth()->id() ?? 1);
+
+        try {
+            $this->transferService->approveTransfer($id, $userId);
+            $transfer = $this->transferService->getTransferWithItems($id);
+
+            $alertHtml = $this->renderOobAlert('success', "Transfer #{$transfer->transfer_number} approved successfully.");
+            $rowHtml   = view($this->viewPrefix . 'partials/table_row', [
+                'transfer'  => $transfer,
+                'adminLink' => $this->adminLink,
+            ]);
+
+            return $this->response->setBody($rowHtml . $alertHtml);
+        } catch (Throwable $e) {
+            return $this->response->setStatusCode(400)->setBody($this->renderOobAlert('danger', $e->getMessage()));
+        }
+    }
+
+    /**
+     * HTMX endpoint: render status modal (reject, dispatch, or receive).
+     */
+    public function statusModal(int $id): ResponseInterface|string
+    {
+        $action = trim((string) ($this->request->getGet('action') ?? 'reject'));
+
+        $permission = match ($action) {
+            'reject'   => 'stocktransfers.approve',
+            'dispatch' => 'stocktransfers.dispatch',
+            'receive'  => 'stocktransfers.receive',
+            default    => 'stocktransfers.view',
+        };
+
+        if (! $this->authorize($permission)) {
+            return $this->unauthorizedResponse();
+        }
+
+        $transfer = $this->transferService->getTransferWithItems($id);
+        if ($transfer === null) {
+            return $this->response->setStatusCode(404)->setBody($this->renderOobAlert('danger', 'Transfer not found.'));
+        }
+
+        return view($this->viewPrefix . 'partials/status_modal', [
+            'transfer'  => $transfer,
+            'action'    => $action,
+            'adminLink' => $this->adminLink,
+        ]);
+    }
+
+    /**
+     * HTMX endpoint: process rejection.
+     */
+    public function reject(int $id): ResponseInterface|string
+    {
+        if (! $this->authorize('stocktransfers.approve')) {
+            return $this->unauthorizedResponse();
+        }
+
+        $userId = (int) (auth()->id() ?? 1);
+        $reason = trim((string) ($this->request->getPost('reason') ?? ''));
+
+        try {
+            $this->transferService->rejectTransfer($id, $userId, $reason);
+            $transfer = $this->transferService->getTransferWithItems($id);
+
+            $alertHtml = $this->renderOobAlert('warning', "Transfer #{$transfer->transfer_number} was rejected.");
+            $rowHtml   = view($this->viewPrefix . 'partials/table_row', [
+                'transfer'  => $transfer,
+                'adminLink' => $this->adminLink,
+            ]);
+
+            return $this->response
+                ->setHeader('HX-Trigger', 'closeModal')
+                ->setBody($rowHtml . $alertHtml);
+        } catch (Throwable $e) {
+            return $this->response->setStatusCode(400)->setBody($this->renderOobAlert('danger', $e->getMessage()));
+        }
+    }
+
+    /**
+     * HTMX endpoint: process dispatch.
+     */
+    public function dispatch(int $id): ResponseInterface|string
+    {
+        if (! $this->authorize('stocktransfers.dispatch')) {
+            return $this->unauthorizedResponse();
+        }
+
+        $userId          = (int) (auth()->id() ?? 1);
+        $dispatchedItems = (array) ($this->request->getPost('dispatched_items') ?? []);
+
+        try {
+            $this->transferService->executeDispatch($id, $dispatchedItems, $userId);
+            $transfer = $this->transferService->getTransferWithItems($id);
+
+            $alertHtml = $this->renderOobAlert('success', "Transfer #{$transfer->transfer_number} dispatched. Stock deducted from source warehouse.");
+            $rowHtml   = view($this->viewPrefix . 'partials/table_row', [
+                'transfer'  => $transfer,
+                'adminLink' => $this->adminLink,
+            ]);
+
+            return $this->response
+                ->setHeader('HX-Trigger', 'closeModal')
+                ->setBody($rowHtml . $alertHtml);
+        } catch (Throwable $e) {
+            return $this->response->setStatusCode(400)->setBody($this->renderOobAlert('danger', $e->getMessage()));
+        }
+    }
+
+    /**
+     * HTMX endpoint: process receiving.
+     */
+    public function receive(int $id): ResponseInterface|string
+    {
+        if (! $this->authorize('stocktransfers.receive')) {
+            return $this->unauthorizedResponse();
+        }
+
+        $userId        = (int) (auth()->id() ?? 1);
+        $receivedItems = (array) ($this->request->getPost('received_items') ?? []);
+
+        try {
+            $this->transferService->executeReceiving($id, $receivedItems, $userId);
+            $transfer = $this->transferService->getTransferWithItems($id);
+
+            $msg = "Transfer #{$transfer->transfer_number} received into target warehouse.";
+            if ($transfer->hasVariance()) {
+                $msg .= ' (Variance noted and logged).';
+            }
+
+            $alertHtml = $this->renderOobAlert('success', $msg);
+            $rowHtml   = view($this->viewPrefix . 'partials/table_row', [
+                'transfer'  => $transfer,
+                'adminLink' => $this->adminLink,
+            ]);
+
+            return $this->response
+                ->setHeader('HX-Trigger', 'closeModal')
+                ->setBody($rowHtml . $alertHtml);
+        } catch (Throwable $e) {
+            return $this->response->setStatusCode(400)->setBody($this->renderOobAlert('danger', $e->getMessage()));
+        }
+    }
+
+    /**
+     * HTMX endpoint: delete a draft transfer.
+     */
+    public function delete(int $id): ResponseInterface|string
+    {
+        if (! $this->authorize('stocktransfers.create')) {
+            return $this->unauthorizedResponse();
+        }
+
+        $userId = (int) (auth()->id() ?? 1);
+
+        try {
+            $this->transferService->deleteRequisition($id, $userId);
+
+            return $this->response->setBody($this->renderOobAlert('success', "Draft Transfer #{$id} deleted."));
+        } catch (Throwable $e) {
+            return $this->response->setStatusCode(400)->setBody($this->renderOobAlert('danger', $e->getMessage()));
+        }
+    }
+
+    /**
+     * Strict permission check.
+     */
+    private function authorize(string $permission): bool
+    {
+        $user = auth()->user();
+        if ($user === null) {
+            return false;
+        }
+
+        return $user->can($permission);
+    }
+
+    /**
+     * Standard unauthorized response.
+     */
+    private function unauthorizedResponse(): ResponseInterface|string
+    {
+        $message = 'Access Denied: You do not have permission for this stock transfer action.';
+
+        if ($this->request->hasHeader('HX-Request')) {
+            return $this->response->setStatusCode(403)->setBody(
+                $this->renderOobAlert('danger', $message)
+            );
+        }
+
+        return redirect()->to(site_url(ADMIN_AREA))->with('error', $message);
+    }
+
+    /**
+     * Out-of-band alert builder targeting #alerts-wrapper.
+     */
+    private function renderOobAlert(string $type, string $message): string
+    {
+        $bgClass = match ($type) {
+            'success'         => 'alert-success',
+            'danger', 'error' => 'alert-danger',
+            'warning'         => 'alert-warning',
+            default           => 'alert-info',
+        };
+
+        $icon = match ($type) {
+            'success'         => 'fa-check-circle',
+            'danger', 'error' => 'fa-exclamation-triangle',
+            'warning'         => 'fa-exclamation-circle',
+            default           => 'fa-info-circle',
+        };
+
+        $escapedMsg = esc($message);
+
+        return <<<HTML
+        <div id="alerts-wrapper" hx-swap-oob="innerHTML">
+            <div class="alert {$bgClass} alert-dismissible fade show shadow-sm mb-3" role="alert">
+                <i class="fas {$icon} me-2"></i>
+                <span>{$escapedMsg}</span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        </div>
+        HTML;
+    }
+}

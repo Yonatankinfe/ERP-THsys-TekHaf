@@ -8,6 +8,11 @@ class AddOnholdStatusToPayrollSheets extends Migration
 {
     public function up()
     {
+        // Check if the table already exists before trying to modify it
+        if (! $this->db->tableExists('payroll_sheets')) {
+            return;
+        }
+
         $db = \Config\Database::connect();
 
         $row = $db->query("SELECT DATA_TYPE, COLUMN_TYPE, IS_NULLABLE, COLUMN_DEFAULT
@@ -31,11 +36,21 @@ class AddOnholdStatusToPayrollSheets extends Migration
             return;
         }
 
-        $db->query("ALTER TABLE `payroll_sheets` MODIFY `status` ENUM('Draft','Onhold','Verified','Approved','Paid') NOT NULL DEFAULT 'Draft'");
+        //$db->query("ALTER TABLE `payroll_sheets` MODIFY `status` ENUM('Draft','Onhold','Verified','Approved','Paid') NOT NULL DEFAULT 'Draft'");
+        // Check if the column exists before trying to modify it
+        if ($this->db->fieldExists('status', 'payroll_sheets')) {
+            $this->db->query("ALTER TABLE `payroll_sheets` MODIFY COLUMN `status` ENUM('draft','calculated','approved','paid','onhold') NOT NULL DEFAULT 'draft'");
+        }
+
     }
 
     public function down()
     {
+        // Check if the table already exists before trying to modify it
+        if (! $this->db->tableExists('payroll_sheets')) {
+            return;
+        }
+
         $db = \Config\Database::connect();
 
         $row = $db->query("SELECT DATA_TYPE, COLUMN_TYPE
@@ -59,7 +74,13 @@ class AddOnholdStatusToPayrollSheets extends Migration
             return;
         }
 
-        $db->query("UPDATE `payroll_sheets` SET `status` = 'Draft' WHERE `status` = 'Onhold'");
-        $db->query("ALTER TABLE `payroll_sheets` MODIFY `status` ENUM('Draft','Verified','Approved','Paid') NOT NULL DEFAULT 'Draft'");
+        //$db->query("UPDATE `payroll_sheets` SET `status` = 'Draft' WHERE `status` = 'Onhold'");
+        //$db->query("ALTER TABLE `payroll_sheets` MODIFY `status` ENUM('Draft','Verified','Approved','Paid') NOT NULL DEFAULT 'Draft'");
+
+        // Check if the column exists before trying to modify it
+        if ($this->db->fieldExists('status', 'payroll_sheets')) {
+            $this->db->query("ALTER TABLE `payroll_sheets` MODIFY COLUMN `status` ENUM('draft','calculated','approved','paid') NOT NULL DEFAULT 'draft'");
+        }
+
     }
 }

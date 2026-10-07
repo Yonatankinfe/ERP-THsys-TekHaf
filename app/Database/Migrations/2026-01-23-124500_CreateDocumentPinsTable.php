@@ -8,6 +8,11 @@ class CreateDocumentPinsTable extends Migration
 {
     public function up()
     {
+        // Check if the table already exists before trying to create it
+        if ($this->db->tableExists('document_pins')) {
+            return;
+        }
+
         $this->forge->addField([
             'id' => [
                 'type'           => 'INT',
@@ -43,6 +48,9 @@ class CreateDocumentPinsTable extends Migration
 
     public function down()
     {
-        $this->forge->dropTable('document_pins', true);
+        // Check if the table exists before trying to drop it
+        if ($this->db->tableExists('document_pins')) {
+            $this->forge->dropTable('document_pins', true);
+        }
     }
 }
