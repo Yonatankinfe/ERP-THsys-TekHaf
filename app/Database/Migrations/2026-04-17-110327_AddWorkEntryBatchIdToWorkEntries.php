@@ -10,14 +10,13 @@ class AddWorkEntryBatchIdToWorkEntries extends Migration
     {
         $db = \Config\Database::connect();
 
-        $row = $db->query("SELECT COLUMN_NAME
-            FROM INFORMATION_SCHEMA.COLUMNS
-            WHERE TABLE_SCHEMA = DATABASE()
-              AND TABLE_NAME = 'work_entries'
-              AND COLUMN_NAME = 'work_entry_batch_id'")
-            ->getRowArray();
+        // Check if the table already exists before trying to modify it
+        if (! $db->tableExists('work_entries')) {
+            return;
+        }
 
-        if ($row) {
+        // Check if the column already exists before trying to add it
+        if ($db->fieldExists('work_entry_batch_id', 'work_entries')) {
             return;
         }
 
@@ -37,14 +36,13 @@ class AddWorkEntryBatchIdToWorkEntries extends Migration
     {
         $db = \Config\Database::connect();
 
-        $row = $db->query("SELECT COLUMN_NAME
-            FROM INFORMATION_SCHEMA.COLUMNS
-            WHERE TABLE_SCHEMA = DATABASE()
-              AND TABLE_NAME = 'work_entries'
-              AND COLUMN_NAME = 'work_entry_batch_id'")
-            ->getRowArray();
+        // Check if the table already exists before trying to modify it
+        if (! $db->tableExists('work_entries')) {
+            return;
+        }
 
-        if (! $row) {
+        // Check if the column exists before trying to drop it
+        if (! $db->fieldExists('work_entry_batch_id', 'work_entries')) {
             return;
         }
 

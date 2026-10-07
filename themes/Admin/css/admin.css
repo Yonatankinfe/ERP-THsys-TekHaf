@@ -1230,3 +1230,20 @@ fieldset legend {
     border-bottom-left-radius: 1.75rem;
     border-bottom-right-radius: 1.75rem;
 }
+
+/* admin.css (load after bootstrap.css) */
+.modal .btn-close {
+    position: absolute;
+    inset-block-start: 0;
+    /* top-0 */
+    inset-inline-end: 0;
+    /* end-0 (RTL-safe) */
+    padding: 1rem;
+    /* p-3 */
+    margin: 1rem;
+    /* m-3 */
+    background-color: rgba(var(--bs-secondary-rgb), 0.1);
+    /* bg-secondary bg-opacity-10 */
+    border-radius: 50rem;
+    /* rounded-pill */
+}

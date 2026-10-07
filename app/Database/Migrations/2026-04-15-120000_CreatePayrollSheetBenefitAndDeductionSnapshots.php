@@ -8,6 +8,11 @@ class CreatePayrollSheetBenefitAndDeductionSnapshots extends Migration
 {
     public function up()
     {
+        // Check if the tables already exist before trying to create them
+        if ($this->db->tableExists('payroll_sheet_benefits') && $this->db->tableExists('payroll_sheet_deductions')) {
+            return;
+        }
+
         $this->forge->addField([
             'id' => [
                 'type'           => 'INT',
@@ -99,7 +104,14 @@ class CreatePayrollSheetBenefitAndDeductionSnapshots extends Migration
 
     public function down()
     {
-        $this->forge->dropTable('payroll_sheet_benefits', true);
-        $this->forge->dropTable('payroll_sheet_deductions', true);
+        // Check if the table exists before trying to drop it
+        if ($this->db->tableExists('payroll_sheet_benefits')) {
+            $this->forge->dropTable('payroll_sheet_benefits', true);
+        }
+
+        // Check if the table exists before trying to drop it
+        if ($this->db->tableExists('payroll_sheet_deductions')) {
+            $this->forge->dropTable('payroll_sheet_deductions', true);
+        }
     }
 }

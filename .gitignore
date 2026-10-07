@@ -135,3 +135,12 @@ nb-configuration.xml
 # Custom Modules
 #-------------------------
 app/Modules/Crm/
+
+
+node_modules/
+.next/
+.git/
+*.log
+coverage/
+venv/
+__pycache__/

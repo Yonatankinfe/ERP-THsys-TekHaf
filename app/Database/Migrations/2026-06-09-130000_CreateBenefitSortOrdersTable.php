@@ -8,6 +8,11 @@ class CreateBenefitSortOrdersTable extends Migration
 {
     public function up()
     {
+        // Check if the table already exists before trying to create it
+        if ($this->db->tableExists('benefit_sort_orders')) {
+            return;
+        }
+
         $this->forge->addField([
             'id' => [
                 'type'           => 'INT',
@@ -45,6 +50,9 @@ class CreateBenefitSortOrdersTable extends Migration
 
     public function down()
     {
-        $this->forge->dropTable('benefit_sort_orders', true);
+        // Check if the table exists before trying to drop it
+        if ($this->db->tableExists('benefit_sort_orders')) {
+            $this->forge->dropTable('benefit_sort_orders', true);
+        }
     }
 }

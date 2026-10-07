@@ -10,13 +10,13 @@ class AddAbsentTypeToWorkEntries extends Migration
     {
         $db = \Config\Database::connect();
 
-        $row = $db->query("SELECT COLUMN_NAME
-            FROM INFORMATION_SCHEMA.COLUMNS
-            WHERE TABLE_SCHEMA = DATABASE()
-              AND TABLE_NAME = 'work_entries'
-              AND COLUMN_NAME = 'absent_type'")->getRowArray();
+        // Check if the table already exists before trying to modify it
+        if (! $db->tableExists('work_entries')) {
+            return;
+        }
 
-        if ($row) {
+        // Check if the column already exists before trying to add it
+        if ($db->fieldExists('absent_type', 'work_entries')) {
             return;
         }
 
@@ -27,13 +27,13 @@ class AddAbsentTypeToWorkEntries extends Migration
     {
         $db = \Config\Database::connect();
 
-        $row = $db->query("SELECT COLUMN_NAME
-            FROM INFORMATION_SCHEMA.COLUMNS
-            WHERE TABLE_SCHEMA = DATABASE()
-              AND TABLE_NAME = 'work_entries'
-              AND COLUMN_NAME = 'absent_type'")->getRowArray();
+        // Check if the table already exists before trying to modify it
+        if (! $db->tableExists('work_entries')) {
+            return;
+        }
 
-        if (! $row) {
+        // Check if the column exists before trying to drop it
+        if (! $db->fieldExists('absent_type', 'work_entries')) {
             return;
         }
 

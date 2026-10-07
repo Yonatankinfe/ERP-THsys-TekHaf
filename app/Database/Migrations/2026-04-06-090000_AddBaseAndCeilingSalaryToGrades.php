@@ -10,23 +10,18 @@ class AddBaseAndCeilingSalaryToGrades extends Migration
     {
         $db = \Config\Database::connect();
 
-        $baseExists = $db->query("SELECT COLUMN_NAME
-            FROM INFORMATION_SCHEMA.COLUMNS
-            WHERE TABLE_SCHEMA = DATABASE()
-              AND TABLE_NAME = 'grades'
-              AND COLUMN_NAME = 'base_salary'")->getRowArray();
+        // Check if the table already exists before trying to modify it
+        if (! $db->tableExists('grades')) {
+            return;
+        }
 
-        if (! $baseExists) {
+        // Check if the column already exists before trying to add it
+        if (! $db->fieldExists('base_salary', 'grades')) {
             $db->query("ALTER TABLE `grades` ADD `base_salary` DECIMAL(15,2) NULL DEFAULT NULL AFTER `description`");
         }
 
-        $ceilingExists = $db->query("SELECT COLUMN_NAME
-            FROM INFORMATION_SCHEMA.COLUMNS
-            WHERE TABLE_SCHEMA = DATABASE()
-              AND TABLE_NAME = 'grades'
-              AND COLUMN_NAME = 'ceiling_salary'")->getRowArray();
-
-        if (! $ceilingExists) {
+        // Check if the column already exists before trying to add it
+        if (! $db->fieldExists('ceiling_salary', 'grades')) {
             $db->query("ALTER TABLE `grades` ADD `ceiling_salary` DECIMAL(15,2) NULL DEFAULT NULL AFTER `base_salary`");
         }
     }
@@ -35,23 +30,18 @@ class AddBaseAndCeilingSalaryToGrades extends Migration
     {
         $db = \Config\Database::connect();
 
-        $baseExists = $db->query("SELECT COLUMN_NAME
-            FROM INFORMATION_SCHEMA.COLUMNS
-            WHERE TABLE_SCHEMA = DATABASE()
-              AND TABLE_NAME = 'grades'
-              AND COLUMN_NAME = 'base_salary'")->getRowArray();
+        // Check if the table already exists before trying to modify it
+        if (! $db->tableExists('grades')) {
+            return;
+        }
 
-        if ($baseExists) {
+        // Check if the column exists before trying to drop it
+        if ($db->fieldExists('base_salary', 'grades')) {
             $db->query("ALTER TABLE `grades` DROP COLUMN `base_salary`");
         }
 
-        $ceilingExists = $db->query("SELECT COLUMN_NAME
-            FROM INFORMATION_SCHEMA.COLUMNS
-            WHERE TABLE_SCHEMA = DATABASE()
-              AND TABLE_NAME = 'grades'
-              AND COLUMN_NAME = 'ceiling_salary'")->getRowArray();
-
-        if ($ceilingExists) {
+        // Check if the column exists before trying to drop it
+        if ($db->fieldExists('ceiling_salary', 'grades')) {
             $db->query("ALTER TABLE `grades` DROP COLUMN `ceiling_salary`");
         }
     }

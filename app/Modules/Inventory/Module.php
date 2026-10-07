@@ -16,25 +16,25 @@ class Module extends BaseModule
         // Add to the Content menu
         $sidebar = service('menus');
 
-        $stockTransfer    = new MenuItem([
-            'title'           => lang('Inventory.stockTransferVoucherTitle'),
-            'namedRoute'      => 'stocktransfer-list',
+        // Stock Transfers (TEKHAF v3.0 / HTMX)
+        $stockTransfer = new MenuItem([
+            'title'           => 'Stock Transfers',
+            'namedRoute'      => 'transfers-list',
             'fontAwesomeIcon' => 'fas fa-truck-moving',
-            'permission'      => 'stocktransfer.view',
+            'permission'      => 'stocktransfers.list',
         ]);
+        $sidebar->menu('sidebar')->collection('content')->addItem($stockTransfer);
 
-        //$sidebar->menu('sidebar')->collection('content')->addItem($stockTransfer);
 
 
-        // Warehouse Locations
-        $warehouseLocations    = new MenuItem([
-            'title'           => lang('Inventory.warehouseLocationsTitle'),
-            'namedRoute'      => 'warehouselocations-list',
+        // Warehouses (TEKHAF v3.0 / HTMX)
+        $warehouses = new MenuItem([
+            'title'           => 'Warehouses',
+            'namedRoute'      => 'warehouses-list',
             'fontAwesomeIcon' => 'fas fa-warehouse',
-            'permission'      => 'warehouselocations.list',
+            'permission'      => 'warehouses.list',
         ]);
-        //$sidebar->menu('sidebar')->collection('content')->addItem($warehouseLocations);
-        
-        
+        $sidebar->menu('sidebar')->collection('content')->addItem($warehouses);
     }
+
 }
