@@ -48,6 +48,7 @@
             <thead>
                 <tr>
                     <th scope="col">Transfer</th>
+                    <th scope="col">Date</th>
                     <th scope="col">Route</th>
                     <th scope="col">Status</th>
                     <th scope="col">Requested By</th>
@@ -58,11 +59,9 @@
                 <?php foreach ($transfers as $transfer): ?>
                     <tr>
                         <td>
-                            <div class="st-item__title"><?= esc($transfer->transfer_number) ?></div>
-                            <div class="st-node__code">
-                                <?= esc(date('M d, Y', strtotime((string) $transfer->transfer_date))) ?>
-                            </div>
+                            <a href="<?= $adminLink . 'show/' . (int) $transfer->id ?>" class="font-monospace fw-bold text-primary"><?= esc($transfer->transfer_number) ?></a>
                         </td>
+                        <td><?= esc(date('Y-m-d', strtotime((string) $transfer->transfer_date))) ?></td>
                         <td>
                             <div class="st-route mb-0">
                                 <span class="st-route__node" title="<?= esc($transfer->source_warehouse_name) ?>">

@@ -60,6 +60,9 @@ class StockTransfersController extends AdminController
 
         $result = $this->transferService->listTransfers($filters, $perPage, $page);
 
+        // Calculate stats for dashboard cards
+        $stats = $this->calculateTransferStats();
+
         $data = [
             'transfers'   => $result['items'],
             'total'       => $result['total'],
@@ -69,6 +72,7 @@ class StockTransfersController extends AdminController
             'search'      => $search,
             'status'      => $status,
             'adminLink'   => $this->adminLink,
+            'stats'       => $stats,
         ];
 
         if ($this->request->hasHeader('HX-Request') && $this->request->getGet('target') === 'table') {
@@ -450,6 +454,85 @@ class StockTransfersController extends AdminController
             </div>
         </div>
         HTML;
+    }
+
+    /**
+     * Calculate statistics for the stock transfer dashboard cards.
+     */
+    private function calculateTransferStats(): array
+    {
+        $db    = \Config\Database::connect();
+        $table = 'stock_transfers';
+        $today = date('Y-m-d');
+
+        // ---- Card 1: Total Transfers (all non-deleted) ----
+        $totalRow = $db->table($table)
+            ->select('COUNT(*) as cnt')
+            ->where('deleted_at', null)
+            ->get()->getRowArray();
+        $totalCount = (int) ($totalRow['cnt'] ?? 0);
+
+        // ---- Card 2: Pending Approval (status = requested) ----
+        $pendingRow = $db->table($table)
+            ->select('COUNT(*) as cnt')
+            ->where('deleted_at', null)
+            ->where('status', 'requested')
+            ->get()->getRowArray();
+        $pendingCount = (int) ($pendingRow['cnt'] ?? 0);
+
+        // ---- Card 3: In Transit (status = dispatched) ----
+        $inTransitRow = $db->table($table)
+            ->select('COUNT(*) as cnt')
+            ->where('deleted_at', null)
+            ->where('status', 'dispatched')
+            ->get()->getRowArray();
+        $inTransitCount = (int) ($inTransitRow['cnt'] ?? 0);
+
+        // ---- Card 4: Month-over-Month Growth ----
+        $firstDayOfMonth     = date('Y-m-01');
+        $lastDayOfMonth      = date('Y-m-t');
+        $firstDayOfLastMonth = date('Y-m-01', strtotime('-1 month'));
+        $lastDayOfLastMonth  = date('Y-m-t', strtotime('-1 month'));
+
+        $currentMonthRow = $db->table($table)
+            ->select('COUNT(*) as cnt')
+            ->where('deleted_at', null)
+            ->where('DATE(created_at) >=', $firstDayOfMonth)
+            ->where('DATE(created_at) <=', $lastDayOfMonth)
+            ->get()->getRowArray();
+        $currentMonthCount = (int) ($currentMonthRow['cnt'] ?? 0);
+
+        $lastMonthRow = $db->table($table)
+            ->select('COUNT(*) as cnt')
+            ->where('deleted_at', null)
+            ->where('DATE(created_at) >=', $firstDayOfLastMonth)
+            ->where('DATE(created_at) <=', $lastDayOfLastMonth)
+            ->get()->getRowArray();
+        $lastMonthCount = (int) ($lastMonthRow['cnt'] ?? 0);
+
+        $growth = $lastMonthCount > 0
+            ? (($currentMonthCount - $lastMonthCount) / $lastMonthCount) * 100
+            : ($currentMonthCount > 0 ? 100 : 0);
+
+        // Average transfers per day (past 30 days)
+        $thirtyDaysAgo = date('Y-m-d', strtotime('-30 days'));
+        $past30Row = $db->table($table)
+            ->select('COUNT(*) as cnt')
+            ->where('deleted_at', null)
+            ->where('DATE(created_at) >=', $thirtyDaysAgo)
+            ->where('DATE(created_at) <=', $today)
+            ->get()->getRowArray();
+        $avgPerDay = ((int) ($past30Row['cnt'] ?? 0)) / 30;
+
+        return [
+            'totalCount'    => $totalCount,
+            'pendingCount'  => $pendingCount,
+            'inTransitCount'=> $inTransitCount,
+            'growth'        => round($growth, 1),
+            'avgPerDay'     => round($avgPerDay, 1),
+            'currentMonth'  => $currentMonthCount,
+            'lastMonth'     => $lastMonthCount,
+        ];
     }
 
     /**

@@ -167,7 +167,7 @@ class StockTransferModel extends Model
      */
     public function generateTransferNumber(): string
     {
-        $prefix = 'ST-' . date('Ym') . '-';
+        $prefix = 'ST-' . '-';
 
         $last = $this->builder()
             ->select('transfer_number')
@@ -184,7 +184,7 @@ class StockTransferModel extends Model
             $nextSeq = 1;
         }
 
-        return $prefix . str_pad((string) $nextSeq, 4, '0', STR_PAD_LEFT);
+        return $prefix . str_pad((string) $nextSeq, 7, '0', STR_PAD_LEFT);
     }
 
     /**

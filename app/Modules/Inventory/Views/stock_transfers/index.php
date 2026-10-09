@@ -30,7 +30,44 @@
     </div>
 </div>
 
+<!-- ======================= Statistics strip ======================= -->
+<div class="st-kpis">
+    <div class="st-kpi">
+        <span class="st-kpi__label">Stock Transfers</span>
+        <span class="st-kpi__value"><?= (int) ($stats['totalCount'] ?? 0) ?></span>
+        <span class="st-kpi__meta">all time</span>
+    </div>
+
+    <div class="st-kpi">
+        <span class="st-kpi__label">Pending Approval</span>
+        <span class="st-kpi__value"><?= (int) ($stats['pendingCount'] ?? 0) ?></span>
+        <span class="st-kpi__meta<?= ($stats['pendingCount'] ?? 0) > 0 ? ' st-kpi__meta--warn' : '' ?>">awaiting review</span>
+    </div>
+
+    <div class="st-kpi">
+        <span class="st-kpi__label">In Transit</span>
+        <span class="st-kpi__value"><?= (int) ($stats['inTransitCount'] ?? 0) ?></span>
+        <span class="st-kpi__meta">dispatched, not yet received</span>
+    </div>
+
+    <div class="st-kpi">
+        <span class="st-kpi__label">Growth · Month over Month</span>
+        <span class="st-kpi__value <?= ($stats['growth'] ?? 0) >= 0 ? 'text-success' : 'text-danger' ?>">
+            <?php if (($stats['growth'] ?? 0) >= 0): ?>
+                <i class="fas fa-arrow-up me-1" aria-hidden="true"></i>
+            <?php else: ?>
+                <i class="fas fa-arrow-down me-1" aria-hidden="true"></i>
+            <?php endif ?>
+            <?= abs($stats['growth'] ?? 0) ?>%
+        </span>
+        <span class="st-kpi__meta">
+            avg <?= $stats['avgPerDay'] ?? 0 ?>/day · this month <?= $stats['currentMonth'] ?? 0 ?> · last <?= $stats['lastMonth'] ?? 0 ?>
+        </span>
+    </div>
+</div>
+
 <!-- ======================= Voucher list card ======================= -->
+
 <div class="st-lines">
 
     <!-- Filter toolbar — lives OUTSIDE the htmx swap target so the search
