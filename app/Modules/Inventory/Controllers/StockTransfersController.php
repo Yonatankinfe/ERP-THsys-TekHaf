@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Modules\Inventory\Controllers;
 
 use App\Modules\Inventory\Entities\StockTransferEntity;
+use App\Modules\Inventory\Models\WarehouseBinModel;
 use App\Modules\Inventory\Services\StockTransferService;
 use App\Modules\Inventory\Services\WarehouseService;
+use App\Modules\Items\Models\ItemModel;
 use Bonfire\Core\AdminController;
 use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
@@ -26,6 +28,8 @@ class StockTransfersController extends AdminController
 
     private StockTransferService $transferService;
     private WarehouseService $warehouseService;
+    private ItemModel $itemModel;
+    private WarehouseBinModel $binModel;
 
     public function initController(
         RequestInterface $request,
@@ -36,6 +40,8 @@ class StockTransfersController extends AdminController
 
         $this->transferService  = new StockTransferService();
         $this->warehouseService = new WarehouseService();
+        $this->itemModel        = new ItemModel();
+        $this->binModel         = new WarehouseBinModel();
         $this->adminLink        = site_url(ADMIN_AREA . '/inventory/transfers/');
     }
 
@@ -91,14 +97,39 @@ class StockTransfersController extends AdminController
             return $this->unauthorizedResponse();
         }
 
-        $warehouses     = $this->warehouseService->getActiveWarehousesList();
-        $availableItems = $this->transferService->getAvailableItems();
+        $warehouses = $this->warehouseService->getActiveWarehousesList();
+        $bins       = $this->binModel->where('is_active', 1)->findAll();
 
-        return $this->render($this->viewPrefix . 'create', [
-            'warehouses'     => $warehouses,
-            'availableItems' => $availableItems,
-            'bins'           => [],
-            'adminLink'      => $this->adminLink,
+        return $this->render($this->viewPrefix . 'form', [
+            'transfer'   => null,
+            'warehouses' => $warehouses,
+            'bins'       => $bins,
+            'adminLink'  => $this->adminLink,
+        ]);
+    }
+
+    /**
+     * Display edit form for an existing stock transfer.
+     */
+    public function edit(int $id): ResponseInterface|string
+    {
+        if (! $this->authorize('stocktransfers.create')) {
+            return $this->unauthorizedResponse();
+        }
+
+        $transfer = $this->transferService->getTransferWithItems($id);
+        if ($transfer === null) {
+            return redirect()->to($this->adminLink)->with('error', "Stock Transfer #{$id} not found.");
+        }
+
+        $warehouses = $this->warehouseService->getActiveWarehousesList();
+        $bins       = $this->binModel->where('is_active', 1)->findAll();
+
+        return $this->render($this->viewPrefix . 'form', [
+            'transfer'   => $transfer,
+            'warehouses' => $warehouses,
+            'bins'       => $bins,
+            'adminLink'  => $this->adminLink,
         ]);
     }
 
@@ -120,13 +151,45 @@ class StockTransfersController extends AdminController
             'notes'               => $this->request->getPost('notes'),
         ];
 
-        $items = (array) ($this->request->getPost('items') ?? []);
+        $items = $this->extractItemsFromRequest();
 
         try {
             $transfer = $this->transferService->createRequisition($header, $items, $userId);
 
             return redirect()->to($this->adminLink . 'show/' . (int) $transfer->id)
                 ->with('message', "Stock Transfer Requisition #{$transfer->transfer_number} created successfully.");
+        } catch (Throwable $e) {
+            return redirect()->back()
+                ->withInput()
+                ->with('error', $e->getMessage());
+        }
+    }
+
+    /**
+     * Update an existing stock transfer requisition in DRAFT status.
+     */
+    public function update(int $id): ResponseInterface
+    {
+        if (! $this->authorize('stocktransfers.create')) {
+            return $this->unauthorizedResponse();
+        }
+
+        $userId = (int) (auth()->id() ?? 1);
+
+        $header = [
+            'source_warehouse_id' => $this->request->getPost('source_warehouse_id'),
+            'target_warehouse_id' => $this->request->getPost('target_warehouse_id'),
+            'transfer_date'       => $this->request->getPost('transfer_date'),
+            'notes'               => $this->request->getPost('notes'),
+        ];
+
+        $items = $this->extractItemsFromRequest();
+
+        try {
+            $transfer = $this->transferService->updateRequisition($id, $header, $items, $userId);
+
+            return redirect()->to($this->adminLink . 'show/' . (int) $transfer->id)
+                ->with('message', "Stock Transfer Requisition #{$transfer->transfer_number} updated successfully.");
         } catch (Throwable $e) {
             return redirect()->back()
                 ->withInput()
@@ -159,15 +222,119 @@ class StockTransfersController extends AdminController
      */
     public function addItemRow(): string
     {
-        $index          = (int) ($this->request->getGet('next_item_index') ?? time());
-        $availableItems = $this->transferService->getAvailableItems();
+        $index = (int) ($this->request->getPost('next_item_index') ?? $this->request->getGet('next_item_index') ?? time());
+        $bins  = $this->binModel->where('is_active', 1)->findAll();
 
         return view($this->viewPrefix . 'partials/item_row', [
-            'index'          => $index,
-            'availableItems' => $availableItems,
-            'bins'           => [],
-            'item'           => null,
+            'index'      => $index,
+            'bins'       => $bins,
+            'item'       => null,
+            'isEditable' => true,
         ]);
+    }
+
+    /**
+     * AJAX endpoint: Autocomplete item search for dynamic form fields.
+     */
+    public function searchItems(): ResponseInterface
+    {
+        if (! $this->request->isAJAX()) {
+            throw new \CodeIgniter\Exceptions\PageNotFoundException();
+        }
+
+        $searchTerm = (string) ($this->request->getGet('term') ?? '');
+        $items      = $this->itemModel->searchItems($searchTerm);
+
+        if (empty($items)) {
+            return $this->response->setJSON([
+                'value' => 'No items found matching your search criteria.',
+                'data'  => [],
+            ]);
+        }
+
+        $data = [];
+        foreach ($items as $i) {
+            $itemValueNew = $i->code . ' - ' . strtoupper((string) $i->title);
+            $itemUom      = mb_strtoupper((string) ($i->stocking_unit_measurement ?? 'PCS'));
+
+            $data[] = [
+                'id'              => $i->id,
+                'value'           => $itemValueNew,
+                'title'           => strtoupper((string) $i->title),
+                'code'            => $i->code,
+                'unit_of_measure' => $itemUom,
+            ];
+        }
+
+        return $this->response->setJSON($data);
+    }
+
+    /**
+     * AJAX endpoint: Fetch single item details by code for form population.
+     */
+    public function getItemDetails(): ResponseInterface
+    {
+        if (! $this->request->isAJAX()) {
+            throw new \CodeIgniter\Exceptions\PageNotFoundException();
+        }
+
+        $searchTerm = (string) ($this->request->getGet('searchTerm') ?? '');
+        $items      = $this->itemModel->getItemByCode($searchTerm);
+
+        if (empty($items)) {
+            return $this->response->setJSON([
+                'value' => 'No items found matching your search criteria.',
+                'data'  => [],
+            ]);
+        }
+
+        $data = [];
+        foreach ($items as $item) {
+            $itemName = (string) $item->title;
+            $itemUom  = mb_strtoupper((string) ($item->stocking_unit_measurement ?? 'PCS'));
+
+            $data[] = [
+                'id'                  => $item->id,
+                'value'               => strtoupper($itemName),
+                'title'               => $itemName,
+                'itemid'              => $item->id,
+                'itemcode'            => $item->code,
+                'itemdescription'     => $itemName,
+                'itemunitofmeasure'   => $itemUom,
+                'weightedaveragecost' => $item->weighted_average_cost ?? 0.00,
+            ];
+        }
+
+        return $this->response->setJSON($data);
+    }
+
+    /**
+     * Extract line items array from request POST.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function extractItemsFromRequest(): array
+    {
+        $rawItems = $this->request->getPost('items');
+        if (is_array($rawItems) && ! empty($rawItems)) {
+            return array_values($rawItems);
+        }
+
+        // Support array-per-column post structure fallback
+        $itemIds = (array) ($this->request->getPost('itemid') ?? []);
+        $qtys    = (array) ($this->request->getPost('itemquantity') ?? []);
+        $binIds  = (array) ($this->request->getPost('bin_id') ?? []);
+        $items   = [];
+
+        foreach ($itemIds as $k => $id) {
+            $items[] = [
+                'item_id'       => (int) $id,
+                'requested_qty' => (float) ($qtys[$k] ?? 1.0),
+                'bin_id'        => ! empty($binIds[$k]) ? (int) $binIds[$k] : null,
+            ];
+        }
+
+        return $items;
     }
 
     /**

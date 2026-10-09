@@ -89,6 +89,12 @@ elseif ($transfer->canBeApproved())   { $workflowStep = 1; }
             <i class="fas fa-arrow-left" aria-hidden="true"></i>Back
         </a>
 
+        <?php if ($transfer->isEditable()): ?>
+            <a href="<?= $adminLink . 'edit/' . (int) $transfer->id ?>" class="st-btn st-btn--outline">
+                <i class="fas fa-edit" aria-hidden="true"></i>Edit Requisition
+            </a>
+        <?php endif; ?>
+
         <?php if ($transfer->canSubmit()): ?>
             <button type="button" class="st-btn st-btn--primary"
                     hx-post="<?= $adminLink . 'submit-approval/' . (int) $transfer->id ?>"

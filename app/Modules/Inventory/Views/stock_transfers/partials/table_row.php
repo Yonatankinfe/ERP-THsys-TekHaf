@@ -76,6 +76,17 @@
                 <i class="fas fa-eye"></i>
             </a>
 
+            <!-- Edit Button (Draft Only) -->
+            <?php if ($transfer->isEditable()): ?>
+                <a
+                    href="<?= $adminLink . 'edit/' . (int) $transfer->id ?>"
+                    class="btn btn-outline-primary"
+                    title="Edit Transfer Requisition"
+                >
+                    <i class="fas fa-edit"></i>
+                </a>
+            <?php endif; ?>
+
             <!-- State Machine Action 1: Submit for Approval (Draft) -->
             <?php if ($transfer->canSubmit()): ?>
                 <button
