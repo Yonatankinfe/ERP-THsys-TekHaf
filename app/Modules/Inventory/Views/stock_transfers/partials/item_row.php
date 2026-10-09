@@ -70,11 +70,11 @@ $selectedBinId  = (int) ($item->bin_id ?? old("items.{$index}.bin_id", 0));
     <td style="width: 10%;" class="text-center text-nowrap">
         <button
             type="button"
-            class="btn btn-outline-danger btn-sm rounded-pill px-2"
+            class="btn btn-outline-danger btn-sm"
             title="Remove line"
             onclick="this.closest('tr').remove();"
         >
-            <i class="fas fa-times"></i>
+            <span class="fas fa-trash-alt"></span>
         </button>
     </td>
 </tr>

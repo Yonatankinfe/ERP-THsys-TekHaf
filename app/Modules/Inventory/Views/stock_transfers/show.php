@@ -1,226 +1,347 @@
 <?php $this->extend('master') ?>
-
 <?php $this->section('main') ?>
 
-<!-- Breadcrumbs Header -->
-<div class="row align-items-center mb-4">
-    <div class="col">
-        <nav aria-label="breadcrumb">
-            <ol class="breadcrumb mb-1 text-muted small">
-                <li class="breadcrumb-item"><a href="<?= site_url(ADMIN_AREA) ?>" class="text-decoration-none">Dashboard</a></li>
-                <li class="breadcrumb-item"><a href="<?= $adminLink ?>" class="text-decoration-none">Stock Transfers</a></li>
+<?= load_module_css('Inventory', 'inventory') ?>
+
+<?php
+// ---------------------------------------------------------------------------
+// View state — everything below is derived from the entity's existing
+// capability methods and totals helpers; no entity or controller changes.
+// ---------------------------------------------------------------------------
+ $lineCount       = count($transfer->items);
+ $totalRequested  = (float) $transfer->getTotalRequestedQty();
+ $totalDispatched = (float) $transfer->getTotalDispatchedQty();
+ $totalReceived   = (float) $transfer->getTotalReceivedQty();
+
+// Variance lines (only meaningful once the voucher has been received).
+ $varianceLines = 0;
+if ($transfer->isReceived()) {
+    foreach ($transfer->items as $item) {
+        // 0.005 epsilon absorbs float dust (e.g. 3 - 2.9 = 0.10000000000009).
+        if (abs((float) $item->getVariance()) > 0.005) {
+            $varianceLines++;
+        }
+    }
+}
+
+// Workflow position from capability methods only: 0 Created · 1 Submitted ·
+// 2 Approved · 3 Dispatched · 4 Received.
+ $workflowStep = 0;
+if ($transfer->isReceived())          { $workflowStep = 4; }
+elseif ($transfer->canBeReceived())   { $workflowStep = 3; }
+elseif ($transfer->canBeDispatched()) { $workflowStep = 2; }
+elseif ($transfer->canBeApproved())   { $workflowStep = 1; }
+
+// Terminal state: once rejected or cancelled, no capability remains.
+ $isClosed = ! $transfer->canSubmit() && ! $transfer->canBeApproved()
+    && ! $transfer->canBeDispatched() && ! $transfer->canBeReceived()
+    && ! $transfer->isReceived();
+
+ $dispatchedPct = $totalRequested > 0 ? min(100, (int) round($totalDispatched / $totalRequested * 100)) : 0;
+ $fulfilledPct  = $totalRequested > 0 ? min(100, (int) round($totalReceived   / $totalRequested * 100)) : 0;
+
+ $workflowSteps = [
+    ['Created',    'Draft saved'],
+    ['Submitted',  'Awaiting approval'],
+    ['Approved',   'Cleared for dispatch'],
+    ['Dispatched', 'In transit'],
+    ['Received',   'Stock booked in'],
+];
+?>
+
+<!-- ======================= Page header ======================= -->
+<div class="st-head">
+    <div class="st-head__main">
+        <nav class="st-breadcrumb" aria-label="breadcrumb">
+            <ol class="breadcrumb mb-1">
+                <li class="breadcrumb-item"><a href="<?= site_url(ADMIN_AREA) ?>">Dashboard</a></li>
+                <li class="breadcrumb-item"><a href="<?= $adminLink ?>">Stock Transfers</a></li>
                 <li class="breadcrumb-item active" aria-current="page"><?= esc($transfer->transfer_number) ?></li>
             </ol>
         </nav>
-        <div class="d-flex align-items-center gap-3">
-            <h2 class="h3 fw-bold text-dark mb-0 font-monospace">
-                <?= esc($transfer->transfer_number) ?>
-            </h2>
+
+        <div class="st-head__title-row">
+            <h1 class="st-head__title"><?= esc($transfer->transfer_number) ?></h1>
             <?= $transfer->getStatusBadge() ?>
             <?php if ($transfer->hasVariance()): ?>
-                <span class="badge bg-warning text-dark">
-                    <i class="fas fa-exclamation-triangle me-1"></i>Variance Detected
+                <span class="st-chip st-chip--warning">
+                    <i class="fas fa-triangle-exclamation" aria-hidden="true"></i>Variance Detected
                 </span>
             <?php endif; ?>
         </div>
+
+        <p class="st-head__sub">
+            <span class="st-head__route">
+                <strong><?= esc($transfer->source_warehouse_name) ?></strong>
+                <i class="fas fa-arrow-right-long" aria-hidden="true"></i>
+                <strong><?= esc($transfer->target_warehouse_name) ?></strong>
+            </span>
+            <span aria-hidden="true">·</span>
+            <span><?= esc(date('M d, Y', strtotime((string) $transfer->transfer_date))) ?></span>
+            <span aria-hidden="true">·</span>
+            <span><?= $lineCount ?> line<?= $lineCount === 1 ? '' : 's' ?></span>
+        </p>
     </div>
 
-    <!-- Workflow Action Buttons -->
-    <div class="col-auto d-flex gap-2">
-        <a href="<?= $adminLink ?>" class="btn btn-outline-secondary rounded-pill px-3">
-            <i class="fas fa-arrow-left me-1"></i>Back
+    <!-- Workflow actions — same hx wiring as before, restyled. -->
+    <div class="st-head__actions">
+        <a href="<?= $adminLink ?>" class="st-btn st-btn--ghost">
+            <i class="fas fa-arrow-left" aria-hidden="true"></i>Back
         </a>
 
-        <!-- Submit for Approval (Draft) -->
         <?php if ($transfer->canSubmit()): ?>
-            <button
-                type="button"
-                class="btn btn-warning rounded-pill px-3"
-                hx-post="<?= $adminLink . 'submit-approval/' . (int) $transfer->id ?>"
-                hx-confirm="Submit transfer for managerial approval?"
-            >
-                <i class="fas fa-paper-plane me-1"></i>Submit for Approval
+            <button type="button" class="st-btn st-btn--primary"
+                    hx-post="<?= $adminLink . 'submit-approval/' . (int) $transfer->id ?>"
+                    hx-confirm="Submit transfer for managerial approval?">
+                <i class="fas fa-paper-plane" aria-hidden="true"></i>Submit for Approval
             </button>
         <?php endif; ?>
 
-        <!-- Approve / Reject (Requested) -->
         <?php if ($transfer->canBeApproved()): ?>
-            <button
-                type="button"
-                class="btn btn-success rounded-pill px-3"
-                hx-post="<?= $adminLink . 'approve/' . (int) $transfer->id ?>"
-                hx-confirm="Confirm approval of stock transfer?"
-            >
-                <i class="fas fa-check me-1"></i>Approve
+            <button type="button" class="st-btn st-btn--success"
+                    hx-post="<?= $adminLink . 'approve/' . (int) $transfer->id ?>"
+                    hx-confirm="Confirm approval of stock transfer?">
+                <i class="fas fa-check" aria-hidden="true"></i>Approve
             </button>
 
-            <button
-                type="button"
-                class="btn btn-danger rounded-pill px-3"
-                hx-get="<?= $adminLink . 'status-modal/' . (int) $transfer->id . '?action=reject' ?>"
-                hx-target="#modals-container"
-                hx-swap="innerHTML"
-            >
-                <i class="fas fa-times me-1"></i>Reject
+            <button type="button" class="st-btn st-btn--danger"
+                    hx-get="<?= $adminLink . 'status-modal/' . (int) $transfer->id . '?action=reject' ?>"
+                    hx-target="#modals-container" hx-swap="innerHTML">
+                <i class="fas fa-ban" aria-hidden="true"></i>Reject
             </button>
         <?php endif; ?>
 
-        <!-- Dispatch (Approved) -->
         <?php if ($transfer->canBeDispatched()): ?>
-            <button
-                type="button"
-                class="btn btn-primary rounded-pill px-3"
-                hx-get="<?= $adminLink . 'status-modal/' . (int) $transfer->id . '?action=dispatch' ?>"
-                hx-target="#modals-container"
-                hx-swap="innerHTML"
-            >
-                <i class="fas fa-truck me-1"></i>Dispatch Items
+            <button type="button" class="st-btn st-btn--primary"
+                    hx-get="<?= $adminLink . 'status-modal/' . (int) $transfer->id . '?action=dispatch' ?>"
+                    hx-target="#modals-container" hx-swap="innerHTML">
+                <i class="fas fa-truck" aria-hidden="true"></i>Dispatch Items
             </button>
         <?php endif; ?>
 
-        <!-- Receive (Dispatched) -->
         <?php if ($transfer->canBeReceived()): ?>
-            <button
-                type="button"
-                class="btn btn-success rounded-pill px-3"
-                hx-get="<?= $adminLink . 'status-modal/' . (int) $transfer->id . '?action=receive' ?>"
-                hx-target="#modals-container"
-                hx-swap="innerHTML"
-            >
-                <i class="fas fa-box-open me-1"></i>Receive & Verify
+            <button type="button" class="st-btn st-btn--success"
+                    hx-get="<?= $adminLink . 'status-modal/' . (int) $transfer->id . '?action=receive' ?>"
+                    hx-target="#modals-container" hx-swap="innerHTML">
+                <i class="fas fa-box-open" aria-hidden="true"></i>Receive &amp; Verify
             </button>
         <?php endif; ?>
     </div>
 </div>
 
-<!-- Details Summary Grid -->
-<div class="row g-4 mb-4">
-    <div class="col-md-6 col-lg-3">
-        <div class="card shadow-sm border-0 rounded-3 h-100 p-3">
-            <div class="text-muted small text-uppercase fw-semibold mb-1">Source Warehouse</div>
-            <div class="h5 fw-bold mb-0 text-dark">
-                <i class="fas fa-warehouse text-secondary me-2"></i>
-                <?= esc($transfer->source_warehouse_name) ?>
-            </div>
-            <div class="small text-muted font-monospace">[<?= esc($transfer->source_warehouse_code) ?>]</div>
-        </div>
+<!-- ======================= Workflow progress ======================= -->
+<?php if ($isClosed): ?>
+    <div class="st-closed-note" role="note">
+        <i class="fas fa-ban" aria-hidden="true"></i>
+        <span>
+            This transfer has been rejected or cancelled — the workflow is closed
+            and no further actions are available.
+        </span>
+    </div>
+<?php else: ?>
+    <ol class="st-stepper d-none" aria-label="Transfer workflow progress">
+        <?php foreach ($workflowSteps as $i => [$stepLabel, $stepHint]): ?>
+            <li class="st-step<?= $i < $workflowStep ? ' is-reached' : '' ?><?= $i === $workflowStep ? ' is-current' : '' ?>">
+                <span class="st-step__dot" aria-hidden="true">
+                    <?php if ($i < $workflowStep): ?>
+                        <i class="fas fa-check"></i>
+                    <?php else: ?>
+                        <?= $i + 1 ?>
+                    <?php endif; ?>
+                </span>
+                <span class="st-step__text">
+                    <span class="st-step__label"><?= esc($stepLabel) ?></span>
+                    <span class="st-step__hint"><?= esc($stepHint) ?></span>
+                </span>
+            </li>
+        <?php endforeach; ?>
+    </ol>
+<?php endif; ?>
+
+<!-- ======================= Fulfilment summary ======================= -->
+<div class="st-kpis">
+    <div class="st-kpi">
+        <span class="st-kpi__label">Line Items</span>
+        <span class="st-kpi__value"><?= $lineCount ?></span>
+        <?php if ($varianceLines > 0): ?>
+            <span class="st-kpi__meta st-kpi__meta--warn">
+                <?= $varianceLines ?> line<?= $varianceLines === 1 ? '' : 's' ?> with variance
+            </span>
+        <?php else: ?>
+            <span class="st-kpi__meta"><?= $transfer->isReceived() ? 'no variance detected' : 'on this voucher' ?></span>
+        <?php endif; ?>
     </div>
 
-    <div class="col-md-6 col-lg-3">
-        <div class="card shadow-sm border-0 rounded-3 h-100 p-3">
-            <div class="text-muted small text-uppercase fw-semibold mb-1">Target Warehouse</div>
-            <div class="h5 fw-bold mb-0 text-dark">
-                <i class="fas fa-warehouse text-primary me-2"></i>
-                <?= esc($transfer->target_warehouse_name) ?>
-            </div>
-            <div class="small text-muted font-monospace">[<?= esc($transfer->target_warehouse_code) ?>]</div>
-        </div>
+    <div class="st-kpi">
+        <span class="st-kpi__label">Requested Qty</span>
+        <span class="st-kpi__value"><?= number_format($totalRequested, 2) ?></span>
+        <span class="st-kpi__meta">sum of all lines</span>
     </div>
 
-    <div class="col-md-6 col-lg-3">
-        <div class="card shadow-sm border-0 rounded-3 h-100 p-3">
-            <div class="text-muted small text-uppercase fw-semibold mb-1">Transfer Date</div>
-            <div class="h5 fw-bold mb-0 text-dark">
-                <i class="far fa-calendar-alt text-info me-2"></i>
-                <?= esc(date('M d, Y', strtotime((string) $transfer->transfer_date))) ?>
-            </div>
-            <div class="small text-muted">Created: <?= esc(date('Y-m-d H:i', strtotime((string) $transfer->created_at))) ?></div>
-        </div>
+    <div class="st-kpi">
+        <span class="st-kpi__label">Dispatched Qty</span>
+        <span class="st-kpi__value"><?= number_format($totalDispatched, 2) ?></span>
+        <span class="st-kpi__meta"><?= $totalDispatched > 0 ? $dispatchedPct . '% of requested' : 'awaiting dispatch' ?></span>
+        <span class="st-kpi__bar"><span class="st-kpi__fill" style="width: <?= $dispatchedPct ?>%"></span></span>
     </div>
 
-    <div class="col-md-6 col-lg-3">
-        <div class="card shadow-sm border-0 rounded-3 h-100 p-3">
-            <div class="text-muted small text-uppercase fw-semibold mb-1">Users & Approval</div>
-            <div class="h6 fw-bold mb-1 text-dark">
-                Requested by: <span class="fw-normal"><?= esc($transfer->requester_name) ?></span>
-            </div>
-            <div class="small text-muted">
-                Approver: <?= esc($transfer->approver_name ?? '—') ?>
-            </div>
-        </div>
+    <div class="st-kpi">
+        <span class="st-kpi__label">Received Qty</span>
+        <span class="st-kpi__value"><?= number_format($totalReceived, 2) ?></span>
+        <span class="st-kpi__meta"><?= $totalReceived > 0 ? $fulfilledPct . '% fulfilled' : 'awaiting receipt' ?></span>
+        <span class="st-kpi__bar"><span class="st-kpi__fill st-kpi__fill--success" style="width: <?= $fulfilledPct ?>%"></span></span>
     </div>
 </div>
 
-<!-- Notes / Logs Section -->
+<!-- ======================= Route & parties ======================= -->
+<div class="st-card st-overview">
+    <div class="st-overview__route">
+        <div class="st-node">
+            <span class="st-node__icon" aria-hidden="true"><i class="fas fa-warehouse"></i></span>
+            <span class="st-node__text">
+                <span class="st-node__role">Source</span>
+                <span class="st-node__name"><?= esc($transfer->source_warehouse_name) ?></span>
+                <span class="st-node__code"><?= esc($transfer->source_warehouse_code) ?></span>
+            </span>
+        </div>
+
+        <span class="st-overview__flow" aria-hidden="true"><i class="fas fa-arrow-right-long"></i></span>
+
+        <div class="st-node st-node--to">
+            <span class="st-node__icon" aria-hidden="true"><i class="fas fa-location-dot"></i></span>
+            <span class="st-node__text">
+                <span class="st-node__role">Destination</span>
+                <span class="st-node__name"><?= esc($transfer->target_warehouse_name) ?></span>
+                <span class="st-node__code"><?= esc($transfer->target_warehouse_code) ?></span>
+            </span>
+        </div>
+    </div>
+
+    <dl class="st-defgrid">
+        <div class="st-defgrid__item">
+            <dt class="st-defgrid__label">Transfer Date</dt>
+            <dd class="st-defgrid__value"><?= esc(date('M d, Y', strtotime((string) $transfer->transfer_date))) ?></dd>
+        </div>
+        <div class="st-defgrid__item">
+            <dt class="st-defgrid__label">Created</dt>
+            <dd class="st-defgrid__value st-defgrid__value--muted"><?= esc(date('Y-m-d H:i', strtotime((string) $transfer->created_at))) ?></dd>
+        </div>
+        <div class="st-defgrid__item">
+            <dt class="st-defgrid__label">Requested By</dt>
+            <dd class="st-defgrid__value"><?= esc($transfer->requester_name) ?></dd>
+        </div>
+        <div class="st-defgrid__item">
+            <dt class="st-defgrid__label">Approved By</dt>
+            <dd class="st-defgrid__value<?= empty($transfer->approver_name) ? ' st-defgrid__value--muted' : '' ?>">
+                <?= esc($transfer->approver_name ?? '—') ?>
+            </dd>
+        </div>
+    </dl>
+</div>
+
+<!-- ======================= Notes / workflow log ======================= -->
 <?php if (! empty($transfer->notes)): ?>
-    <div class="card shadow-sm border-0 rounded-3 mb-4">
-        <div class="card-header bg-white border-bottom py-2">
-            <span class="fw-semibold text-muted small text-uppercase"><i class="fas fa-sticky-note me-1"></i>Notes & Workflow Log</span>
+    <div class="st-notes">
+        <div class="st-notes__title">
+            <i class="fas fa-sticky-note" aria-hidden="true"></i>Notes &amp; Workflow Log
         </div>
-        <div class="card-body p-3 bg-light">
-            <pre class="mb-0 small text-dark" style="white-space: pre-wrap; font-family: inherit;"><?= esc($transfer->notes) ?></pre>
-        </div>
+        <p class="st-notes__body"><?= nl2br(esc($transfer->notes)) ?></p>
     </div>
 <?php endif; ?>
 
-<!-- Items Table Card -->
-<div class="card shadow-sm border-0 rounded-3 mb-4">
-    <div class="card-header bg-white border-bottom py-3">
-        <h5 class="card-title fw-bold text-dark mb-0">
-            <i class="fas fa-list-check text-primary me-2"></i>Voucher Line Items
-        </h5>
+<!-- ======================= Voucher line items ======================= -->
+<div class="st-lines">
+    <div class="st-lines__head">
+        <div class="st-lines__head-text">
+            <h2 class="st-lines__title">Voucher Line Items</h2>
+            <p class="st-lines__sub">Requested · dispatched · received quantities per line</p>
+        </div>
+        <?php if ($varianceLines > 0): ?>
+            <span class="st-chip st-chip--warning">
+                <i class="fas fa-triangle-exclamation" aria-hidden="true"></i>
+                <?= $varianceLines ?> line<?= $varianceLines === 1 ? '' : 's' ?> with variance
+            </span>
+        <?php endif; ?>
     </div>
-    <div class="card-body p-0">
-        <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                <thead class="table-light border-bottom">
+
+    <div class="st-table-wrap">
+        <table class="st-table st-table--audit">
+            <thead>
+                <tr>
+                    <th scope="col" class="st-th--num">#</th>
+                    <th scope="col">Material / Item</th>
+                    <th scope="col" class="st-th--num">Requested</th>
+                    <th scope="col" class="st-th--num">Dispatched</th>
+                    <th scope="col" class="st-th--num">Received</th>
+                    <th scope="col" class="st-th--var">Variance</th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php foreach ($transfer->items as $i => $item): ?>
+                    <?php $variance = (float) $item->getVariance(); ?>
                     <tr>
-                        <th scope="col" class="py-3 px-3" style="width: 10%;">#</th>
-                        <th scope="col" class="py-3" style="width: 40%;">Material / Item</th>
-                        <th scope="col" class="py-3 text-end" style="width: 15%;">Requested Qty</th>
-                        <th scope="col" class="py-3 text-end" style="width: 15%;">Dispatched Qty</th>
-                        <th scope="col" class="py-3 text-end" style="width: 15%;">Received Qty</th>
-                        <th scope="col" class="py-3 text-center" style="width: 5%;">Variance</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <?php $lineIndex = 1; ?>
-                    <?php foreach ($transfer->items as $item): ?>
-                        <tr>
-                            <td class="px-3 text-muted"><?= $lineIndex++ ?></td>
-                            <td>
-                                <div class="fw-bold text-dark">[<?= esc($item->item_code ?? 'ITEM') ?>] <?= esc($item->item_title ?? '') ?></div>
+                        <td class="st-td--ln"><?= $i + 1 ?></td>
+                        <td>
+                            <div class="st-item__title"><?= esc($item->item_title ?? '') ?></div>
+                            <div class="st-item__code">
+                                <?= esc($item->item_code ?? 'ITEM') ?>
                                 <?php if (! empty($item->bin_code)): ?>
-                                    <div class="small text-muted font-monospace"><i class="fas fa-box text-secondary me-1"></i>Bin: <?= esc($item->bin_code) ?></div>
+                                    <span class="st-item__bin">
+                                        <i class="fas fa-box" aria-hidden="true"></i>Bin <?= esc($item->bin_code) ?>
+                                    </span>
                                 <?php endif; ?>
-                            </td>
-                            <td class="text-end font-monospace">
-                                <?= number_format((float) $item->requested_qty, 2) ?>
-                            </td>
-                            <td class="text-end font-monospace text-primary">
-                                <?= number_format((float) $item->dispatched_qty, 2) ?>
-                            </td>
-                            <td class="text-end font-monospace text-success">
-                                <?= number_format((float) $item->received_qty, 2) ?>
-                            </td>
-                            <td class="text-center font-monospace">
-                                <?php if ($transfer->isReceived()): ?>
-                                    <?php $var = $item->getVariance(); ?>
-                                    <?php if ($var > 0): ?>
-                                        <span class="badge bg-danger">-<?= number_format($var, 2) ?></span>
-                                    <?php elseif ($var < 0): ?>
-                                        <span class="badge bg-warning text-dark">+<?= number_format(abs($var), 2) ?></span>
-                                    <?php else: ?>
-                                        <span class="badge bg-success"><i class="fas fa-check"></i></span>
-                                    <?php endif; ?>
+                            </div>
+                        </td>
+                        <td class="st-td--num"><?= number_format((float) $item->requested_qty, 2) ?></td>
+                        <td class="st-td--num<?= $item->dispatched_qty > 0 ? ' is-disp' : '' ?>">
+                            <?= number_format((float) $item->dispatched_qty, 2) ?>
+                        </td>
+                        <td class="st-td--num<?= $item->received_qty > 0 ? ' is-recv' : '' ?>">
+                            <?= number_format((float) $item->received_qty, 2) ?>
+                        </td>
+                        <td class="st-td--var">
+                            <?php if ($transfer->isReceived()): ?>
+                                <?php if ($variance > 0.005): ?>
+                                    <span class="st-variance is-short">
+                                        <i class="fas fa-arrow-down" aria-hidden="true"></i>
+                                        <span>Short <?= number_format($variance, 2) ?></span>
+                                    </span>
+                                <?php elseif ($variance < -0.005): ?>
+                                    <span class="st-variance is-over">
+                                        <i class="fas fa-arrow-up" aria-hidden="true"></i>
+                                        <span>Over +<?= number_format(abs($variance), 2) ?></span>
+                                    </span>
                                 <?php else: ?>
-                                    <span class="text-muted">—</span>
+                                    <span class="st-variance is-match">
+                                        <i class="fas fa-check" aria-hidden="true"></i>
+                                        <span>Match</span>
+                                    </span>
                                 <?php endif; ?>
-                            </td>
-                        </tr>
-                    <?php endforeach; ?>
-                </tbody>
-                <tfoot class="table-light border-top fw-bold">
+                            <?php else: ?>
+                                <span class="st-pending" aria-hidden="true">—</span>
+                                <span class="visually-hidden">pending receipt</span>
+                            <?php endif; ?>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+
+                <?php if ($lineCount === 0): ?>
+                    <tr><td colspan="6" class="st-empty">No line items on this voucher.</td></tr>
+                <?php endif; ?>
+            </tbody>
+
+            <?php if ($lineCount > 0): ?>
+                <tfoot>
                     <tr>
-                        <td colspan="2" class="px-3 text-end">Totals:</td>
-                        <td class="text-end font-monospace"><?= number_format($transfer->getTotalRequestedQty(), 2) ?></td>
-                        <td class="text-end font-monospace text-primary"><?= number_format($transfer->getTotalDispatchedQty(), 2) ?></td>
-                        <td class="text-end font-monospace text-success"><?= number_format($transfer->getTotalReceivedQty(), 2) ?></td>
+                        <td colspan="2" class="st-tf__label">Totals</td>
+                        <td class="st-td--num"><?= number_format($totalRequested, 2) ?></td>
+                        <td class="st-td--num<?= $totalDispatched > 0 ? ' is-disp' : '' ?>"><?= number_format($totalDispatched, 2) ?></td>
+                        <td class="st-td--num<?= $totalReceived > 0 ? ' is-recv' : '' ?>"><?= number_format($totalReceived, 2) ?></td>
                         <td></td>
                     </tr>
                 </tfoot>
-            </table>
-        </div>
+            <?php endif; ?>
+        </table>
     </div>
 </div>
 
