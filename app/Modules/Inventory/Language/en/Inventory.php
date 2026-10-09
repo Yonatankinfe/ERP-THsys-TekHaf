@@ -16,6 +16,7 @@ return [
     'newTransfer'           => 'New transfer',    
     'newStockTransfer'           => 'New stock transfer',
     'editStockTransfer'          => 'Edit stock transfer',
+    'editTransfer'          => 'Edit transfer',
     'labelSTV'    => 'STV',
     'labelSTVNumber'       => 'STV number',
     'verticalBar'               => '|',    

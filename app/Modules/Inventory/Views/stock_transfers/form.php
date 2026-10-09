@@ -7,77 +7,82 @@
  * @var list<\App\Modules\Inventory\Entities\WarehouseBinEntity> $bins
  * @var string $adminLink
  */
-$this->extend('master');
-$this->section('main');
+ $this->extend('master');
+ $this->section('main');
 
-$isNew        = ! isset($transfer) || empty($transfer->id);
-$isEditable   = $isNew || (isset($transfer) && $transfer->isEditable());
+ $isNew        = ! isset($transfer) || empty($transfer->id);
+ $isEditable   = $isNew || (isset($transfer) && $transfer->isEditable());
 
-$sourceWarehouseId = (int) old('source_warehouse_id', $transfer->source_warehouse_id ?? 0);
-$targetWarehouseId = (int) old('target_warehouse_id', $transfer->target_warehouse_id ?? 0);
-$transferDate      = old('transfer_date', ! empty($transfer->transfer_date) ? date('Y-m-d', strtotime((string) $transfer->transfer_date)) : date('Y-m-d'));
-$notes             = old('notes', $transfer->notes ?? '');
+ $sourceWarehouseId = (int) old('source_warehouse_id', $transfer->source_warehouse_id ?? 0);
+ $targetWarehouseId = (int) old('target_warehouse_id', $transfer->target_warehouse_id ?? 0);
+ $transferDate      = old('transfer_date', ! empty($transfer->transfer_date) ? date('Y-m-d', strtotime((string) $transfer->transfer_date)) : date('Y-m-d'));
+ $notes             = old('notes', $transfer->notes ?? '');
 
-$existingItems  = isset($transfer->items) && ! empty($transfer->items) ? $transfer->items : [];
-$nextItemIndex  = ! empty($existingItems) ? count($existingItems) + 1 : 2;
+ $existingItems  = isset($transfer->items) && ! empty($transfer->items) ? $transfer->items : [];
+ $nextItemIndex  = ! empty($existingItems) ? count($existingItems) + 1 : 2;
+
+ $pageTitle = $isNew
+    ? (lang('Inventory.newTransfer') ?? 'New Stock Transfer')
+    : (lang('Inventory.editTransfer') ?? 'Edit Stock Transfer') . ' #' . esc($transfer->transfer_number);
 ?>
 
-<!-- Breadcrumbs & Header -->
-<x-page-head>
-    <div class="row align-items-center">
-        <div class="col">
-            <ol class="breadcrumb mb-1 fs-12">
+<?= load_module_css('Inventory', 'inventory') ?>
+
+<!-- ======================= Page header ======================= -->
+<div class="st-head mt-2">
+    <div class="st-head__main">
+        <nav class="st-breadcrumb" aria-label="breadcrumb">
+            <ol class="breadcrumb mb-1">
                 <li class="breadcrumb-item"><a href="<?= site_url(ADMIN_AREA) ?>">Dashboard</a></li>
                 <li class="breadcrumb-item"><a href="<?= $adminLink ?>"><?= lang('Inventory.stockTransfersTitle') ?? 'Stock Transfers' ?></a></li>
-                <li class="breadcrumb-item active">
-                    <?= $isNew ? (lang('Inventory.newTransfer') ?? 'New Transfer') : 'Edit #' . esc($transfer->transfer_number) ?>
+                <li class="breadcrumb-item active" aria-current="page">
+                    <?= $isNew ? (lang('Inventory.newTransfer') ?? 'New') : '#' . esc($transfer->transfer_number) ?>
                 </li>
             </ol>
-            <h2 class="mb-0 fw-semibold">
-                <?= $isNew ? (lang('Inventory.newTransfer') ?? 'New Stock Transfer') : 'Edit Stock Transfer #' . esc($transfer->transfer_number) ?>
-            </h2>
-            <small class="text-muted">
-                <?= $isNew ? (lang('Inventory.newStockTransferSubtitle') ?? 'Create and route a warehouse-to-warehouse stock transfer requisition') : 'Update requisition details and manage line items' ?>
-            </small>
-        </div>
+        </nav>
 
-        <?php if (! $isNew): ?>
-            <div class="col-auto d-flex align-items-center gap-2">
+        <div class="st-head__title-row">
+            <h1 class="st-head__title"><?= $pageTitle ?></h1>
+            <?php if (! $isNew): ?>
                 <?= $transfer->getStatusBadge() ?>
-                <a href="<?= $adminLink . 'show/' . (int) $transfer->id ?>" class="btn btn-outline-primary rounded-pill px-3 btn-sm">
-                    <i class="fas fa-eye me-1"></i>Show Details
-                </a>
-            </div>
-        <?php endif; ?>
-    </div>
-</x-page-head>
-
-<!-- Restricted Access Alert for Non-Draft Records -->
-<?php if (! $isEditable): ?>
-    <div class="alert alert-warning border-left-warning shadow-sm mb-4" role="alert">
-        <div class="d-flex align-items-start">
-            <i class="fas fa-lock me-3 mt-1 fa-2x text-warning"></i>
-            <div>
-                <h5 class="alert-heading fw-bold mb-1">Restricted Access: Record Finalized</h5>
-                <p class="mb-1">
-                    This <strong>Stock Transfer</strong> has been processed and is currently in
-                    <strong><?= strtoupper(esc($transfer->status)) ?></strong> status.
-                </p>
-                <p class="mb-0 small text-muted">
-                    To maintain audit trail integrity, modifications to non-draft records are prohibited. The form is now in <strong>Read-Only</strong> mode.
-                </p>
-            </div>
+            <?php endif; ?>
         </div>
+
+        <p class="st-head__sub">
+            <?= $isNew
+                ? (lang('Inventory.newStockTransferSubtitle') ?? 'Create and route a warehouse-to-warehouse stock transfer requisition')
+                : 'Update requisition details and manage line items.' ?>
+        </p>
+    </div>
+
+    <div class="st-head__actions">
+        <?php if (! $isNew): ?>
+            <a href="<?= $adminLink . 'show/' . (int) $transfer->id ?>" class="st-btn st-btn--ghost">
+                <i class="fas fa-eye" aria-hidden="true"></i>Show
+            </a>
+        <?php endif; ?>
+        <a href="<?= $adminLink ?>" class="st-btn st-btn--ghost">
+            <i class="fas fa-arrow-left" aria-hidden="true"></i>Back
+        </a>
+    </div>
+</div>
+
+<!-- Read-only banner (std. §15 — persistent condition) -->
+<?php if (! $isEditable): ?>
+    <div class="alert alert-warning d-flex align-items-start gap-2" role="alert">
+        <i class="fas fa-lock flex-shrink-0 mt-1" aria-hidden="true"></i>
+        <span>
+            <strong>Read-only — record finalized.</strong>
+            This transfer is in <strong><?= strtoupper(esc($transfer->status)) ?></strong> status.
+            To preserve the audit trail, non-draft records cannot be modified.
+        </span>
     </div>
 <?php endif; ?>
 
-<!-- Main Form -->
-<form
-    id="stockTransferForm"
-    action="<?= $isNew ? $adminLink . 'store' : $adminLink . 'update/' . (int) $transfer->id ?>"
-    method="post"
-    autocomplete="off"
->
+<form id="stockTransferForm"
+      action="<?= $isNew ? $adminLink . 'store' : $adminLink . 'update/' . (int) $transfer->id ?>"
+      method="post"
+      autocomplete="off">
     <?= csrf_field() ?>
 
     <?php if (! $isNew): ?>
@@ -86,126 +91,120 @@ $nextItemIndex  = ! empty($existingItems) ? count($existingItems) + 1 : 2;
 
     <input type="hidden" id="next_item_index" name="next_item_index" value="<?= $nextItemIndex ?>">
 
-    <!-- Card 1: Header Information -->
-    <div class="card shadow-sm border-0 rounded-3 mb-4">
-        <div class="card-header bg-white border-bottom py-3">
-            <h5 class="card-title fw-semibold mb-0 text-dark">
-                <i class="fas fa-info-circle text-primary me-2"></i>Transfer Details
-            </h5>
+    <!-- ======================= Transfer details ======================= -->
+    <div class="st-lines mb-4" x-data="{
+            sourceWarehouse: '<?= $sourceWarehouseId ?: '' ?>',
+            targetWarehouse: '<?= $targetWarehouseId ?: '' ?>'
+        }">
+        <div class="st-lines__head border-bottom-0">
+            <div class="st-lines__head-text">
+                <h2 class="st-lines__title">Transfer details</h2>
+                <p class="st-lines__sub">Route, date and justification for this requisition.</p>
+            </div>
         </div>
-        <div class="card-body p-4">
+
+        <div class="p-3 p-md-4">
             <div class="row g-3">
                 <!-- Source Warehouse -->
-                <div class="col-md-4">
-                    <label for="source_warehouse_id" class="form-label fw-semibold">
-                        <?= lang('Inventory.sourceWarehouse') ?? 'Source Warehouse' ?> <span class="text-danger">*</span>
+                <div class="col-12 col-md-4">
+                    <label for="source_warehouse_id" class="form-label">
+                        <?= lang('Inventory.sourceWarehouse') ?? 'Source Warehouse' ?>
+                        <span class="po-req" aria-hidden="true">*</span>
                     </label>
-                    <select
-                        id="source_warehouse_id"
-                        name="source_warehouse_id"
-                        class="form-select"
-                        required
-                        <?= ! $isEditable ? 'disabled' : '' ?>
-                    >
-                        <option value="">-- Select Source Location --</option>
+                    <select id="source_warehouse_id" name="source_warehouse_id"
+                            class="form-select" required
+                            x-model="sourceWarehouse"
+                            <?= ! $isEditable ? 'disabled' : '' ?>>
+                        <option value="">-- Select source location --</option>
                         <?php foreach ($warehouses as $wh): ?>
-                            <option
-                                value="<?= (int) $wh->id ?>"
-                                <?= $sourceWarehouseId === (int) $wh->id ? 'selected' : '' ?>
-                            >
+                            <option value="<?= (int) $wh->id ?>"
+                                    :disabled="targetWarehouse == '<?= (int) $wh->id ?>'">
                                 [<?= esc($wh->code) ?>] <?= esc($wh->name) ?>
                             </option>
                         <?php endforeach; ?>
                     </select>
-                    <div class="form-text small">Warehouse dispatching the inventory</div>
+                    <div class="form-text">Warehouse dispatching the inventory</div>
                 </div>
 
                 <!-- Target Warehouse -->
-                <div class="col-md-4">
-                    <label for="target_warehouse_id" class="form-label fw-semibold">
-                        <?= lang('Inventory.targetWarehouse') ?? 'Destination Warehouse' ?> <span class="text-danger">*</span>
+                <div class="col-12 col-md-4">
+                    <label for="target_warehouse_id" class="form-label">
+                        <?= lang('Inventory.targetWarehouse') ?? 'Destination Warehouse' ?>
+                        <span class="po-req" aria-hidden="true">*</span>
                     </label>
-                    <select
-                        id="target_warehouse_id"
-                        name="target_warehouse_id"
-                        class="form-select"
-                        required
-                        <?= ! $isEditable ? 'disabled' : '' ?>
-                    >
-                        <option value="">-- Select Destination Location --</option>
+                    <select id="target_warehouse_id" name="target_warehouse_id"
+                            class="form-select" required
+                            x-model="targetWarehouse"
+                            <?= ! $isEditable ? 'disabled' : '' ?>>
+                        <option value="">-- Select destination location --</option>
                         <?php foreach ($warehouses as $wh): ?>
-                            <option
-                                value="<?= (int) $wh->id ?>"
-                                <?= $targetWarehouseId === (int) $wh->id ? 'selected' : '' ?>
-                            >
+                            <option value="<?= (int) $wh->id ?>"
+                                    :disabled="sourceWarehouse == '<?= (int) $wh->id ?>'">
                                 [<?= esc($wh->code) ?>] <?= esc($wh->name) ?>
                             </option>
                         <?php endforeach; ?>
                     </select>
-                    <div class="form-text small">Warehouse receiving the inventory</div>
+                    <div class="form-text">Warehouse receiving the inventory</div>
                 </div>
 
                 <!-- Transfer Date -->
-                <div class="col-md-4">
-                    <label for="transfer_date" class="form-label fw-semibold">
-                        <?= lang('Inventory.transferDate') ?? 'Transfer Date' ?> <span class="text-danger">*</span>
+                <div class="col-12 col-md-4">
+                    <label for="transfer_date" class="form-label">
+                        <?= lang('Inventory.transferDate') ?? 'Transfer Date' ?>
+                        <span class="po-req" aria-hidden="true">*</span>
                     </label>
-                    <input
-                        type="text"
-                        id="transfer_date"
-                        name="transfer_date"
-                        class="form-control"
-                        value="<?= esc($transferDate) ?>"
-                        required
-                        <?= ! $isEditable ? 'disabled' : '' ?>
-                    >
+                    <input type="text" id="transfer_date" name="transfer_date"
+                           class="form-control" required
+                           value="<?= esc($transferDate) ?>"
+                           <?= ! $isEditable ? 'disabled' : '' ?>>
+                    <div class="form-text">Defaults to today; future dates are blocked</div>
                 </div>
 
                 <!-- Notes / Justification -->
                 <div class="col-12">
-                    <label for="transfer_notes" class="form-label fw-semibold">
+                    <label for="transfer_notes" class="form-label">
                         <?= lang('Inventory.transferNotes') ?? 'Notes / Purpose' ?>
+                        <small class="text-secondary fw-normal">(optional)</small>
                     </label>
-                    <textarea
-                        id="transfer_notes"
-                        name="notes"
-                        class="form-control"
-                        rows="2"
-                        placeholder="Provide justification, requisition memo number, or relevant operational instructions..."
-                        <?= ! $isEditable ? 'disabled' : '' ?>
-                    ><?= esc($notes) ?></textarea>
+                    <textarea id="transfer_notes" name="notes" class="form-control" rows="2"
+                              placeholder="Justification, requisition memo number, or operational instructions…"
+                              <?= ! $isEditable ? 'disabled' : '' ?>><?= esc($notes) ?></textarea>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- Card 2: Line Items -->
-    <div class="card shadow-sm border-0 rounded-3 mb-4">
-        <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
-            <h5 class="card-title fw-semibold mb-0 text-dark">
-                <i class="fas fa-boxes-stacked text-primary me-2"></i><?= lang('Inventory.labelLineItems') ?? 'Transfer Line Items' ?>
-            </h5>
+    <!-- ======================= Line items ======================= -->
+    <div class="st-lines mb-4">
+        <div class="st-lines__head border-bottom-0">
+            <div class="st-lines__head-text">
+                <h2 class="st-lines__title"><?= lang('Inventory.labelLineItems') ?? 'Line Items' ?></h2>
+                <p class="st-lines__sub">Materials to move — search an item code to auto-fill the line.</p>
+            </div>
 
             <?php if ($isEditable): ?>
-                <button
-                    type="button"
-                    class="btn btn-outline-primary btn-sm rounded-pill px-3 shadow-sm"
-                    hx-post="<?= $adminLink . 'add-item-row' ?>"
-                    hx-target="#transfer_items"
-                    hx-swap="beforeend"
-                    hx-include="#next_item_index"
-                >
-                    <i class="fas fa-plus me-1"></i><?= lang('Inventory.labelAddLineItem') ?? 'Add Line Item' ?>
+                <button type="button" class="st-btn st-btn--ghost"
+                        hx-post="<?= $adminLink . 'add-item-row' ?>"
+                        hx-target="#transfer_items"
+                        hx-swap="beforeend"
+                        hx-include="#next_item_index">
+                    <i class="fas fa-plus" aria-hidden="true"></i><?= lang('Inventory.labelAddLineItem') ?? 'Add Line Item' ?>
                 </button>
             <?php else: ?>
-                <button type="button" class="btn btn-secondary btn-sm rounded-pill px-3" disabled>
-                    <i class="fas fa-lock me-1"></i>Line Items Locked
+                <button type="button" class="st-btn st-btn--ghost opacity-50 pe-none" disabled>
+                    <i class="fas fa-lock" aria-hidden="true"></i>Line Items Locked
                 </button>
             <?php endif; ?>
         </div>
 
-        <div class="card-body p-4">
-            <!-- Items Header Row (Flexbox) -->
+        <div class="p-3 p-md-4">
+            <!-- Inline notice target — shown when removing the last row
+                 (replaces alert(), std. §16). -->
+            <div id="line-items-notice" class="alert alert-warning py-2 small mb-2 d-none" role="alert"></div>
+
+            <!-- Items header row — VERBATIM: the item_row partial's inline
+                 flex styles line up against this; changing it here without
+                 changing the partial misaligns every column. -->
             <div class="d-flex flex-wrap align-items-center gap-2 pb-2 mb-2 border-bottom text-muted small fw-bold text-uppercase">
                 <div style="min-width: 35px; flex: 0 0 35px;" class="text-center">#</div>
                 <div style="min-width: 140px; flex: 2;">Item Code <span class="text-danger">*</span></div>
@@ -216,7 +215,7 @@ $nextItemIndex  = ! empty($existingItems) ? count($existingItems) + 1 : 2;
                 <div style="min-width: 35px; flex: 0 0 35px;" class="text-center"></div>
             </div>
 
-            <!-- Sortable Line Items Container -->
+            <!-- Sortable line items container -->
             <div id="transfer_items">
                 <?php if (! empty($existingItems)): ?>
                     <?php foreach ($existingItems as $idx => $item): ?>
@@ -228,7 +227,6 @@ $nextItemIndex  = ! empty($existingItems) ? count($existingItems) + 1 : 2;
                         ]) ?>
                     <?php endforeach; ?>
                 <?php else: ?>
-                    <!-- Default initial row for new transfer -->
                     <?= view('App\Modules\Inventory\Views\stock_transfers\partials\item_row', [
                         'index'      => 1,
                         'bins'       => $bins,
@@ -238,52 +236,41 @@ $nextItemIndex  = ! empty($existingItems) ? count($existingItems) + 1 : 2;
                 <?php endif; ?>
             </div>
 
-            <!-- Summary Totals Footer -->
-            <div class="row mt-4 pt-3 border-top align-items-center">
-                <div class="col-md-7">
-                    <span class="text-muted small">
-                        <i class="fas fa-info-circle me-1"></i>Drag the handle <span class="fas fa-grip-vertical text-secondary"></span> to reorder items. Search by item code to auto-populate description and UOM.
-                    </span>
-                </div>
-                <div class="col-md-5">
-                    <table class="table table-sm table-borderless mb-0">
-                        <tbody>
-                            <tr>
-                                <th class="text-end text-muted">Total Lines:</th>
-                                <td class="text-end fw-semibold" id="total_lines_display" style="width: 120px;">0</td>
-                            </tr>
-                            <tr class="fs-6">
-                                <th class="text-end fw-bold">Total Requested Qty:</th>
-                                <td class="text-end fw-bold text-primary font-monospace" id="total_quantity_display">0.00</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
+            <!-- Summary footer — ids are read by updateTotals() -->
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3 pt-3 border-top">
+                <span class="small text-secondary">
+                    <i class="fas fa-lightbulb me-1" aria-hidden="true"></i>
+                    Drag the <span class="fas fa-grip-vertical mx-1" aria-hidden="true"></span> handle to reorder lines.
+                </span>
+                <span class="small">
+                    <strong class="me-3"><span id="total_lines_display">0</span> lines</strong>
+                    Total requested qty:
+                    <strong class="font-monospace ms-1" id="total_quantity_display">0.00</strong>
+                </span>
             </div>
         </div>
     </div>
 
-    <!-- Sticky Action Box -->
-    <x-admin-stick-box>
-        <?php if ($isEditable): ?>
-            <button
-                type="submit"
-                class="btn btn-primary btn-lg rounded-pill px-4 me-2"
-            >
-                <i class="fas fa-save me-1"></i><?= lang('Inventory.labelSave') ?? 'Save Transfer' ?>
-            </button>
-            <a href="<?= $adminLink ?>" class="btn btn-outline-secondary btn-lg text-decoration-none px-4 rounded-pill">
-                <?= lang('Inventory.labelCancel') ?? 'Cancel' ?>
-            </a>
-        <?php else: ?>
-            <button type="button" class="btn btn-secondary btn-lg rounded-pill px-4 me-2" disabled>
-                <i class="fas fa-lock me-1"></i><?= lang('Inventory.labelSave') ?? 'Save' ?> (Locked)
-            </button>
-            <a href="<?= $adminLink ?>" class="btn btn-outline-secondary btn-lg text-decoration-none px-4 rounded-pill">
-                Back to Transfers
-            </a>
-        <?php endif; ?>
-    </x-admin-stick-box>
+    <!-- ======================= Sticky action bar ======================= -->
+    <!-- One primary per area (std. §6): Save. Cancel is ghost. -->
+    <div class="sg-sticky-actions">
+        <div class="d-flex flex-wrap justify-content-end gap-2">
+            <?php if ($isEditable): ?>
+               
+                <button type="submit" id="transfer-save-btn" class="st-btn st-btn--primary">
+                    <?= lang('Inventory.labelSave') ?? 'Save' ?>
+                </button>
+                
+                <a href="<?= $adminLink ?>" class="st-btn st-btn--ghost me-3">
+                    <?= lang('Inventory.labelCancel') ?? 'Cancel' ?>
+                </a>                
+            <?php else: ?>
+                <a href="<?= $adminLink ?>" class="st-btn st-btn--ghost">
+                    <i class="fas fa-arrow-left" aria-hidden="true"></i>Back to Transfers
+                </a>
+            <?php endif; ?>
+        </div>
+    </div>
 </form>
 
 <?= $this->endSection() ?>
@@ -294,38 +281,11 @@ $nextItemIndex  = ! empty($existingItems) ? count($existingItems) + 1 : 2;
 <?= asset_link('admin/jqueryui/jquery-ui.min.js', 'js') ?>
 <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
 
+<!-- admin.css already ships the sortable ghost/chosen/drag states, the
+     grab cursors and the full .ui-autocomplete chrome (z-index 2000,
+     item padding, hover state). This is the only rule it lacks. -->
 <style>
-.sortable-ghost {
-    opacity: 0.35;
-    background-color: #f0f7ff !important;
-    border: 2px dashed #0d6efd !important;
-}
-.sortable-chosen {
-    background-color: #f8f9fa !important;
-}
-.cursor-move {
-    cursor: grab;
-}
-.cursor-move:active {
-    cursor: grabbing;
-}
-.ui-autocomplete {
-    max-height: 250px;
-    overflow-y: auto;
-    overflow-x: hidden;
-    z-index: 1055 !important;
-    border-radius: 6px;
-    box-shadow: 0 4px 16px rgba(0,0,0,0.12);
-}
-.ui-menu-item .ui-menu-item-wrapper {
-    padding: 6px 12px;
-    font-size: 0.875rem;
-}
-.ui-menu-item .ui-menu-item-wrapper.ui-state-active {
-    background-color: #0d6efd !important;
-    color: #fff !important;
-    border: none;
-}
+.ui-autocomplete { max-height: 250px; overflow-y: auto; overflow-x: hidden; }
 </style>
 
 <script>
@@ -363,14 +323,26 @@ window.initSortable = function() {
     });
 };
 
+// Inline notice in the line-items card (std. §16 — no alert() popups).
+function showLineItemsNotice(message) {
+    var $el = $('#line-items-notice');
+    $el.html('<i class="fas fa-circle-exclamation me-1" aria-hidden="true"></i>' + message)
+       .removeClass('d-none');
+    clearTimeout(window.__lineItemsNoticeTimer);
+    window.__lineItemsNoticeTimer = setTimeout(function () {
+        $el.addClass('d-none');
+    }, 4000);
+}
+
 // Remove Row function
 window.removeRow = function(button) {
     const row = $(button).closest('.tr_input');
     const span = row.closest('span[id^="row"]');
-    
+
     const totalLines = $('#transfer_items .tr_input').length;
     if (totalLines <= 1) {
-        alert('A stock transfer requisition must have at least one line item.');
+        // Same guard as before — only the message delivery changed.
+        showLineItemsNotice('A stock transfer requisition must have at least one line item.');
         return;
     }
 
@@ -406,7 +378,7 @@ window.updateTotals = function() {
     $('#total_quantity_display').text(totalQty.toFixed(2));
 };
 
-$(document).ready(function() {
+ $(document).ready(function() {
     // ========== AUTOCOMPLETE FOR ITEM CODE ==========
     $(document).on("focus", ".itemcode", function() {
         var $input = $(this);
@@ -452,14 +424,17 @@ $(document).ready(function() {
         updateTotals();
     });
 
-    // Prevent selecting identical warehouses
-    $('#source_warehouse_id, #target_warehouse_id').on('change', function() {
+    // Prevent selecting identical warehouses — inline message instead of
+    // alert() (std. §16). Guard + reset behaviour unchanged.
+    $('#source_warehouse_id, #target_warehouse_id').on('change', function () {
         const sourceId = $('#source_warehouse_id').val();
         const targetId = $('#target_warehouse_id').val();
 
         if (sourceId && targetId && sourceId === targetId) {
-            alert('Source and destination warehouse cannot be the same location.');
             $(this).val('');
+            $('#warehouse_match_error').removeClass('d-none');
+        } else {
+            $('#warehouse_match_error').addClass('d-none');
         }
     });
 
@@ -477,6 +452,15 @@ flatpickr("#transfer_date", {
     maxDate: "today",
     disableMobile: "true",
     locale: { firstDayOfWeek: 1 }
+});
+
+// Loading state on the primary action (std. §17) — prevents double-submits.
+document.getElementById('stockTransferForm').addEventListener('submit', function () {
+    var btn = document.getElementById('transfer-save-btn');
+    if (!btn) { return; }
+    btn.disabled = true;
+    btn.classList.add('opacity-50', 'pe-none');
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span>Saving…';
 });
 
 // HTMX event hooks
