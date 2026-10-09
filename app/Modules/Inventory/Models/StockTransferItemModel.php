@@ -81,6 +81,7 @@ class StockTransferItemModel extends Model
             stock_transfer_items.*,
             i.code AS item_code,
             i.title AS item_title,
+            i.stocking_unit_measurement AS uom,
             wb.code AS bin_code
         ');
 

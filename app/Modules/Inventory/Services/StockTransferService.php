@@ -202,6 +202,117 @@ class StockTransferService
     }
 
     /**
+     * Update an existing stock transfer requisition in DRAFT status.
+     *
+     * @param int                  $id
+     * @param array<string, mixed> $header
+     * @param list<array<string, mixed>> $items
+     * @param int                  $userId
+     *
+     * @throws InvalidArgumentException|RuntimeException|Throwable
+     */
+    public function updateRequisition(int $id, array $header, array $items, int $userId): StockTransferEntity
+    {
+        $transfer = $this->transferModel->find($id);
+        if ($transfer === null) {
+            throw new InvalidArgumentException("Stock Transfer #{$id} not found.");
+        }
+
+        if (! $transfer->isDraft()) {
+            throw new InvalidArgumentException("Cannot edit transfer in '{$transfer->status}' status. Only draft transfers can be modified.");
+        }
+
+        $sourceWarehouseId = (int) ($header['source_warehouse_id'] ?? 0);
+        $targetWarehouseId = (int) ($header['target_warehouse_id'] ?? 0);
+        $transferDate      = (string) ($header['transfer_date'] ?? date('Y-m-d'));
+        $notes             = isset($header['notes']) ? trim((string) $header['notes']) : null;
+
+        if ($sourceWarehouseId <= 0 || $targetWarehouseId <= 0) {
+            throw new InvalidArgumentException('Both source and target warehouses are required.');
+        }
+
+        if ($sourceWarehouseId === $targetWarehouseId) {
+            throw new InvalidArgumentException('Source and destination warehouse cannot be identical.');
+        }
+
+        $sourceWh = $this->warehouseModel->find($sourceWarehouseId);
+        $targetWh = $this->warehouseModel->find($targetWarehouseId);
+
+        if ($sourceWh === null || ! $sourceWh->isActive()) {
+            throw new InvalidArgumentException('Source warehouse is either invalid or inactive.');
+        }
+
+        if ($targetWh === null || ! $targetWh->isActive()) {
+            throw new InvalidArgumentException('Target warehouse is either invalid or inactive.');
+        }
+
+        if (empty($items)) {
+            throw new InvalidArgumentException('A stock transfer must contain at least one item line.');
+        }
+
+        $this->db->transStart();
+
+        try {
+            $transfer->fill([
+                'source_warehouse_id' => $sourceWarehouseId,
+                'target_warehouse_id' => $targetWarehouseId,
+                'transfer_date'       => $transferDate,
+                'notes'               => $notes,
+            ]);
+
+            if (! $this->transferModel->save($transfer)) {
+                $errors = implode(', ', $this->transferModel->errors());
+                throw new RuntimeException("Failed to update transfer voucher: {$errors}");
+            }
+
+            // Remove existing items and recreate
+            $this->itemModel->deleteByTransfer($id);
+
+            $validItemsCount = 0;
+            foreach ($items as $itemData) {
+                $itemId       = (int) ($itemData['item_id'] ?? 0);
+                $requestedQty = (float) ($itemData['requested_qty'] ?? 0.0);
+                $binId        = ! empty($itemData['bin_id']) ? (int) $itemData['bin_id'] : null;
+
+                if ($itemId <= 0 || $requestedQty <= 0.0) {
+                    continue;
+                }
+
+                $line = new StockTransferItemEntity([
+                    'stock_transfer_id' => $id,
+                    'item_id'           => $itemId,
+                    'requested_qty'     => $requestedQty,
+                    'dispatched_qty'    => 0.00,
+                    'received_qty'      => 0.00,
+                    'bin_id'            => $binId,
+                ]);
+
+                if (! $this->itemModel->insert($line)) {
+                    $errors = implode(', ', $this->itemModel->errors());
+                    throw new RuntimeException("Failed to add transfer line item: {$errors}");
+                }
+
+                $validItemsCount++;
+            }
+
+            if ($validItemsCount === 0) {
+                throw new InvalidArgumentException('At least one item with a valid positive requested quantity is required.');
+            }
+
+            $this->db->transComplete();
+
+            if ($this->db->transStatus() === false) {
+                throw new RuntimeException('Transaction failed while updating stock requisition.');
+            }
+
+            return $this->getTransferWithItems($id) ?? $transfer;
+        } catch (Throwable $e) {
+            $this->db->transRollback();
+            throw $e;
+        }
+    }
+
+    /**
      * Submit a Draft transfer requisition for Managerial Approval.
      * Transition: DRAFT -> REQUESTED
      */

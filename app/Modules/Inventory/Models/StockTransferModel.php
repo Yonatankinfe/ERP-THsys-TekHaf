@@ -167,7 +167,7 @@ class StockTransferModel extends Model
      */
     public function generateTransferNumber(): string
     {
-        $prefix = 'ST-' . '-';
+        $prefix = 'ST-';
 
         $last = $this->builder()
             ->select('transfer_number')

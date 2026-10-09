@@ -14,6 +14,8 @@ return [
     'content'           => 'Content',
     'category'          => 'Category',
     'savePart'          => 'Save part',
+    'save'          => 'Save',
+    'cancel'          => 'cancel',
     'deleteSelected'    => 'Delete selected',
     'id'                => 'ID',
     'excerpt'           => 'Excerpt',

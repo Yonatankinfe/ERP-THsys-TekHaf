@@ -2,320 +2,194 @@
 
 <?php $this->section('main') ?>
 
-<!-- Page Header with improved styling -->
-<x-page-head>
-    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
-        <div class="d-flex align-items-center gap-3">
-            <a href="<?= site_url(ADMIN_AREA . '/parts') ?>" 
-               class="btn btn-outline-secondary btn-sm rounded-circle p-0" 
-               style="width: 38px; height: 38px; display: inline-flex; align-items: center; justify-content: center;">
-                <i class="fas fa-arrow-left"></i>
-            </a>
-            <div>
-                <div class="d-flex align-items-center gap-2 flex-wrap">
-                    <h1 class="h3 mb-0 fw-semibold"><?= old('title', $part->part_name ?? '') ?></h1>
-                    <span class="badge bg-primary-soft text-primary px-3 py-2 rounded-pill">
-                        <i class="fas fa-hashtag me-1"></i> <?= old('part_number', $part->part_number ?? '') ?>
-                    </span>
-                </div>
-                <p class="text-muted mb-0 mt-1">
-                    <i class="fas fa-cog me-1"></i> <?= lang('Parts.partTitle') ?> • 
-                    <?= lang('Parts.labelGeneral') ?>
-                </p>
-            </div>
+<?= load_module_css('Inventory', 'inventory') ?>
+
+<?php
+// ---------------------------------------------------------------------------
+// View state — plain reads off the entity; no controller changes.
+// old() is dropped: this is a GET page with nothing to repopulate.
+// ---------------------------------------------------------------------------
+ $unitPrice   = (float) ($part->unit_price ?? 0);
+ $stockQty    = (float) ($part->stock_quantity ?? 0);
+ $createdAt   = $part->created_at ?? null;
+ $updatedAt   = $part->updated_at ?? $createdAt;
+ $description = trim((string) ($part->description ?? ''));
+?>
+
+<!-- ======================= Page header ======================= -->
+<div class="st-head mt-2">
+    <div class="st-head__main">
+        <nav class="st-breadcrumb" aria-label="breadcrumb">
+            <ol class="breadcrumb mb-1">
+                <li class="breadcrumb-item"><a href="<?= site_url(ADMIN_AREA) ?>">Dashboard</a></li>
+                <li class="breadcrumb-item"><a href="<?= site_url(ADMIN_AREA . '/parts') ?>"><?= lang('Parts.partTitle') ?></a></li>
+                <li class="breadcrumb-item active" aria-current="page"><?= esc($part->part_number ?? '') ?></li>
+            </ol>
+        </nav>
+
+        <div class="st-head__title-row">
+            <h1 class="st-head__title"><?= esc($part->part_name ?? '—') ?></h1>
+            <span class="po-chip po-chip--primary">
+                <i class="fas fa-barcode me-1" aria-hidden="true"></i><?= esc($part->part_number ?? '') ?>
+            </span>
         </div>
-        
+
+        <p class="st-head__sub">Spare part record — pricing, stock on hand and change history.</p>
+    </div>
+
+    <div class="st-head__actions">
+        <a href="<?= site_url(ADMIN_AREA . '/parts') ?>" class="st-btn st-btn--ghost">
+            <i class="fas fa-arrow-left" aria-hidden="true"></i>Back
+        </a>
         <?php if (auth()->user()->can('parts.edit')): ?>
-            <a class="btn btn-primary px-4 py-2 rounded-pill" href="<?= url_to('part-edit', $part->id) ?>">
-                <?= lang('Bonfire.edit') ?>
+            <a href="<?= url_to('part-edit', $part->id) ?>" class="st-btn st-btn--primary">
+                <i class="fas fa-pen" aria-hidden="true"></i><?= lang('Bonfire.edit') ?>
             </a>
         <?php endif ?>
     </div>
-</x-page-head>
+</div>
 
-<!-- Quick Stats Cards -->
-<div class="row g-3 mb-4">
-    <div class="col-sm-6 col-lg-4">
-        <div class="card border-0 bg-gradient-primary-soft h-100">
-            <div class="card-body">
-                <div class="d-flex align-items-center">
-                    <div class="flex-shrink-0">
-                        <div class="avatar-sm bg-primary text-white rounded-3">
-                            <i class="fas fa-dollar-sign"></i>
-                        </div>
-                    </div>
-                    <div class="flex-grow-1 ms-3">
-                        <h6 class="text-muted mb-1"><?= lang('Parts.unitPrice') ?></h6>
-                        <h4 class="mb-0 fw-bold"><?= number_format(old('unit_price', $part->unit_price ?? 0), 2) ?></h4>
-                    </div>
-                </div>
-            </div>
-        </div>
+<!-- Deleted-record banner (std. §15) -->
+<?php if ($part->deleted_at !== null): ?>
+    <div class="alert alert-warning d-flex align-items-center gap-2" role="alert">
+        <i class="fas fa-triangle-exclamation flex-shrink-0" aria-hidden="true"></i>
+        <span>
+            <?= lang('Parts.partWasDeleted') . ' ' . CodeIgniter\I18n\Time::parse($part->deleted_at)->humanize() ?>.
+            <a href="<?= url_to('recycler-restore', 'parts', $part->id) ?>"><?= lang('Parts.restorePart') ?></a>
+        </span>
     </div>
-    
-    <div class="col-sm-6 col-lg-4">
-        <div class="card border-0 bg-gradient-info-soft h-100">
-            <div class="card-body">
-                <div class="d-flex align-items-center">
-                    <div class="flex-shrink-0">
-                        <div class="avatar-sm bg-info text-white rounded-3">
-                            <i class="fas fa-barcode"></i>
-                        </div>
-                    </div>
-                    <div class="flex-grow-1 ms-3">
-                        <h6 class="text-muted mb-1"><?= lang('Parts.partCode') ?></h6>
-                        <h4 class="mb-0 fw-bold text-truncate" style="max-width: 200px;"><?= old('part_number', $part->part_number ?? '') ?></h4>
-                    </div>
-                </div>
-            </div>
-        </div>
+<?php endif; ?>
+
+<!-- ======================= Quick figures ======================= -->
+<div class="st-kpis">
+    <div class="st-kpi">
+        <span class="st-kpi__label"><?= lang('Parts.unitPrice') ?></span>
+        <span class="st-kpi__value"><?= number_format($unitPrice, 2) ?></span>
+        <span class="st-kpi__meta">per unit</span>
     </div>
-    
-    <div class="col-sm-12 col-lg-4">
-        <div class="card border-0 bg-gradient-success-soft h-100">
-            <div class="card-body">
-                <div class="d-flex align-items-center">
-                    <div class="flex-shrink-0">
-                        <div class="avatar-sm bg-success text-white rounded-3">
-                            <i class="fas fa-tag"></i>
-                        </div>
-                    </div>
-                    <div class="flex-grow-1 ms-3">
-                        <h6 class="text-muted mb-1"><?= lang('Parts.partName') ?></h6>
-                        <h4 class="mb-0 fw-bold text-truncate" style="max-width: 200px;"><?= old('part_name', $part->part_name ?? '-') ?></h4>
-                    </div>
-                </div>
-            </div>
-        </div>
+
+    <div class="st-kpi">
+        <span class="st-kpi__label"><?= lang('Parts.quantityOnHand') ?></span>
+        <span class="st-kpi__value"><?= number_format($stockQty, 2) ?></span>
+        <span class="st-kpi__meta<?= $stockQty <= 0 ? ' st-kpi__meta--warn' : '' ?>">
+            <?= $stockQty <= 0 ? 'out of stock' : 'units on hand' ?>
+        </span>
+    </div>
+
+    <div class="st-kpi">
+        <span class="st-kpi__label">Last Updated</span>
+        <span class="st-kpi__value po-kpi__value--sm">
+            <?= $updatedAt ? esc(date('M d, Y', strtotime((string) $updatedAt))) : '—' ?>
+        </span>
+        <span class="st-kpi__meta">
+            <?= $createdAt ? 'created ' . esc(date('M d, Y', strtotime((string) $createdAt))) : '' ?>
+        </span>
     </div>
 </div>
 
-<!-- Modern Tabs Design -->
-<div class="card border-0 shadow-sm">
-    <div class="card-header bg-transparent border-0 pt-4 px-4">
-        <ul class="nav nav-tabs card-header-tabs" id="partTabs" role="tablist">
+<!-- ======================= Tabs ======================= -->
+<div class="production-order-tabs-container">
+    <div class="production-order-tabs">
+        <ul class="nav" role="tablist">
             <li class="nav-item" role="presentation">
-                <a href="#tabs-general" class="nav-link active" data-bs-toggle="tab" role="tab">
-                    <i class="fas fa-info-circle me-2"></i><?= lang('Parts.labelGeneral') ?>
-                </a>
+                <button type="button" class="nav-link active" id="part-general-tab"
+                        data-bs-toggle="tab" data-bs-target="#tabs-general"
+                        role="tab" aria-controls="tabs-general" aria-selected="true">
+                    <i class="fas fa-circle-info" aria-hidden="true"></i><?= lang('Parts.labelGeneral') ?>
+                </button>
             </li>
             <li class="nav-item" role="presentation">
-                <button class="nav-link" id="history-tab" data-bs-toggle="tab" data-bs-target="#parthistory" type="button" role="tab"
-                        hx-get="<?= url_to('part-history', $part->id) ?>" hx-trigger="click once" hx-target="#parthistory" hx-swap="innerHTML">
-                    <i class="fas fa-history me-2"></i><?= lang('Parts.labelHistory') ?>
+                <button type="button" class="nav-link" id="part-history-tab"
+                        data-bs-toggle="tab" data-bs-target="#parthistory"
+                        role="tab" aria-controls="parthistory" aria-selected="false"
+                        hx-get="<?= url_to('part-history', $part->id) ?>"
+                        hx-trigger="click once"
+                        hx-target="#parthistory"
+                        hx-swap="innerHTML">
+                    <i class="fas fa-clock-rotate-left" aria-hidden="true"></i><?= lang('Parts.labelHistory') ?>
                 </button>
             </li>
         </ul>
     </div>
-    
-    <div class="card-body p-4">
-        <div class="tab-content" id="partTabsContent">
-            <!-- General Tab -->
-            <div class="tab-pane fade show active" id="tabs-general" role="tabpanel">
-                <div class="row">
-                    <div class="col-lg-12">
-                        <!-- Basic Information Card -->
-                        <div class="card bg-light border-0 mb-4">
-                            <div class="card-body">
-                                <h6 class="card-title mb-3">
-                                    <i class="fas fa-cog me-2 text-primary"></i>Basic Information
-                                </h6>
-                                
-                                <div class="row">
-                                    <div class="col-md-6 mb-3">
-                                        <label class="form-label text-muted small fw-semibold"><?= lang('Parts.partCode') ?></label>
-                                        <div class="input-group">
-                                            <span class="input-group-text bg-white"><i class="fas fa-barcode text-muted"></i></span>
-                                            <input type="text" class="form-control bg-white" disabled value="<?= old('part_number', $part->part_number ?? '') ?>">
-                                        </div>
-                                    </div>
-                                    
-                                    <div class="col-md-6 mb-3">
-                                        <label class="form-label text-muted small fw-semibold"><?= lang('Parts.partName') ?></label>
-                                        <div class="input-group">
-                                            <span class="input-group-text bg-white"><i class="fas fa-tag text-muted"></i></span>
-                                            <input type="text" class="form-control bg-white" disabled value="<?= old('part_name', $part->part_name ?? '') ?>">
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        
-                        <!-- Pricing Card -->
-                        <div class="card bg-light border-0 mb-4">
-                            <div class="card-body">
-                                <h6 class="card-title mb-3">
-                                    <i class="fas fa-dollar-sign me-2 text-primary"></i>Pricing Information
-                                </h6>
-                                
-                                <div class="row">
-                                    <div class="col-md-6">
-                                        <label class="form-label text-muted small fw-semibold"><?= lang('Parts.unitPrice') ?></label>
-                                        <div class="input-group mb-3">
-                                            <span class="input-group-text bg-white"><i class="fas fa-dollar-sign text-muted"></i></span>
-                                            <input type="text" class="form-control bg-white" disabled value="<?= number_format(old('unit_price', $part->unit_price ?? 0), 2) ?>">
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        
-                        <!-- Description Card -->
-                        <div class="card bg-light border-0">
-                            <div class="card-body">
-                                <h6 class="card-title mb-3">
-                                    <i class="fas fa-align-left me-2 text-primary"></i><?= lang('Parts.description') ?>
-                                </h6>
-                                
-                                <div class="mb-3">
-                                    <textarea class="form-control bg-white" rows="6" disabled><?= old('description', $part->description ?? '') ?></textarea>
-                                </div>
-                                
-                                <?php if (!empty($part->description)): ?>
-                                <div class="alert alert-info bg-white border-0 shadow-sm mt-3">
-                                    <div class="d-flex">
-                                        <i class="fas fa-info-circle mt-1 me-2 text-info"></i>
-                                        <div>
-                                            <small class="text-muted">Part description last updated: <?= date('F j, Y', strtotime($part->updated_at ?? $part->created_at ?? 'now')) ?></small>
-                                        </div>
-                                    </div>
-                                </div>
-                                <?php endif; ?>
-                            </div>
-                        </div>
-                        
-                        <!-- Meta Information Card (Optional - if you have created_at/updated_at) -->
-                        <?php if (isset($part->created_at) || isset($part->updated_at)): ?>
-                        <div class="card bg-light border-0 mt-4">
-                            <div class="card-body">
-                                <h6 class="card-title mb-3">
-                                    <i class="fas fa-clock me-2 text-primary"></i>System Information
-                                </h6>
-                                
-                                <div class="row g-3">
-                                    <?php if (isset($part->created_at)): ?>
-                                    <div class="col-sm-6">
-                                        <small class="text-muted d-block">Created</small>
-                                        <span class="fw-semibold"><?= date('M j, Y g:i A', strtotime($part->created_at)) ?></span>
-                                    </div>
-                                    <?php endif; ?>
-                                    
-                                    <?php if (isset($part->updated_at)): ?>
-                                    <div class="col-sm-6">
-                                        <small class="text-muted d-block">Last Updated</small>
-                                        <span class="fw-semibold"><?= date('M j, Y g:i A', strtotime($part->updated_at)) ?></span>
-                                    </div>
-                                    <?php endif; ?>
-                                </div>
-                            </div>
-                        </div>
-                        <?php endif; ?>
-                    </div>
+</div>
+
+<div class="tab-content">
+
+    <!-- ================= General pane ================= -->
+    <div class="tab-pane fade show active" id="tabs-general" role="tabpanel"
+         aria-labelledby="part-general-tab" tabindex="0">
+        <div class="st-lines">
+
+            <div class="st-lines__head">
+                <div class="st-lines__head-text">
+                    <h2 class="st-lines__title">Part details</h2>
+                    <p class="st-lines__sub">Full catalogue record as stored in the system.</p>
                 </div>
             </div>
-            
-            <!-- History Tab -->
-            <div class="tab-pane fade" id="parthistory" role="tabpanel">
-                <div class="text-center py-5">
-                    <div class="spinner-border text-primary" role="status">
-                        <span class="visually-hidden">Loading...</span>
+
+            <div class="p-3 p-md-4">
+                <dl class="po-deflist">
+                    <div class="po-deflist__row">
+                        <dt><?= lang('Parts.partNumber') ?></dt>
+                        <dd><span class="st-item__code"><?= esc($part->part_number ?? '') ?></span></dd>
                     </div>
-                </div>
+
+                    <div class="po-deflist__row">
+                        <dt><?= lang('Parts.unitPrice') ?></dt>
+                        <dd><?= number_format($unitPrice, 2) ?></dd>
+                    </div>
+
+                    <div class="po-deflist__row">
+                        <dt><?= lang('Parts.quantityOnHand') ?></dt>
+                        <dd><?= number_format($stockQty, 2) ?></dd>
+                    </div>
+
+                    <div class="po-deflist__row">
+                        <dt><?= lang('Parts.description') ?></dt>
+                        <dd>
+                            <?php if ($description !== ''): ?>
+                                <?= nl2br(esc($description)) ?>
+                            <?php else: ?>
+                                <span class="text-secondary">No description on file.</span>
+                            <?php endif ?>
+                        </dd>
+                    </div>
+
+                    <?php if ($createdAt): ?>
+                        <div class="po-deflist__row">
+                            <dt>Created</dt>
+                            <dd><?= esc(date('M d, Y H:i', strtotime((string) $createdAt))) ?></dd>
+                        </div>
+                    <?php endif ?>
+
+                    <?php if ($updatedAt): ?>
+                        <div class="po-deflist__row">
+                            <dt>Last Updated</dt>
+                            <dd><?= esc(date('M d, Y H:i', strtotime((string) $updatedAt))) ?></dd>
+                        </div>
+                    <?php endif ?>
+                </dl>
             </div>
         </div>
     </div>
+
+    <!-- ================= History pane ================= -->
+    <div class="tab-pane fade" id="parthistory" role="tabpanel"
+         aria-labelledby="part-history-tab" tabindex="0">
+        <!-- Skeleton shimmer while the hx-get loads (std. §17) — replaced
+             wholesale when the swap lands. -->
+        <div class="po-skeleton p-3" aria-hidden="true">
+            <?php for ($i = 0; $i < 4; $i++): ?>
+                <div class="po-skeleton__row">
+                    <span class="po-skeleton__bar po-skeleton__bar--avatar"></span>
+                    <span class="po-skeleton__bar po-skeleton__bar--text"></span>
+                    <span class="po-skeleton__bar po-skeleton__bar--chip"></span>
+                </div>
+            <?php endfor ?>
+        </div>
+        <p class="visually-hidden" role="status">Loading history…</p>
+    </div>
+
 </div>
-
-<style>
-/* Custom styles matching the Items page */
-.bg-gradient-primary-soft { background: linear-gradient(135deg, rgba(13, 110, 253, 0.1) 0%, rgba(13, 110, 253, 0.05) 100%); }
-.bg-gradient-success-soft { background: linear-gradient(135deg, rgba(25, 135, 84, 0.1) 0%, rgba(25, 135, 84, 0.05) 100%); }
-.bg-gradient-info-soft { background: linear-gradient(135deg, rgba(13, 202, 240, 0.1) 0%, rgba(13, 202, 240, 0.05) 100%); }
-.bg-gradient-warning-soft { background: linear-gradient(135deg, rgba(255, 193, 7, 0.1) 0%, rgba(255, 193, 7, 0.05) 100%); }
-.bg-primary-soft { background-color: rgba(13, 110, 253, 0.1); }
-.text-primary-soft { color: rgba(13, 110, 253, 0.8); }
-
-.avatar-sm {
-    width: 45px;
-    height: 45px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1.25rem;
-}
-
-.card-header-tabs {
-    margin-bottom: -0.75rem;
-    border-bottom: 0;
-}
-
-.card-header-tabs .nav-link {
-    border: none;
-    color: #6c757d;
-    padding: 0.75rem 1.25rem;
-    font-weight: 500;
-    transition: all 0.2s;
-}
-
-.card-header-tabs .nav-link:hover {
-    color: #0d6efd;
-    background-color: rgba(13, 110, 253, 0.05);
-    border-radius: 0.5rem 0.5rem 0 0;
-}
-
-.card-header-tabs .nav-link.active {
-    color: #0d6efd;
-    background-color: transparent;
-    border-bottom: 3px solid #0d6efd;
-}
-
-.input-group-text {
-    border-right: none;
-    background-color: #f8f9fa;
-}
-
-.input-group .form-control {
-    border-left: none;
-}
-
-.input-group .form-control:focus {
-    border-left: none;
-    box-shadow: none;
-}
-
-.input-group .form-control:disabled {
-    background-color: white;
-}
-
-/* Card hover effects */
-.card {
-    /*transition: transform 0.2s, box-shadow 0.2s;*/
-}
-
-.card:hover {
-    /*box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.08) !important;*/
-}
-
-/* Text truncation for long values */
-.text-truncate {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-/* Responsive adjustments */
-@media (max-width: 768px) {
-    .page-header .d-flex {
-        flex-direction: column;
-        align-items: flex-start !important;
-    }
-    
-    .avatar-sm {
-        width: 40px;
-        height: 40px;
-        font-size: 1rem;
-    }
-}
-</style>
 
 <?php $this->endSection() ?>
