@@ -64,13 +64,13 @@ final class StockTransferStatus
     public static function getBadgeClass(string $status): string
     {
         return match ($status) {
-            self::DRAFT      => 'badge bg-secondary',
-            self::REQUESTED  => 'badge bg-warning text-dark',
-            self::APPROVED   => 'badge bg-info text-dark',
-            self::DISPATCHED => 'badge bg-primary',
-            self::RECEIVED   => 'badge bg-success',
-            self::REJECTED   => 'badge bg-danger',
-            default          => 'badge bg-secondary',
+            self::DRAFT      => 'badge bg-secondary rounded-pill px-3',
+            self::REQUESTED  => 'badge bg-warning text-dark rounded-pill px-3',
+            self::APPROVED   => 'badge bg-info text-dark rounded-pill px-3',
+            self::DISPATCHED => 'badge bg-primary rounded-pill px-3',
+            self::RECEIVED   => 'badge bg-success rounded-pill px-3',
+            self::REJECTED   => 'badge bg-danger rounded-pill px-3',
+            default          => 'badge bg-secondary rounded-pill px-3',
         };
     }
 

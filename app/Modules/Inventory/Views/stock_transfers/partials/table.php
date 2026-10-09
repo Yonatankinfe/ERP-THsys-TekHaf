@@ -1,108 +1,144 @@
 <?php
 /**
- * @var list<\App\Modules\Inventory\Entities\StockTransferEntity> $transfers
- * @var int $total
- * @var int $perPage
- * @var int $currentPage
- * @var int $totalPages
+ * Stock Transfers — table + pagination partial.
+ * Swapped into #transfers-table-container by the toolbar's htmx filters.
+ *
+ * @var array  $transfers
+ * @var int    $total
+ * @var int    $perPage
+ * @var int    $currentPage
+ * @var int    $totalPages
  * @var string $search
- * @var string|null $status
+ * @var string $status
  * @var string $adminLink
  */
-?>
-<div class="table-responsive">
-    <table id="transfers-table" class="table table-hover align-middle mb-0">
-        <thead class="table-light border-bottom">
-            <tr>
-                <th scope="col" class="text-start py-3" style="width: 14%;">Transfer #</th>
-                <th scope="col" class="text-start py-3" style="width: 11%;">Date</th>
-                <th scope="col" class="text-start py-3" style="width: 25%;">Route</th>
-                <th scope="col" class="text-start py-3" style="width: 15%;">Users</th>
-                <th scope="col" class="text-end py-3" style="width: 12%;">Quantities</th>
-                <th scope="col" class="text-center py-3" style="width: 11%;">Status</th>
-                <th scope="col" class="text-end py-3" style="width: 12%;">Actions</th>
-            </tr>
-        </thead>
-        <tbody id="transfers-table-body">
-            <?php if (! empty($transfers)): ?>
-                <?php foreach ($transfers as $transfer): ?>
-                    <?= view('App\Modules\Inventory\Views\stock_transfers\partials\table_row', [
-                        'transfer'  => $transfer,
-                        'adminLink' => $adminLink,
-                    ]) ?>
-                <?php endforeach; ?>
-            <?php else: ?>
-                <tr>
-                    <td colspan="7" class="text-center py-5 text-muted">
-                        <div class="py-4">
-                            <i class="fas fa-truck-moving fa-3x text-secondary mb-3 opacity-50"></i>
-                            <h5 class="fw-normal">No Stock Transfers Found</h5>
-                            <p class="small text-muted mb-3">
-                                <?= $search !== '' || ! empty($status) ? 'No records match the selected filter criteria.' : 'No stock transfers have been initiated yet.' ?>
-                            </p>
-                            <a href="<?= $adminLink . 'create' ?>" class="btn btn-outline-primary btn-sm rounded-pill px-3">
-                                <i class="fas fa-plus me-1"></i> Create Transfer Requisition
-                            </a>
-                        </div>
-                    </td>
-                </tr>
-            <?php endif; ?>
-        </tbody>
-    </table>
-</div>
 
-<!-- Pagination & Summary Footer -->
-<div class="d-flex flex-column flex-md-row justify-content-between align-items-center p-3 border-top bg-light">
-    <div class="small text-muted mb-2 mb-md-0">
-        Showing <strong><?= count($transfers) ?></strong> of <strong><?= $total ?></strong> total vouchers
+// Pagination link builder — keeps the current filters in the query string.
+ $pageUrl = function (int $p) use ($adminLink, $search, $status): string {
+    $params = array_filter(['search' => $search, 'status' => $status]);
+    $params['page'] = $p;
+    return $adminLink . '?' . http_build_query($params);
+};
+
+ $from   = $total > 0 ? ($currentPage - 1) * $perPage + 1 : 0;
+ $to     = min($currentPage * $perPage, $total);
+ $window = 2;                                   // pages either side of current
+ $start  = max(1, $currentPage - $window);
+ $end    = min($totalPages, $currentPage + $window);
+?>
+
+<?php if (empty($transfers)): ?>
+
+    <div class="st-empty">
+        <i class="fas fa-truck-moving fa-2x d-block mb-3" aria-hidden="true"></i>
+        <p class="mb-0">No stock transfers found.</p>
+        <?php if ($search !== '' || ($status ?? '') !== ''): ?>
+            <p class="mb-0 mt-1">Try clearing the search or status filter.</p>
+        <?php else: ?>
+            <a href="<?= $adminLink . 'create' ?>" class="st-btn st-btn--ghost mt-3">
+                <i class="fas fa-plus" aria-hidden="true"></i>New Stock Transfer
+            </a>
+        <?php endif; ?>
     </div>
 
-    <?php if ($totalPages > 1): ?>
-        <nav aria-label="Stock transfers pagination">
-            <ul class="pagination pagination-sm mb-0">
-                <!-- Previous Page -->
-                <li class="page-item <?= $currentPage <= 1 ? 'disabled' : '' ?>">
-                    <button
-                        class="page-link"
-                        hx-get="<?= $adminLink ?>?page=<?= max(1, $currentPage - 1) ?>&search=<?= urlencode($search) ?>&status=<?= urlencode((string)$status) ?>&target=table"
-                        hx-target="#transfers-table-container"
-                        hx-swap="innerHTML"
-                        aria-label="Previous"
-                    >
-                        <i class="fas fa-chevron-left"></i>
-                    </button>
-                </li>
+<?php else: ?>
 
-                <?php for ($i = 1; $i <= $totalPages; $i++): ?>
-                    <?php if ($i === 1 || $i === $totalPages || abs($i - $currentPage) <= 2): ?>
-                        <li class="page-item <?= $i === $currentPage ? 'active' : '' ?>">
-                            <button
-                                class="page-link"
-                                hx-get="<?= $adminLink ?>?page=<?= $i ?>&search=<?= urlencode($search) ?>&status=<?= urlencode((string)$status) ?>&target=table"
-                                hx-target="#transfers-table-container"
-                                hx-swap="innerHTML"
-                            >
-                                <?= $i ?>
-                            </button>
-                        </li>
-                    <?php elseif ($i === 2 || $i === $totalPages - 1): ?>
-                        <li class="page-item disabled"><span class="page-link">…</span></li>
+    <div class="st-table-wrap">
+        <table class="st-table">
+            <thead>
+                <tr>
+                    <th scope="col">Transfer</th>
+                    <th scope="col">Date</th>
+                    <th scope="col">Route</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Requested By</th>
+                    <th scope="col" class="text-end"><span class="visually-hidden">Actions</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php foreach ($transfers as $transfer): ?>
+                    <tr>
+                        <td>
+                            <a href="<?= $adminLink . 'show/' . (int) $transfer->id ?>" class="font-monospace fw-bold text-primary"><?= esc($transfer->transfer_number) ?></a>
+                        </td>
+                        <td><?= esc(date('Y-m-d', strtotime((string) $transfer->transfer_date))) ?></td>
+                        <td>
+                            <div class="st-route mb-0">
+                                <span class="st-route__node" title="<?= esc($transfer->source_warehouse_name) ?>">
+                                    <i class="fas fa-warehouse" aria-hidden="true"></i>
+                                    <?= esc($transfer->source_warehouse_name) ?>
+                                </span>
+                                <i class="fas fa-arrow-right-long st-route__arrow" aria-hidden="true"></i>
+                                <span class="st-route__node st-route__node--to" title="<?= esc($transfer->target_warehouse_name) ?>">
+                                    <i class="fas fa-location-dot" aria-hidden="true"></i>
+                                    <?= esc($transfer->target_warehouse_name) ?>
+                                </span>
+                            </div>
+                        </td>
+                        <td><?= $transfer->getStatusBadge() ?></td>
+                        <td><?= esc($transfer->requester_name ?? '—') ?></td>
+                    <td class="text-end">
+                        <div class="dropdown">
+                            <button type="button"
+                                    class="btn btn-default btn-sm dropdown-toggle btn-3-dots"
+                                    data-bs-toggle="dropdown"
+                                    aria-expanded="false"
+                                    aria-label="Actions for <?= esc($transfer->transfer_number, 'attr') ?>"></button>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li>
+                                    <a href="<?= $adminLink . 'show/' . (int) $transfer->id ?>" class="dropdown-item">
+                                        <i class="fas fa-eye me-2" aria-hidden="true"></i>View
+                                    </a>
+                                </li>
+                            </ul>
+                        </div>
+                    </td>
+                    </tr>
+                <?php endforeach; ?>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Footer: result count + pagination (plain links — full page reload,
+         so the browser URL and filters stay in sync). -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 p-3 border-top">
+        <p class="mb-0 small text-secondary">
+            Showing <?= $from ?>&ndash;<?= $to ?> of <?= number_format($total) ?> transfers
+        </p>
+
+        <?php if ($totalPages > 1): ?>
+            <nav aria-label="Stock transfers pagination">
+                <ul class="pagination pagination-sm mb-0">
+                    <li class="page-item <?= $currentPage <= 1 ? 'disabled' : '' ?>">
+                        <a class="page-link" href="<?= $pageUrl(max(1, $currentPage - 1)) ?>" aria-label="Previous">
+                            <i class="fas fa-chevron-left" aria-hidden="true"></i>
+                        </a>
+                    </li>
+
+                    <?php if ($start > 1): ?>
+                        <li class="page-item"><a class="page-link" href="<?= $pageUrl(1) ?>">1</a></li>
+                        <?php if ($start > 2): ?><li class="page-item disabled"><span class="page-link">&hellip;</span></li><?php endif; ?>
                     <?php endif; ?>
-                <?php endfor; ?>
 
-                <!-- Next Page -->
-                <li class="page-item <?= $currentPage >= $totalPages ? 'disabled' : '' ?>">
-                    <button
-                        class="page-link"
-                        hx-get="<?= $adminLink ?>?page=<?= min($totalPages, $currentPage + 1) ?>&search=<?= urlencode($search) ?>&status=<?= urlencode((string)$status) ?>&target=table"
-                        hx-target="#transfers-table-container"
-                        hx-swap="innerHTML"
-                        aria-label="Next"
-                    >
-                        <i class="fas fa-chevron-right"></i>
-                    </button>
-                </li>
-            </ul>
-        </nav>
-    <?php endif; ?>
-</div>
+                    <?php for ($p = $start; $p <= $end; $p++): ?>
+                        <li class="page-item <?= $p === $currentPage ? 'active' : '' ?>">
+                            <a class="page-link" href="<?= $pageUrl($p) ?>"><?= $p ?></a>
+                        </li>
+                    <?php endfor; ?>
+
+                    <?php if ($end < $totalPages): ?>
+                        <?php if ($end < $totalPages - 1): ?><li class="page-item disabled"><span class="page-link">&hellip;</span></li><?php endif; ?>
+                        <li class="page-item"><a class="page-link" href="<?= $pageUrl($totalPages) ?>"><?= $totalPages ?></a></li>
+                    <?php endif; ?>
+
+                    <li class="page-item <?= $currentPage >= $totalPages ? 'disabled' : '' ?>">
+                        <a class="page-link" href="<?= $pageUrl(min($totalPages, $currentPage + 1)) ?>" aria-label="Next">
+                            <i class="fas fa-chevron-right" aria-hidden="true"></i>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        <?php endif; ?>
+    </div>
+
+<?php endif; ?>

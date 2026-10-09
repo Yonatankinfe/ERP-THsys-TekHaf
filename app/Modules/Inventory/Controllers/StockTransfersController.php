@@ -60,6 +60,9 @@ class StockTransfersController extends AdminController
 
         $result = $this->transferService->listTransfers($filters, $perPage, $page);
 
+        // Calculate stats for dashboard cards
+        $stats = $this->calculateTransferStats();
+
         $data = [
             'transfers'   => $result['items'],
             'total'       => $result['total'],
@@ -69,6 +72,7 @@ class StockTransfersController extends AdminController
             'search'      => $search,
             'status'      => $status,
             'adminLink'   => $this->adminLink,
+            'stats'       => $stats,
         ];
 
         if ($this->request->hasHeader('HX-Request') && $this->request->getGet('target') === 'table') {
@@ -181,6 +185,11 @@ class StockTransfersController extends AdminController
             $this->transferService->submitForApproval($id, $userId);
             $transfer = $this->transferService->getTransferWithItems($id);
 
+            if ($this->getFromContext() === 'show') {
+                session()->setFlashdata('message', "Transfer #{$transfer->transfer_number} submitted for managerial approval.");
+                return $this->response->setHeader('HX-Redirect', $this->adminLink . 'show/' . $id)->setBody('');
+            }
+
             $alertHtml = $this->renderOobAlert('success', "Transfer #{$transfer->transfer_number} submitted for managerial approval.");
             $rowHtml   = view($this->viewPrefix . 'partials/table_row', [
                 'transfer'  => $transfer,
@@ -207,6 +216,11 @@ class StockTransfersController extends AdminController
         try {
             $this->transferService->approveTransfer($id, $userId);
             $transfer = $this->transferService->getTransferWithItems($id);
+
+            if ($this->getFromContext() === 'show') {
+                session()->setFlashdata('message', "Transfer #{$transfer->transfer_number} approved successfully.");
+                return $this->response->setHeader('HX-Redirect', $this->adminLink . 'show/' . $id)->setBody('');
+            }
 
             $alertHtml = $this->renderOobAlert('success', "Transfer #{$transfer->transfer_number} approved successfully.");
             $rowHtml   = view($this->viewPrefix . 'partials/table_row', [
@@ -246,6 +260,7 @@ class StockTransfersController extends AdminController
         return view($this->viewPrefix . 'partials/status_modal', [
             'transfer'  => $transfer,
             'action'    => $action,
+            'from'      => $this->getFromContext(),
             'adminLink' => $this->adminLink,
         ]);
     }
@@ -265,6 +280,11 @@ class StockTransfersController extends AdminController
         try {
             $this->transferService->rejectTransfer($id, $userId, $reason);
             $transfer = $this->transferService->getTransferWithItems($id);
+
+            if ($this->getFromContext() === 'show') {
+                session()->setFlashdata('message', "Transfer #{$transfer->transfer_number} was rejected.");
+                return $this->response->setHeader('HX-Redirect', $this->adminLink . 'show/' . $id)->setBody('');
+            }
 
             $alertHtml = $this->renderOobAlert('warning', "Transfer #{$transfer->transfer_number} was rejected.");
             $rowHtml   = view($this->viewPrefix . 'partials/table_row', [
@@ -295,6 +315,11 @@ class StockTransfersController extends AdminController
         try {
             $this->transferService->executeDispatch($id, $dispatchedItems, $userId);
             $transfer = $this->transferService->getTransferWithItems($id);
+
+            if ($this->getFromContext() === 'show') {
+                session()->setFlashdata('message', "Transfer #{$transfer->transfer_number} dispatched. Stock deducted from source warehouse.");
+                return $this->response->setHeader('HX-Redirect', $this->adminLink . 'show/' . $id)->setBody('');
+            }
 
             $alertHtml = $this->renderOobAlert('success', "Transfer #{$transfer->transfer_number} dispatched. Stock deducted from source warehouse.");
             $rowHtml   = view($this->viewPrefix . 'partials/table_row', [
@@ -329,6 +354,11 @@ class StockTransfersController extends AdminController
             $msg = "Transfer #{$transfer->transfer_number} received into target warehouse.";
             if ($transfer->hasVariance()) {
                 $msg .= ' (Variance noted and logged).';
+            }
+
+            if ($this->getFromContext() === 'show') {
+                session()->setFlashdata('message', $msg);
+                return $this->response->setHeader('HX-Redirect', $this->adminLink . 'show/' . $id)->setBody('');
             }
 
             $alertHtml = $this->renderOobAlert('success', $msg);
@@ -425,4 +455,102 @@ class StockTransfersController extends AdminController
         </div>
         HTML;
     }
+
+    /**
+     * Calculate statistics for the stock transfer dashboard cards.
+     */
+    private function calculateTransferStats(): array
+    {
+        $db    = \Config\Database::connect();
+        $table = 'stock_transfers';
+        $today = date('Y-m-d');
+
+        // ---- Card 1: Total Transfers (all non-deleted) ----
+        $totalRow = $db->table($table)
+            ->select('COUNT(*) as cnt')
+            ->where('deleted_at', null)
+            ->get()->getRowArray();
+        $totalCount = (int) ($totalRow['cnt'] ?? 0);
+
+        // ---- Card 2: Pending Approval (status = requested) ----
+        $pendingRow = $db->table($table)
+            ->select('COUNT(*) as cnt')
+            ->where('deleted_at', null)
+            ->where('status', 'requested')
+            ->get()->getRowArray();
+        $pendingCount = (int) ($pendingRow['cnt'] ?? 0);
+
+        // ---- Card 3: In Transit (status = dispatched) ----
+        $inTransitRow = $db->table($table)
+            ->select('COUNT(*) as cnt')
+            ->where('deleted_at', null)
+            ->where('status', 'dispatched')
+            ->get()->getRowArray();
+        $inTransitCount = (int) ($inTransitRow['cnt'] ?? 0);
+
+        // ---- Card 4: Month-over-Month Growth ----
+        $firstDayOfMonth     = date('Y-m-01');
+        $lastDayOfMonth      = date('Y-m-t');
+        $firstDayOfLastMonth = date('Y-m-01', strtotime('-1 month'));
+        $lastDayOfLastMonth  = date('Y-m-t', strtotime('-1 month'));
+
+        $currentMonthRow = $db->table($table)
+            ->select('COUNT(*) as cnt')
+            ->where('deleted_at', null)
+            ->where('DATE(created_at) >=', $firstDayOfMonth)
+            ->where('DATE(created_at) <=', $lastDayOfMonth)
+            ->get()->getRowArray();
+        $currentMonthCount = (int) ($currentMonthRow['cnt'] ?? 0);
+
+        $lastMonthRow = $db->table($table)
+            ->select('COUNT(*) as cnt')
+            ->where('deleted_at', null)
+            ->where('DATE(created_at) >=', $firstDayOfLastMonth)
+            ->where('DATE(created_at) <=', $lastDayOfLastMonth)
+            ->get()->getRowArray();
+        $lastMonthCount = (int) ($lastMonthRow['cnt'] ?? 0);
+
+        $growth = $lastMonthCount > 0
+            ? (($currentMonthCount - $lastMonthCount) / $lastMonthCount) * 100
+            : ($currentMonthCount > 0 ? 100 : 0);
+
+        // Average transfers per day (past 30 days)
+        $thirtyDaysAgo = date('Y-m-d', strtotime('-30 days'));
+        $past30Row = $db->table($table)
+            ->select('COUNT(*) as cnt')
+            ->where('deleted_at', null)
+            ->where('DATE(created_at) >=', $thirtyDaysAgo)
+            ->where('DATE(created_at) <=', $today)
+            ->get()->getRowArray();
+        $avgPerDay = ((int) ($past30Row['cnt'] ?? 0)) / 30;
+
+        return [
+            'totalCount'    => $totalCount,
+            'pendingCount'  => $pendingCount,
+            'inTransitCount'=> $inTransitCount,
+            'growth'        => round($growth, 1),
+            'avgPerDay'     => round($avgPerDay, 1),
+            'currentMonth'  => $currentMonthCount,
+            'lastMonth'     => $lastMonthCount,
+        ];
+    }
+
+    /**
+     * Determine if request was initiated from the transfer detail/show page or table list.
+     */
+    private function getFromContext(): string
+    {
+        $from = trim((string) ($this->request->getPost('from') ?? $this->request->getGet('from') ?? ''));
+        if ($from !== '') {
+            return $from;
+        }
+
+        $currentUrl = (string) ($this->request->getHeaderLine('HX-Current-URL') ?: ($this->request->getHeaderLine('Referer') ?: ''));
+        if (str_contains($currentUrl, '/show/')) {
+            return 'show';
+        }
+
+        return 'table';
+    }
 }
+

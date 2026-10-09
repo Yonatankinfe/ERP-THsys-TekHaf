@@ -121,6 +121,9 @@ class StockTransferModel extends Model
     public function countFilteredTransfers(array $filters = []): int
     {
         $builder = $this->builder();
+        $builder->join('warehouses AS sw', 'sw.id = stock_transfers.source_warehouse_id', 'left');
+        $builder->join('warehouses AS tw', 'tw.id = stock_transfers.target_warehouse_id', 'left');
+
         $this->applyFilterConditions($builder, $filters);
 
         return $builder->where('stock_transfers.deleted_at', null)->countAllResults();
@@ -164,7 +167,7 @@ class StockTransferModel extends Model
      */
     public function generateTransferNumber(): string
     {
-        $prefix = 'ST-' . date('Ym') . '-';
+        $prefix = 'ST-' . '-';
 
         $last = $this->builder()
             ->select('transfer_number')
@@ -181,7 +184,7 @@ class StockTransferModel extends Model
             $nextSeq = 1;
         }
 
-        return $prefix . str_pad((string) $nextSeq, 4, '0', STR_PAD_LEFT);
+        return $prefix . str_pad((string) $nextSeq, 7, '0', STR_PAD_LEFT);
     }
 
     /**
@@ -197,7 +200,9 @@ class StockTransferModel extends Model
             $builder->groupStart()
                 ->like('stock_transfers.transfer_number', $search)
                 ->orLike('sw.name', $search)
+                ->orLike('sw.code', $search)
                 ->orLike('tw.name', $search)
+                ->orLike('tw.code', $search)
                 ->groupEnd();
         }
 
