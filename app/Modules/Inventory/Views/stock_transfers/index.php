@@ -13,7 +13,7 @@
             </ol>
         </nav>
         <h2 class="h3 fw-bold text-dark mb-0">
-            <i class="fas fa-truck-moving text-primary me-2"></i>Stock Transfers
+            <i class="fas fa-truck-moving text-primary me-2"></i><?= lang('Inventory.stockTransfers') ?>
         </h2>
     </div>
 

@@ -4,6 +4,7 @@ return [
 
     // Stock Transfer Voucher
     'stockTransferVoucherTitle'       => 'Stock Transfer',
+    'stockTransfersTitle'       => 'Stock Transfers',
     'stockTransferVoucherShortTitle'       => 'STV',
     'stockTransferVoucher'              => 'stock transfer',
     'stockTransferVouchers'             => 'stock transfer',
@@ -12,6 +13,9 @@ return [
     'newStockTransferVoucherShort'           => 'New STV',
     'editStockTransferVoucherVoucher'          => 'Edit stock transfer',
     'editStockTransferVoucherVoucherShort'          => 'Edit STV',
+    'newTransfer'           => 'New transfer',    
+    'newStockTransfer'           => 'New stock transfer',
+    'editStockTransfer'          => 'Edit stock transfer',
     'labelSTV'    => 'STV',
     'labelSTVNumber'       => 'STV number',
     'verticalBar'               => '|',    
@@ -23,6 +27,10 @@ return [
     'labelTotalQuantity'       => 'Total quantity',
     'stockTransferVoucherVoucherWasDeleted'    => 'This stock transfer was deleted',
     'labelRawMaterials'       => 'Raw materials',
+    'sourceWarehouse' => 'Source warehouse',
+    'targetWarehouse' => 'Target warehouse',
+    'transferDate' => 'Transfer date',
+    'transferNotes' => 'Transfer notes',
 
     // Forms and General
     'labelTransferItems'               => 'Transfer items',
@@ -37,6 +45,10 @@ return [
     'labelWarehouseLocation'       => 'Warehouse location',
     'labelSelectSourceDepartment'       => 'Select source department',
     'labelSelectDestinationDepartment'       => 'Select destination department',
+    'labelTransferDetails'       => 'Transfer details',
+    'labelLineItems'       => 'Line items',
+    'labelAddLineItem' => 'Add line item',
+    
     'labelToday' => 'Today',
     'labelPast7Days' => 'Past 7 days',
     'labelPast30Days' => 'Past 30 days',
@@ -47,12 +59,18 @@ return [
     'cancel'       => 'Cancel',
     'new'       => 'New',
     'edit'       => 'Edit',
+    'labelSave'       => 'Save',
+    'labelCancel'       => 'Cancel',
+    'labelNew'       => 'New',
+    'labelEdit'       => 'Edit',
+    
     'searchPlaceholder'       => 'Search',
     'startDate'       => 'Start date',
     'endDate'       => 'End date',
     'approveTransfer'       => 'Approve transfer',
     'completeTransfer'       => 'Complete transfer',
-    //''       => '',
+    'updatingRecord'       => 'Updating record',
+    'newStockTransferSubtitle' => 'Enter origin, destination, and item quantities to transfer',
 
 
     // Warehouse Locations

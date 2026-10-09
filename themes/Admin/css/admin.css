@@ -738,7 +738,8 @@ input[type="checkbox"]:indeterminate {
     border-radius: 8px;
     border: 1px solid #e2e8f0;
     padding: 10px 12px;
-    transition: all 0.3s;
+    /*transition: all 0.3s;*/
+    transition: border-color .15s ease-in-out, box-shadow .15s ease-in-out;
 }
 
 .form-control:focus, .form-select:focus {
@@ -1061,6 +1062,8 @@ input[type="checkbox"]:indeterminate {
     --erp-danger: #d93025;
     --erp-danger-tint: #fce8e6;
 
+    --erp-info: #cff4fc;
+    --erp-info-tint: #e4f4f6;
     --erp-radius: .5rem;
 }
 

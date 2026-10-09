@@ -451,7 +451,6 @@ $today = date('Y-m-d', strtotime("today"));
 $startDate = date('Y-m-d', strtotime("-5 years"));
 $endDate = date('Y-m-d', strtotime("today"));
 $endDateForDueDate = date('Y-m-d', strtotime("+60 days"));
-
 ?>
 
 flatpickr("#issue_date", {

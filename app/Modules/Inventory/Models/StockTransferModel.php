@@ -90,8 +90,8 @@ class StockTransferModel extends Model
             sw.code AS source_warehouse_code,
             tw.name AS target_warehouse_name,
             tw.code AS target_warehouse_code,
-            COALESCE(ru.username, ru.email, "System") AS requester_name,
-            COALESCE(au.username, au.email) AS approver_name
+            COALESCE(NULLIF(TRIM(CONCAT(COALESCE(ru.first_name, ""), " ", COALESCE(ru.last_name, ""))), ""), ru.username, "System") AS requester_name,
+            COALESCE(NULLIF(TRIM(CONCAT(COALESCE(au.first_name, ""), " ", COALESCE(au.last_name, ""))), ""), au.username) AS approver_name
         ');
 
         $builder->join('warehouses AS sw', 'sw.id = stock_transfers.source_warehouse_id', 'left');
@@ -138,8 +138,8 @@ class StockTransferModel extends Model
             sw.code AS source_warehouse_code,
             tw.name AS target_warehouse_name,
             tw.code AS target_warehouse_code,
-            COALESCE(ru.username, ru.email, "System") AS requester_name,
-            COALESCE(au.username, au.email) AS approver_name
+            COALESCE(NULLIF(TRIM(CONCAT(COALESCE(ru.first_name, ""), " ", COALESCE(ru.last_name, ""))), ""), ru.username, "System") AS requester_name,
+            COALESCE(NULLIF(TRIM(CONCAT(COALESCE(au.first_name, ""), " ", COALESCE(au.last_name, ""))), ""), au.username) AS approver_name
         ');
 
         $builder->join('warehouses AS sw', 'sw.id = stock_transfers.source_warehouse_id', 'left');
