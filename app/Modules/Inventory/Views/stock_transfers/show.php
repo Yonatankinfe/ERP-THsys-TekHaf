@@ -50,7 +50,7 @@ elseif ($transfer->canBeApproved())   { $workflowStep = 1; }
 ?>
 
 <!-- ======================= Page header ======================= -->
-<div class="st-head">
+<div class="st-head mt-2">
     <div class="st-head__main">
         <nav class="st-breadcrumb" aria-label="breadcrumb">
             <ol class="breadcrumb mb-1">
@@ -92,6 +92,9 @@ elseif ($transfer->canBeApproved())   { $workflowStep = 1; }
         <?php if ($transfer->canSubmit()): ?>
             <button type="button" class="st-btn st-btn--primary"
                     hx-post="<?= $adminLink . 'submit-approval/' . (int) $transfer->id ?>"
+                    hx-vals='{"from": "show"}'
+                    hx-target="this"
+                    hx-swap="none"
                     hx-confirm="Submit transfer for managerial approval?">
                 <i class="fas fa-paper-plane" aria-hidden="true"></i>Submit for Approval
             </button>
@@ -100,12 +103,15 @@ elseif ($transfer->canBeApproved())   { $workflowStep = 1; }
         <?php if ($transfer->canBeApproved()): ?>
             <button type="button" class="st-btn st-btn--success"
                     hx-post="<?= $adminLink . 'approve/' . (int) $transfer->id ?>"
+                    hx-vals='{"from": "show"}'
+                    hx-target="this"
+                    hx-swap="none"
                     hx-confirm="Confirm approval of stock transfer?">
                 <i class="fas fa-check" aria-hidden="true"></i>Approve
             </button>
 
             <button type="button" class="st-btn st-btn--danger"
-                    hx-get="<?= $adminLink . 'status-modal/' . (int) $transfer->id . '?action=reject' ?>"
+                    hx-get="<?= $adminLink . 'status-modal/' . (int) $transfer->id . '?action=reject&from=show' ?>"
                     hx-target="#modals-container" hx-swap="innerHTML">
                 <i class="fas fa-ban" aria-hidden="true"></i>Reject
             </button>
@@ -113,7 +119,7 @@ elseif ($transfer->canBeApproved())   { $workflowStep = 1; }
 
         <?php if ($transfer->canBeDispatched()): ?>
             <button type="button" class="st-btn st-btn--primary"
-                    hx-get="<?= $adminLink . 'status-modal/' . (int) $transfer->id . '?action=dispatch' ?>"
+                    hx-get="<?= $adminLink . 'status-modal/' . (int) $transfer->id . '?action=dispatch&from=show' ?>"
                     hx-target="#modals-container" hx-swap="innerHTML">
                 <i class="fas fa-truck" aria-hidden="true"></i>Dispatch Items
             </button>
@@ -121,7 +127,7 @@ elseif ($transfer->canBeApproved())   { $workflowStep = 1; }
 
         <?php if ($transfer->canBeReceived()): ?>
             <button type="button" class="st-btn st-btn--success"
-                    hx-get="<?= $adminLink . 'status-modal/' . (int) $transfer->id . '?action=receive' ?>"
+                    hx-get="<?= $adminLink . 'status-modal/' . (int) $transfer->id . '?action=receive&from=show' ?>"
                     hx-target="#modals-container" hx-swap="innerHTML">
                 <i class="fas fa-box-open" aria-hidden="true"></i>Receive &amp; Verify
             </button>

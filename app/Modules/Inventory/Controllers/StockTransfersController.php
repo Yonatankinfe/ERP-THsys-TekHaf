@@ -181,6 +181,11 @@ class StockTransfersController extends AdminController
             $this->transferService->submitForApproval($id, $userId);
             $transfer = $this->transferService->getTransferWithItems($id);
 
+            if ($this->getFromContext() === 'show') {
+                session()->setFlashdata('message', "Transfer #{$transfer->transfer_number} submitted for managerial approval.");
+                return $this->response->setHeader('HX-Redirect', $this->adminLink . 'show/' . $id)->setBody('');
+            }
+
             $alertHtml = $this->renderOobAlert('success', "Transfer #{$transfer->transfer_number} submitted for managerial approval.");
             $rowHtml   = view($this->viewPrefix . 'partials/table_row', [
                 'transfer'  => $transfer,
@@ -207,6 +212,11 @@ class StockTransfersController extends AdminController
         try {
             $this->transferService->approveTransfer($id, $userId);
             $transfer = $this->transferService->getTransferWithItems($id);
+
+            if ($this->getFromContext() === 'show') {
+                session()->setFlashdata('message', "Transfer #{$transfer->transfer_number} approved successfully.");
+                return $this->response->setHeader('HX-Redirect', $this->adminLink . 'show/' . $id)->setBody('');
+            }
 
             $alertHtml = $this->renderOobAlert('success', "Transfer #{$transfer->transfer_number} approved successfully.");
             $rowHtml   = view($this->viewPrefix . 'partials/table_row', [
@@ -246,6 +256,7 @@ class StockTransfersController extends AdminController
         return view($this->viewPrefix . 'partials/status_modal', [
             'transfer'  => $transfer,
             'action'    => $action,
+            'from'      => $this->getFromContext(),
             'adminLink' => $this->adminLink,
         ]);
     }
@@ -265,6 +276,11 @@ class StockTransfersController extends AdminController
         try {
             $this->transferService->rejectTransfer($id, $userId, $reason);
             $transfer = $this->transferService->getTransferWithItems($id);
+
+            if ($this->getFromContext() === 'show') {
+                session()->setFlashdata('message', "Transfer #{$transfer->transfer_number} was rejected.");
+                return $this->response->setHeader('HX-Redirect', $this->adminLink . 'show/' . $id)->setBody('');
+            }
 
             $alertHtml = $this->renderOobAlert('warning', "Transfer #{$transfer->transfer_number} was rejected.");
             $rowHtml   = view($this->viewPrefix . 'partials/table_row', [
@@ -295,6 +311,11 @@ class StockTransfersController extends AdminController
         try {
             $this->transferService->executeDispatch($id, $dispatchedItems, $userId);
             $transfer = $this->transferService->getTransferWithItems($id);
+
+            if ($this->getFromContext() === 'show') {
+                session()->setFlashdata('message', "Transfer #{$transfer->transfer_number} dispatched. Stock deducted from source warehouse.");
+                return $this->response->setHeader('HX-Redirect', $this->adminLink . 'show/' . $id)->setBody('');
+            }
 
             $alertHtml = $this->renderOobAlert('success', "Transfer #{$transfer->transfer_number} dispatched. Stock deducted from source warehouse.");
             $rowHtml   = view($this->viewPrefix . 'partials/table_row', [
@@ -329,6 +350,11 @@ class StockTransfersController extends AdminController
             $msg = "Transfer #{$transfer->transfer_number} received into target warehouse.";
             if ($transfer->hasVariance()) {
                 $msg .= ' (Variance noted and logged).';
+            }
+
+            if ($this->getFromContext() === 'show') {
+                session()->setFlashdata('message', $msg);
+                return $this->response->setHeader('HX-Redirect', $this->adminLink . 'show/' . $id)->setBody('');
             }
 
             $alertHtml = $this->renderOobAlert('success', $msg);
@@ -425,4 +451,23 @@ class StockTransfersController extends AdminController
         </div>
         HTML;
     }
+
+    /**
+     * Determine if request was initiated from the transfer detail/show page or table list.
+     */
+    private function getFromContext(): string
+    {
+        $from = trim((string) ($this->request->getPost('from') ?? $this->request->getGet('from') ?? ''));
+        if ($from !== '') {
+            return $from;
+        }
+
+        $currentUrl = (string) ($this->request->getHeaderLine('HX-Current-URL') ?: ($this->request->getHeaderLine('Referer') ?: ''));
+        if (str_contains($currentUrl, '/show/')) {
+            return 'show';
+        }
+
+        return 'table';
+    }
 }
+

@@ -9,7 +9,13 @@
  * @var \App\Modules\Inventory\Entities\StockTransferEntity $transfer
  * @var string $action    'reject' | 'dispatch' | 'receive'
  * @var string $adminLink
+ * @var string|null $from
  */
+
+$isFromShow = ($from ?? '') === 'show';
+$rowTarget  = '#transfer-row-' . (int) $transfer->id;
+$formTarget = $isFromShow ? 'this' : $rowTarget;
+$formSwap   = $isFromShow ? 'none' : 'outerHTML';
 ?>
 <div id="modal-backdrop" class="modal-backdrop fade"></div>
 <div class="modal fade d-block po-modal" id="modal" tabindex="-1" role="dialog"
@@ -38,9 +44,10 @@
 
                 <form method="post"
                       hx-post="<?= $adminLink . 'reject/' . (int) $transfer->id ?>"
-                      hx-target="#transfer-row-<?= (int) $transfer->id ?>"
-                      hx-swap="outerHTML">
+                      hx-target="<?= $formTarget ?>"
+                      hx-swap="<?= $formSwap ?>">
                     <?= csrf_field() ?>
+                    <input type="hidden" name="from" value="<?= esc($from ?? '') ?>">
 
                     <div class="po-modal__body">
                         <div class="po-hint po-hint--danger mb-3" role="note">
@@ -93,9 +100,10 @@
                 <form method="post" id="st-dispatch-form" data-st-variance
                       data-v-match="Full" data-v-short="Short" data-v-over="Over" data-v-of="requested"
                       hx-post="<?= $adminLink . 'dispatch/' . (int) $transfer->id ?>"
-                      hx-target="#transfer-row-<?= (int) $transfer->id ?>"
-                      hx-swap="outerHTML">
+                      hx-target="<?= $formTarget ?>"
+                      hx-swap="<?= $formSwap ?>">
                     <?= csrf_field() ?>
+                    <input type="hidden" name="from" value="<?= esc($from ?? '') ?>">
 
                     <div class="po-modal__body">
                         <div class="st-route">
@@ -193,9 +201,10 @@
                 <form method="post" id="st-receive-form" data-st-variance
                       data-v-match="Match" data-v-short="Short" data-v-over="Over" data-v-of="dispatched"
                       hx-post="<?= $adminLink . 'receive/' . (int) $transfer->id ?>"
-                      hx-target="#transfer-row-<?= (int) $transfer->id ?>"
-                      hx-swap="outerHTML">
+                      hx-target="<?= $formTarget ?>"
+                      hx-swap="<?= $formSwap ?>">
                     <?= csrf_field() ?>
+                    <input type="hidden" name="from" value="<?= esc($from ?? '') ?>">
 
                     <div class="po-modal__body">
                         <div class="st-route">
@@ -353,6 +362,26 @@
 
     inputs.forEach(function (input) { input.addEventListener('input', refresh); });
     refresh();
+})();
+</script>
+
+<script>
+// Target resolution safeguard: if the table row is not present in DOM (e.g. invoked from
+// the detail/show page or standalone view), adapt hx-target/hx-swap to prevent htmx:targetError.
+(function () {
+    var rowId = 'transfer-row-<?= (int) $transfer->id ?>';
+    var hasRow = !!document.getElementById(rowId);
+    var forms = document.querySelectorAll('#modal form');
+    forms.forEach(function (form) {
+        if (!hasRow && form.getAttribute('hx-target') === '#' + rowId) {
+            form.setAttribute('hx-target', 'this');
+            form.setAttribute('hx-swap', 'none');
+            var fromInput = form.querySelector('input[name="from"]');
+            if (fromInput) {
+                fromInput.value = 'show';
+            }
+        }
+    });
 })();
 </script>
 

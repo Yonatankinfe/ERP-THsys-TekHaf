@@ -2166,7 +2166,8 @@
     align-items: flex-start;
     gap: 0.875rem;
     padding: 1.25rem 1.5rem 1rem;
-    border-bottom: 1px solid #f0f2f4;
+    /*border-bottom: 1px solid #f0f2f4;*/
+    border-bottom: 0px solid #f0f2f4;
 }
 
 .po-modal__icon {
@@ -2960,7 +2961,7 @@
     align-items: center;
     gap: 0.75rem;
     min-width: 0;
-    flex: 1 1 220px;
+    flex: 0 1 auto;
 }
 
 .st-node__icon {
@@ -3020,6 +3021,7 @@
     padding: 0 0.5rem;
     color: var(--erp-primary, #0b57d0);
     font-size: 1.125rem;
+    margin-inline: auto;
 }
 
 /* Stacked route on phones: the arrow rotates to point down. */
