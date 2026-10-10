@@ -1,7 +1,9 @@
 <?php $this->extend('master') ?>
 <?php $this->section('main') ?>
 
+<?php $this->section('styles') ?>
 <?= load_module_css('Inventory', 'inventory') ?>
+<?php $this->endSection() ?>
 
 <!-- ======================= Page header ======================= -->
 <div class="st-head mt-2">

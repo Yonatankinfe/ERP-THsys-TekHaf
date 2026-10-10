@@ -26,7 +26,10 @@
     : (lang('Inventory.editTransfer') ?? 'Edit Stock Transfer') . ' #' . esc($transfer->transfer_number);
 ?>
 
+<?php $this->section('styles') ?>
 <?= load_module_css('Inventory', 'inventory') ?>
+<?php $this->endSection() ?>
+
 
 <!-- ======================= Page header ======================= -->
 <div class="st-head mt-2">
