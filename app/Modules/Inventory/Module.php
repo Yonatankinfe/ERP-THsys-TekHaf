@@ -19,7 +19,7 @@ class Module extends BaseModule
         // Stock Transfers (TEKHAF v3.0 / HTMX)
         $stockTransfer = new MenuItem([
             'title'           => 'Stock Transfers',
-            'namedRoute'      => 'transfers-list',
+            'namedRoute'      => 'stock-transfers-list',
             'fontAwesomeIcon' => 'fas fa-truck-moving',
             'permission'      => 'stocktransfers.list',
         ]);
@@ -34,7 +34,7 @@ class Module extends BaseModule
             'fontAwesomeIcon' => 'fas fa-warehouse',
             'permission'      => 'warehouses.list',
         ]);
-        $sidebar->menu('sidebar')->collection('content')->addItem($warehouses);
+        //$sidebar->menu('sidebar')->collection('content')->addItem($warehouses);
     }
 
 }

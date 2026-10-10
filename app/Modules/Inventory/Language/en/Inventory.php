@@ -16,6 +16,7 @@ return [
     'newTransfer'           => 'New transfer',    
     'newStockTransfer'           => 'New stock transfer',
     'editStockTransfer'          => 'Edit stock transfer',
+    'editTransfer'          => 'Edit transfer',
     'labelSTV'    => 'STV',
     'labelSTVNumber'       => 'STV number',
     'verticalBar'               => '|',    
@@ -81,6 +82,8 @@ return [
     'editWarehouseLocation'          => 'Edit warehouse location',
     'warehouseLocationWasDeleted'    => 'This warehouse location was deleted',
     'restoreWarehouseLocation'       => 'Restore warehouse location?',
+    'warehousesTitle'       => 'Warehouses',
+
 
     // Label for Warehouse Locations
     'labelWarehouseLocationName' => 'Warehouse location name',

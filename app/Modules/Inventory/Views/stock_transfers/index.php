@@ -4,7 +4,7 @@
 <?= load_module_css('Inventory', 'inventory') ?>
 
 <!-- ======================= Page header ======================= -->
-<div class="st-head mt-2">
+<div class="st-head mt-3">
     <div class="st-head__main">
         <nav class="st-breadcrumb" aria-label="breadcrumb">
             <ol class="breadcrumb mb-1">
@@ -24,8 +24,8 @@
     </div>
 
     <div class="st-head__actions">
-        <a href="<?= $adminLink . 'create' ?>" class="st-btn st-btn--primary">
-            <i class="fas fa-plus" aria-hidden="true"></i>New Stock Transfer
+        <a href="<?= $adminLink . 'create' ?>" class="st-btn st-btn--primary text-decoration-none">
+            <i class="fas fa-plus" aria-hidden="true"></i><?= lang('Inventory.newStockTransferVoucher') ?>
         </a>
     </div>
 </div>
