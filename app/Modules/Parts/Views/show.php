@@ -2,7 +2,9 @@
 
 <?php $this->section('main') ?>
 
+<?php $this->section('styles') ?>
 <?= load_module_css('Inventory', 'inventory') ?>
+<?php $this->endSection() ?>
 
 <?php
 // ---------------------------------------------------------------------------
