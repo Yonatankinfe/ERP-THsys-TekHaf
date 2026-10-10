@@ -52,22 +52,24 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Inventory\Controllers'],
 
     // --- Stock Transfers Master Routes (TEKHAF v3.0 / HTMX) ---
     $routes->group('inventory/transfers', static function ($routes) {
-        $routes->get('/', 'StockTransfersController::index', ['as' => 'transfers-list']);
-        $routes->get('create', 'StockTransfersController::create', ['as' => 'transfer-create']);
-        $routes->post('store', 'StockTransfersController::store', ['as' => 'transfer-store']);
-        $routes->get('edit/(:num)', 'StockTransfersController::edit/$1', ['as' => 'transfer-edit']);
-        $routes->post('update/(:num)', 'StockTransfersController::update/$1', ['as' => 'transfer-update']);
-        $routes->get('show/(:num)', 'StockTransfersController::show/$1', ['as' => 'transfer-show']);
-        $routes->match(['get', 'post'], 'add-item-row', 'StockTransfersController::addItemRow', ['as' => 'transfer-add-item-row']);
-        $routes->get('searchItems', 'StockTransfersController::searchItems', ['as' => 'transfer-search-items']);
-        $routes->get('getItemDetails', 'StockTransfersController::getItemDetails', ['as' => 'transfer-get-item-details']);
-        $routes->get('status-modal/(:num)', 'StockTransfersController::statusModal/$1', ['as' => 'transfer-status-modal']);
-        $routes->post('submit-approval/(:num)', 'StockTransfersController::submitApproval/$1', ['as' => 'transfer-submit-approval']);
-        $routes->post('approve/(:num)', 'StockTransfersController::approve/$1', ['as' => 'transfer-approve']);
-        $routes->post('reject/(:num)', 'StockTransfersController::reject/$1', ['as' => 'transfer-reject']);
-        $routes->post('dispatch/(:num)', 'StockTransfersController::dispatch/$1', ['as' => 'transfer-dispatch']);
-        $routes->post('receive/(:num)', 'StockTransfersController::receive/$1', ['as' => 'transfer-receive']);
-        $routes->delete('delete/(:num)', 'StockTransfersController::delete/$1', ['as' => 'transfer-delete']);
+        $routes->get('/', 'StockTransfersController::index', ['as' => 'stock-transfers-list']);
+        $routes->get('create', 'StockTransfersController::create', ['as' => 'stock-transfer-create']);
+        $routes->post('store', 'StockTransfersController::store', ['as' => 'stock-transfer-store']);
+        $routes->get('edit/(:num)', 'StockTransfersController::edit/$1', ['as' => 'stock-transfer-edit']);
+        $routes->post('update/(:num)', 'StockTransfersController::update/$1', ['as' => 'stock-transfer-update']);
+        $routes->get('show/(:num)', 'StockTransfersController::show/$1', ['as' => 'stock-transfer-show']);
+        $routes->match(['get', 'post'], 'add-item-row', 'StockTransfersController::addItemRow', ['as' => 'stock-transfer-add-item-row']);
+        $routes->get('searchItems', 'StockTransfersController::searchItems', ['as' => 'stock-transfer-search-items']);
+        $routes->get('searchItems/', 'StockTransfersController::searchItems');
+        $routes->get('getItemDetails', 'StockTransfersController::getItemDetails', ['as' => 'stock-transfer-get-item-details']);
+        $routes->get('getItemDetails/', 'StockTransfersController::getItemDetails');
+        $routes->get('status-modal/(:num)', 'StockTransfersController::statusModal/$1', ['as' => 'stock-transfer-status-modal']);
+        $routes->post('submit-approval/(:num)', 'StockTransfersController::submitApproval/$1', ['as' => 'stock-transfer-submit-approval']);
+        $routes->post('approve/(:num)', 'StockTransfersController::approve/$1', ['as' => 'stock-transfer-approve']);
+        $routes->post('reject/(:num)', 'StockTransfersController::reject/$1', ['as' => 'stock-transfer-reject']);
+        $routes->post('dispatch/(:num)', 'StockTransfersController::dispatch/$1', ['as' => 'stock-transfer-dispatch']);
+        $routes->post('receive/(:num)', 'StockTransfersController::receive/$1', ['as' => 'stock-transfer-receive']);
+        $routes->delete('delete/(:num)', 'StockTransfersController::delete/$1', ['as' => 'stock-transfer-delete']);
     });
 
 });

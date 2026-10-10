@@ -50,7 +50,7 @@ class StockTransfersController extends AdminController
      */
     public function index(): ResponseInterface|string
     {
-        if (! $this->authorize('stocktransfers.view')) {
+        if (! $this->authorize('stocktransfers.view') && ! $this->authorize('stocktransfers.list')) {
             return $this->unauthorizedResponse();
         }
 
@@ -113,7 +113,7 @@ class StockTransfersController extends AdminController
      */
     public function edit(int $id): ResponseInterface|string
     {
-        if (! $this->authorize('stocktransfers.create')) {
+        if (! $this->authorize('stocktransfers.edit') && ! $this->authorize('stocktransfers.create')) {
             return $this->unauthorizedResponse();
         }
 
@@ -170,7 +170,7 @@ class StockTransfersController extends AdminController
      */
     public function update(int $id): ResponseInterface
     {
-        if (! $this->authorize('stocktransfers.create')) {
+        if (! $this->authorize('stocktransfers.edit') && ! $this->authorize('stocktransfers.create')) {
             return $this->unauthorizedResponse();
         }
 
@@ -547,7 +547,7 @@ class StockTransfersController extends AdminController
      */
     public function delete(int $id): ResponseInterface|string
     {
-        if (! $this->authorize('stocktransfers.create')) {
+        if (! $this->authorize('stocktransfers.delete') && ! $this->authorize('stocktransfers.create')) {
             return $this->unauthorizedResponse();
         }
 
