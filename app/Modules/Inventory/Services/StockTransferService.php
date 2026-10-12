@@ -82,6 +82,29 @@ class StockTransferService
     }
 
     /**
+     * Fetch transfers (with line items) for the DataTables JSON endpoint.
+     *
+     * Same query/eager-loading as listTransfers() but without pagination math,
+     * so the grid can receive the full filtered set in one request.
+     *
+     * @param array<string, mixed> $filters
+     * @return list<StockTransferEntity>
+     */
+    public function getTransfersForDatatable(array $filters = [], int $limit = 1000): array
+    {
+        $limit = max(1, min(5000, $limit));
+        $items = $this->transferModel->getFilteredTransfers($filters, $limit, 0);
+
+        foreach ($items as $transfer) {
+            if ($transfer->id !== null) {
+                $transfer->items = $this->itemModel->getItemsByTransfer($transfer->id);
+            }
+        }
+
+        return $items;
+    }
+
+    /**
      * Retrieve transfer with all associated lines and relational entities.
      */
     public function getTransferWithItems(int $id): ?StockTransferEntity

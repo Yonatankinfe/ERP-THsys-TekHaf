@@ -19,6 +19,7 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Inventory\Controllers'],
     // --- Stock Transfers Master Routes (TEKHAF v3.0 / HTMX) ---
     $routes->group('inventory/stock-transfers', static function ($routes) {
         $routes->get('/', 'StockTransfersController::index', ['as' => 'stock-transfers-list']);
+        $routes->get('get-table-data', 'StockTransfersController::getTableData', ['as' => 'stock-transfer-table-data']);
         $routes->get('create', 'StockTransfersController::create', ['as' => 'stock-transfer-create']);
         $routes->post('store', 'StockTransfersController::store', ['as' => 'stock-transfer-store']);
         $routes->get('edit/(:segment)', 'StockTransfersController::edit/$1', ['as' => 'stock-transfer-edit']);

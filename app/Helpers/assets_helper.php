@@ -102,15 +102,62 @@ if (! function_exists('load_module_js')) {
 if (! function_exists('load_module_partial')) {
     /**
      * Render a module partial through the view engine (PHP executes).
+     *
+     * The $partial path is relative to the module's Views/ folder and may
+     * include sub-folders — matching how the modules are actually organised:
+     *
+     *   app/Modules/Inventory/Views/warehouses/partials/table.php
+     *       -> load_module_partial('Inventory', 'warehouses/partials/table')
+     *       -> load_module_partial('Inventory', 'warehouses.partials.table')
+     *
+     * Backwards compatible: a bare name still resolves against the legacy
+     * flat folder, if that's where the file lives:
+     *
+     *   app/Modules/Inventory/Views/partials/foo.php
+     *       -> load_module_partial('Inventory', 'foo')
+     *
+     * @param string $module  Module folder name, e.g. 'Inventory'
+     * @param string $partial Slash- or dot-separated path, no extension
+     * @param array  $data    Variables passed to the partial
      */
     function load_module_partial(string $module, string $partial, array $data = []): string
     {
-        $path = APPPATH . "Modules/{$module}/Views/partials/{$partial}.php";
+        $module = basename($module);
 
-        if (! file_exists($path)) {
+        // Normalise separators (slash or dot) and strip traversal segments.
+        $segments = preg_split('/[\/\.]+/', $partial);
+        $segments = is_array($segments) ? $segments : [];
+        $segments = array_values(array_filter($segments, function ($s) {
+            return $s !== '' && $s !== '.' && $s !== '..';
+        }));
+
+        if ($segments === []) {
             return '';
         }
 
-        return view("App\\Modules\\{$module}\\Views\\partials\\{$partial}", $data);
+        $rel = implode('/', $segments);
+
+        // 1) Exact path under Views/   2) legacy Views/partials/ fallback
+        $candidates = [
+            $rel,
+            'partials/' . $rel,
+        ];
+
+        foreach ($candidates as $candidate) {
+            $path = APPPATH . "Modules/{$module}/Views/{$candidate}.php";
+
+            if (is_file($path)) {
+                // Mirror the namespaced form your views already use:
+                // view('App\Modules\Inventory\Views\warehouses\partials\table')
+                $viewName = "App\\Modules\\{$module}\\Views\\"
+                    . str_replace('/', '\\', $candidate);
+
+                return view($viewName, $data);
+            }
+        }
+
+        log_message('warning', "Module partial not found: {$module} :: {$partial}");
+
+        return '';
     }
 }
