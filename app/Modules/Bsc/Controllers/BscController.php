@@ -9,6 +9,7 @@ use App\Modules\Bsc\Services\ScorecardService;
 use Bonfire\Core\AdminController;
 use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
+use Config\Database;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -54,17 +55,173 @@ class BscController extends AdminController
             // The limit PHP will actually accept, so the upload hint never
             // promises more than the server can store.
             'attachmentLimitLabel' => $this->scorecardService->getAttachmentLimitLabel(),
+            // Versioning UI is superadmin-only; every BSC view reads this.
+            'canManageVersions'    => $this->canManageVersions(),
+            // Editing the corporate scorecard is NOT a department head's job —
+            // they get "Set department KPI" instead. Both flags are needed:
+            // one decides which action the view offers, the other guards the
+            // endpoint behind it.
+            'canEditScorecards'    => $this->canEditScorecards(),
+            'isDepartmentHead'     => $this->isDepartmentHead(),
+            // The cascade screen for a given version, built by the views.
+            'departmentKpiBaseUrl' => site_url(ADMIN_AREA . '/bsc/department-kpi/'),
         ];
     }
 
     /**
+     * Versioning is a superadmin-only capability.
+     *
+     * Department heads read the published scorecards assigned to their
+     * department, so the version machinery — the history page, the inline
+     * version expander, cloning a new version and restoring an old one — is
+     * hidden from them in the UI and refused in the controller, so hiding the
+     * button is not the only thing standing between them and it.
+     *
+     * @return bool
+     */
+    public function canManageVersions(): bool
+    {
+        try {
+            $user = auth()->user();
+
+            return $user !== null && $user->inGroup('superadmin');
+        } catch (\Throwable) {
+            // Outside a web context there is no user; treat it as "no".
+            return false;
+        }
+    }
+
+    /**
+     * Stops a non-superadmin before any versioning action runs.
+     */
+    private function requireVersionAccess()
+    {
+        if (! $this->canManageVersions()) {
+            throw \CodeIgniter\Exceptions\PageForbiddenException::forPageNotFound();
+        }
+    }
+
+    /**
+     * Whether this login may create and edit the corporate scorecard itself.
+     *
+     * A department head is a REVIEWER of the scorecard, not its author: they
+     * read the published scorecards their department was allocated and answer
+     * for their own share of them through "Set department KPI" — writing the
+     * corporate targets, weights or accountability would let a department
+     * rewrite the plan it is being measured against.
+     *
+     * A superadmin who happens to head a department is NOT demoted by that
+     * fact, so the head check only ever removes rights from a plain head.
+     *
+     * @return bool
+     */
+    public function canEditScorecards(): bool
+    {
+        try {
+            $user = auth()->user();
+
+            if ($user === null) {
+                return false;
+            }
+
+            if ($user->inGroup('superadmin')) {
+                return true;
+            }
+
+            return ! $this->scorecardService->isDepartmentHead($this->currentUserId());
+        } catch (\Throwable) {
+            // Outside a web context there is no user; treat it as "no".
+            return false;
+        }
+    }
+
+    /**
+     * The head's own entry point into the cascade, when they have one.
+     *
+     * @return bool
+     */
+    public function isDepartmentHead(): bool
+    {
+        try {
+            return $this->scorecardService->isDepartmentHead($this->currentUserId());
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
+    /**
+     * Stops a department head before any write to the corporate scorecard.
+     *
+     * The UI hides the Edit/New actions from them, but hiding a button is not
+     * a permission: every mutating entry point calls this, so a pasted URL or
+     * a hand-crafted POST meets the same refusal (standards §12).
+     */
+    private function requireScorecardWriteAccess()
+    {
+        if (! $this->canEditScorecards()) {
+            throw \CodeIgniter\Exceptions\PageForbiddenException::forPageNotFound();
+        }
+    }
+
+    /**
      * BSC list — scorecards datatable, performance side-panel, distribution.
+     *
+     * A department head sees only their own department's scorecards, and only
+     * the published ones. Everyone else keeps the full list.
      */
     public function list()
     {
-        $listData = $this->scorecardService->getScorecardListData();
+        // There is no "department head" role to test against, so the heads are
+        // resolved from the users -> employees -> departments chain. A null
+        // scope means "no restriction" and preserves the existing behaviour.
+        $departmentIds = $this->scorecardService->getHeadDepartmentIds($this->currentUserId());
+
+        $listData = $this->scorecardService->getScorecardListData(
+            $departmentIds === [] ? null : $departmentIds
+        );
+
+        $listData['headDepartments'] = $departmentIds === []
+            ? []
+            : $this->departmentNames($departmentIds);
+
+        if ($departmentIds !== []) {
+            $deptVersionsModel = model(\App\Modules\Bsc\Models\BscDepartmentVersionsModel::class);
+            $primaryDeptId     = (int) $departmentIds[0];
+            foreach ($listData['rows'] as &$rowItem) {
+                $vId = (int) ($rowItem['id'] ?? 0);
+                $latestDeptVer = $deptVersionsModel->findLatestForDepartment($vId, $primaryDeptId);
+                $rowItem['deptKpiPublished']     = $latestDeptVer !== null && (string) ($latestDeptVer['status'] ?? '') === 'published';
+                $rowItem['publishedDeptVerHash'] = $latestDeptVer !== null ? (string) ($latestDeptVer['hash_id'] ?? '') : null;
+            }
+            unset($rowItem);
+        }
 
         return $this->render($this->viewPrefix . 'bsc_list', array_merge($this->commonData, $listData));
+    }
+
+    /**
+     * Names for the given department ids, used for the scope banner.
+     *
+     * @param  list<int> $ids
+     * @return list<string>
+     */
+    private function departmentNames(array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+
+        $rows = Database::connect()->table('departments')
+            ->select('title')
+            ->whereIn('id', $ids)
+            ->where('deleted_at', null)
+            ->get()
+            ->getResultArray();
+
+        return array_values(array_filter(array_map(
+            static fn (array $r): string => trim((string) ($r['title'] ?? '')),
+            $rows
+        )));
     }
 
     /**
@@ -73,6 +230,8 @@ class BscController extends AdminController
      */
     public function new()
     {
+        $this->requireScorecardWriteAccess();
+
         $periodId = $this->request->getGet('period_id');
 
         $builderData = $this->scorecardService->getScorecardBuilderData(
@@ -86,6 +245,8 @@ class BscController extends AdminController
 
     public function store()
     {
+        $this->requireScorecardWriteAccess();
+
         $action = (string) ($this->request->getPost('action') ?: 'publish');
 
         $result = $this->scorecardService->createScorecard([
@@ -145,11 +306,29 @@ class BscController extends AdminController
 
         $data = $this->scorecardService->getScorecardDetailData((int) $version['id']);
 
+        $isDeptKpiPublished   = false;
+        $publishedDeptVerHash = null;
+        $headDepartmentIds    = $this->scorecardService->getHeadDepartmentIds($this->currentUserId());
+
+        if ($headDepartmentIds !== []) {
+            $primaryDeptId     = (int) $headDepartmentIds[0];
+            $deptVersionsModel = model(\App\Modules\Bsc\Models\BscDepartmentVersionsModel::class);
+            $latestDeptVer     = $deptVersionsModel->findLatestForDepartment((int) $version['id'], $primaryDeptId);
+
+            if ($latestDeptVer !== null && (string) ($latestDeptVer['status'] ?? '') === 'published') {
+                $isDeptKpiPublished   = true;
+                $publishedDeptVerHash = (string) ($latestDeptVer['hash_id'] ?? '');
+            }
+        }
+
         return $this->render($this->viewPrefix . 'bsc_show', array_merge($this->commonData, $data, [
-            'showLink'     => site_url(ADMIN_AREA . '/bsc/show/' . $hashId),
-            'editLink'     => site_url(ADMIN_AREA . '/bsc/edit/' . $hashId),
-            'versionsLink' => site_url(ADMIN_AREA . '/bsc/versions/' . $hashId),
-            'fileLink' => site_url(ADMIN_AREA . '/bsc/file/'),
+            'showLink'             => site_url(ADMIN_AREA . '/bsc/show/' . $hashId),
+            'editLink'             => site_url(ADMIN_AREA . '/bsc/edit/' . $hashId),
+            'versionsLink'         => site_url(ADMIN_AREA . '/bsc/versions/' . $hashId),
+            'fileLink'             => site_url(ADMIN_AREA . '/bsc/file/'),
+            'headDepartmentIds'    => $headDepartmentIds,
+            'isDeptKpiPublished'   => $isDeptKpiPublished,
+            'publishedDeptVerHash' => $publishedDeptVerHash,
         ]));
     }
 
@@ -162,6 +341,17 @@ class BscController extends AdminController
      */
     public function edit(string $hashId)
     {
+        $this->requireScorecardWriteAccess();
+
+        $version = $this->resolveScorecard($hashId);
+
+        if ($version === null) {
+            return redirect()->to($this->adminLink)
+                ->with('error', 'That scorecard could not be found.');
+        }
+
+        $isRevision = (string) ($version['status'] ?? '') === ScorecardStatus::PUBLISHED;
+
         $data = $this->scorecardService->getScorecardEditData($hashId);
 
         if (($data['found'] ?? false) !== true) {
@@ -171,6 +361,7 @@ class BscController extends AdminController
 
         return $this->render($this->viewPrefix . 'bsc_new', array_merge($this->commonData, $data, [
             'formMode'     => 'edit',
+            'isRevision'   => $isRevision,
             'backUrl'      => site_url(ADMIN_AREA . '/bsc/show/' . $hashId),
             'showLink'     => site_url(ADMIN_AREA . '/bsc/show/' . $hashId),
             'editLink'     => site_url(ADMIN_AREA . '/bsc/edit/' . $hashId),
@@ -182,6 +373,8 @@ class BscController extends AdminController
 
     public function update(string $hashId)
     {
+        $this->requireScorecardWriteAccess();
+
         $version = $this->resolveScorecard($hashId);
         $id      = $version === null ? 0 : (int) $version['id'];
 
@@ -213,11 +406,17 @@ class BscController extends AdminController
                 ->with('error', implode(' ', $result['errors']));
         }
 
-        $message = $result['status'] === ScorecardStatus::DRAFT
-            ? sprintf('Scorecard updated and kept as draft (%d KPIs with targets).', $result['kpiCount'])
-            : sprintf('Scorecard updated successfully (%d KPIs with targets).', $result['kpiCount']);
+        $targetHash = ! empty($result['hashId']) ? (string) $result['hashId'] : $hashId;
 
-        return redirect()->to(site_url(ADMIN_AREA . '/bsc/show/' . $hashId))->with('message', $message);
+        if (! empty($result['isNewVersion'])) {
+            $message = sprintf('New scorecard version %s created successfully with your changes (%d KPIs with targets).', (string) $result['label'], (int) $result['kpiCount']);
+        } else {
+            $message = $result['status'] === ScorecardStatus::DRAFT
+                ? sprintf('Scorecard updated and kept as draft (%d KPIs with targets).', $result['kpiCount'])
+                : sprintf('Scorecard updated successfully (%d KPIs with targets).', $result['kpiCount']);
+        }
+
+        return redirect()->to(site_url(ADMIN_AREA . '/bsc/show/' . $targetHash))->with('message', $message);
     }
 
     // ═══════════════════ VERSIONING ═══════════════════
@@ -231,6 +430,8 @@ class BscController extends AdminController
      */
     public function versions(string $hashId)
     {
+        $this->requireVersionAccess();
+
         $history = $this->scorecardService->getVersionHistory($hashId);
 
         if (($history['found'] ?? false) !== true) {
@@ -260,9 +461,11 @@ class BscController extends AdminController
      */
     public function createVersionModal(string $hashId)
     {
+        $this->requireVersionAccess();
+
         $version = $this->resolveScorecard($hashId);
 
-        if ($version === null) {
+        if ($version === null || (string) ($version['status'] ?? '') === ScorecardStatus::PUBLISHED) {
             throw \CodeIgniter\Exceptions\PageForbiddenException::forPageNotFound();
         }
 
@@ -277,10 +480,12 @@ class BscController extends AdminController
      */
     public function restoreVersionModal(string $hashId, string $targetHashId)
     {
+        $this->requireVersionAccess();
+
         $current = $this->resolveScorecard($hashId);
         $target  = $this->scorecardService->findVersionByHashId($targetHashId);
 
-        if ($current === null || $target === null) {
+        if ($current === null || $target === null || (string) ($current['status'] ?? '') === ScorecardStatus::PUBLISHED) {
             throw \CodeIgniter\Exceptions\PageForbiddenException::forPageNotFound();
         }
 
@@ -300,11 +505,20 @@ class BscController extends AdminController
      */
     public function createVersion(string $hashId)
     {
+        $this->requireVersionAccess();
+
         $reason = trim((string) $this->request->getPost('change_reason'));
 
         $result = $this->scorecardService->createVersionFrom($hashId, $reason, $this->currentUserId());
 
+        $isHtmx = $this->request->getHeaderLine('HX-Request') === 'true';
+
         if (! $result['success']) {
+            if ($isHtmx) {
+                return $this->response->setStatusCode(422)
+                    ->setBody('<div class="alert alert-danger mb-0"><i class="fas fa-circle-exclamation me-2"></i>' . esc(implode(' ', $result['errors'])) . '</div>');
+            }
+
             return redirect()->to(site_url(ADMIN_AREA . '/bsc/versions/' . $hashId))
                 ->with('error', implode(' ', $result['errors']));
         }
@@ -313,8 +527,14 @@ class BscController extends AdminController
 
         // $result['hashId'] is always a freshly generated public id.
         $newHash = (string) $result['hashId'];
+        $targetUrl = site_url(ADMIN_AREA . '/bsc/edit/' . $newHash);
 
-        return redirect()->to(site_url(ADMIN_AREA . '/bsc/edit/' . $newHash))->with('message', $message);
+        if ($isHtmx) {
+            session()->setFlashdata('message', $message);
+            return $this->response->setHeader('HX-Redirect', $targetUrl);
+        }
+
+        return redirect()->to($targetUrl)->with('message', $message);
     }
 
     /**
@@ -323,11 +543,20 @@ class BscController extends AdminController
      */
     public function restoreVersion(string $hashId)
     {
+        $this->requireVersionAccess();
+
         $targetHash = trim((string) $this->request->getPost('target_hash'));
 
         $result = $this->scorecardService->restoreVersion($hashId, $targetHash, $this->currentUserId());
 
+        $isHtmx = $this->request->getHeaderLine('HX-Request') === 'true';
+
         if (! $result['success']) {
+            if ($isHtmx) {
+                return $this->response->setStatusCode(422)
+                    ->setBody('<div class="alert alert-danger mb-0"><i class="fas fa-circle-exclamation me-2"></i>' . esc(implode(' ', $result['errors'])) . '</div>');
+            }
+
             return redirect()->to(site_url(ADMIN_AREA . '/bsc/versions/' . $hashId))
                 ->with('error', implode(' ', $result['errors']));
         }
@@ -335,8 +564,14 @@ class BscController extends AdminController
         $message = sprintf('Restored that version as %s.', (string) $result['label']);
 
         $newHash = (string) $result['hashId'];
+        $targetUrl = site_url(ADMIN_AREA . '/bsc/show/' . $newHash);
 
-        return redirect()->to(site_url(ADMIN_AREA . '/bsc/show/' . $newHash))->with('message', $message);
+        if ($isHtmx) {
+            session()->setFlashdata('message', $message);
+            return $this->response->setHeader('HX-Redirect', $targetUrl);
+        }
+
+        return redirect()->to($targetUrl)->with('message', $message);
     }
 
     /**
@@ -365,6 +600,91 @@ class BscController extends AdminController
             ->setHeader('Content-Disposition', 'inline; filename="' . $file['name'] . '"')
             ->setHeader('X-Content-Type-Options', 'nosniff')
             ->setBody(file_get_contents($file['path']));
+    }
+
+    // ═══════════════════ DELETE ═══════════════════
+
+    /**
+     * Serves the delete-confirmation modal fragment (htmx GET → #modals-container).
+     *
+     * If the scorecard has multiple versions, all are listed with checkboxes so
+     * the user can pick which drafts to remove. Published versions are shown
+     * but disabled.
+     */
+    public function deleteModal(string $hashId)
+    {
+        $this->requireScorecardWriteAccess();
+
+        $lineage = $this->scorecardService->getLineageVersions($hashId);
+
+        if (! $lineage['found']) {
+            return $this->response->setStatusCode(404)->setBody('');
+        }
+
+        $current = $lineage['current'];
+
+        // Only draft scorecards may be deleted.
+        if (((string) ($current['status'] ?? '')) !== ScorecardStatus::DRAFT) {
+            return $this->response->setStatusCode(403)->setBody('');
+        }
+
+        $versions        = $lineage['versions'];
+        $isSingleVersion = count($versions) === 1;
+        $scorecardName   = (string) ($current['title'] ?? '');
+
+        return $this->response->setBody(
+            view('App\Modules\Bsc\Views\partials\_delete_modal', [
+                'deleteUrl'       => site_url(ADMIN_AREA . '/bsc/delete/' . esc($hashId)),
+                'scorecardName'   => $scorecardName,
+                'versions'        => $versions,
+                'isSingleVersion' => $isSingleVersion,
+            ])
+        );
+    }
+
+    /**
+     * Processes the delete POST (htmx).
+     *
+     * Reads `version_hashes[]` from the request body, delegates to the
+     * service, and returns either an HX-Redirect on success or a 422
+     * error fragment rendered inside #modal-response.
+     */
+     public function deleteScorecard(string $hashId)
+    {
+        $this->requireScorecardWriteAccess();
+
+        $versionHashes = $this->request->getPost('version_hashes') ?? [];
+
+        if (! is_array($versionHashes)) {
+            $versionHashes = [(string) $versionHashes];
+        }
+
+        $result = $this->scorecardService->deleteVersions($hashId, $versionHashes);
+
+        $isHtmx = $this->request->getHeaderLine('HX-Request') === 'true';
+
+        if (! $result['success']) {
+            if ($isHtmx) {
+                return $this->response->setStatusCode(422)
+                    ->setBody('<div class="alert alert-danger mb-0"><i class="fas fa-circle-exclamation me-2"></i>' . esc(implode(' ', $result['errors'])) . '</div>');
+            }
+
+            return redirect()->to($this->adminLink)
+                ->with('error', implode(' ', $result['errors']));
+        }
+
+        $message   = lang('Bsc.deleteSuccess');
+        $targetUrl = site_url(ADMIN_AREA . '/bsc/');
+
+        if ($isHtmx) {
+            session()->setFlashdata('message', $message);
+
+            return $this->response
+                ->setHeader('HX-Redirect', $targetUrl)
+                ->setBody('<div data-bsc-redirect="' . esc($targetUrl) . '"></div>');
+        }
+
+        return redirect()->to($targetUrl)->with('message', $message);
     }
 
     private function currentUserId(): ?int

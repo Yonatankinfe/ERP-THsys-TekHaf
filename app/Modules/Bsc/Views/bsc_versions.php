@@ -1,4 +1,4 @@
-﻿<?php $this->extend('master') ?>
+<?php $this->extend('master') ?>
 
 <?php $this->section('styles') ?>
 
@@ -62,15 +62,21 @@ $fmtDate = static function (string $value): string {
             <a class="bsc-outlined-btn" href="<?= esc($showLink ?? '#') ?>">
                 <i class="fas fa-eye fa-16"></i> <?= esc(lang('Bsc.viewScorecard')) ?>
             </a>
-            <a class="bsc-outlined-btn" href="<?= esc($editLink ?? '#') ?>">
-                <i class="fas fa-pencil fa-16"></i> <?= esc(lang('Bsc.editScorecard')) ?>
-            </a>
-            <button type="button" class="bsc-filled-btn"
-                    hx-get="<?= esc(site_url(ADMIN_AREA . '/bsc/versions/' . (string) $currentHash . '/create-modal')) ?>"
-                    hx-target="#modals-container"
-                    hx-swap="innerHTML">
-                <i class="fas fa-layer-group fa-16"></i> <?= esc(lang('Bsc.saveAsNewVersion')) ?>
-            </button>
+            <?php if ($isDraft): ?>
+                <a class="bsc-outlined-btn" href="<?= esc($editLink ?? '#') ?>">
+                    <i class="fas fa-pencil fa-16"></i> <?= esc(lang('Bsc.editScorecard')) ?>
+                </a>
+                <button type="button" class="bsc-filled-btn"
+                        hx-get="<?= esc(site_url(ADMIN_AREA . '/bsc/versions/' . (string) $currentHash . '/create-modal')) ?>"
+                        hx-target="#modals-container"
+                        hx-swap="innerHTML">
+                    <i class="fas fa-layer-group fa-16"></i> <?= esc(lang('Bsc.saveAsNewVersion')) ?>
+                </button>
+            <?php else: ?>
+                <span class="bsc-chip ok py-0 d-inline-flex align-items-center" style="height:32px;font-size:.75rem;">
+                    <i class="fas fa-lock fa-12 me-1"></i> <?= esc(lang('Bsc.locked') ?? 'Locked') ?>
+                </span>
+            <?php endif; ?>
         </div>
     </div>
 </x-page-head>
@@ -142,10 +148,16 @@ $fmtDate = static function (string $value): string {
 
                     <div class="bsc-ver-actions">
                         <?php if ($isCurrent): ?>
-                            <a class="bsc-outlined-btn" href="<?= esc($editLink ?? '#') ?>">
-                                <i class="fas fa-pencil fa-14"></i> <?= esc(lang('Bsc.edit')) ?>
-                            </a>
-                        <?php elseif ($version['canRestore']): ?>
+                            <?php if ($isDraftV): ?>
+                                <a class="bsc-outlined-btn" href="<?= esc($editLink ?? '#') ?>">
+                                    <i class="fas fa-pencil fa-14"></i> <?= esc(lang('Bsc.edit')) ?>
+                                </a>
+                            <?php else: ?>
+                                <span class="bsc-chip ok py-0 d-inline-flex align-items-center" style="height:28px;font-size:.75rem;">
+                                    <i class="fas fa-lock fa-12 me-1"></i> <?= esc(lang('Bsc.locked') ?? 'Locked') ?>
+                                </span>
+                            <?php endif; ?>
+                        <?php elseif ($isDraft && $version['canRestore']): ?>
                             <?php /* The dialog is served over htmx and swapped into
                                      #modals-container, matching every other modal
                                      in the project; the theme's closeModal() ends it. */ ?>

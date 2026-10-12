@@ -6,6 +6,10 @@ namespace App\Modules\Bsc\Services;
 
 use App\Modules\Bsc\Constants\BscKpiLinkLevel;
 use App\Modules\Bsc\Constants\ScorecardStatus;
+use App\Modules\Bsc\Models\BscDepartmentKpisModel;
+use App\Modules\Bsc\Models\BscDepartmentKpiTargetsModel;
+use App\Modules\Bsc\Models\BscDepartmentVersionsModel;
+use App\Modules\Bsc\Models\BscEmployeeVersionsModel;
 use App\Modules\Bsc\Models\BscKpiActualsModel;
 use App\Modules\Bsc\Models\BscKpiLinksModel;
 use App\Modules\Bsc\Models\BscKpiTargetsModel;
@@ -52,9 +56,99 @@ class ScorecardService
 
     // ═══════════════════ LIST PAGE ═══════════════════
 
-    /** @return array<string, mixed> */
-    public function getScorecardListData(): array
+    /**
+     * The departments this user heads.
+     *
+     * A department head is identified structurally rather than by an auth
+     * group, because heads in this system carry no role: the chain is
+     * users.id -> employees.user_id -> departments.employee_id (the same
+     * relation DepartmentsModel::getDepartmentsByHeadEmployeeId follows).
+     * One person may head more than one department, so all are returned.
+     *
+     * @return list<int>
+     */
+    public function getHeadDepartmentIds(?int $userId): array
     {
+        if ($userId === null || $userId <= 0) {
+            return [];
+        }
+
+        $db = Database::connect();
+
+        // users.id -> employees.id for this login.
+        $employeeRows = $db->table('employees')
+            ->select('id')
+            ->where('user_id', $userId)
+            ->where('deleted_at', null)
+            ->get()
+            ->getResultArray();
+
+        if ($employeeRows === []) {
+            return [];
+        }
+
+        $employeeIds = array_map(static fn (array $r): int => (int) $r['id'], $employeeRows);
+
+        $departments = $db->table('departments')
+            ->select('id')
+            ->whereIn('employee_id', $employeeIds)
+            ->where('deleted_at', null)
+            ->get()
+            ->getResultArray();
+
+        return array_values(array_unique(
+            array_map(static fn (array $r): int => (int) $r['id'], $departments)
+        ));
+    }
+
+    /** Whether this login heads at least one department. */
+    public function isDepartmentHead(?int $userId): bool
+    {
+        return $this->getHeadDepartmentIds($userId) !== [];
+    }
+
+    /**
+     * Version ids assigned to any of the given departments.
+     *
+     * A scorecard counts as assigned when the department either owns it
+     * (bsc_versions.department_id) or is accountable for one of its KPIs
+     * (bsc_kpi_links.department_id). The owning-department column is included
+     * even though it is not populated yet, so the rule keeps working once the
+     * builder starts recording it.
+     *
+     * @param  list<int> $departmentIds
+     * @return list<int>
+     */
+    private function versionIdsAssignedTo(array $departmentIds): array
+    {
+        if ($departmentIds === []) {
+            return [];
+        }
+
+        $db = Database::connect();
+
+        $ids = array_map(
+            static fn (array $r): int => (int) $r['id'],
+            $db->table('bsc_versions')->select('id')->whereIn('department_id', $departmentIds)->get()->getResultArray()
+        );
+
+        foreach (
+            $db->table('bsc_kpi_links')->select('version_id')->whereIn('department_id', $departmentIds)
+                ->groupBy('version_id')->get()->getResultArray() as $row
+        ) {
+            $ids[] = (int) $row['version_id'];
+        }
+
+        return array_values(array_unique(array_filter($ids)));
+    }
+
+    /** @return array<string, mixed> */
+    public function getScorecardListData(?array $departmentIds = null): array
+    {
+        // A department head sees only their own department's scorecards, and
+        // only published ones. Passing null (everyone else) keeps today's list.
+        $departmentIds = $departmentIds === null ? null : array_values(array_unique(array_map('intval', $departmentIds)));
+        $isScoped       = $departmentIds !== null;
         $segments = $this->thresholdSegments($this->thresholdsModel->getAllOrdered());
 
         if (! $this->versionsReady()) {
@@ -70,7 +164,16 @@ class ScorecardService
         // One row per scorecard (lineage), showing its CURRENT version. The
         // other versions are attached for the inline expander instead of being
         // rendered as separate scorecards.
-        $currentVersions = model(BscVersionsModel::class)->findLatestPerLineage();
+        //
+        // A department head gets the newest PUBLISHED version of each lineage,
+        // limited to their own department's scorecards, so a newer draft — or
+        // another department's work — can never surface.
+        $currentVersions = $isScoped
+            ? model(BscVersionsModel::class)->findLatestPerLineage(
+                $this->versionIdsAssignedTo($departmentIds),
+                ScorecardStatus::PUBLISHED
+            )
+            : model(BscVersionsModel::class)->findLatestPerLineage();
 
         $rootIds = [];
         foreach ($currentVersions as $version) {
@@ -79,8 +182,22 @@ class ScorecardService
                 : (int) $version['id'];
         }
 
+        // The inline expander lists the OTHER versions of the same scorecard. Under a
+        // department-head scope those are filtered identically, so a draft or
+        // an unassigned version cannot be revealed from underneath the row.
+        $siblingsAll = model(BscVersionsModel::class)->findByLineageRoots($rootIds);
+
+        if ($isScoped) {
+            $visible = array_flip($this->versionIdsAssignedTo($departmentIds));
+            $siblingsAll = array_values(array_filter(
+                $siblingsAll,
+                static fn (array $v): bool => isset($visible[(int) $v['id']])
+                    && (string) $v['status'] === ScorecardStatus::PUBLISHED
+            ));
+        }
+
         $versionsByRoot = [];
-        foreach (model(BscVersionsModel::class)->findByLineageRoots($rootIds) as $version) {
+        foreach ($siblingsAll as $version) {
             $versionsByRoot[(int) $version['lineage_root_id'] ?? 0][] = $version;
         }
 
@@ -135,6 +252,8 @@ class ScorecardService
 
         return [
             'rows'         => $rows,
+            'isScoped'     => $isScoped,
+            'scopeIds'     => $departmentIds,
             'stats'        => $this->buildStats($rows, $segments),
             'gauge'        => $this->buildGauge($segments),
             'watch'        => $this->buildWatch($segments),
@@ -509,12 +628,23 @@ class ScorecardService
             return 'v1.0';
         }
 
-        $count = (int) Database::connect()
+        $rows = Database::connect()
             ->table('bsc_versions')
             ->where('lineage_root_id', $rootId)
-            ->countAllResults();
+            ->select('label')
+            ->get()
+            ->getResultArray();
 
-        return sprintf('v%d.0', $count + 1);
+        $max = 0;
+        foreach ($rows as $r) {
+            if (preg_match('/v(\d+)/i', (string) ($r['label'] ?? ''), $m)) {
+                $max = max($max, (int) $m[1]);
+            }
+        }
+
+        $next = max($max + 1, count($rows) + 1);
+
+        return sprintf('v%d.0', $next);
     }
 
     /**
@@ -576,6 +706,9 @@ class ScorecardService
      * copied; the strategic map file is shared by reference (one file, two
      * versions) so cloning costs no extra disk space.
      *
+     * The newly created version ALWAYS starts in DRAFT status so it can be edited
+     * before being published.
+     *
      * @return array{success: bool, errors: list<string>, id: int, hashId: string, label: string}
      */
     public function createVersionFrom(string $hashId, string $changeReason, ?int $userId = null): array
@@ -601,7 +734,7 @@ class ScorecardService
                 'description'       => $source['description'],
                 'department_id'     => $source['department_id'],
                 'scope_year'        => (int) $source['scope_year'],
-                'status'            => (string) $source['status'],
+                'status'            => ScorecardStatus::DRAFT,
                 'label'             => $label,
                 'parent_version_id' => $sourceId,
                 'lineage_root_id'   => $rootId,
@@ -679,6 +812,11 @@ class ScorecardService
             return ['success' => false, 'errors' => ['That version could not be found.'], 'id' => 0, 'hashId' => '', 'label' => ''];
         }
 
+        // Once locked (published), restoring or going back to a previous version is not allowed.
+        if ((string) ($current['status'] ?? '') === ScorecardStatus::PUBLISHED) {
+            return ['success' => false, 'errors' => ['This scorecard is locked. Locked scorecards cannot be restored to a previous version.'], 'id' => 0, 'hashId' => '', 'label' => ''];
+        }
+
         // A restore may only ever replay a version from the same lineage,
         // otherwise a tampered id could graft unrelated data onto a scorecard.
         if ($this->lineageRootId((int) $current['id']) !== $this->lineageRootId((int) $target['id'])) {
@@ -740,6 +878,7 @@ class ScorecardService
             ];
         }
 
+        $allocations  = $this->enrichAllocationsWithCascade($id, $allocations);
         $metricsByKpi = $this->kpiMetrics($hierarchy, $targets, $allocations, $actuals, $segments);
 
         $row = $this->buildVersionRow($version, $hierarchy, $targetRows, $actuals, $segments, $departmentNames);
@@ -776,6 +915,167 @@ class ScorecardService
         ];
     }
 
+
+    /**
+     * Attaches department measurements and employee assignments to each
+     * allocation so the scorecard detail can open a full cascade panel.
+     *
+     * @param  array<int, list<array<string, mixed>>> $allocations
+     * @return array<int, list<array<string, mixed>>>
+     */
+    private function enrichAllocationsWithCascade(int $versionId, array $allocations): array
+    {
+        if ($allocations === []) {
+            return $allocations;
+        }
+
+        $latestVersions = model(BscDepartmentVersionsModel::class)->findLatestByScorecard($versionId);
+        $deptVersionIds = [];
+
+        foreach ($latestVersions as $version) {
+            $deptVersionIds[] = (int) $version['id'];
+        }
+
+        $measurementsByKey = [];
+        $measurementIds    = [];
+
+        if ($deptVersionIds !== []) {
+            foreach (model(BscDepartmentKpisModel::class)
+                ->whereIn('dept_version_id', $deptVersionIds)
+                ->orderBy('sort_order', 'ASC')
+                ->orderBy('id', 'ASC')
+                ->findAll() as $row
+            ) {
+                $measurementId = (int) $row['id'];
+                $key           = (int) $row['parent_kpi_id'] . ':' . (int) $row['department_id'];
+                $measurementIds[] = $measurementId;
+                $measurementsByKey[$key][] = $row;
+            }
+        }
+
+        $targetsByMeasurement = [];
+
+        if ($measurementIds !== []) {
+            foreach (model(BscDepartmentKpiTargetsModel::class)->findForKpis($measurementIds) as $target) {
+                $targetsByMeasurement[(int) $target['department_kpi_id']][(int) $target['period_id']]
+                    = rtrim(rtrim(number_format((float) $target['target'], 2), '0'), '.');
+            }
+        }
+
+        $empVersionByDeptVer = [];
+
+        if ($deptVersionIds !== []) {
+            foreach (model(BscEmployeeVersionsModel::class)
+                ->whereIn('dept_version_id', $deptVersionIds)
+                ->orderBy('id', 'DESC')
+                ->findAll() as $empVersion
+            ) {
+                $deptVersionId = (int) $empVersion['dept_version_id'];
+
+                if (! isset($empVersionByDeptVer[$deptVersionId])) {
+                    $empVersionByDeptVer[$deptVersionId] = $empVersion;
+                }
+            }
+        }
+
+        $assignmentsByMeasurement = [];
+        $empVersionIds            = array_map(
+            static fn (array $row): int => (int) $row['id'],
+            $empVersionByDeptVer
+        );
+
+        if ($empVersionIds !== []) {
+            $assignmentRows = Database::connect()->table('bsc_employee_kpis ek')
+                ->select(
+                    'ek.department_kpi_id, ek.employee_id, ek.wbs_code, ek.level, ek.role, '
+                    . 'ek.task_description, ek.weight, ek.status, ek.progress_pct, '
+                    . 'ek.target_pct, ek.actual_pct, ek.month, ek.week, ek.working_days, '
+                    . 'ek.baseline_pct, ek.source_minutes, ek.reported_baseline_notes, '
+                    . 'e.employee_code, e.job_title, u.first_name, u.last_name'
+                )
+                ->join('employees e', 'e.id = ek.employee_id', 'left')
+                ->join('users u', 'u.id = e.user_id', 'left')
+                ->whereIn('ek.emp_version_id', $empVersionIds)
+                ->where('ek.deleted_at', null)
+                ->orderBy('ek.wbs_code', 'ASC')
+                ->orderBy('ek.id', 'ASC')
+                ->get()
+                ->getResultArray();
+
+            foreach ($assignmentRows as $assignment) {
+                $firstName = trim((string) ($assignment['first_name'] ?? ''));
+                $lastName  = trim((string) ($assignment['last_name'] ?? ''));
+                $fullName  = trim($firstName . ' ' . $lastName);
+
+                if ($fullName === '') {
+                    $fullName = (string) ($assignment['employee_code'] ?? 'Employee');
+                }
+
+                $assignmentsByMeasurement[(int) $assignment['department_kpi_id']][] = [
+                    'employeeName'          => $fullName,
+                    'employeeCode'          => (string) ($assignment['employee_code'] ?? ''),
+                    'jobTitle'              => (string) ($assignment['job_title'] ?? ''),
+                    'wbsCode'               => (string) ($assignment['wbs_code'] ?? ''),
+                    'level'                 => (string) ($assignment['level'] ?? ''),
+                    'role'                  => (string) ($assignment['role'] ?? ''),
+                    'taskDescription'       => (string) ($assignment['task_description'] ?? ''),
+                    'weight'                => (float) ($assignment['weight'] ?? 0),
+                    'status'                => (string) ($assignment['status'] ?? 'On Track'),
+                    'progressPct'           => (float) ($assignment['progress_pct'] ?? 0),
+                    'targetPct'             => (float) ($assignment['target_pct'] ?? 0),
+                    'actualPct'             => (float) ($assignment['actual_pct'] ?? 0),
+                    'month'                 => (string) ($assignment['month'] ?? ''),
+                    'week'                  => (string) ($assignment['week'] ?? ''),
+                    'workingDays'           => (int) ($assignment['working_days'] ?? 0),
+                    'baselinePct'           => (float) ($assignment['baseline_pct'] ?? 0),
+                    'sourceMinutes'         => (string) ($assignment['source_minutes'] ?? ''),
+                    'reportedBaselineNotes' => (string) ($assignment['reported_baseline_notes'] ?? ''),
+                ];
+            }
+        }
+
+        foreach ($allocations as $kpiId => $list) {
+            foreach ($list as $index => $allocation) {
+                $departmentId = (int) ($allocation['department_id'] ?? 0);
+                $deptVersion  = $latestVersions[$departmentId] ?? null;
+                $key          = $kpiId . ':' . $departmentId;
+                $measurements = [];
+
+                foreach ($measurementsByKey[$key] ?? [] as $row) {
+                    $measurementId = (int) $row['id'];
+                    $assignments   = $assignmentsByMeasurement[$measurementId] ?? [];
+
+                    $measurements[] = [
+                        'name'         => (string) ($row['name'] ?? ''),
+                        'description'  => (string) ($row['description'] ?? ''),
+                        'unitLabel'    => (string) ($row['unit_label'] ?? ''),
+                        'weight'       => (float) ($row['weight'] ?? 0),
+                        'polarity'     => (string) ($row['polarity'] ?? ''),
+                        'frequency'    => (string) ($row['frequency'] ?? ''),
+                        'targets'      => $targetsByMeasurement[$measurementId] ?? [],
+                        'assignments'  => $assignments,
+                        'staffCount'   => count($assignments),
+                    ];
+                }
+
+                $staffCount = 0;
+
+                foreach ($measurements as $measurement) {
+                    $staffCount += (int) $measurement['staffCount'];
+                }
+
+                $allocations[$kpiId][$index]['cascade'] = [
+                    'status'           => $deptVersion !== null ? (string) ($deptVersion['status'] ?? '') : '',
+                    'label'            => $deptVersion !== null ? (string) ($deptVersion['label'] ?? '') : '',
+                    'measurements'     => $measurements,
+                    'measurementCount' => count($measurements),
+                    'staffCount'       => $staffCount,
+                ];
+            }
+        }
+
+        return $allocations;
+    }
 
     /**
      * Per-KPI stored targets, department shares and live achievement,
@@ -851,6 +1151,99 @@ class ScorecardService
     }
 
     /**
+     * Checks whether submitted scorecard input contains any changes compared to the existing version.
+     *
+     * @param int                  $sourceId
+     * @param array<string, mixed> $input
+     * @return bool
+     */
+    public function hasScorecardChanges(int $sourceId, array $input): bool
+    {
+        $version = model(BscVersionsModel::class)->find($sourceId);
+        if ($version === null) {
+            return false;
+        }
+
+        // 1. Description or Scope Year
+        $newDesc  = trim((string) ($input['description'] ?? ''));
+        $origDesc = trim((string) ($version['description'] ?? ''));
+        if ($newDesc !== $origDesc) {
+            return true;
+        }
+
+        $newYear  = (int) ($input['scopeYear'] ?? 0);
+        $origYear = (int) ($version['scope_year'] ?? 0);
+        if ($newYear !== 0 && $origYear !== 0 && $newYear !== $origYear) {
+            return true;
+        }
+
+        // 2. Targets
+        $origTargetRows = Database::connect()->table('bsc_kpi_targets')
+            ->where('version_id', $sourceId)->get()->getResultArray();
+        $origTargets = [];
+        foreach ($origTargetRows as $t) {
+            $origTargets[(int) $t['kpi_id'] . '_' . (int) $t['period_id']] = round((float) $t['target'], 4);
+        }
+
+        $submittedTargets = [];
+        foreach ((array) ($input['kpis'] ?? []) as $kpiId => $kpiData) {
+            $kpiId = (int) $kpiId;
+            foreach ((array) ($kpiData['targets'] ?? []) as $periodId => $val) {
+                if ($val !== '' && $val !== null && is_numeric($val)) {
+                    $submittedTargets[$kpiId . '_' . (int) $periodId] = round((float) $val, 4);
+                }
+            }
+        }
+
+        if ($origTargets != $submittedTargets) {
+            return true;
+        }
+
+        // 3. Department allocations / links
+        $origLinkRows = Database::connect()->table('bsc_kpi_links')
+            ->where('version_id', $sourceId)->get()->getResultArray();
+        $origLinks = [];
+        foreach ($origLinkRows as $l) {
+            $origLinks[(int) $l['kpi_id'] . '_' . (int) $l['department_id']] = round((float) $l['cascaded_weight'], 2);
+        }
+
+        $submittedLinks = [];
+        foreach ((array) ($input['kpis'] ?? []) as $kpiId => $kpiData) {
+            $kpiId = (int) $kpiId;
+            foreach ((array) ($kpiData['departments'] ?? []) as $deptAlloc) {
+                $deptId = (int) ($deptAlloc['department_id'] ?? 0);
+                $w      = $deptAlloc['weight'] ?? null;
+                if ($deptId > 0 && $w !== '' && $w !== null && is_numeric($w)) {
+                    $submittedLinks[$kpiId . '_' . $deptId] = round((float) $w, 2);
+                }
+            }
+        }
+
+        if ($origLinks != $submittedLinks) {
+            return true;
+        }
+
+        // 4. Strategic Map or Attachments
+        if (! empty($input['removeMap']) || ! empty($input['removeFiles'])) {
+            return true;
+        }
+
+        $files = (array) ($input['files'] ?? []);
+        if (isset($files['strategicMap']) && $files['strategicMap'] instanceof \CodeIgniter\HTTP\Files\UploadedFile && $files['strategicMap']->isValid()) {
+            return true;
+        }
+        if (! empty($files['attachments'])) {
+            foreach ((array) $files['attachments'] as $f) {
+                if ($f instanceof \CodeIgniter\HTTP\Files\UploadedFile && $f->isValid()) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Persists edits to an existing scorecard in place. Targets and department
      * shares are replaced wholesale so removed rows really disappear.
      *
@@ -884,6 +1277,20 @@ class ScorecardService
             return [
                 'success' => false, 'errors' => ['That scorecard no longer exists.'],
                 'status' => $input['status'], 'kpiCount' => 0, 'id' => 0, 'notice' => null,
+            ];
+        }
+
+        $isPublished = (string) ($version['status'] ?? '') === ScorecardStatus::PUBLISHED;
+
+        // Rule: Only if there is a change then a new version should be created; if no new change, don't create!
+        if ($isPublished && ! $this->hasScorecardChanges($id, $input)) {
+            return [
+                'success'  => false,
+                'errors'   => ['No changes detected compared to ' . ($version['label'] ?? 'the published scorecard') . '. A new version is only created when changes are made.'],
+                'status'   => ScorecardStatus::PUBLISHED,
+                'kpiCount' => 0,
+                'id'       => $id,
+                'notice'   => null,
             ];
         }
 
@@ -932,19 +1339,78 @@ class ScorecardService
         $db->transBegin();
 
         try {
-            $versions->update($id, [
-                'description' => $input['description'] !== '' ? $input['description'] : null,
-                'scope_year'  => $input['scopeYear'],
-                'status'      => $status,
-                'updated_by'  => $input['userId'],
-            ]);
+            $targetVersionId = $id;
+            $newVersionLabel = (string) ($version['label'] ?? 'v1.0');
+            $newHashId       = (string) ($version['hash_id'] ?? '');
+
+            // Strategic map: a new upload wins; otherwise honour an explicit
+            // removal. Leaving both empty keeps the stored image.
+            $removeMap    = (bool) $input['removeMap'];
+            $previousMap  = (string) ($version['strategic_map'] ?? '');
+            $strategicMap = $version['strategic_map'] ?? null;
+
+            if ($files['map'] !== null) {
+                $strategicMap = $files['map'];
+            } elseif ($removeMap) {
+                $strategicMap = null;
+            }
+
+            if ($isPublished) {
+                $rootId          = $this->lineageRootId($id);
+                $newVersionLabel = $this->nextVersionLabel($id);
+                $targetVersionId = (int) $versions->insert([
+                    'title'             => (string) $version['title'],
+                    'description'       => $input['description'] !== '' ? $input['description'] : null,
+                    'department_id'     => $version['department_id'],
+                    'scope_year'        => $input['scopeYear'],
+                    'status'            => $status,
+                    'label'             => $newVersionLabel,
+                    'parent_version_id' => $id,
+                    'lineage_root_id'   => $rootId,
+                    'change_reason'     => 'Revised from ' . ($version['label'] ?? 'v1.0'),
+                    'strategic_map'     => $strategicMap,
+                    'created_by'        => $input['userId'],
+                ]);
+
+                // Copy over existing attachments to new version
+                $oldAttachments = Database::connect()->table('bsc_version_attachments')
+                    ->where('version_id', $id)->get()->getResultArray();
+                $removeIds = array_values(array_unique(array_filter(
+                    array_map('intval', (array) $input['removeFiles']),
+                    static fn (int $mid): bool => $mid > 0
+                )));
+                foreach ($oldAttachments as $oldAtt) {
+                    if (! in_array((int) $oldAtt['id'], $removeIds, true)) {
+                        Database::connect()->table('bsc_version_attachments')->insert([
+                            'version_id' => $targetVersionId,
+                            'file_name'  => $oldAtt['file_name'],
+                            'file_path'  => $oldAtt['file_path'],
+                            'file_size'  => $oldAtt['file_size'],
+                            'file_type'  => $oldAtt['file_type'],
+                        ]);
+                    }
+                }
+
+                $newVersionRow = $versions->find($targetVersionId);
+                $newHashId     = (string) ($newVersionRow['hash_id'] ?? '');
+            } else {
+                $versions->update($id, [
+                    'description'   => $input['description'] !== '' ? $input['description'] : null,
+                    'scope_year'    => $input['scopeYear'],
+                    'status'        => $status,
+                    'strategic_map' => $strategicMap,
+                    'updated_by'    => $input['userId'],
+                ]);
+
+                $targets = model(BscKpiTargetsModel::class);
+                $links   = model(BscKpiLinksModel::class);
+
+                $targets->where('version_id', $id)->delete();
+                $links->where('version_id', $id)->delete();
+            }
 
             $targets = model(BscKpiTargetsModel::class);
             $links   = model(BscKpiLinksModel::class);
-
-            $targets->where('version_id', $id)->delete();
-            $links->where('version_id', $id)->delete();
-
             $kpiCount = 0;
 
             foreach ($input['kpis'] as $kpiId => $kpi) {
@@ -960,7 +1426,7 @@ class ScorecardService
                     }
 
                     $targets->insert([
-                        'version_id' => $id,
+                        'version_id' => $targetVersionId,
                         'kpi_id'     => $kpiId,
                         'period_id'  => (int) $periodId,
                         'target'     => (float) $target,
@@ -983,7 +1449,7 @@ class ScorecardService
                     $weight = ($weight === '' || $weight === null || ! is_numeric($weight)) ? 0.0 : (float) $weight;
 
                     $links->insert([
-                        'version_id'      => $id,
+                        'version_id'      => $targetVersionId,
                         'parent_kpi_id'   => $kpiId,
                         'kpi_id'          => null,
                         'level'           => BscKpiLinkLevel::DEPARTMENT,
@@ -997,39 +1463,27 @@ class ScorecardService
                 }
             }
 
-            // Strategic map: a new upload wins; otherwise honour an explicit
-            // removal. Leaving both empty keeps the stored image.
-            $removeMap    = (bool) $input['removeMap'];
-            $previousMap  = (string) ($version['strategic_map'] ?? '');
-            $strategicMap = $version['strategic_map'] ?? null;
-
-            if ($files['map'] !== null) {
-                $strategicMap = $files['map'];
-            } elseif ($removeMap) {
-                $strategicMap = null;
-            }
-
-            if ($strategicMap !== ($version['strategic_map'] ?? null)) {
-                $versions->update($id, ['strategic_map' => $strategicMap]);
+            // New upload attachments
+            $attachmentsModel = model(BscVersionAttachmentsModel::class);
+            foreach ($files['attachments'] as $attachment) {
+                $attachmentsModel->insert($attachment + ['version_id' => $targetVersionId]);
             }
 
             // The replaced/removed map file is only unlinked once the row has
             // been committed, so a rollback can never orphan the record.
-            if ($previousMap !== '' && $previousMap !== $strategicMap) {
+            if (! $isPublished && $previousMap !== '' && $previousMap !== $strategicMap) {
                 $orphanedMap = $previousMap;
             } else {
                 $orphanedMap = null;
             }
 
-            $doomed    = [];
+            $doomed = [];
             $removeIds = array_values(array_unique(array_filter(
                 array_map('intval', (array) $input['removeFiles']),
-                static fn (int $id): bool => $id > 0
+                static fn (int $mid): bool => $mid > 0
             )));
 
-            if ($removeIds !== []) {
-                // Scope the delete to this version so a tampered id cannot
-                // remove another scorecard's attachment.
+            if (! $isPublished && $removeIds !== []) {
                 $doomed = Database::connect()
                     ->table('bsc_version_attachments')
                     ->where('version_id', $id)
@@ -1046,12 +1500,6 @@ class ScorecardService
                 }
             }
 
-            $attachmentsModel = model(BscVersionAttachmentsModel::class);
-
-            foreach ($files['attachments'] as $attachment) {
-                $attachmentsModel->insert($attachment + ['version_id' => $id]);
-            }
-
             $db->transCommit();
 
             // Deferred clean-up — only now that the new state is durable.
@@ -1059,13 +1507,20 @@ class ScorecardService
                 $this->deleteStoredFiles(['map' => $orphanedMap, 'attachments' => []]);
             }
 
-            if ($removeIds !== []) {
-                $this->deleteStoredFiles(['map' => null, 'attachments' => $doomed ?? []]);
+            if ($doomed !== []) {
+                $this->deleteStoredFiles(['map' => null, 'attachments' => $doomed]);
             }
 
             return [
-                'success' => true, 'errors' => [], 'status' => $status,
-                'kpiCount' => $kpiCount, 'id' => $id, 'notice' => $notice,
+                'success'      => true,
+                'errors'       => [],
+                'status'       => $status,
+                'kpiCount'     => $kpiCount,
+                'id'           => $targetVersionId,
+                'hashId'       => $newHashId,
+                'label'        => $newVersionLabel,
+                'isNewVersion' => $isPublished,
+                'notice'       => $notice,
             ];
         } catch (Throwable $e) {
             $db->transRollback();
@@ -1213,6 +1668,8 @@ class ScorecardService
     {
         return [
             'rows'         => [],
+            'isScoped'     => false,
+            'scopeIds'     => null,
             'stats'        => $this->buildStats([], $segments),
             'gauge'        => $this->buildGauge($segments),
             'watch'        => $this->buildWatch($segments),
@@ -2378,6 +2835,205 @@ class ScorecardService
             if ($path !== $base && is_file($path)) {
                 @unlink($path);
             }
+        }
+    }
+
+    // ═══════════════════ DELETION ═══════════════════
+
+    /**
+     * All versions belonging to the same lineage as the given hash, newest first.
+     *
+     * Unlike getVersionHistory() this returns the raw DB rows so both the
+     * controller (for the modal) and deleteVersions() can share the query.
+     *
+     * @return array{found: bool, rootId: int, versions: list<array<string, mixed>>, current: array<string, mixed>|null}
+     */
+    public function getLineageVersions(string $hashId): array
+    {
+        $current = $this->findVersionByHashId($hashId);
+
+        if ($current === null) {
+            return ['found' => false, 'rootId' => 0, 'versions' => [], 'current' => null];
+        }
+
+        $rootId = $this->lineageRootId((int) $current['id']);
+
+        $rows = Database::connect()
+            ->table('bsc_versions')
+            ->where('lineage_root_id', $rootId)
+            ->where('deleted_at', null)
+            ->orderBy('id', 'DESC')
+            ->get()
+            ->getResultArray();
+
+        $versions = [];
+
+        foreach ($rows as $row) {
+            $versions[] = [
+                'id'        => (int) $row['id'],
+                'hashId'    => (string) $row['hash_id'],
+                'label'     => (string) (($row['label'] ?? '') !== '' ? $row['label'] : 'v1.0'),
+                'status'    => (string) $row['status'],
+                'createdAt' => (string) ($row['created_at'] ?? ''),
+            ];
+        }
+
+        return [
+            'found'    => true,
+            'rootId'   => $rootId,
+            'versions' => $versions,
+            'current'  => $current,
+        ];
+    }
+
+    
+    /**
+     * Hard-deletes the selected DRAFT versions of one lineage, together with
+     * every row that hangs off them. Files shared with surviving versions are
+     * kept. Never returns success without having deleted anything.
+     *
+     * @param  string       $hashId        hash the modal was opened from
+     * @param  list<string> $versionHashes ticked version hashes
+     * @return array{success: bool, errors: list<string>, deletedCount: int}
+     */
+    public function deleteVersions(string $hashId, array $versionHashes): array
+    {
+        $current = $this->findVersionByHashId($hashId);
+
+        if ($current === null) {
+            return ['success' => false, 'errors' => ['That scorecard could not be found.'], 'deletedCount' => 0];
+        }
+
+        $wanted = array_values(array_unique(array_filter(
+            array_map(static fn ($h): string => trim((string) $h), $versionHashes)
+        )));
+
+        if ($wanted === []) {
+            $wanted = [$hashId]; // single-version modal posts nothing ticked
+        }
+
+        $rootId = $this->lineageRootId((int) $current['id']);
+        $db     = Database::connect();
+
+        // Resolve the ticked hashes — bsc_versions, NOT bsc_scorecards.
+        $candidates = $db->table('bsc_versions')
+            ->whereIn('hash_id', $wanted)
+            ->get()
+            ->getResultArray();
+
+        // Only drafts of the SAME lineage may be deleted — a hash pasted from
+        // another scorecard is filtered out here.
+        $eligible = [];
+        foreach ($candidates as $candidate) {
+            if ((string) $candidate['status'] !== ScorecardStatus::DRAFT) {
+                continue;
+            }
+            if ($this->lineageRootId((int) $candidate['id']) !== $rootId) {
+                continue;
+            }
+            $eligible[] = $candidate;
+        }
+
+        if ($eligible === []) {
+            return [
+                'success'     => false,
+                'errors'      => ['No deletable versions were selected. Only draft versions can be deleted.'],
+                'deletedCount' => 0,
+            ];
+        }
+
+        $db->transBegin();
+
+        try {
+            foreach ($eligible as $version) {
+                $this->purgeVersion($db, (int) $version['id'], $version);
+            }
+
+            // Lineage surgery: if the root itself was deleted, survivors need a
+            // new root or the scorecard vanishes from history views.
+            $rootDeleted = false;
+            foreach ($eligible as $version) {
+                if ((int) $version['id'] === $rootId) {
+                    $rootDeleted = true;
+                    break;
+                }
+            }
+
+            if ($rootDeleted) {
+                $survivor = $db->table('bsc_versions')
+                    ->select('id')
+                    ->where('lineage_root_id', $rootId)
+                    ->orderBy('id', 'DESC')
+                    ->limit(1)
+                    ->get()
+                    ->getRowArray();
+
+                if ($survivor !== null) {
+                    $db->table('bsc_versions')
+                        ->where('lineage_root_id', $rootId)
+                        ->update(['lineage_root_id' => (int) $survivor['id']]);
+                }
+            }
+
+            $db->transCommit();
+
+            return ['success' => true, 'errors' => [], 'deletedCount' => count($eligible)];
+        } catch (Throwable $e) {
+            $db->transRollback();
+            log_message('error', 'BSC version delete failed: {m}', ['m' => $e->getMessage()]);
+
+            return [
+                'success'      => false,
+                'errors'       => ['The scorecard could not be deleted. Please try again.'],
+                'deletedCount' => 0,
+            ];
+        }
+    }
+
+    /**
+     * Removes one version row and everything that references it, then unlinks
+     * files no surviving version shares anymore.
+     *
+     * @param array<string, mixed> $version the bsc_versions row being deleted
+     */
+    private function purgeVersion(\CodeIgniter\Database\ConnectionInterface $db, int $versionId, array $version): void
+    {
+        // Paths this version references — collected BEFORE its rows disappear.
+        $attachmentPaths = array_column(
+            $db->table('bsc_version_attachments')
+                ->select('file_path')
+                ->where('version_id', $versionId)
+                ->get()
+                ->getResultArray(),
+            'file_path'
+        );
+        $mapPath = (string) ($version['strategic_map'] ?? '');
+
+        // Child rows.
+        $db->table('bsc_kpi_targets')->where('version_id', $versionId)->delete();
+        $db->table('bsc_kpi_links')->where('version_id', $versionId)->delete();
+        $db->table('bsc_version_attachments')->where('version_id', $versionId)->delete();
+        $db->table('bsc_department_versions')->where('version_id', $versionId)->delete();
+
+        // The version itself — query builder = HARD delete, bypassing any
+        // useSoftDeletes setting on the model, so it can never resurface.
+        $db->table('bsc_versions')->where('id', $versionId)->delete();
+
+        // Cloned versions SHARE the strategic map and attachment files by path
+        // (see createVersionFrom), so only unlink when nothing references them.
+        foreach (array_unique(array_filter($attachmentPaths)) as $path) {
+            if ($db->table('bsc_version_attachments')->where('file_path', $path)->countAllResults() === 0
+                && is_file($path)
+            ) {
+                @unlink($path);
+            }
+        }
+
+        if ($mapPath !== ''
+            && $db->table('bsc_versions')->where('strategic_map', $mapPath)->countAllResults() === 0
+            && is_file($mapPath)
+        ) {
+            @unlink($mapPath);
         }
     }
 }

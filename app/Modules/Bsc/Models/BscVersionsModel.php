@@ -41,16 +41,29 @@ class BscVersionsModel extends Model
      * scorecard and inflated the KPI/threshold counts. Versions are grouped by
      * `lineage_root_id` and only the most recent one of each is kept.
      *
+     * @param  list<int>|null $onlyIds restrict to these version ids (null = all)
+     * @param  string|null     $status restrict to one status, e.g. 'published'
      * @return list<array<string, mixed>>
      */
-    public function findLatestPerLineage(): array
+    public function findLatestPerLineage(?array $onlyIds = null, ?string $status = null): array
     {
-        $all = $this->orderBy('created_at', 'DESC')->orderBy('id', 'DESC')
-            ->findAll();
+        $all = $this->orderBy('created_at', 'DESC')->orderBy('id', 'DESC');
+
+        if ($onlyIds !== null) {
+            if ($onlyIds === []) {
+                return [];
+            }
+
+            $all->whereIn('id', $onlyIds);
+        }
+
+        if ($status !== null) {
+            $all->where('status', $status);
+        }
 
         $latest = [];
 
-        foreach ($all as $version) {
+        foreach ($all->findAll() as $version) {
             // Rows predating the lineage column fall back to their own id, so
             // each is treated as a separate single-version scorecard.
             $root = $version['lineage_root_id'] !== null ? (int) $version['lineage_root_id'] : (int) $version['id'];

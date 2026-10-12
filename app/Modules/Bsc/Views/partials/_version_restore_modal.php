@@ -16,7 +16,6 @@
 <div class="modal-backdrop fade show" id="modal-backdrop" style="display:block;"></div>
 <div class="modal fade show d-block" id="modal" tabindex="-1" style="display:block;">
     <div class="modal-dialog modal-dialog-centered">
-        <div id="modal-response"></div>
         <form id="verRestoreForm"
               hx-post="<?= esc($restoreUrl ?? '#') ?>"
               hx-target="#modal-response"
@@ -27,6 +26,7 @@
             <input type="hidden" name="target_hash" value="<?= esc((string) ($targetHash ?? '')) ?>">
 
             <div class="modal-content rounded-4 shadow-lg border-0">
+                <div id="modal-response" class="px-4 pt-3"></div>
                 <div class="modal-header border-0 px-4 pt-4 pb-2">
                     <div class="d-flex align-items-center gap-3">
                         <div class="rounded-circle d-flex align-items-center justify-content-center"

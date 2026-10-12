@@ -399,16 +399,91 @@ class DepartmentsController extends AdminController
         }
 
         $employeesAll = $this->userModel->getEmployeesWithDetails();
+        $bscCascade   = $this->getDepartmentBscCascade((int) $department->id);
 
         $data = [
-            'department' => $department,
+            'department'   => $department,
             'employeesAll' => $employeesAll,
-            'adminLink' => $this->adminLink,
+            'bscCascade'   => $bscCascade,
+            'adminLink'    => $this->adminLink,
         ];
 
         $view = $this->viewPrefix . 'show';
 
         return $this->render($view, $data);
+    }
+
+    /**
+     * Retrieve cascaded BSC KPIs and assigned employee tasks for the department.
+     *
+     * @param int $departmentId
+     * @return array<int, array<string, mixed>>
+     */
+    private function getDepartmentBscCascade(int $departmentId): array
+    {
+        $db = \Config\Database::connect();
+
+        $kpis = $db->table('bsc_department_kpis dk')
+            ->select('dk.*, bk.name as corporate_kpi_name, u.name as unit_name, u.symbol as unit_symbol, v.title as scorecard_title, v.scope_year, v.hash_id as scorecard_hash, dv.label as dept_version_label, dv.status as dept_version_status, dv.hash_id as dept_version_hash')
+            ->join('bsc_kpis bk', 'bk.id = dk.parent_kpi_id', 'left')
+            ->join('bsc_units u', 'u.id = dk.unit_id', 'left')
+            ->join('bsc_versions v', 'v.id = dk.version_id', 'left')
+            ->join('bsc_department_versions dv', 'dv.id = dk.dept_version_id', 'left')
+            ->where('dk.department_id', $departmentId)
+            ->where('dk.deleted_at', null)
+            ->orderBy('dk.id', 'DESC')
+            ->get()
+            ->getResultArray();
+
+        if ($kpis === []) {
+            return [];
+        }
+
+        $kpiIds = array_map(static fn ($k): int => (int) $k['id'], $kpis);
+
+        // Fetch targets
+        $targets = $db->table('bsc_department_kpi_targets dkt')
+            ->select('dkt.*, p.name as period_name')
+            ->join('bsc_periods p', 'p.id = dkt.period_id', 'left')
+            ->whereIn('dkt.department_kpi_id', $kpiIds)
+            ->get()
+            ->getResultArray();
+
+        $targetsByKpi = [];
+        foreach ($targets as $t) {
+            $targetsByKpi[(int) $t['department_kpi_id']][] = $t;
+        }
+
+        // Fetch employee assignments
+        $assignments = $db->table('bsc_employee_kpis ek')
+            ->select('ek.*, e.employee_code, e.job_title, u.first_name, u.last_name, ev.label as emp_version_label, ev.status as emp_version_status, ev.hash_id as emp_version_hash')
+            ->join('employees e', 'e.id = ek.employee_id', 'left')
+            ->join('users u', 'u.id = e.user_id', 'left')
+            ->join('bsc_employee_versions ev', 'ev.id = ek.emp_version_id', 'left')
+            ->groupStart()
+                ->where('ek.department_id', $departmentId)
+                ->orWhereIn('ek.department_kpi_id', $kpiIds)
+            ->groupEnd()
+            ->where('ek.deleted_at', null)
+            ->orderBy('ek.wbs_code', 'ASC')
+            ->orderBy('ek.id', 'ASC')
+            ->get()
+            ->getResultArray();
+
+        $assignmentsByKpi = [];
+        foreach ($assignments as $a) {
+            $assignmentsByKpi[(int) $a['department_kpi_id']][] = $a;
+        }
+
+        $result = [];
+        foreach ($kpis as $kpi) {
+            $kpiId              = (int) $kpi['id'];
+            $kpi['targets']     = $targetsByKpi[$kpiId] ?? [];
+            $kpi['assignments'] = $assignmentsByKpi[$kpiId] ?? [];
+            $result[]           = $kpi;
+        }
+
+        return $result;
     }
 
     /**

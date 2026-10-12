@@ -179,8 +179,8 @@ $deptRowHtml = static function (int $kpiId, ?array $alloc) use ($deptSelectHtml)
 
         <?php /* A scorecard is a lineage of versions. The current one is edited
                  in place; the history is where a new version is forked or an
-                 earlier one is brought back. */ ?>
-        <?php if ($isEdit): ?>
+                 earlier one is brought back. That machinery is superadmin-only. */ ?>
+        <?php if ($isEdit && ($canManageVersions ?? false)): ?>
             <div class="d-flex align-items-center gap-2 flex-wrap">
                 <a class="bsc-outlined-btn" href="<?= esc($versionsLink ?? '#') ?>">
                     <i class="fas fa-code-branch fa-16"></i>
@@ -690,22 +690,22 @@ $deptRowHtml = static function (int $kpiId, ?array $alloc) use ($deptSelectHtml)
                             $perspective = $group['perspective'];
                             $pColor      = (string) ($perspective->color ?: '#4f46e5');
                             ?>
-                            <tr class="group-row" data-group="<?= (int) $pid ?>" style="--pc:<?= esc($pColor) ?>">
-                                <td colspan="<?= (int) $tableColspan ?>">
+                            <tr class="group-row" data-group="<?= (int) $pid ?>">
+                                <td colspan="6">
                                     <div class="d-flex align-items-center gap-2 flex-wrap">
                                         <i class="fas fa-chevron-down chevron-arrow fa-14"></i>
                                         <?php /* Same coloured icon tile as the tree view
                                                  so a perspective reads identically in
                                                  both layouts. */ ?>
                                         <span class="bsc-persp-ic"
-                                              style="background:<?= esc($pColor) ?>15;color:<?= esc($pColor) ?>">
+                                              style=color:<?= esc($pColor) ?>">
                                             <i class="fas <?= esc($faIcon((string) ($perspective->icon ?: 'layers'))) ?>"></i>
                                         </span>
                                         <span class="fw-bold"><?= esc($perspective->name) ?></span>
                                         <span class="badge bg-light text-secondary border rounded-pill" style="font-size:10px;"><?= esc($perspective->code) ?></span>
                                         <span class="text-muted small ms-2"><?= count($group['objectives']) ?> <?= esc(lang('Bsc.tabObjectives')) ?></span>
                                         <span class="d-flex align-items-center gap-2 ms-auto">
-                                            <span class="mini-progress" style="width:70px;"><span class="bar" style="width:<?= min(100, (float) $perspective->weight) ?>%;background:<?= esc($pColor) ?>"></span></span>
+                                            <span class="mini-progress" style="width:70px;"><span class="bar" style="width:<?= min(100, (float) $perspective->weight) ?>%"></span></span>
                                             <span class="fw-bold small" style="color:<?= esc($pColor) ?>;width:40px;text-align:right;"><?= number_format((float) $perspective->weight, 1) ?>%</span>
                                         </span>
                                     </div>
@@ -714,7 +714,7 @@ $deptRowHtml = static function (int $kpiId, ?array $alloc) use ($deptSelectHtml)
                             <?php foreach ($group['objectives'] as $objective): ?>
                                 <?php foreach ($objective['kpis'] as $kpi): ?>
                                     <?php $kId = (int) $kpi->id; ?>
-                                    <tr class="kpi-row" data-group="<?= (int) $pid ?>" data-kpi="<?= $kId ?>" data-pc="<?= esc($pColor) ?>">
+                                    <tr class="kpi-row" data-group="<?= (int) $pid ?>" data-kpi="<?= $kId ?>">
                                         <td>
                                             <div class="min-w-0" style="max-width:220px;">
                                                 <div class="fw-semibold small text-truncate bsc-kpi-name"><?= esc($kpi->name) ?></div>
@@ -1429,7 +1429,7 @@ $deptRowHtml = static function (int $kpiId, ?array $alloc) use ($deptSelectHtml)
         d.className = 'dept-detail-row';
         d.setAttribute('data-detail-for', kpiRow.dataset.kpi);
         d.style.display = 'none';
-        d.innerHTML = '<td colspan="' + colspan + '"><div class="detail-panel" style="--pc:' + (kpiRow.dataset.pc || '#4f46e5') + '"></div></td>';
+        d.innerHTML = '<td colspan="' + colspan + '"><div class="detail-panel"></div></td>';
         kpiRow.insertAdjacentElement('afterend', d);
 
         return d;
