@@ -112,4 +112,13 @@ $selectedBinId     = (int) ($item->bin_id ?? old("items.{$index}.bin_id", 0));
         </div>
     </div>
 </span>
+<?php
+// Only emit the OOB counter on HTMX requests. On the initial server-side
+// render it would create a duplicate #next_item_index element inside the
+// form, and hx-include="#next_item_index" would then submit both values
+// (the stale one wins in PHP), pinning every added row to index 2.
+$isHxRequest = service('request')->hasHeader('HX-Request');
+?>
+<?php if ($isHxRequest): ?>
 <input type="hidden" name="next_item_index" id="next_item_index" value="<?= $index + 1 ?>" hx-swap-oob="true">
+<?php endif; ?>
