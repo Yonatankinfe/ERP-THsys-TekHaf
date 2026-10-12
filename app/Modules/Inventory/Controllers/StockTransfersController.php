@@ -46,7 +46,10 @@ class StockTransfersController extends AdminController
     }
 
     /**
-     * Display paginated transfer vouchers list or filtered HTMX table partial.
+     * Display the transfer vouchers list page.
+     *
+     * The grid itself is fetched client-side by DataTables via getTableData()
+     * (GR-style), so this method only provides filter lookups and stats.
      */
     public function index(): ResponseInterface|string
     {
@@ -54,38 +57,154 @@ class StockTransfersController extends AdminController
             return $this->unauthorizedResponse();
         }
 
-        $search  = trim((string) ($this->request->getGet('search') ?? ''));
-        $status  = trim((string) ($this->request->getGet('status') ?? ''));
-        $page    = (int) ($this->request->getGet('page') ?? 1);
-        $perPage = 15;
-
-        $filters = [
-            'search' => $search,
-            'status' => $status,
-        ];
-
-        $result = $this->transferService->listTransfers($filters, $perPage, $page);
-
-        // Calculate stats for dashboard cards
-        $stats = $this->calculateTransferStats();
-
         $data = [
-            'transfers'   => $result['items'],
-            'total'       => $result['total'],
-            'perPage'     => $result['perPage'],
-            'currentPage' => $result['currentPage'],
-            'totalPages'  => $result['totalPages'],
-            'search'      => $search,
-            'status'      => $status,
-            'adminLink'   => $this->adminLink,
-            'stats'       => $stats,
+            'itemSearch'        => trim((string) ($this->request->getGet('item_search') ?? '')),
+            'status'            => trim((string) ($this->request->getGet('status') ?? '')),
+            'startDate'         => trim((string) ($this->request->getGet('start_date') ?? '')),
+            'endDate'           => trim((string) ($this->request->getGet('end_date') ?? '')),
+            'sourceWarehouseId' => (int) ($this->request->getGet('source_warehouse_id') ?? 0),
+            'targetWarehouseId' => (int) ($this->request->getGet('target_warehouse_id') ?? 0),
+            'warehouses'        => $this->warehouseService->getActiveWarehousesList(),
+            'adminLink'         => $this->adminLink,
+            'stats'             => $this->calculateTransferStats(),
         ];
-
-        if ($this->request->hasHeader('HX-Request') && $this->request->getGet('target') === 'table') {
-            return view($this->viewPrefix . 'partials/table', $data);
-        }
 
         return $this->render($this->viewPrefix . 'index', $data);
+    }
+
+    /**
+     * JSON endpoint: filtered transfer rows for the DataTables grid (GR-style).
+     */
+    public function getTableData(): ResponseInterface
+    {
+        if (! $this->authorize('stocktransfers.view') && ! $this->authorize('stocktransfers.list')) {
+            return $this->response->setStatusCode(403)->setJSON(['error' => 'Not authorized']);
+        }
+
+        $filters = [
+            'search'              => trim((string) ($this->request->getGet('item_search') ?? '')),
+            'status'              => trim((string) ($this->request->getGet('status') ?? '')),
+            'source_warehouse_id' => (int) ($this->request->getGet('source_warehouse_id') ?? 0),
+            'target_warehouse_id' => (int) ($this->request->getGet('target_warehouse_id') ?? 0),
+            'date_from'           => trim((string) ($this->request->getGet('start_date') ?? '')),
+            'date_to'             => trim((string) ($this->request->getGet('end_date') ?? '')),
+        ];
+
+        $transfers = $this->transferService->getTransfersForDatatable($filters);
+        $dataSet   = [];
+
+        foreach ($transfers as $transfer) {
+            $dataSet[] = [
+                // DT_RowId makes DataTables render id="transfer-row-{id}" on the <tr>.
+                'DT_RowId' => 'transfer-row-' . (int) $transfer->id,
+                0          => $this->buildTransferNumberCell($transfer),
+                1          => $this->buildDateCell($transfer),
+                2          => $this->buildRouteCell($transfer),
+                3          => $this->buildStatusCell($transfer),
+                4          => $this->buildRequesterCell($transfer),
+                5          => $this->buildQuantityCell($transfer),
+                6          => $this->buildActionButtonsCell($transfer),
+            ];
+        }
+
+        return $this->response->setJSON(['data' => $dataSet]);
+    }
+
+    /**
+     * Column 1 — linked transfer number.
+     */
+    private function buildTransferNumberCell(StockTransferEntity $transfer): string
+    {
+        return '<a href="' . esc($this->adminLink . 'show/' . $transfer->hash_id)
+            . '" class="font-monospace fw-bold text-primary">'
+            . esc($transfer->transfer_number) . '</a>';
+    }
+
+    /**
+     * Column 2 — transfer date (plain text, old st-table design).
+     */
+    private function buildDateCell(StockTransferEntity $transfer): string
+    {
+        return esc(date('Y-m-d', strtotime((string) $transfer->transfer_date)));
+    }
+
+    /**
+     * Column 3 — source → target route pills (old .st-route design).
+     */
+    private function buildRouteCell(StockTransferEntity $transfer): string
+    {
+        return '<div class="st-route mb-0">'
+            . '<span class="st-route__node" title="' . esc($transfer->source_warehouse_name ?? '', 'attr') . '">'
+            . '<i class="fas fa-warehouse" aria-hidden="true"></i>'
+            . esc($transfer->source_warehouse_name ?? '') . '</span>'
+            . '<i class="fas fa-arrow-right-long st-route__arrow" aria-hidden="true"></i>'
+            . '<span class="st-route__node st-route__node--to" title="' . esc($transfer->target_warehouse_name ?? '', 'attr') . '">'
+            . '<i class="fas fa-location-dot" aria-hidden="true"></i>'
+            . esc($transfer->target_warehouse_name ?? '') . '</span>'
+            . '</div>';
+    }
+
+    /**
+     * Column 4 — workflow status badge.
+     */
+    private function buildStatusCell(StockTransferEntity $transfer): string
+    {
+        return $transfer->getStatusBadge();
+    }
+
+    /**
+     * Column 5 — requester (old st-table design: plain text).
+     */
+    private function buildRequesterCell(StockTransferEntity $transfer): string
+    {
+        return esc($transfer->requester_name ?? '—');
+    }
+
+    /**
+     * Column 6 — requested / dispatched / received quantity summary.
+     */
+    private function buildQuantityCell(StockTransferEntity $transfer): string
+    {
+        $html = '<div class="font-monospace small"><strong>Req:</strong> '
+            . number_format($transfer->getTotalRequestedQty(), 2) . '</div>';
+
+        if ($transfer->isDispatched() || $transfer->isReceived()) {
+            $html .= '<div class="text-muted font-monospace small"><strong>Disp:</strong> '
+                . number_format($transfer->getTotalDispatchedQty(), 2) . '</div>';
+        }
+
+        if ($transfer->isReceived()) {
+            $html .= '<div class="text-success font-monospace small"><strong>Rec:</strong> '
+                . number_format($transfer->getTotalReceivedQty(), 2) . '</div>';
+        }
+
+        return $html;
+    }
+
+    /**
+     * Column 7 — actions dropdown (old st-table design: View / Edit).
+     */
+    private function buildActionButtonsCell(StockTransferEntity $transfer): string
+    {
+        $html = '<div class="dropdown">'
+            . '<button type="button"'
+            . ' class="btn btn-default btn-sm dropdown-toggle btn-3-dots"'
+            . ' data-bs-toggle="dropdown"'
+            . ' aria-expanded="false"'
+            . ' aria-label="Actions for ' . esc($transfer->transfer_number, 'attr') . '"></button>'
+            . '<ul class="dropdown-menu dropdown-menu-end">'
+            . '<li><a href="' . esc($this->adminLink . 'show/' . $transfer->hash_id)
+            . '" class="dropdown-item">'
+            . '<i class="fas fa-eye me-2" aria-hidden="true"></i>View</a></li>';
+
+        if ($transfer->isEditable()) {
+            $html .= '<li><hr class="dropdown-divider"></li>'
+                . '<li><a href="' . esc($this->adminLink . 'edit/' . $transfer->hash_id)
+                . '" class="dropdown-item">'
+                . '<i class="fas fa-pencil me-2" aria-hidden="true"></i>Edit</a></li>';
+        }
+
+        return $html . '</ul></div>';
     }
 
     /**

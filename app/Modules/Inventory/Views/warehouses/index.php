@@ -87,16 +87,22 @@
 
     <!-- Table Container (HTMX Dynamic Replacement Area) -->
     <div id="warehouses-table-container">
-        <?= view('App\Modules\Inventory\Views\warehouses\partials\table', [
-            'warehouses'  => $warehouses,
-            'total'       => $total,
-            'perPage'     => $perPage,
-            'currentPage' => $currentPage,
-            'totalPages'  => $totalPages,
-            'search'      => $search,
-            'status'      => $status,
-            'adminLink'   => $adminLink,
-        ]) ?>
+
+        <?php
+                $data = [
+                'warehouses'  => $warehouses,
+                'total'       => $total,
+                'perPage'     => $perPage,
+                'currentPage' => $currentPage,
+                'totalPages'  => $totalPages,
+                'search'      => $search,
+                'status'      => $status,
+                'adminLink'   => $adminLink,
+            ];
+        ?>        
+
+    <?= load_module_partial('Inventory', 'warehouses.partials.table', $data) ?>
+
     </div>
 </div>
 
