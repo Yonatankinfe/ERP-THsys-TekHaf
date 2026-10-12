@@ -51,7 +51,7 @@ $inventory_links = [
     lang('Parts.partTitle')                     => 'parts',
     lang('VehiclesIdentification.vehicleTitle') => 'tractors',
     lang('Inventory.warehousesTitle')           => 'inventory/warehouses',
-    lang('Inventory.stockTransfersTitle')        => 'inventory/transfers',
+    lang('Inventory.stockTransfersTitle')       => 'inventory/stock-transfers',
     lang('Items.adjustmentTitle')               => 'items/adjustment',
 ];
 
@@ -174,9 +174,9 @@ $canSeeReports       = $canSee(
 
 <a class="px-3 d-block fs-3 text-light text-decoration-none me-0" href="<?= site_url(ADMIN_AREA) ?>">
     <div class="site-stamp rounded d-inline-flex align-content-center justify-content-center">
-        <?= substr(setting('Site.siteName') ?? 'bonfire', 0, 1) ?>
+        <?= substr(setting('Site.siteName') ?? 'THSYS', 0, 1) ?>
     </div>
-    <span class="site-name"><?= setting('Site.siteName') ?? 'bonfire' ?></span>
+    <span class="site-name"><?= setting('Site.siteName') ?? 'THSYS' ?></span>
 </a>
 
 <div class="pt-3">

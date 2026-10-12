@@ -59,7 +59,7 @@
                 <?php foreach ($transfers as $transfer): ?>
                     <tr>
                         <td>
-                            <a href="<?= $adminLink . 'show/' . (int) $transfer->id ?>" class="font-monospace fw-bold text-primary"><?= esc($transfer->transfer_number) ?></a>
+                            <a href="<?= $adminLink . 'show/' . $transfer->hash_id ?>" class="font-monospace fw-bold text-primary"><?= esc($transfer->transfer_number) ?></a>
                         </td>
                         <td><?= esc(date('Y-m-d', strtotime((string) $transfer->transfer_date))) ?></td>
                         <td>
@@ -86,10 +86,18 @@
                                     aria-label="Actions for <?= esc($transfer->transfer_number, 'attr') ?>"></button>
                             <ul class="dropdown-menu dropdown-menu-end">
                                 <li>
-                                    <a href="<?= $adminLink . 'show/' . (int) $transfer->id ?>" class="dropdown-item">
+                                    <a href="<?= $adminLink . 'show/' . $transfer->hash_id ?>" class="dropdown-item">
                                         <i class="fas fa-eye me-2" aria-hidden="true"></i>View
                                     </a>
                                 </li>
+                                <?php if ($transfer->isEditable()): ?>
+                                <li><hr class="dropdown-divider"></li>                                    
+                                <li>
+                                    <a href="<?= $adminLink . 'edit/' . $transfer->hash_id ?>" class="dropdown-item">
+                                        <i class="fas fa-pencil me-2" aria-hidden="true"></i>Edit
+                                    </a>
+                                </li>
+                                <?php endif; ?>
                             </ul>
                         </div>
                     </td>

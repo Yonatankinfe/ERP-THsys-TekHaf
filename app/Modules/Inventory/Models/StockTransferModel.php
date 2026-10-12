@@ -23,6 +23,7 @@ class StockTransferModel extends Model
     protected $protectFields    = true;
 
     protected $allowedFields = [
+        'hash_id',
         'transfer_number',
         'source_warehouse_id',
         'target_warehouse_id',
@@ -160,6 +161,22 @@ class StockTransferModel extends Model
         }
 
         return new StockTransferEntity((array) $row);
+    }
+
+    /**
+     * Find a transfer by its public hash_id (soft-delete aware).
+     */
+    public function findByHashId(string $hashId): ?StockTransferEntity
+    {
+        $hashId = trim($hashId);
+
+        if ($hashId === '') {
+            return null;
+        }
+
+        $transfer = $this->where('hash_id', $hashId)->first();
+
+        return $transfer instanceof StockTransferEntity ? $transfer : null;
     }
 
     /**

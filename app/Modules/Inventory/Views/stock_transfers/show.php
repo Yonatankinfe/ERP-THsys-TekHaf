@@ -92,8 +92,8 @@ elseif ($transfer->canBeApproved())   { $workflowStep = 1; }
         </a>
 
         <?php if ($transfer->isEditable()): ?>
-            <a href="<?= $adminLink . 'edit/' . (int) $transfer->id ?>" class="st-btn st-btn--outline">
-                <i class="fas fa-edit" aria-hidden="true"></i>Edit Requisition
+            <a href="<?= $adminLink . 'edit/' . $transfer->hash_id ?>" class="st-btn st-btn--outline">
+                <i class="fas fa-pencil" aria-hidden="true"></i>Edit
             </a>
         <?php endif; ?>
 

@@ -13,7 +13,7 @@
         <nav class="st-breadcrumb" aria-label="breadcrumb">
             <ol class="breadcrumb mb-1">
                 <li class="breadcrumb-item"><a href="<?= site_url(ADMIN_AREA) ?>">Dashboard</a></li>
-                <li class="breadcrumb-item"><a href="<?= site_url(ADMIN_AREA . '/inventory/warehouses') ?>">Inventory</a></li>
+                <li class="breadcrumb-item"><a href="<?= site_url(ADMIN_AREA . '/inventory/stock-transfers') ?>">Inventory</a></li>
                 <li class="breadcrumb-item active" aria-current="page"><?= lang('Inventory.stockTransfersTitle') ?></li>
             </ol>
         </nav>

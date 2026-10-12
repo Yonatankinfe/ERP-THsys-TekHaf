@@ -42,7 +42,7 @@ class StockTransfersController extends AdminController
         $this->warehouseService = new WarehouseService();
         $this->itemModel        = new ItemModel();
         $this->binModel         = new WarehouseBinModel();
-        $this->adminLink        = site_url(ADMIN_AREA . '/inventory/transfers/');
+        $this->adminLink        = site_url(ADMIN_AREA . '/inventory/stock-transfers/');
     }
 
     /**
@@ -111,13 +111,14 @@ class StockTransfersController extends AdminController
     /**
      * Display edit form for an existing stock transfer.
      */
-    public function edit(int $id): ResponseInterface|string
+    public function edit(string $hashId): ResponseInterface|string
     {
         if (! $this->authorize('stocktransfers.edit') && ! $this->authorize('stocktransfers.create')) {
             return $this->unauthorizedResponse();
         }
 
-        $transfer = $this->transferService->getTransferWithItems($id);
+        // $transfer = $this->transferService->getTransferWithItems($id);
+        $transfer = $this->transferService->getTransferByHashId($hashId);
         if ($transfer === null) {
             return redirect()->to($this->adminLink)->with('error', "Stock Transfer #{$id} not found.");
         }
@@ -156,8 +157,8 @@ class StockTransfersController extends AdminController
         try {
             $transfer = $this->transferService->createRequisition($header, $items, $userId);
 
-            return redirect()->to($this->adminLink . 'show/' . (int) $transfer->id)
-                ->with('message', "Stock Transfer Requisition #{$transfer->transfer_number} created successfully.");
+            return redirect()->to($this->adminLink . 'show/' . $transfer->hash_id)
+                ->with('message', "Stock Transfer #{$transfer->transfer_number} created successfully.");
         } catch (Throwable $e) {
             return redirect()->back()
                 ->withInput()
@@ -176,6 +177,9 @@ class StockTransfersController extends AdminController
 
         $userId = (int) (auth()->id() ?? 1);
 
+        $id      = (int) $this->request->getPost('id');
+        $hash_id = $this->request->getPost('hash_id');
+
         $header = [
             'source_warehouse_id' => $this->request->getPost('source_warehouse_id'),
             'target_warehouse_id' => $this->request->getPost('target_warehouse_id'),
@@ -188,8 +192,8 @@ class StockTransfersController extends AdminController
         try {
             $transfer = $this->transferService->updateRequisition($id, $header, $items, $userId);
 
-            return redirect()->to($this->adminLink . 'show/' . (int) $transfer->id)
-                ->with('message', "Stock Transfer Requisition #{$transfer->transfer_number} updated successfully.");
+            return redirect()->to($this->adminLink . 'show/' . $transfer->hash_id)
+                ->with('message', "Stock Transfer #{$transfer->transfer_number} updated successfully.");
         } catch (Throwable $e) {
             return redirect()->back()
                 ->withInput()
@@ -200,21 +204,39 @@ class StockTransfersController extends AdminController
     /**
      * Show detailed transfer voucher view.
      */
-    public function show(int $id): ResponseInterface|string
+    public function show(string $hashId): ResponseInterface|string
     {
         if (! $this->authorize('stocktransfers.view')) {
             return $this->unauthorizedResponse();
         }
 
-        $transfer = $this->transferService->getTransferWithItems($id);
-        if ($transfer === null) {
-            return redirect()->to($this->adminLink)->with('error', "Stock Transfer #{$id} not found.");
+        //$transfer = $this->transferService->getTransferWithItems($id);
+        $transfer = $this->transferService->getTransferByHashId($hashId);
+        if ($transfer === null || $transfer->id === null) {
+            return redirect()->to($this->adminLink)->with('error', "Stock Transfer #{$hashId} not found.");
         }
 
         return $this->render($this->viewPrefix . 'show', [
             'transfer'  => $transfer,
             'adminLink' => $this->adminLink,
         ]);
+    }
+
+    /**
+     * Show detailed transfer voucher view resolved by public hash_id.
+     */
+    public function showByHash(string $hashId): ResponseInterface|string
+    {
+        if (! $this->authorize('stocktransfers.view')) {
+            return $this->unauthorizedResponse();
+        }
+
+        $transfer = $this->transferService->getTransferByHashId($hashId);
+        if ($transfer === null || $transfer->id === null) {
+            return redirect()->to($this->adminLink)->with('error', 'Stock Transfer not found.');
+        }
+
+        return $this->show((int) $transfer->id);
     }
 
     /**

@@ -97,6 +97,19 @@ class StockTransferService
     }
 
     /**
+     * Retrieve a transfer (with all associated lines) by its public hash_id.
+     */
+    public function getTransferByHashId(string $hashId): ?StockTransferEntity
+    {
+        $transfer = $this->transferModel->findByHashId($hashId);
+        if ($transfer === null || $transfer->id === null) {
+            return null;
+        }
+
+        return $this->getTransferWithItems((int) $transfer->id);
+    }
+
+    /**
      * Create a new stock transfer requisition in DRAFT status inside a DB transaction.
      *
      * @param array<string, mixed> $header
@@ -139,6 +152,7 @@ class StockTransferService
 
         try {
             $transfer = new StockTransferEntity([
+                'hash_id'             => $this->generateHashId(),
                 'transfer_number'     => $transferNumber,
                 'source_warehouse_id' => $sourceWarehouseId,
                 'target_warehouse_id' => $targetWarehouseId,
@@ -661,4 +675,14 @@ class StockTransferService
             ]);
         }
     }
+
+    /**
+     * Generate unique hash ID
+     */
+    public function generateHashId(): string
+    {
+        return bin2hex(random_bytes(9));
+    }
+
+
 }

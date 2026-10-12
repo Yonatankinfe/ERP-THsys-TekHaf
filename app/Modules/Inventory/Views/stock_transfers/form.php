@@ -60,7 +60,7 @@
 
     <div class="st-head__actions">
         <?php if (! $isNew): ?>
-            <a href="<?= $adminLink . 'show/' . (int) $transfer->id ?>" class="st-btn st-btn--ghost">
+            <a href="<?= $adminLink . 'show/' . $transfer->hash_id ?>" class="st-btn st-btn--ghost">
                 <i class="fas fa-eye" aria-hidden="true"></i>Show
             </a>
         <?php endif; ?>
@@ -90,6 +90,7 @@
 
     <?php if (! $isNew): ?>
         <input type="hidden" name="id" id="id" value="<?= (int) $transfer->id ?>">
+        <input type="hidden" name="hash_id" id="hash_id" value="<?= esc($transfer->hash_id) ?>">
     <?php endif; ?>
 
     <input type="hidden" id="next_item_index" name="next_item_index" value="<?= $nextItemIndex ?>">
@@ -355,6 +356,8 @@ window.removeRow = function(button) {
         row.remove();
     }
 
+    syncNextItemIndex();
+
     if (typeof updateTotals === 'function') {
         updateTotals();
     }
@@ -364,6 +367,23 @@ window.removeRow = function(button) {
             initSortable();
         }
     }, 100);
+};
+
+// Keep the hidden next_item_index counter ahead of every rendered row so
+// newly added lines always get a unique index (items[N][...]). Recomputing
+// from data-row-id also covers gaps left by removed rows.
+window.syncNextItemIndex = function() {
+    var maxId = 0;
+    document.querySelectorAll('#transfer_items .tr_input[data-row-id]').forEach(function(el) {
+        var id = parseInt(el.getAttribute('data-row-id'), 10);
+        if (!isNaN(id) && id > maxId) {
+            maxId = id;
+        }
+    });
+    var counter = document.getElementById('next_item_index');
+    if (counter) {
+        counter.value = String(maxId + 1);
+    }
 };
 
 // Calculate and update totals summary
@@ -479,6 +499,9 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 
 document.addEventListener("htmx:afterRequest", function(event) {
+    if (typeof syncNextItemIndex === 'function') {
+        syncNextItemIndex();
+    }
     if (typeof updateTotals === 'function') {
         updateTotals();
     }

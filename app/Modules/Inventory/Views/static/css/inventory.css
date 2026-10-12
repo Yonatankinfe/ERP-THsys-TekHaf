@@ -2552,7 +2552,7 @@
 .st-table tbody tr:hover td { background: #f8fafd; }  /* MD3 hover state layer */
 
 .st-th--num, .st-th--var,
-.st-td--num, .st-td--input, .st-td--var { text-align: right; }
+.st-td--num, .st-td--input, .st-td--var { text-align: left; }
 
 .st-td--input { width: 9.5rem; }
 .st-td--var   { width: 7.5rem; white-space: nowrap; }
