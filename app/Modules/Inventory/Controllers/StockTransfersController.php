@@ -9,6 +9,7 @@ use App\Modules\Inventory\Models\WarehouseBinModel;
 use App\Modules\Inventory\Services\StockTransferService;
 use App\Modules\Inventory\Services\WarehouseService;
 use App\Modules\Items\Models\ItemModel;
+use Bonfire\Users\Models\UserModel;
 use Bonfire\Core\AdminController;
 use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
@@ -30,20 +31,22 @@ class StockTransfersController extends AdminController
     private WarehouseService $warehouseService;
     private ItemModel $itemModel;
     private WarehouseBinModel $binModel;
+    private UserModel $userModel;
 
-    public function initController(
-        RequestInterface $request,
-        ResponseInterface $response,
-        LoggerInterface $logger,
-    ): void {
-        parent::initController($request, $response, $logger);
+     public function initController(
+         RequestInterface $request,
+         ResponseInterface $response,
+         LoggerInterface $logger,
+     ): void {
+         parent::initController($request, $response, $logger);
 
-        $this->transferService  = new StockTransferService();
-        $this->warehouseService = new WarehouseService();
-        $this->itemModel        = new ItemModel();
-        $this->binModel         = new WarehouseBinModel();
-        $this->adminLink        = site_url(ADMIN_AREA . '/inventory/stock-transfers/');
-    }
+         $this->transferService  = new StockTransferService();
+         $this->warehouseService = new WarehouseService();
+         $this->itemModel        = new ItemModel();
+         $this->binModel         = new WarehouseBinModel();
+         $this->userModel        = new UserModel();
+         $this->adminLink        = site_url(ADMIN_AREA . '/inventory/stock-transfers/');
+     }
 
     /**
      * Display the transfer vouchers list page.
@@ -99,10 +102,10 @@ class StockTransfersController extends AdminController
                 'DT_RowId' => 'transfer-row-' . (int) $transfer->id,
                 0          => $this->buildTransferNumberCell($transfer),
                 1          => $this->buildDateCell($transfer),
-                2          => $this->buildRouteCell($transfer),
-                3          => $this->buildStatusCell($transfer),
-                4          => $this->buildRequesterCell($transfer),
-                5          => $this->buildQuantityCell($transfer),
+                2          => $this->buildRouteCell($transfer),                
+                3          => $this->buildRequesterCell($transfer),
+                4          => $this->buildQuantityCell($transfer),
+                5          => $this->buildStatusCell($transfer),
                 6          => $this->buildActionButtonsCell($transfer),
             ];
         }
@@ -220,10 +223,11 @@ class StockTransfersController extends AdminController
         $bins       = $this->binModel->where('is_active', 1)->findAll();
 
         return $this->render($this->viewPrefix . 'form', [
-            'transfer'   => null,
-            'warehouses' => $warehouses,
-            'bins'       => $bins,
-            'adminLink'  => $this->adminLink,
+            'transfer'      => null,
+            'warehouses'    => $warehouses,
+            'bins'          => $bins,
+            'users'         => $this->userModel->where('active', 1)->findAll(),
+            'adminLink'     => $this->adminLink,
         ]);
     }
 
@@ -245,12 +249,13 @@ class StockTransfersController extends AdminController
         $warehouses = $this->warehouseService->getActiveWarehousesList();
         $bins       = $this->binModel->where('is_active', 1)->findAll();
 
-        return $this->render($this->viewPrefix . 'form', [
-            'transfer'   => $transfer,
-            'warehouses' => $warehouses,
-            'bins'       => $bins,
-            'adminLink'  => $this->adminLink,
-        ]);
+         return $this->render($this->viewPrefix . 'form', [
+             'transfer'      => $transfer,
+             'warehouses'    => $warehouses,
+             'bins'          => $bins,
+             'users'         => $this->userModel->where('active', 1)->findAll(),
+             'adminLink'     => $this->adminLink,
+         ]);
     }
 
     /**
@@ -449,34 +454,42 @@ class StockTransfersController extends AdminController
         return $this->response->setJSON($data);
     }
 
-    /**
-     * Extract line items array from request POST.
-     *
-     * @return list<array<string, mixed>>
-     */
-    private function extractItemsFromRequest(): array
-    {
-        $rawItems = $this->request->getPost('items');
-        if (is_array($rawItems) && ! empty($rawItems)) {
-            return array_values($rawItems);
-        }
+     /**
+      * Extract line items array from request POST.
+      *
+      * @return list<array<string, mixed>>
+      */
+     private function extractItemsFromRequest(): array
+     {
+         $rawItems = $this->request->getPost('items');
+         if (is_array($rawItems) && ! empty($rawItems)) {
+             return array_values($rawItems);
+         }
 
-        // Support array-per-column post structure fallback
-        $itemIds = (array) ($this->request->getPost('itemid') ?? []);
-        $qtys    = (array) ($this->request->getPost('itemquantity') ?? []);
-        $binIds  = (array) ($this->request->getPost('bin_id') ?? []);
-        $items   = [];
+         // Support array-per-column post structure fallback
+         $itemIds = (array) ($this->request->getPost('itemid') ?? []);
+         $qtys    = (array) ($this->request->getPost('itemquantity') ?? []);
+         $binIds  = (array) ($this->request->getPost('bin_id') ?? []);
+         $mfgPartNos = (array) ($this->request->getPost('mfg_part_no') ?? []);
+         $serialNumbers = (array) ($this->request->getPost('serial_number') ?? []);
+         $unitCosts = (array) ($this->request->getPost('unit_cost') ?? []);
+         $remarks = (array) ($this->request->getPost('remark') ?? []);
+         $items   = [];
 
-        foreach ($itemIds as $k => $id) {
-            $items[] = [
-                'item_id'       => (int) $id,
-                'requested_qty' => (float) ($qtys[$k] ?? 1.0),
-                'bin_id'        => ! empty($binIds[$k]) ? (int) $binIds[$k] : null,
-            ];
-        }
+         foreach ($itemIds as $k => $id) {
+             $items[] = [
+                 'item_id'       => (int) $id,
+                 'requested_qty' => (float) ($qtys[$k] ?? 1.0),
+                 'bin_id'        => ! empty($binIds[$k]) ? (int) $binIds[$k] : null,
+                 'mfg_part_no'   => isset($mfgPartNos[$k]) ? trim($mfgPartNos[$k]) : null,
+                 'serial_number' => isset($serialNumbers[$k]) ? trim($serialNumbers[$k]) : null,
+                 'unit_cost'     => isset($unitCosts[$k]) ? (float) $unitCosts[$k] : 0.0,
+                 'remark'        => isset($remarks[$k]) ? trim($remarks[$k]) : null,
+             ];
+         }
 
-        return $items;
-    }
+         return $items;
+     }
 
     /**
      * HTMX endpoint: submit draft transfer for approval.

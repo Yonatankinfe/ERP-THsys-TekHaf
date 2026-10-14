@@ -22,14 +22,19 @@ class StockTransferItemModel extends Model
     protected $useSoftDeletes   = false;
     protected $protectFields    = true;
 
-    protected $allowedFields = [
-        'stock_transfer_id',
-        'item_id',
-        'requested_qty',
-        'dispatched_qty',
-        'received_qty',
-        'bin_id',
-    ];
+     protected $allowedFields = [
+         'stock_transfer_id',
+         'item_id',
+         'requested_qty',
+         'dispatched_qty',
+         'received_qty',
+         'bin_id',
+         'mfg_part_no',
+         'serial_number',
+         'unit_cost',
+         'total_cost',
+         'remark',
+     ];
 
     // Dates & Audit timestamps
     protected $useTimestamps = true;
@@ -38,32 +43,52 @@ class StockTransferItemModel extends Model
     protected $updatedField  = 'updated_at';
 
     // Validation
-    protected $validationRules = [
-        'stock_transfer_id' => [
-            'label' => 'Stock Transfer',
-            'rules' => 'required|is_natural_no_zero',
-        ],
-        'item_id' => [
-            'label' => 'Item',
-            'rules' => 'required|is_natural_no_zero',
-        ],
-        'requested_qty' => [
-            'label' => 'Requested Quantity',
-            'rules' => 'required|numeric|greater_than[0]',
-        ],
-        'dispatched_qty' => [
-            'label' => 'Dispatched Quantity',
-            'rules' => 'permit_empty|numeric|greater_than_equal_to[0]',
-        ],
-        'received_qty' => [
-            'label' => 'Received Quantity',
-            'rules' => 'permit_empty|numeric|greater_than_equal_to[0]',
-        ],
-        'bin_id' => [
-            'label' => 'Storage Bin',
-            'rules' => 'permit_empty|is_natural_no_zero',
-        ],
-    ];
+     protected $validationRules = [
+         'stock_transfer_id' => [
+             'label' => 'Stock Transfer',
+             'rules' => 'required|is_natural_no_zero',
+         ],
+         'item_id' => [
+             'label' => 'Item',
+             'rules' => 'required|is_natural_no_zero',
+         ],
+         'requested_qty' => [
+             'label' => 'Requested Quantity',
+             'rules' => 'required|numeric|greater_than[0]',
+         ],
+         'dispatched_qty' => [
+             'label' => 'Dispatched Quantity',
+             'rules' => 'permit_empty|numeric|greater_than_equal_to[0]',
+         ],
+         'received_qty' => [
+             'label' => 'Received Quantity',
+             'rules' => 'permit_empty|numeric|greater_than_equal_to[0]',
+         ],
+         'bin_id' => [
+             'label' => 'Storage Bin',
+             'rules' => 'permit_empty|is_natural_no_zero',
+         ],
+         'mfg_part_no' => [
+             'label' => 'MFG Part No',
+             'rules' => 'permit_empty|trim|max_length[100]',
+         ],
+         'serial_number' => [
+             'label' => 'Serial Number',
+             'rules' => 'permit_empty|trim|max_length[100]',
+         ],
+         'unit_cost' => [
+             'label' => 'Unit Cost',
+             'rules' => 'permit_empty|decimal',
+         ],
+         'total_cost' => [
+             'label' => 'Total Cost',
+             'rules' => 'permit_empty|decimal',
+         ],
+         'remark' => [
+             'label' => 'Remark',
+             'rules' => 'permit_empty|trim|max_length[255]',
+         ],
+     ];
 
     protected $validationMessages   = [];
     protected $skipValidation       = false;

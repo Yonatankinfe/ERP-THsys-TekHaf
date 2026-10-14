@@ -3,31 +3,7 @@
 
 <?php $this->section('styles') ?>
 <?= load_module_css('Inventory', 'inventory') ?>
-<style>
-    /* GR-style advanced filter panel */
-    .filter-toggle-btn {
-        transition: all 0.3s ease;
-    }
-    .filter-toggle-btn.collapsed {
-        border-color: #dee2e6;
-    }
-    .filter-container {
-        background: #f8f9fa;
-        padding: 1.5rem;
-        border-radius: 0.5rem;
-        margin-bottom: 1rem;
-    }
-    .ts-control {
-        border-color: #dee2e6;
-    }
-    .ts-control:focus {
-        border-color: #86b7fe;
-        box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
-    }
-</style>
 <?php $this->endSection() ?>
-
-
 
 <!-- ======================= Page header ======================= -->
 <div class="st-head mt-3">
@@ -123,10 +99,13 @@
                     <div class="col-md-6 mb-3">
 
 
-                        <input type="search" class="po-bom-search__input" id="item_search" name="item_search"
+                    <div class="erp-bom-search">
+                        <i class="fas fa-magnifying-glass" aria-hidden="true"></i>
+                        <input type="search" class="erp-bom-search__input" id="item_search" name="item_search"
                                placeholder="Search transfer #, source or target warehouse…"
                                value="<?= esc($itemSearch) ?>"
                                aria-controls="transfersTable">
+                    </div>                               
                     </div>
                     <div class="col-md-6 mb-3">
                         <select class="form-select w-auto rounded-pill" id="status" name="status" aria-label="Filter by status">
@@ -193,7 +172,8 @@
             </form>
         </div>
 
-        
+
+    
         <!-- DataTable — old st-table design (data loaded via get-table-data) -->
         <div class="st-table-wrap">
             <table id="transfersTable" class="st-table" style="width:100%">
@@ -202,9 +182,9 @@
                         <th scope="col">Transfer</th>
                         <th scope="col">Date</th>
                         <th scope="col">Route</th>
-                        <th scope="col">Status</th>
                         <th scope="col">Requested By</th>
-                        <th scope="col" class="text-end">Quantities</th>
+                        <th scope="col">Quantities</th>
+                        <th scope="col">Status</th>
                         <th scope="col" class="text-end"><span class="visually-hidden">Actions</span></th>
                     </tr>
                 </thead>
@@ -293,17 +273,17 @@ document.addEventListener('DOMContentLoaded', function () {
             { data: 2, orderable: false },
             { data: 3, orderable: false },
             { data: 4, orderable: false },
-            { data: 5, orderable: false, className: 'text-end' },
+            { data: 5, orderable: false },
             { data: 6, orderable: false, className: 'text-end' }
         ],
         layout: {
-            // Custom pill search (po-bom-search) replaces DataTables' built-in
-            // search box — see inventory.css .po-bom-search.
+            // Custom pill search (erp-bom-search) replaces DataTables' built-in
+            // search box — see inventory.css .erp-bom-search.
             topStart: {
                 div: {
-                    html: '<div class="po-bom-search">'
-                        + '<i class="fas fa-search" aria-hidden="true"></i>'
-                        + '<input type="text" id="transfers-search" class="po-bom-search__input" '
+                    html: '<div class="erp-bom-search">'
+                        + '<i class="fas fa-magnifying-glass" aria-hidden="true"></i>'
+                        + '<input type="text" id="transfers-search" class="erp-bom-search__input" '
                         + 'placeholder="Search transfer #, source, target…" autocomplete="off" '
                         + 'aria-label="Search stock transfers">'
                         + '</div>'

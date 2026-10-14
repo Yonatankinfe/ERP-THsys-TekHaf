@@ -929,6 +929,8 @@
     .po-card { break-inside: avoid; box-shadow: none; }
 }
 
+
+
 /* ==========================================================================
    BILL OF MATERIALS PANEL
    Scoped to the panel rendered into #production-order-bom-panel. Colours
@@ -1061,9 +1063,17 @@
 }
 
 .po-bom-search {
-    position: relative;
+/*    position: relative;
     flex: 1 1 240px;
-    max-width: 340px;
+    max-width: 340px;*/
+
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-width: 22rem;
+    flex: 0 1 22rem;
+
+
 }
 
 .po-bom-search i {
@@ -3066,7 +3076,7 @@
     margin-bottom: 1.25rem;
     border-radius: 12px;
     background: var(--erp-primary-tint, #f4f8fd);
-    border-left: 3px solid var(--erp-primary, #0b57d0);
+    /*border-left: 3px solid var(--erp-primary, #0b57d0);*/
 }
 
 .st-notes__title {
@@ -3243,3 +3253,198 @@
 
     .st-table.st-table--audit { min-width: 0; }
 }
+
+
+/* ==========================================================================
+   STOCK TRANSFER FORM — route picker, dispatch fields & signature grid
+   Consumes the shared --erp-* tokens (admin.css → erp.css).
+   ========================================================================== */
+
+/* --- Icon-inside-field wrapper ------------------------------------------ */
+.st-field { position: relative; }
+
+.st-field > i {
+    position: absolute;
+    left: 0.9375rem;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 5;
+    color: var(--erp-text-muted, #5f6368);
+    font-size: 0.875rem;
+    pointer-events: none;
+}
+
+.st-field .form-control,
+.st-field .form-select {
+    min-height: 44px;
+    padding-left: 2.625rem;
+}
+
+.st-field .form-control:focus,
+.st-field .form-select:focus {
+    border-color: var(--erp-primary, #0b57d0);
+    box-shadow: 0 0 0 3px var(--erp-primary-tint, #f4f8fd);
+}
+
+/* --- Route panel: source ⟶ destination ---------------------------------- */
+
+
+.st-route .form-label,
+.st-route .form-text { margin-bottom: 0; }
+
+.st-route__leg {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    min-width: 0;
+}
+
+.st-route__link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 0.25rem;
+}
+
+.st-route__badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--erp-surface, #ffffff);
+    border: 1px solid var(--erp-border, #e1e3e1);
+    color: var(--erp-primary, #0b57d0);
+    font-size: 0.875rem;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.07);
+}
+
+.st-route--locked .st-field > i { opacity: 0.45; }
+
+/* Mobile: legs stack, arrow points down */
+@media (max-width: 767.98px) {
+    .st-route { grid-template-columns: minmax(0, 1fr); }
+    .st-route__link { padding: 0.25rem 0; }
+    .st-route__badge { transform: rotate(90deg); }
+}
+
+/* --- Section divider ----------------------------------------------------- */
+.st-divider {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 0.875rem;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--erp-text-muted, #5f6368);
+}
+
+.st-divider::before,
+.st-divider::after {
+    content: '';
+    flex: 1 1 auto;
+    height: 1px;
+    background: var(--erp-border, #e1e3e1);
+}
+
+.st-divider--gap { margin-top: 1.5rem; }
+
+/* --- Signature grid ------------------------------------------------------ */
+.st-sign-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.75rem;
+}
+
+.st-sign {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0.875rem;
+    background: var(--erp-surface, #ffffff);
+    border: 1px solid var(--erp-border, #e1e3e1);
+    border-radius: var(--erp-radius-md, 12px);
+    text-align: center;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.st-sign:focus-within {
+    border-color: var(--erp-primary, #0b57d0);
+    box-shadow: 0 0 0 3px var(--erp-primary-tint, #f4f8fd);
+}
+
+.st-sign__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    margin: 0 auto;
+    border-radius: 50%;
+    font-size: 0.9375rem;
+}
+
+.st-sign__icon--primary { background: var(--erp-primary-tint, #f4f8fd); color: var(--erp-primary, #0b57d0); }
+.st-sign__icon--info    { background: var(--erp-info-tint,    #e8f0fe); color: var(--erp-info,    #1a73e8); }
+.st-sign__icon--warning { background: var(--erp-warning-tint, #fef7e0); color: var(--erp-warning, #b06000); }
+.st-sign__icon--success { background: var(--erp-success-tint, #e6f4ea); color: var(--erp-success, #1e8e3e); }
+
+.st-sign__label {
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--erp-text-muted, #5f6368);
+    margin: 0;
+}
+
+.st-sign__opt {
+    display: block;
+    font-size: 0.6875rem;
+    font-weight: 400;
+    text-transform: none;
+    letter-spacing: 0;
+    color: #9aa0a6;
+}
+
+.st-sign .form-select { min-height: 40px; }
+.st-voucher--locked .st-sign { opacity: 0.8; }
+
+@media (max-width: 991.98px) {
+    .st-sign-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 575.98px) {
+    .st-sign-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media print {
+    .st-route { background: #ffffff; }
+}
+
+
+
+    /* GR-style advanced filter panel */
+    .filter-toggle-btn {
+        transition: all 0.3s ease;
+    }
+    .filter-toggle-btn.collapsed {
+        border-color: #dee2e6;
+    }
+    .filter-container {
+        background: #f8f9fa;
+        padding: 1.5rem;
+        border-radius: 0.5rem;
+        margin-bottom: 1rem;
+    }
+    .ts-control {
+        border-color: #dee2e6;
+    }
+    .ts-control:focus {
+        border-color: #86b7fe;
+        box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+    }
