@@ -2,18 +2,11 @@
 /**
  * @var CodeIgniter\Router\RouteCollection $routes
 */
-// Cron Job - Protect from web access
-// Allow both CLI and HTTP (but controller will restrict access)
-// CLI route for cron jobs
+
 $routes->cli('cron/check-overdue-requests', '\App\Modules\Maintenance\Controllers\CronController::checkOverdueRequests');
 
-// HTTP route for manual testing (optional - remove in production)
-if (ENVIRONMENT === 'development') {
-    $routes->get('cron/check-overdue-requests', '\App\Modules\Maintenance\Controllers\CronController::checkOverdueRequests');
-}
-
-// Database backup cron job (CLI only)
-$routes->cli('backup/database', '\App\Modules\Maintenance\Controllers\DatabaseBackupController::backupDatabase');
+// Always registered — filter (not environment) decides who gets in
+$routes->get('cron/check-overdue-requests', '\App\Modules\Maintenance\Controllers\CronController::checkOverdueRequests', ['filter' => 'cronAuth']);
 
 $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Maintenance\Controllers'], static function ($routes) {
     

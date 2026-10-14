@@ -1,27 +1,49 @@
 <?php $this->extend('master') ?>
 <?php $this->section('main') ?>
 
-    <x-page-head>
-        <div class="row">
-            <div class="col">
-                <h2 class="text-2xl font-semibold"><?= lang('Purchasing.storeRequisitionsTitle') ?></h2>
+<style>
+    .filter-toggle-btn {
+        transition: all 0.3s ease;
+    }
+    .filter-toggle-btn.collapsed {
+        border-color: #dee2e6;
+    }
+    .filter-container {
+        background: #f8f9fa;
+        padding: 1.5rem;
+        border-radius: 0.5rem;
+        margin-bottom: 1rem;
+    }
+    .ts-control {
+        border-color: #dee2e6;
+    }
+    .ts-control:focus {
+        border-color: #86b7fe;
+        box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+    }
+</style>
+
+<x-page-head>
+    <div class="row">
+        <div class="col">
+            <h2 class="text-2xl font-semibold"><?= lang('Purchasing.storeRequisitionsTitle') ?></h2>
+        </div>            
+        <div class="col-auto">        
+            <a href="<?= url_to('storerequisitions-pending-list') ?>" class="d-inline-flex align-items-center btn btn-outline-warning px-4 py-2 text-decoration-none rounded-pill me-2"><i class="fas fa-spinner  me-2" title="Pending Approval"></i> <?= lang(
+            'Purchasing.pendingApprovals',
+            ) ?></a>
+
+            <?php if (auth()->user()->can('storerequisitions.create')): ?>
+                <a href="<?= url_to('storerequisition-new') ?>" class="d-inline-flex align-items-center btn btn-primary px-4 py-2 text-decoration-none rounded-pill">
+                    <i class="fas fa-plus me-2"></i><?= lang('Purchasing.newRequisitionPage') ?>
+                </a>
+            <?php endif ?>
+
             </div>            
-            <div class="col-auto">        
-                <a href="<?= url_to('storerequisitions-pending-list') ?>" class="d-inline-flex align-items-center btn btn-outline-warning px-4 py-2 text-decoration-none rounded-pill me-2"><i class="fas fa-spinner  me-2" title="Pending Approval"></i> <?= lang(
-                'Purchasing.pendingApprovals',
-                ) ?></a>
+    </div>
+</x-page-head>
 
-                <?php if (auth()->user()->can('storerequisitions.create')): ?>
-                    <a href="<?= url_to('storerequisition-new') ?>" class="d-inline-flex align-items-center btn btn-primary px-4 py-2 text-decoration-none rounded-pill">
-                        <i class="fas fa-plus me-2"></i><?= lang('Purchasing.newRequisitionPage') ?>
-                    </a>
-                <?php endif ?>
-
-                </div>            
-        </div>
-    </x-page-head>
-
-<div class="row mb-4">
+<div class="row mb-2">
 
         <div class="col-12 col-md-6 col-xl-3 mb-3">
             <div class="card border rounded-3 shadow-sm">
@@ -42,7 +64,6 @@
             </div>
         </div>
 
-
         <div class="col-12 col-md-6 col-xl-3 mb-3">
             <div class="card border rounded-3 shadow-sm">
                 <div class="card-body">
@@ -61,7 +82,6 @@
                 </div>
             </div>
         </div>
-
 
         <div class="col-12 col-md-6 col-xl-3 mb-3">
             <div class="card border rounded-3 shadow-sm">
@@ -82,7 +102,6 @@
             </div>
         </div>
 
-
         <!-- Growth Indicator Card -->
         <div class="col-12 col-md-6 col-xl-3 mb-3">
             <div class="card border rounded-3 shadow-sm border-success">
@@ -102,8 +121,6 @@
                 </div>
             </div>
         </div>
-
-
 
 </div>
 
@@ -135,24 +152,29 @@
 
                     <div class="row">
                         <div class="col-md-10 mb-3">
-                            <input type="search" class="form-control form-control-sm" id="item_search" name="item_search" placeholder="Search" aria-controls="storeRequisitionsVouchersTable">
+                            <input type="search" 
+                            class="form-control form-control-sm" 
+                            id="item_search" 
+                            name="item_search" 
+                            placeholder="<?= lang('Purchasing.filterSearchPlaceholder') ?>" 
+                            aria-controls="storeRequisitionsVouchersTable">
                         </div>                        
                     </div>
 
                     <div class="row mb-4 border-bottom pb-4">
                         <div class="col-md-2">
                             <label for="startDate" class="form-label"><?= lang('Purchasing.labelStartDate') ?></label>
-                            <input type="text" class="form-control" id="startDate" autocomplete="off">
+                            <input type="text" class="form-control" id="startDate" autocomplete="off" placeholder="From">
                         </div>
                         <div class="col-md-2">
                             <label for="endDate" class="form-label"><?= lang('Purchasing.labelEndDate') ?></label>
-                            <input type="text" class="form-control" id="endDate" autocomplete="off">
+                            <input type="text" class="form-control" id="endDate" autocomplete="off" placeholder="To">
                         </div>
                         <div class="col-md-2">
                             <!-- 'low','normal','urgent','top_urgent' -->
                             <label for="department_name" class="form-label"><?= lang('Purchasing.labelDepartment') ?></label>
-                            <select class="form-control" id="department_name" name="department_name">
-                            <option value=""><?= lang('Purchasing.labelAll') ?></option>
+                            <select class="form-select" id="department_name" name="department_name">
+                            <option value=""><?= lang('Purchasing.labelAllDepartments') ?></option>
 
                             <?php if (isset($departments) && count($departments)): ?>
                                 <?php foreach ($departments as $departments_item): ?>
@@ -165,9 +187,9 @@
                         </div>
 
                         <div class="col-md-2">
-                            <label for="vehicleId" class="form-label"><?= lang('Purchasing.plateNumber2') ?></label>
-                            <select class="form-control" id="vehicleId" name="vehicleId">
-                            <option value=""><?= lang('Purchasing.labelAll') ?></option>
+                            <label for="vehicleId" class="form-label"><?= lang('Purchasing.labelVehicle') ?></label>
+                            <select class="form-select" id="vehicleId" name="vehicleId">
+                            <option value=""><?= lang('Purchasing.labelAllVehicles') ?></option>
                             <?php if (isset($vehicles) && count($vehicles)): ?>
                                 <?php foreach ($vehicles as $vehicles_item): ?>
                                 <?php $vehicleId = esc($vehicles_item->vehicle_id); ?>
@@ -182,56 +204,64 @@
                         <div class="col-md-2 d-none">
                             <!-- 'low','normal','urgent','top_urgent' -->
                             <label for="requested_by_user_id" class="form-label"><?= lang('Purchasing.labelRequestedBy') ?></label>
-                            <select class="form-control" id="requested_by_user_id" name="requested_by_user_id">
+                            <select class="form-select" id="requested_by_user_id" name="requested_by_user_id">
                             <option value=""><?= lang('Purchasing.labelAll') ?></option>                           
                                
                             </select>
                         </div>    
                     
                         <div class="col-md-2">
-                            <label for="approvalStatus" class="form-label">Status</label>
-                            <select class="form-control" id="approvalStatus" name="approvalStatus">
-                                <option value=""><?= lang('Purchasing.labelAll') ?></option>
-                                <option value="draft">Draft</option>
-                                <option value="pending_supervisor">Pending Supervisor</option>
-                                <option value="pending_procurement">Pending Procurement</option>                               
-                                <!-- <option value="rejected">Rejected</option>
-                                <option value="issued">Issued</option> -->
-                                <option value="pending_gm">Pending GM</option>
-                                 <option value="approved">Approved</option>
-                                <option value="converted_to_pr">Converted to PR</option>
+                            <label for="approvalStatus" class="form-label"><?= lang('Purchasing.status') ?></label>
+                            <select class="form-select" id="approvalStatus" name="approvalStatus">
+                                <option value=""><?= lang('Purchasing.labelAllStatuses') ?></option>
+                                <option value="draft"><?= lang('Purchasing.statusDraft') ?></option>
+                                <option value="pending_supervisor"><?= lang('Purchasing.statusPendingSupervisor') ?></option>
+                                <option value="pending_procurement"><?= lang('Purchasing.statusPendingProcurement') ?></option>
+                                <option value="pending_gm"><?= lang('Purchasing.statusPendingGm') ?></option>
+                                <option value="approved"><?= lang('Purchasing.statusApproved') ?></option>
+                                <option value="converted_to_pr"><?= lang('Purchasing.statusConvertedToPr') ?></option>
                             </select>
                         </div>
-                        <div class="col-md-2 d-flex align-items-end">
-                            <button id="applyFilters" class="btn btn-dark rounded-pill px-3 me-2">Search</button>
-                            <button id="clearFilters" class="btn btn-outline-dark rounded-pill px-3">Clear</button>
-                        </div>
                     </div>
-                </div>        
 
+                <div class="row mb-4 border-bottom pb-4">
+                    <div class="col-md-12 d-flex">
+                        <button id="applyFilters" class="btn btn-dark rounded-pill me-2">
+                            <i class="fas fa-search me-1"></i><?= lang('Purchasing.filterApply') ?>
+                        </button>
+                        <button id="clearFilters" class="btn btn-outline-dark rounded-pill">
+                            <i class="fas fa-eraser me-1"></i><?= lang('Purchasing.filterClear') ?>
+                        </button>
+                        <button id="resetFilters" class="btn btn-outline-secondary rounded-pill ms-2">
+                            <i class="fas fa-sync-alt me-1"></i><?= lang('Purchasing.filterResetAll') ?>
+                        </button>
+                    </div>
+                </div>
 
-<div class="table-responsive mt-4">
-<table id="storeRequisitionsTable" class="table table-hover align-middle" style="width:100%">
-            <thead>
-                <tr>
-                    <th><?= lang('Purchasing.labelSRNumber') ?></th>
-                    <th><?= lang('Purchasing.labelDate') ?></th>
-                    <th><?= lang('Purchasing.labelQty') ?></th>
-                    <th><?= lang('Purchasing.labelRequestedBy') ?></th>
-                    <th><?= lang('Purchasing.labelDepartment') ?></th>
-                    <th><?= lang('Purchasing.labelStatus') ?></th>
-                    <th><?= lang('Purchasing.labelAction') ?></th>
-                </tr>
-            </thead>
-</table>
-</div>   
+                </div>
+
+        <div class="table-responsive mt-4">
+        <table id="storeRequisitionsTable" class="table table-hover align-middle" style="width:100%">
+                    <thead>
+                        <tr>
+                            <th><?= lang('Purchasing.labelVoucherNumber') ?></th>
+                            <th><?= lang('Purchasing.labelDate') ?></th>
+                            <th><?= lang('Purchasing.labelQty') ?></th>
+                            <th><?= lang('Purchasing.labelRequestedBy') ?></th>
+                            <th><?= lang('Purchasing.labelDepartment') ?></th>
+                            <th><?= lang('Purchasing.labelStatus') ?></th>
+                            <th><?= lang('Purchasing.labelAction') ?></th>
+                        </tr>
+                    </thead>
+        </table>
+        </div>
+
  </div>
 </x-admin-box>
 
 <div id="quickview-container"></div>
 
 <?php $this->endSection() ?>
-
 
 <?php $this->section('scripts') ?>
 
@@ -261,30 +291,12 @@
                 }
             },
             
-            order: [[1, 'desc']], // Default sort by Transaction Date descending
-
-        // force alignment
-     /*   columnDefs: [
-            { 
-                targets: [0],           // SR Number column (first column, index 0)
-                type: 'number',          // Treat as string → prevents auto numeric detection
-                className: 'text-start'  // or 'text-left' → forces left alignment
-            },
-            { 
-                targets: [2],           // Qty column (third column, index 2)
-                type: 'string',
-                className: 'text-start'
-            }
-            // If you want to be extra safe, you can also add:
-            // { targets: '_all', className: 'text-start' } // make everything left-aligned
-        ],
-        */
+            order: [[1, 'desc']],        
             pageLength: 25,
-
             layout: {
                 topStart: {
                     search: {
-                        placeholder: '<?= lang('Purchasing.searchPlaceholder') ?? 'Search' ?>' // Custom search placeholder
+                        placeholder: '<?= lang('Purchasing.filterQuickSearch') ?? 'Quick search...' ?>'
                     }
                 },
                 topEnd: ['pageLength', 'buttons'],
@@ -324,10 +336,9 @@
         return tmp.textContent || tmp.innerText || '';
     }
 
-
         // Event listener for filter buttons
         $('#applyFilters').on('click', function() {
-            storeRequisitionsTable.ajax.reload(); // Reloads table data with current filter values
+            storeRequisitionsTable.ajax.reload();
         });
 
         $('#clearFilters').on('click', function() {
@@ -338,8 +349,21 @@
             $('#requested_by_user_id').val('');
             $('#approvalStatus').val('');
             $('#item_search').val('');
-            storeRequisitionsTable.search('').columns().search('').ajax.reload(); // Clear DataTables internal search as well
+            storeRequisitionsTable.search('').columns().search('').ajax.reload();
         });
+
+        $('#resetFilters').on('click', function() {
+            $('#clearFilters').click();
+        }); 
+
+        // Enter key triggers search
+        $('#item_search').on('keypress', function(e) {
+            if (e.which === 13) {
+                $('#applyFilters').click();
+            }
+        });        
+
+
     });
 </script>
 

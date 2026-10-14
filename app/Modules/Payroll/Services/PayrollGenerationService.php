@@ -179,7 +179,7 @@ class PayrollGenerationService
             // Determine if employee should be logged based on employment status and termination date
             $shouldLog = false;
             $employmentStatus = strtolower(trim((string) ($employee->employment_status ?? '')));
-            if ($employmentStatus === 'active') {
+            if (in_array($employmentStatus, ['active', 'probation'], true)) {
                 $shouldLog = true;
             } elseif ($employmentStatus === 'terminated' && !empty($employee->terminated_date)) {
                 // For terminated employees, only log if termination date is within or after the period start
@@ -289,7 +289,8 @@ class PayrollGenerationService
                     }
                 }
 
-                if (empty($employee->basic_salary) || (float)$employee->basic_salary <= 0) {
+                $resolvedBasicSalary = $this->getEmployeeBasicSalary((int) $employee->id, $employee);
+                if ($resolvedBasicSalary <= 0) {
                     if ($shouldLog) {
                         $existingLog = $logsModel->where('payroll_period_id', $period->id)
                                                  ->where('employee_id', $employee->id)
@@ -307,6 +308,8 @@ class PayrollGenerationService
                         }
                     }
                     $hasCriticalIssue = true;
+                } else {
+                    $employee->basic_salary = $resolvedBasicSalary;
                 }
 
                 if ($hasCriticalIssue) {
@@ -359,7 +362,6 @@ class PayrollGenerationService
                                                  ->where('status', 'pending')
                                                  ->first();
                         
-                        // Only insert if there's no existing pending log with this reason
                         if (!$existingLog) {
                             $logsModel->insert([
                                 'payroll_period_id' => $period->id,
@@ -412,7 +414,7 @@ class PayrollGenerationService
                 $results['errors']++;
                 $results['messages'][] = "Error generating payroll for {$employee->employee_code}: " . $e->getMessage();
 
-                if (strtolower(trim((string) ($employee->employment_status ?? ''))) === 'active') {
+                if (in_array(strtolower(trim((string) ($employee->employment_status ?? ''))), ['active', 'probation'], true)) {
                     $reason = $e->getMessage();
                     if (strpos($reason, 'has no basic salary set') !== false) {
                         $reason = 'Basic salary is not set';
@@ -456,9 +458,12 @@ class PayrollGenerationService
 
     public function generatePayrollForEmployee($employee, PayrollPeriod $period, int $preparedBy): ?object
     {
-        $basicSalary = (float) ($employee->basic_salary ?? 0);
+        $basicSalary = $this->getEmployeeBasicSalary((int) ($employee->id ?? 0), $employee);
         if ($basicSalary <= 0) {
             throw new \Exception("Employee {$employee->employee_code} has no basic salary set");
+        }
+        if (is_object($employee)) {
+            $employee->basic_salary = $basicSalary;
         }
 
         $periodStart = new \DateTimeImmutable($period->start_date->format('Y-m-d'));
@@ -900,21 +905,11 @@ class PayrollGenerationService
         }
 
         // Get employee's basic salary for hourly rate calculation
-        $db = \Config\Database::connect();
-        $employeeData = $db->table('employees')
-            ->select('basic_salary')
-            ->where('id', $employeeId)
-            ->get()
-            ->getRowArray();
-            
-        if (!$employeeData) {
+        $basicSalary = $this->getEmployeeBasicSalary($employeeId);
+        if ($basicSalary <= 0 || $standardWorkingHours <= 0) {
             return 0;
         }
-
-        if ($standardWorkingHours <= 0) {
-            return 0;
-        }
-        $hourlyRate = $employeeData['basic_salary'] / $standardWorkingHours;
+        $hourlyRate = $basicSalary / $standardWorkingHours;
 
         $totalOvertimePay = 0;
         $overtimeRates = [
@@ -1056,12 +1051,7 @@ class PayrollGenerationService
 
                 $baseAmount = 0.0;
                 if ($percentageBase === 'basic_salary') {
-                    $employeeData = $db->table('employees')
-                        ->select('basic_salary')
-                        ->where('id', $employeeId)
-                        ->get()
-                        ->getRowArray();
-                    $baseAmount = (float) ($employeeData['basic_salary'] ?? 0);
+                    $baseAmount = $this->getEmployeeBasicSalary($employeeId);
                 }
 
                 $benefitAmount = ($baseAmount * $percentageRate) / 100;
@@ -1119,12 +1109,7 @@ class PayrollGenerationService
 
                 $baseAmount = 0.0;
                 if ($percentageBase === 'basic_salary') {
-                    $employeeData = $db->table('employees')
-                        ->select('basic_salary')
-                        ->where('id', $employeeId)
-                        ->get()
-                        ->getRowArray();
-                    $baseAmount = (float) ($employeeData['basic_salary'] ?? 0);
+                    $baseAmount = $this->getEmployeeBasicSalary($employeeId);
                 }
 
                 $benefitAmount = ($baseAmount * $percentageRate) / 100;
@@ -1324,12 +1309,7 @@ class PayrollGenerationService
             ->getResultArray();
 
         // Get basic salary for percentage calculations
-        $employeeData = $db->table('employees')
-            ->select('basic_salary')
-            ->where('id', $employeeId)
-            ->get()
-            ->getRowArray();
-        $basicSalary = $employeeData['basic_salary'] ?? 0;
+        $basicSalary = $this->getEmployeeBasicSalary($employeeId);
 
         // Process each deduction
         foreach ($employeeDeductions as $deduction) {
@@ -1773,10 +1753,11 @@ class PayrollGenerationService
                     break;
 
                 case 'Basic salary is not set':
-                    $shouldMarkSolved = !empty($employee->basic_salary) && (float)$employee->basic_salary > 0;
+                    $resolvedSalary = $this->getEmployeeBasicSalary((int) $employee->id, $employee);
+                    $shouldMarkSolved = $resolvedSalary > 0;
                     log_message('critical', 'PayrollGenerationService: Basic salary check for employee_id={empId} - salary={salary} shouldMarkSolved={should}', [
                         'empId' => $log->employee_id,
-                        'salary' => $employee->basic_salary ?? 'null',
+                        'salary' => $resolvedSalary,
                         'should' => $shouldMarkSolved ? 'yes' : 'no'
                     ]);
                     break;
@@ -1806,5 +1787,54 @@ class PayrollGenerationService
                 ]);
             }
         }
+    }
+
+    /**
+     * Resolve employee's basic salary strictly from employee_positions (and level salary).
+     *
+     * @param int $employeeId
+     * @param object|array|null $employee
+     * @return float
+     */
+    public function getEmployeeBasicSalary(int $employeeId, $employee = null): float
+    {
+        if ($employeeId <= 0) {
+            return 0.0;
+        }
+
+        $db = \Config\Database::connect();
+
+        // 1. Check current/active position assignment
+        $assignment = $db->table('employee_positions ep')
+            ->select('ep.salary, levels.salary as level_salary')
+            ->join('levels', 'levels.id = ep.level_id', 'left')
+            ->where('ep.employee_id', $employeeId)
+            ->where('ep.end_date', null)
+            ->orderBy('ep.id', 'DESC')
+            ->get()
+            ->getRow();
+
+        // 2. Fallback to latest position assignment regardless of end_date
+        if (! $assignment) {
+            $assignment = $db->table('employee_positions ep')
+                ->select('ep.salary, levels.salary as level_salary')
+                ->join('levels', 'levels.id = ep.level_id', 'left')
+                ->where('ep.employee_id', $employeeId)
+                ->orderBy('ep.id', 'DESC')
+                ->get()
+                ->getRow();
+        }
+
+        if ($assignment) {
+            $salary = (float) ($assignment->salary ?? 0);
+            if ($salary <= 0 && ! empty($assignment->level_salary)) {
+                $salary = (float) $assignment->level_salary;
+            }
+            if ($salary > 0) {
+                return $salary;
+            }
+        }
+
+        return 0.0;
     }
 }

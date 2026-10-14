@@ -1,8 +1,8 @@
 :root {
-    --bf-primary: #0275d8;
+    --bf-primary: #0b57d0;
     --bf-body-bg: #F1F5F9;
     --bf-black: #222222;
-    --bf-blue: #2470dc;
+    --bf-blue: #0b57d0;
     --bf-grey: #727272;
     --bf-light-grey: #d2d2d2;
     --bf-white: #f7f7f7;
@@ -11,15 +11,48 @@
     --warning: #f0ad4e;
     --danger: #d9534f;
     --dark: #292b2c;
-    
-    /* New */
-    --primary-color: #5b8fb9;
+
+    --primary-color: #0b57d0;
     --secondary-color: #6bc5b2;
     --accent-color: #fd7e50;
     --light-bg: #f8f9fa;
     --card-bg: #ffffff;
-    --text-color: #4a5568;    
+    --text-color: #4a5568;
+
 }
+
+
+/* Bootstrap 5.3's own components (.btn-primary etc.) have their
+   colors compiled to literal hex at build time in the CDN file —
+   they do NOT read --bs-primary at runtime. Since this stylesheet
+   loads after bootstrap.min.css, redeclaring the same component
+   variables here wins the cascade and makes buttons follow the
+   brand accent without needing a custom Sass build. */
+.btn-primary {
+    --bs-btn-bg: #0b57d0;
+    --bs-btn-border-color: #0b57d0;
+    --bs-btn-hover-bg: #0041a2; /* Matches M3 Primary tone */
+    --bs-btn-hover-border-color: #003a92;
+    --bs-btn-active-bg: #00307a;
+    --bs-btn-active-border-color: #002868;
+    --bs-btn-disabled-bg: #0b57d0;
+    --bs-btn-disabled-border-color: #0b57d0;
+    --bs-btn-focus-shadow-rgb: 11, 87, 208;
+}
+
+
+.btn-outline-primary {
+    --bs-btn-color: #0b57d0;
+    --bs-btn-border-color: #0b57d0;
+    --bs-btn-hover-bg: #0b57d0;
+    --bs-btn-hover-border-color: #0b57d0;
+    --bs-btn-active-bg: #0b57d0;
+    --bs-btn-active-border-color: #0b57d0;
+    --bs-btn-disabled-color: #0b57d0;
+    --bs-btn-disabled-border-color: #0b57d0;
+    --bs-btn-focus-shadow-rgb: 26, 86, 168;
+}
+
 
 /*
  * --------------------------------------------------------------------------
@@ -28,7 +61,7 @@
  */
 body {
     font-size: 1rem;
-/*    background: var(--bf-body-bg);*/
+    /*    background: var(--bf-body-bg);*/
 }
 
 /*
@@ -178,13 +211,6 @@ div#pass-meter.str-3 .segment:nth-child(4) {
     border-bottom: 3px solid var(--bf-success);
 }
 
-/*#alerts-wrapper button {*/
-/*    border: none;*/
-/*    background-color: transparent;*/
-/*    font-size: 1.5rem;*/
-/*    position: absolute;*/
-/*    right: 5px;*/
-/*}*/
 
 .text-info {
     color: var(--info);
@@ -208,7 +234,7 @@ div#pass-meter.str-3 .segment:nth-child(4) {
 .required:after {
     content: " *";
     color: var(--accent-color);
-}        
+}
 
 
 .status-badge {
@@ -240,7 +266,7 @@ div#pass-meter.str-3 .segment:nth-child(4) {
     background-color: #6c757d;
     color: white;
     border: 1px solid #6c757d;
-}        
+}
 
 .product-image {
     width: 60px;
@@ -251,7 +277,7 @@ div#pass-meter.str-3 .segment:nth-child(4) {
     background-color: #f8fafc;
 }
 
-       
+
 .form-control {
     border-radius: 8px;
     border: 1px solid #e2e8f0;
@@ -259,7 +285,8 @@ div#pass-meter.str-3 .segment:nth-child(4) {
     transition: all 0.3s;
 }
 
-.form-control:focus, .form-select:focus {
+.form-control:focus,
+.form-select:focus {
     border-color: var(--primary-color);
     box-shadow: 0 0 0 0.25rem rgba(91, 143, 185, 0.25);
 }

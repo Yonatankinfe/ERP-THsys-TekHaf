@@ -79,7 +79,7 @@
 </div>
 
 <div class="modal-footer border-top-0">
-<input type="submit" class="btn btn-primary px-4 rounded-pill" id="btnSave" name="btnSave" value="<?= lang('Clients.saveInterest') ?>">
+<input type="submit" class="btn btn-primary px-4 rounded-pill" id="btnSave" name="btnSave" value="<?= lang('Clients.save') ?>">
 <button type="button" class="btn btn-light px-4 rounded-pill" onclick="closeModal()"><?= lang('Clients.close') ?></button>
 
 </div>
@@ -102,8 +102,7 @@ setTimeout(function() {
                 field: "text",
                 direction: "asc"
             },
-            placeholder: "Choose item code...",
-            dropdownParent: 'body'
+            placeholder: "Choose item code..."
         });
     }
     

@@ -765,6 +765,20 @@ class AuthGroups extends BonfireAuthGroups
             "Can reject a pending purchase requisition",
         "purchaserequisitions.settings" =>
             "Can manage purchase requisition settings in admin area",
+
+        "purchaserequisitions.view_stage_gm" =>
+            "Can view purchase requisitions from GM approval stage onward",
+        "purchaserequisitions.view_stage_procurement" =>
+            "Can view purchase requisitions from procurement workflow stage onward",
+
+        "purchaserequisitions.convert_to_po" =>
+            "Can convert an approved purchase requisition to a purchase order",
+        "purchaserequisitions.approve_stage_procurement" =>
+            "Can return-to-draft or forward a purchase requisition at the procurement approval stage",
+        "purchaserequisitions.approve_stage_gm" =>
+            "Can return-to-draft or give final approval to a purchase requisition at the GM approval stage",            
+
+
         /*
         |--------------------------------------------------------------------------
         | Purchase Orders (PO) Permissions
@@ -842,6 +856,21 @@ class AuthGroups extends BonfireAuthGroups
         "suppliers.settings" => "Can manage supplier settings in admin area",
         /*
         |--------------------------------------------------------------------------
+        | Warehouses Permissions
+        |--------------------------------------------------------------------------
+        | These are permissions for managing warehouses, including creation,
+        | editing, and administrative settings.
+        */
+        "warehouses.list"       => "Can view list of warehouses",
+        "warehouses.all_access" => "Can view all warehouses across the entire system (Super View)",
+        "warehouses.view"       => "Can view warehouse details",
+        "warehouses.create"     => "Can create new warehouses",
+        "warehouses.edit"       => "Can edit existing warehouses",
+        "warehouses.delete"     => "Can delete existing warehouses",
+        "warehouses.settings"   => "Can manage warehouse settings in admin area",
+
+        /*
+        |--------------------------------------------------------------------------
         | Warehouse Locations Permissions
         |--------------------------------------------------------------------------
         | These are permissions for managing the warehouse locations, including creation,
@@ -855,6 +884,25 @@ class AuthGroups extends BonfireAuthGroups
             "Can delete existing warehouse locations",
         "warehouselocations.settings" =>
             "Can manage warehouse locations settings in admin area",
+
+        /*
+        |--------------------------------------------------------------------------
+        | Stock Transfers Permissions
+        |--------------------------------------------------------------------------
+        | These are permissions for managing stock transfers, including creation,
+        | editing, approval, dispatch, and receiving workflows.
+        */
+        "stocktransfers.list"       => "Can view list of stock transfers",
+        "stocktransfers.all_access" => "Can view all stock transfers across the entire system (Super View)",
+        "stocktransfers.view"       => "Can view stock transfer details",
+        "stocktransfers.create"     => "Can create new stock transfer requests",
+        "stocktransfers.edit"       => "Can edit draft stock transfer requests",
+        "stocktransfers.approve"    => "Can approve pending stock transfer requests",
+        "stocktransfers.dispatch"   => "Can dispatch items for approved stock transfers",
+        "stocktransfers.receive"    => "Can receive and accept transferred items",
+        "stocktransfers.delete"     => "Can delete draft or rejected stock transfers",
+        "stocktransfers.settings"   => "Can manage stock transfer settings in admin area",
+
         /*
         |--------------------------------------------------------------------------
         | Stock Transfer Voucher (STV) Permissions
@@ -863,12 +911,16 @@ class AuthGroups extends BonfireAuthGroups
         | editing, and the deleting.
         */
         "stocktransfer.list" => "Can view a list of stock transfer vouchers",
+        "stocktransfer.all_access" =>
+            "Can view all stock transfer vouchers across the entire system (Super View)",
         "stocktransfer.view" => "Can view details of a stock transfer voucher",
         "stocktransfer.create" => "Can create a new stock transfer voucher",
         "stocktransfer.edit" => "Can edit an existing stock transfer voucher",
         "stocktransfer.delete" => "Can delete a stock transfer voucher",
         "stocktransfer.approve" => "Can approve a stock transfer voucher",
         "stocktransfer.reject" => "Can reject a stock transfer voucher",
+        "stocktransfer.dispatch" => "Can dispatch items for approved stock transfers",
+        "stocktransfer.receive" => "Can receive and accept transferred items",
         "stocktransfer.settings" =>
             "Can manage stock transfer voucher settings in admin area",
         /*
@@ -988,18 +1040,13 @@ class AuthGroups extends BonfireAuthGroups
             "purchaseorders.*",
             "goodsreceiving.*",
             "storeissuevouchers.*",
+            "warehouses.*",
             "warehouselocations.*",
+            "stocktransfers.*",
             "stocktransfer.*",
             "suppliers.*",
             "itemsadjustment.*",
             "employees.*",
-            //"employees.all_access",
-            //"employees.view",
-            //"employees.create",
-            //"employees.edit",
-            //"employees.edit_restricted_fields",
-            //"employees.delete",
-            //"employees.settings",
             "jobs.*",
             "positions.*",
             "personnels.*",
@@ -1061,6 +1108,8 @@ class AuthGroups extends BonfireAuthGroups
             "regions.*",
             "maintenancereport.*",
             "inventoryreport.*",
+            "warehouses.*",
+            "stocktransfers.*",
             "storerequisitions.*",
             "purchaserequisitions.*",
             "documents.*",
@@ -1134,7 +1183,9 @@ class AuthGroups extends BonfireAuthGroups
             "purchaseorders.*",
             "goodsreceiving.*",
             "storeissuevouchers.*",
+            "warehouses.*",
             "warehouselocations.*",
+            "stocktransfers.*",
             "stocktransfer.*",
             "suppliers.*",
             "itemsadjustment.*",
@@ -1208,7 +1259,9 @@ class AuthGroups extends BonfireAuthGroups
             "purchaseorders.*",
             "goodsreceiving.*",
             "storeissuevouchers.*",
+            "warehouses.*",
             "warehouselocations.*",
+            "stocktransfers.*",
             "stocktransfer.*",
             "suppliers.*",
             "itemsadjustment.*",
@@ -1433,6 +1486,7 @@ class AuthGroups extends BonfireAuthGroups
             "quotes.list",
             "quotes.all_access",
             "quotes.view",
+            "quotes.print",
             "salesinvoices.*",
             "vehicleidentification.list",
             "vehicleidentification.view",
@@ -1487,6 +1541,7 @@ class AuthGroups extends BonfireAuthGroups
             "quotes.list",
             "quotes.all_access",
             "quotes.view",
+            "quotes.print",
             "salesinvoices.*",
             "quotereports.*",
             "salesreports.*",
@@ -1531,6 +1586,7 @@ class AuthGroups extends BonfireAuthGroups
             "quotes.list",
             "quotes.all_access",
             "quotes.view",
+            "quotes.print",
             "clients.list",
             "clients.all_access",
             "clients.view",
@@ -1586,6 +1642,7 @@ class AuthGroups extends BonfireAuthGroups
             "salesinvoices.*",
             "quotes.list",
             "quotes.view",
+            "quotes.print",
             "clients.list",
             "clients.all_access",
             "clients.view",
@@ -1634,6 +1691,7 @@ class AuthGroups extends BonfireAuthGroups
             "quotes.list",
             "quotes.all_access",
             "quotes.view",
+            "quotes.print",
             "salesinvoices.*",
             "quotereports.*",
             "salesreports.*",
@@ -1696,7 +1754,9 @@ class AuthGroups extends BonfireAuthGroups
             "purchaseorders.*",
             "goodsreceiving.*",
             "storeissuevouchers.*",
+            "warehouses.*",
             "warehouselocations.*",
+            "stocktransfers.*",
             "stocktransfer.*",
             "suppliers.*",
             "itemsadjustment.*"
@@ -1721,7 +1781,9 @@ class AuthGroups extends BonfireAuthGroups
             "purchaseorders.*",
             "goodsreceiving.*",
             "storeissuevouchers.*",
+            "warehouses.*",
             "warehouselocations.*",
+            "stocktransfers.*",
             "stocktransfer.*",
             "suppliers.*",
             "itemsadjustment.*",
@@ -1763,8 +1825,12 @@ class AuthGroups extends BonfireAuthGroups
             "goodsreceiving.view",
             "storeissuevouchers.list",
             "storeissuevouchers.view",
+            "warehouses.list",
+            "warehouses.view",
             "warehouselocations.list",
             "warehouselocations.view",
+            "stocktransfers.list",
+            "stocktransfers.view",
             "stocktransfer.list",
             "stocktransfer.view",
             "suppliers.*",
@@ -1783,12 +1849,14 @@ class AuthGroups extends BonfireAuthGroups
             "parts.*",
             "vehicleidentification.*",
             "vehicles.*",
+            "warehouses.*",
             "warehouselocations.*",
             "storerequisitions.*",
             "purchaserequisitions.*",
             "purchaseorders.*",
             "goodsreceiving.*",
             "storeissuevouchers.*",
+            "stocktransfers.*",
             "stocktransfer.*",
             "itemsadjustment.*",
             "suppliers.*",
@@ -1840,7 +1908,9 @@ class AuthGroups extends BonfireAuthGroups
             
             // Warehouse Operations & Logistics
             "goodsreceiving.*",
+            "warehouses.*",
             "warehouselocations.*",
+            "stocktransfers.*",
             "stocktransfer.*",
             "itemadjustment.*",
             "suppliers.*",
@@ -2003,10 +2073,13 @@ class AuthGroups extends BonfireAuthGroups
             "clients.view",
             "clients.create",
             "clients.edit",
+            
             "quotes.list",
             "quotes.view",
             "quotes.create",
             "quotes.edit",
+            "quotes.print",
+
             "salesinvoices.list",
             "salesinvoices.view",
             "items.list",
@@ -2281,6 +2354,7 @@ class AuthGroups extends BonfireAuthGroups
             "quotes.view",
             "quotes.create",
             "quotes.edit",
+            "quotes.print",
             "salesinvoices.list",
             "salesinvoices.all_access",
             "salesinvoices.view",
@@ -2418,7 +2492,11 @@ class AuthGroups extends BonfireAuthGroups
             "parts.view",
             "vehicleidentification.list",
             "vehicleidentification.view",
+            "stocktransfers.list",
+            "stocktransfers.view",
             "stocktransfer.view",
+            "warehouses.list",
+            "warehouses.view",
             "warehouselocations.list",
             "warehouselocations.view",
             "vehicles.list",

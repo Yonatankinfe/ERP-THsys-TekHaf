@@ -43,6 +43,8 @@ class Autoload extends AutoloadConfig
         APP_NAMESPACE => APPPATH,
         'Config'      => APPPATH . 'Config',
         'App\Modules\Bsc' => APPPATH . 'Modules/Bsc'
+        'App\Modules\Backup' => APPPATH . 'Modules/Backup',
+        'App\Modules\Inventory' => APPPATH . 'Modules/Inventory',
     ];
 
     /**

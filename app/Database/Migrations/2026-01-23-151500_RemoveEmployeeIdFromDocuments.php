@@ -8,19 +8,23 @@ class RemoveEmployeeIdFromDocuments extends Migration
 {
     public function up()
     {
-        $this->forge->dropColumn('documents', 'employee_id');
+        if ($this->db->fieldExists('employee_id', 'documents')) {
+            $this->forge->dropColumn('documents', 'employee_id');
+        }
     }
 
     public function down()
     {
-        $fields = [
-            'employee_id' => [
-                'type'       => 'INT',
-                'constraint' => 11,
-                'null'       => true,
-            ],
-        ];
+        if (! $this->db->fieldExists('employee_id', 'documents')) {
+            $fields = [
+                'employee_id' => [
+                    'type'       => 'INT',
+                    'constraint' => 11,
+                    'null'       => true,
+                ],
+            ];
 
-        $this->forge->addColumn('documents', $fields);
+            $this->forge->addColumn('documents', $fields);
+        }
     }
 }

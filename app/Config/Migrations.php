@@ -19,6 +19,11 @@ class Migrations extends BaseConfig
     public bool $enabled = true;
 
     /**
+     * The path to the migration directory for App namespace.
+     */
+    public string $path = 'Database/Migrations';        
+
+    /**
      * --------------------------------------------------------------------------
      * Migrations Table
      * --------------------------------------------------------------------------
@@ -47,4 +52,34 @@ class Migrations extends BaseConfig
      * - Y_m_d_His_
      */
     public string $timestampFormat = 'Y-m-d-His_';
+
+
+    /**
+     * Enable/disable foreign key checks during migration.
+     */
+    public bool $foreignKeys = true;
+
+    /**
+     * Namespaces that contain migrations.
+     * Add each module as you build it.
+     */
+    public array $migrationNamespaces = [
+        'App',
+        'App\Modules\FinancialDocuments',
+        'App\Modules\Hr',
+        'App\Modules\Inventory',
+        'App\Modules\Purchasing',
+        'App\Modules\Clients',
+        'App\Modules\Items',
+        'App\Modules\Regions',
+        'App\Modules\TaxRates',
+        'App\Modules\InventoryTransactions',
+        'App\Modules\Banks',
+    ];
+
+    public array $migrationPaths = [
+        ROOTPATH . 'app/Database/Migrations',
+    ];    
+
+
 }

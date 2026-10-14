@@ -7,10 +7,19 @@
 <input type="text" class="form-control itemdescription" name="itemdescription[<?= esc($index) ?>]" id="itemdescription_<?= esc($index) ?>" placeholder="<?= lang('Purchasing.labelDescription') ?>" required>
 </div>
 <div class="col-md-1 mb-2">                    
-<input type="text" class="form-control itemunitofmeasure" name="itemunitofmeasure[<?= esc($index) ?>]" id="itemunitofmeasure_<?= esc($index) ?>" placeholder="<?= lang('Purchasing.labelUnitOfMeasurementShort2') ?>" value="EACH">
+
+<select class="form-control itemunitofmeasure" name="itemunitofmeasure[<?= esc($index) ?>]" id="itemunitofmeasure_<?= esc($index) ?>">
+
+    <?php $config = config("Uom"); ?>
+    <?php foreach ($config->uoms as $code => $name): ?>
+        <option value="<?= esc($code) ?>"><?= esc($name) ?></option>
+    <?php endforeach; ?>
+
+</select>
+
 </div>
 <div class="col-md-1 mb-2">
-<input type="text" class="form-control itemquantity" name="itemquantity[<?= esc($index) ?>]" id="itemquantity_<?= esc($index) ?>" placeholder="<?= lang('Purchasing.labelMaterialQty') ?>" value="1" min="1" required>
+<input type="number" class="form-control itemquantity" name="itemquantity[<?= esc($index) ?>]" id="itemquantity_<?= esc($index) ?>" placeholder="<?= lang('Purchasing.labelQty') ?>" value="" min="1" required>
 </div>    
 
 <div class="col-md-3 mb-2">

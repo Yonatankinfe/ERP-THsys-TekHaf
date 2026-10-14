@@ -8,21 +8,25 @@ class AddStatusToDocuments extends Migration
 {
     public function up()
     {
-        $fields = [
-            'status' => [
-                'type'       => 'VARCHAR',
-                'constraint' => 20,
-                'null'       => false,
-                'default'    => 'pending',
-                'after'      => 'file_size',
-            ],
-        ];
+        if (! $this->db->fieldExists('status', 'documents')) {
+            $fields = [
+                'status' => [
+                    'type'       => 'VARCHAR',
+                    'constraint' => 20,
+                    'null'       => false,
+                    'default'    => 'pending',
+                    'after'      => 'file_size',
+                ],
+            ];
 
-        $this->forge->addColumn('documents', $fields);
+            $this->forge->addColumn('documents', $fields);
+        }
     }
 
     public function down()
     {
-        $this->forge->dropColumn('documents', ['status']);
+        if ($this->db->fieldExists('status', 'documents')) {
+            $this->forge->dropColumn('documents', 'status');
+        }
     }
 }

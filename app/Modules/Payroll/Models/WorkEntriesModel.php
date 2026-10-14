@@ -199,7 +199,7 @@ class WorkEntriesModel extends Model
             // Determine if employee should be logged based on employment status and termination date
             $shouldLog = false;
             $employmentStatus = strtolower(trim((string) ($employee->employment_status ?? '')));
-            if ($employmentStatus === 'active') {
+            if (in_array($employmentStatus, ['active', 'probation'], true)) {
                 $shouldLog = true;
             } elseif ($employmentStatus === 'terminated' && !empty($employee->terminated_date)) {
                 // For terminated employees, only log if termination date is within or after the range start
@@ -332,7 +332,8 @@ class WorkEntriesModel extends Model
                 $hasCriticalIssue = true;
             }
 
-            if (empty($employee->basic_salary) || (float)$employee->basic_salary <= 0) {
+            $basicSalary = $this->getEmployeeBasicSalary((int) $employee->id, $employee);
+            if ($basicSalary <= 0) {
                 if ($shouldLog) {
                     // Check if there's an existing pending log for this specific reason
                     $existingLog = $generationLogsModel->where('work_entry_batch_id', $workEntryBatchId)
@@ -525,7 +526,7 @@ class WorkEntriesModel extends Model
             // Determine if employee should be logged based on employment status and termination date
             $shouldLog = false;
             $employmentStatus = strtolower(trim((string) ($employee->employment_status ?? '')));
-            if ($employmentStatus === 'active') {
+            if (in_array($employmentStatus, ['active', 'probation'], true)) {
                 $shouldLog = true;
             } elseif ($employmentStatus === 'terminated' && !empty($employee->terminated_date)) {
                 // For terminated employees, only log if termination date is within or after the range start
@@ -678,7 +679,8 @@ class WorkEntriesModel extends Model
                 $hasCriticalIssue = true;
             }
 
-            if (empty($employee->basic_salary) || (float)$employee->basic_salary <= 0) {
+            $basicSalary = $this->getEmployeeBasicSalary((int) $employee->id, $employee);
+            if ($basicSalary <= 0) {
                 $this->db->table($this->table)
                     ->where('employee_id', $employee->id)
                     ->where('work_entry_batch_id', $workEntryBatchId)
@@ -1348,7 +1350,7 @@ class WorkEntriesModel extends Model
                     break;
 
                 case 'Basic salary is missing or zero':
-                    $shouldMarkSolved = !empty($employee->basic_salary) && (float)$employee->basic_salary > 0;
+                    $shouldMarkSolved = $this->getEmployeeBasicSalary((int) $employee->id, $employee) > 0;
                     break;
 
                 default:
@@ -1359,5 +1361,54 @@ class WorkEntriesModel extends Model
                 $logsModel->update($log->id, ['status' => 'solved']);
             }
         }
+    }
+
+    /**
+     * Resolve employee's basic salary strictly from employee_positions (and level salary).
+     *
+     * @param int $employeeId
+     * @param object|array|null $employee
+     * @return float
+     */
+    public function getEmployeeBasicSalary(int $employeeId, $employee = null): float
+    {
+        if ($employeeId <= 0) {
+            return 0.0;
+        }
+
+        $db = \Config\Database::connect();
+
+        // 1. Check current/active position assignment
+        $assignment = $db->table('employee_positions ep')
+            ->select('ep.salary, levels.salary as level_salary')
+            ->join('levels', 'levels.id = ep.level_id', 'left')
+            ->where('ep.employee_id', $employeeId)
+            ->where('ep.end_date', null)
+            ->orderBy('ep.id', 'DESC')
+            ->get()
+            ->getRow();
+
+        // 2. Fallback to latest position assignment regardless of end_date
+        if (! $assignment) {
+            $assignment = $db->table('employee_positions ep')
+                ->select('ep.salary, levels.salary as level_salary')
+                ->join('levels', 'levels.id = ep.level_id', 'left')
+                ->where('ep.employee_id', $employeeId)
+                ->orderBy('ep.id', 'DESC')
+                ->get()
+                ->getRow();
+        }
+
+        if ($assignment) {
+            $salary = (float) ($assignment->salary ?? 0);
+            if ($salary <= 0 && ! empty($assignment->level_salary)) {
+                $salary = (float) $assignment->level_salary;
+            }
+            if ($salary > 0) {
+                return $salary;
+            }
+        }
+
+        return 0.0;
     }
 }

@@ -10,13 +10,8 @@ class CreateBenefitsAndLinkBenefitTypes extends Migration
     {
         $db = \Config\Database::connect();
 
-        $benefitsTable = $db->query("SELECT TABLE_NAME
-            FROM INFORMATION_SCHEMA.TABLES
-            WHERE TABLE_SCHEMA = DATABASE()
-              AND TABLE_NAME = 'benefits'")
-            ->getRowArray();
-
-        if (! $benefitsTable) {
+        // Check if the table already exists before trying to create it
+        if (! $db->tableExists('benefits')) {
             $db->query("CREATE TABLE `benefits` (
                 `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
                 `hash_id` VARCHAR(32) NULL DEFAULT NULL,
@@ -33,14 +28,8 @@ class CreateBenefitsAndLinkBenefitTypes extends Migration
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
         }
 
-        $benefitIdColumn = $db->query("SELECT COLUMN_NAME
-            FROM INFORMATION_SCHEMA.COLUMNS
-            WHERE TABLE_SCHEMA = DATABASE()
-              AND TABLE_NAME = 'benefit_types'
-              AND COLUMN_NAME = 'benefit_id'")
-            ->getRowArray();
-
-        if (! $benefitIdColumn) {
+        // Check if the table and column already exist before trying to add the column
+        if ($db->tableExists('benefit_types') && ! $db->fieldExists('benefit_id', 'benefit_types')) {
             $db->query("ALTER TABLE `benefit_types`
                 ADD COLUMN `benefit_id` INT UNSIGNED NULL DEFAULT NULL AFTER `id`");
 
@@ -56,7 +45,8 @@ class CreateBenefitsAndLinkBenefitTypes extends Migration
               AND REFERENCED_TABLE_NAME = 'benefits'")
             ->getRowArray();
 
-        if (! $fk) {
+        // Add the foreign key if it doesn't exist yet
+        if (! $fk && $db->tableExists('benefit_types') && $db->tableExists('benefits')) {
             $db->query("ALTER TABLE `benefit_types`
                 ADD CONSTRAINT `fk_benefit_types_benefits`
                 FOREIGN KEY (`benefit_id`) REFERENCES `benefits` (`id`)
@@ -69,14 +59,8 @@ class CreateBenefitsAndLinkBenefitTypes extends Migration
     {
         $db = \Config\Database::connect();
 
-        $benefitIdColumn = $db->query("SELECT COLUMN_NAME
-            FROM INFORMATION_SCHEMA.COLUMNS
-            WHERE TABLE_SCHEMA = DATABASE()
-              AND TABLE_NAME = 'benefit_types'
-              AND COLUMN_NAME = 'benefit_id'")
-            ->getRowArray();
-
-        if ($benefitIdColumn) {
+        // Check if the table and column exist before trying to drop them
+        if ($db->tableExists('benefit_types') && $db->fieldExists('benefit_id', 'benefit_types')) {
             $fk = $db->query("SELECT CONSTRAINT_NAME
                 FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
                 WHERE TABLE_SCHEMA = DATABASE()
@@ -92,13 +76,8 @@ class CreateBenefitsAndLinkBenefitTypes extends Migration
             $db->query("ALTER TABLE `benefit_types` DROP COLUMN `benefit_id`");
         }
 
-        $benefitsTable = $db->query("SELECT TABLE_NAME
-            FROM INFORMATION_SCHEMA.TABLES
-            WHERE TABLE_SCHEMA = DATABASE()
-              AND TABLE_NAME = 'benefits'")
-            ->getRowArray();
-
-        if ($benefitsTable) {
+        // Check if the table exists before trying to drop it
+        if ($db->tableExists('benefits')) {
             $db->query("DROP TABLE `benefits`");
         }
     }

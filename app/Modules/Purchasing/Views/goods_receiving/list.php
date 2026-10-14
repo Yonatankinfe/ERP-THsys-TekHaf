@@ -24,25 +24,23 @@
     }
 </style>
 
-    <x-page-head>
-        <div class="row">
-            <div class="col">
-                <h2 class="text-2xl font-semibold"><?= lang('Purchasing.goodsReceivingVouchersTitle') ?></h2>
-            </div>
-            <?php if ($canCreate ?? false): ?>
-                <div class="col-auto">          
-                    <a href="<?= url_to('grv-new') ?>" class="d-inline-flex align-items-center btn btn-primary px-4 py-2 text-decoration-none rounded-pill">
-                        <i class="fas fa-plus me-2"></i><?= lang('Purchasing.newGoodsReceivingVoucherPage') ?>
-                    </a>
-                </div>
-            <?php endif ?>
+<x-page-head>
+    <div class="row">
+        <div class="col">
+            <h2 class="text-2xl font-semibold"><?= lang('Purchasing.goodsReceivingVouchersTitle') ?></h2>
         </div>
-    </x-page-head>
-
-    
+        <?php if ($canCreate ?? false): ?>
+            <div class="col-auto">          
+                <a href="<?= url_to('grv-new') ?>" class="d-inline-flex align-items-center btn btn-primary px-4 py-2 text-decoration-none rounded-pill">
+                    <i class="fas fa-plus me-2"></i><?= lang('Purchasing.newGoodsReceivingVoucherPage') ?>
+                </a>
+            </div>
+        <?php endif ?>
+    </div>
+</x-page-head>    
 
     <!-- Enhanced Statistics Cards -->
-    <div class="row mb-4">
+    <div class="row mb-2">
         <div class="col-12 col-md-6 col-xl-3 mb-3">
             <div class="card border rounded-3 shadow-sm">
                 <div class="card-body">
@@ -99,7 +97,6 @@
             </div>
         </div>
         
-        <!-- Growth Indicator Card -->
     <!-- Growth Indicator Card -->
     <div class="col-12 col-md-6 col-xl-3 mb-3">
         <div class="card border rounded-3 shadow-sm <?= $stats['monthOverMonthGrowth'] >= 0 ? 'border-success' : 'border-danger' ?>">
@@ -125,6 +122,7 @@
             </div>
         </div>
     </div>
+    
     </div>
 
     <x-admin-box>
@@ -202,11 +200,11 @@
                     <div class="col-md-2">
                         <label for="approvalStatus" class="form-label">Status</label>
                         <select class="form-select" id="approvalStatus" name="approvalStatus">
-                            <option value="">All statuses</option>
-                            <option value="draft">Draft</option>
-                            <option value="received">Received</option>
-                            <option value="checked">Checked</option>
-                            <option value="approved">Approved</option>
+                            <option value=""><?= lang('Purchasing.labelAllStatuses') ?></option>
+                            <option value="draft"><?= lang('Purchasing.statusDraft') ?></option>
+                            <option value="received"><?= lang('Purchasing.statusReceived') ?></option>
+                            <option value="checked"><?= lang('Purchasing.statusChecked') ?></option>
+                            <option value="approved"><?= lang('Purchasing.statusApproved') ?></option>
                         </select>
                     </div>
 

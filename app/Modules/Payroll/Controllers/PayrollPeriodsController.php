@@ -2537,10 +2537,16 @@ class PayrollPeriodsController extends AdminController
      */
     private function exportToCSV(array $sheets, $period)
     {
+        while (ob_get_level() > 0) {
+            ob_end_clean();
+        }
+
         $filename = "payroll_{$period->period_year}_{$period->period_month}.csv";
         
         header('Content-Type: text/csv');
         header('Content-Disposition: attachment; filename="' . $filename . '"');
+        header('Cache-Control: max-age=0');
+        header('Pragma: public');
         
         $output = fopen('php://output', 'w');
 

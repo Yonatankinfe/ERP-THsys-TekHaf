@@ -19,26 +19,17 @@
     </select>
 </div>
 
-<div class="col-md-2 mb-2">                    
+<div class="col-md-2 mb-2">
 
 <select class="form-control itemunitofmeasure" name="itemunitofmeasure[<?= esc($index) ?>]" id="itemunitofmeasure_<?= esc($index) ?>">
-    <option value="PCS">PCS (Pieces)</option>
-    <option value="UNIT">UNIT</option>
-    <option value="SET">SET</option>
-    <option value="PKT">PKT (Packet)</option>
-    <option value="BOX">BOX</option>
-    <option value="BAG">BAG</option>    
-    <option value="LTR">LTR (Liter)</option>
-    <option value="CAN">CAN</option>
-    <option value="DRUM">DRUM</option>
-    <option value="BOTTLE">BOTTLE</option>    
-    <option value="KG">KG (Kilogram)</option>
-    <option value="METER">METER</option>
-    <option value="ROLL">ROLL</option>
-    <option value="PAIR">PAIR</option>    
-    <option value="REEM">REEM</option>
-    <option value="HOUR">HOUR</option>
+
+    <?php $config = config("Uom"); ?>
+    <?php foreach ($config->uoms as $code => $name): ?>
+        <option value="<?= esc($code) ?>"><?= esc($name) ?></option>
+    <?php endforeach; ?>
+
 </select>
+
 
 </div>
 <div class="col-md-1 mb-2">

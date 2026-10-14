@@ -72,7 +72,7 @@ class Bonfire extends BonfireBonfire
         'purchaseorders-list' => 6,
         'grv-list' => 7,
         'store-issue-vouchers-list' => 8,
-        'stocktransfer-list' => 15,
+        'stock-transfers-list' => 15,
         'payroll-work-entries-list' => 16,
         'leaves-list' => 17,
 

@@ -1,6 +1,29 @@
 <?php $this->extend('master') ?>
-
 <?php $this->section('main') ?>
+
+<style>
+    .filter-toggle-btn {
+        transition: all 0.3s ease;
+    }
+    .filter-toggle-btn.collapsed {
+        border-color: #dee2e6;
+    }
+    .filter-container {
+        background: #f8f9fa;
+        padding: 1.5rem;
+        border-radius: 0.5rem;
+        margin-bottom: 1rem;
+    }
+    .ts-control {
+        border-color: #dee2e6;
+    }
+    .ts-control:focus {
+        border-color: #86b7fe;
+        box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+    }
+</style>
+
+
 <x-page-head>
     <div class="row">
         <div class="col">
@@ -49,7 +72,7 @@
                     <button 
                         @click="filtersOpen = !filtersOpen" 
                         :class="{ 'collapsed': !filtersOpen }"
-                        class="btn filter-toggle-btn btn-outline-dark d-flex align-items-center"
+                        class="btn filter-toggle-btn btn-outline-dark d-flex align-items-center rounded-pill px-4"
                         type="button"
                     >
                         <span x-text="filtersOpen ? 'Hide Filters' : 'Show Filters'"></span>
@@ -67,13 +90,9 @@
                 <!-- Filter Section -->
                 <div x-show="filtersOpen" x-collapse.duration.300ms class="filter-container">
 
-
-
-
-
                     <div class="row">
                         <div class="col-md-8 mb-3">
-                            <input type="search" class="form-control form-control-sm" id="item_search" name="item_search" placeholder="Search" aria-controls="storeRequisitionsVouchersTable">
+                            <input type="search" class="form-control form-control-sm" id="item_search" name="item_search" placeholder="<?= lang('Purchasing.filterSearchPlaceholder') ?>" aria-controls="storeRequisitionsVouchersTable">
                         </div>  
                         
                     </div>
@@ -81,17 +100,17 @@
                     <div class="row mb-4 border-bottom pb-4">
                         <div class="col-md-2">
                             <label for="startDate" class="form-label"><?= lang('Purchasing.labelStartDate') ?></label>
-                            <input type="text" class="form-control" id="startDate" autocomplete="off">
+                            <input type="text" class="form-control" id="startDate" autocomplete="off" placeholder="From">
                         </div>
                         <div class="col-md-2">
                             <label for="endDate" class="form-label"><?= lang('Purchasing.labelEndDate') ?></label>
-                            <input type="text" class="form-control" id="endDate" autocomplete="off">
+                            <input type="text" class="form-control" id="endDate" autocomplete="off" placeholder="To">
                         </div>
                         <div class="col-md-2">
                             <!-- 'low','normal','urgent','top_urgent' -->
                             <label for="department_name" class="form-label"><?= lang('Purchasing.labelDepartment') ?></label>
                             <select class="form-control" id="department_name" name="department_name">
-                            <option value=""><?= lang('Purchasing.labelAll') ?></option>
+                            <option value=""><?= lang('Purchasing.labelAllDepartments') ?></option>
 
                             <?php if (isset($departments) && count($departments)): ?>
 
@@ -125,18 +144,32 @@
                             </select>
                         </div>
                         <div class="col-md-2 d-flex align-items-end">
-                            <button id="applyFilters" class="btn btn-dark me-2">Apply</button>
-                            <button id="clearFilters" class="btn btn-outline-dark">Clear</button>
+                           
                         </div>
                     </div>
+
+                <div class="row mb-4 border-bottom pb-4">
+                    <div class="col-md-12 d-flex">
+                        <button id="applyFilters" class="btn btn-dark rounded-pill me-2">
+                            <i class="fas fa-search me-1"></i><?= lang('Purchasing.filterApply') ?>
+                        </button>
+                        <button id="clearFilters" class="btn btn-outline-dark rounded-pill">
+                            <i class="fas fa-eraser me-1"></i><?= lang('Purchasing.filterClear') ?>
+                        </button>
+                        <button id="resetFilters" class="btn btn-outline-secondary rounded-pill ms-2">
+                            <i class="fas fa-sync-alt me-1"></i><?= lang('Purchasing.filterResetAll') ?>
+                        </button>
+                    </div>
+                </div>
+
                 </div>        
 
 <div class="table-responsive mt-4">
 
-<table id="storeRequisitionsTable" class="table table-sm table-hover nowrap" style="width:100%">
+<table id="storeRequisitionsTable" class="table table-hover align-middle" style="width:100%">
             <thead>
                 <tr>
-                    <th><?= lang('Purchasing.labelSRNumber') ?></th>
+                    <th><?= lang('Purchasing.labelVoucherNumber') ?></th>
                     <th><?= lang('Purchasing.labelDate') ?></th>
                     <th><?= lang('Purchasing.labelQty') ?></th>
                     <th><?= lang('Purchasing.labelRequestedBy') ?></th>
@@ -150,9 +183,9 @@
 
  </div>
 
-
 </x-admin-box>
 
+<div id="quickview-container"></div>
 
 <?php $this->endSection() ?>
 
@@ -182,10 +215,11 @@
                 }
             },
             order: [[1, 'desc']],
+            pageLength: 25,
             layout: {
                 topStart: {
                     search: {
-                        placeholder: '<?= lang("Purchasing.searchPlaceholder") ?? "Search" ?>'
+                        placeholder: '<?= lang("Purchasing.filterQuickSearch") ?? "Quick search..." ?>'
                     }
                 },
                 topEnd: ['pageLength', 'buttons'],
@@ -254,6 +288,19 @@
             storeRequisitionsTable.search('').columns().search('').ajax.reload();
         });
 
+        $('#resetFilters').on('click', function() {
+            $('#clearFilters').click();
+        }); 
+
+        // Enter key triggers search
+        $('#item_search').on('keypress', function(e) {
+            if (e.which === 13) {
+                $('#applyFilters').click();
+            }
+        });  
+
+
+
         $('.status-filter').on('click', function () {
             $('.status-filter').removeClass('active');
             $(this).addClass('active');
@@ -275,7 +322,83 @@ $endDateForDueDate = date('Y-m-d', strtotime("+60 days"));
 
 
 <script>
+// Handle Quick View button clicks
+$(document).on('click', '.quick-view-btn', function(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    
+    const transferId = $(this).data('voucher-id');
+    const transferRef = $(this).data('voucher-ref');
+    
+    // Open quick view modal
+    if (typeof htmx !== 'undefined') {
+        htmx.ajax('GET', `<?= $adminLink ?>quick-view/${transferId}`, {
+            target: '#quickview-container',
+            swap: 'innerHTML'
+        });
+    }
+});
 
+// Handle Print button clicks
+$(document).on('click', '.print-voucher-btn', function(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    
+    const hashId = $(this).data('hash-id');
+    if (hashId) {
+        window.open(`<?= $adminLink ?>print/${hashId}`, '_blank');
+    }
+});
+
+
+// Global modal close functions
+window.closeModal = function() {
+    const modal = document.getElementById('modal');
+    const backdrop = document.getElementById('modal-backdrop');
+    if (modal) modal.remove();
+    if (backdrop) backdrop.remove();
+    
+    document.body.classList.remove('modal-open');
+    document.body.style.overflow = '';
+    document.body.style.paddingRight = '';
+    
+    // Refresh table after modal closes
+    if (typeof storeIssueVouchersTable !== 'undefined') {
+        storeIssueVouchersTable.ajax.reload(null, false);
+    }
+};
+
+window.closeQuickView = function() {
+    const modal = document.getElementById('quickview-modal');
+    const backdrop = document.getElementById('quickview-backdrop');
+    if (modal) modal.remove();
+    if (backdrop) backdrop.remove();
+    
+    document.body.classList.remove('modal-open');
+    document.body.style.overflow = '';
+    document.body.style.paddingRight = '';
+};
+
+// Close modals on ESC key
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+        if (document.getElementById('quickview-modal')) {
+            closeQuickView();
+        } else if (document.getElementById('modal')) {
+            closeModal();
+        }
+    }
+});
+
+// Prevent dropdown from closing when clicking inside modals
+$(document).on('click', '.dropdown-menu', function(e) {
+    e.stopPropagation();
+});
+</script>
+
+
+
+<script>
 
     flatpickr("#startDate", {
     enableTime: false,    // Disable time selection (date only)
@@ -286,9 +409,9 @@ $endDateForDueDate = date('Y-m-d', strtotime("+60 days"));
     "locale": {
     "firstDayOfWeek": 1 
     },
-  });
+    });
 
-flatpickr("#endDate", {
+    flatpickr("#endDate", {
     enableTime: false,    // Disable time selection (date only)
     dateFormat: "Y-m-d",  // Format as YYYY-MM-DD
     minDate: "",
@@ -297,9 +420,8 @@ flatpickr("#endDate", {
     "locale": {
     "firstDayOfWeek": 1 
     },
-  });
+    });
+
 </script>
-
-
 
 <?= $this->endSection() ?>
