@@ -22,17 +22,24 @@ class StockTransferModel extends Model
     protected $useSoftDeletes   = true;
     protected $protectFields    = true;
 
-    protected $allowedFields = [
-        'hash_id',
-        'transfer_number',
-        'source_warehouse_id',
-        'target_warehouse_id',
-        'status',
-        'requested_by',
-        'approved_by',
-        'transfer_date',
-        'notes',
-    ];
+     protected $allowedFields = [
+         'hash_id',
+         'transfer_number',
+         'source_warehouse_id',
+         'target_warehouse_id',
+         'status',
+         'requested_by',
+         'approved_by',
+         'transfer_date',
+         'notes',
+         'truck_plate',
+         'delivered_by',
+         'sr_number',
+         'prepared_by',
+         'checked_by',
+         'issued_by',
+         'received_by',
+     ];
 
     // Dates & Audit timestamps
     protected $useTimestamps = true;
@@ -42,35 +49,63 @@ class StockTransferModel extends Model
     protected $deletedField  = 'deleted_at';
 
     // Validation
-    protected $validationRules = [
-        'transfer_number' => [
-            'label' => 'Transfer Number',
-            'rules' => 'required|trim|max_length[50]|is_unique[stock_transfers.transfer_number,id,{id}]',
-        ],
-        'source_warehouse_id' => [
-            'label' => 'Source Warehouse',
-            'rules' => 'required|is_natural_no_zero',
-        ],
-        'target_warehouse_id' => [
-            'label' => 'Target Warehouse',
-            'rules' => 'required|is_natural_no_zero|differs[source_warehouse_id]',
-            'errors' => [
-                'differs' => 'Source and Target warehouses must be different.',
-            ],
-        ],
-        'status' => [
-            'label' => 'Status',
-            'rules' => 'required|in_list[draft,requested,approved,dispatched,received,rejected]',
-        ],
-        'requested_by' => [
-            'label' => 'Requested By',
-            'rules' => 'required|is_natural_no_zero',
-        ],
-        'transfer_date' => [
-            'label' => 'Transfer Date',
-            'rules' => 'required|valid_date',
-        ],
-    ];
+     protected $validationRules = [
+         'transfer_number' => [
+             'label' => 'Transfer Number',
+             'rules' => 'required|trim|max_length[50]|is_unique[stock_transfers.transfer_number,id,{id}]',
+         ],
+         'source_warehouse_id' => [
+             'label' => 'Source Warehouse',
+             'rules' => 'required|is_natural_no_zero',
+         ],
+         'target_warehouse_id' => [
+             'label' => 'Target Warehouse',
+             'rules' => 'required|is_natural_no_zero|differs[source_warehouse_id]',
+             'errors' => [
+                 'differs' => 'Source and Target warehouses must be different.',
+             ],
+         ],
+         'status' => [
+             'label' => 'Status',
+             'rules' => 'required|in_list[draft,requested,approved,dispatched,received,rejected]',
+         ],
+         'requested_by' => [
+             'label' => 'Requested By',
+             'rules' => 'required|is_natural_no_zero',
+         ],
+         'transfer_date' => [
+             'label' => 'Transfer Date',
+             'rules' => 'required|valid_date',
+         ],
+         'truck_plate' => [
+             'label' => 'Truck Plate',
+             'rules' => 'permit_empty|trim|max_length[50]',
+         ],
+         'delivered_by' => [
+             'label' => 'Delivered By',
+             'rules' => 'permit_empty|is_natural_no_zero',
+         ],
+         'sr_number' => [
+             'label' => 'SR Number',
+             'rules' => 'permit_empty|trim|max_length[100]',
+         ],
+         'prepared_by' => [
+             'label' => 'Prepared By',
+             'rules' => 'permit_empty|is_natural_no_zero',
+         ],
+         'checked_by' => [
+             'label' => 'Checked By',
+             'rules' => 'permit_empty|is_natural_no_zero',
+         ],
+         'issued_by' => [
+             'label' => 'Issued By',
+             'rules' => 'permit_empty|is_natural_no_zero',
+         ],
+         'received_by' => [
+             'label' => 'Received By',
+             'rules' => 'permit_empty|is_natural_no_zero',
+         ],
+     ];
 
     protected $validationMessages   = [];
     protected $skipValidation       = false;

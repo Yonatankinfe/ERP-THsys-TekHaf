@@ -14,6 +14,7 @@
  $totalRequested  = (float) $transfer->getTotalRequestedQty();
  $totalDispatched = (float) $transfer->getTotalDispatchedQty();
  $totalReceived   = (float) $transfer->getTotalReceivedQty();
+ $totalCost  = (float) $transfer->getTotalCost();
 
 // Variance lines (only meaningful once the voucher has been received).
  $varianceLines = 0;
@@ -288,6 +289,8 @@ elseif ($transfer->canBeApproved())   { $workflowStep = 1; }
                     <th scope="col" class="st-th--num">Dispatched</th>
                     <th scope="col" class="st-th--num">Received</th>
                     <th scope="col" class="st-th--var">Variance</th>
+                    <th scope="col" class="st-th--var"><?= lang('Inventory.unitCost') ?? 'Unit Cost' ?></th>
+                    <th scope="col" class="st-th--var"><?= lang('Inventory.totalCost') ?? 'Total Cost' ?></th>
                 </tr>
             </thead>
             <tbody>
@@ -336,6 +339,8 @@ elseif ($transfer->canBeApproved())   { $workflowStep = 1; }
                                 <span class="visually-hidden">pending receipt</span>
                             <?php endif; ?>
                         </td>
+                        <td class="st-td--num"><?= number_format((float) $item->unit_cost, 2) ?></td>
+                        <td class="st-td--num"><?= number_format((float) $item->total_cost, 2) ?></td>
                     </tr>
                 <?php endforeach; ?>
 
@@ -352,6 +357,8 @@ elseif ($transfer->canBeApproved())   { $workflowStep = 1; }
                         <td class="st-td--num<?= $totalDispatched > 0 ? ' is-disp' : '' ?>"><?= number_format($totalDispatched, 2) ?></td>
                         <td class="st-td--num<?= $totalReceived > 0 ? ' is-recv' : '' ?>"><?= number_format($totalReceived, 2) ?></td>
                         <td></td>
+                        <td></td>
+                        <td class="st-td--num"><?= number_format($totalCost, 2) ?></td>
                     </tr>
                 </tfoot>
             <?php endif; ?>

@@ -228,4 +228,21 @@ class StockTransferEntity extends Entity
 
         return abs($this->getTotalDispatchedQty() - $this->getTotalReceivedQty()) > 0.0001;
     }
+
+
+    /**
+     * Sum total requested quantity across lines.
+     */
+    public function getTotalCost(): float
+    {
+        $items = $this->attributes['items'] ?? [];
+        $total = 0.0;
+        foreach ($items as $item) {
+            $total += (float) ($item->total_cost ?? 0);
+        }
+
+        return round($total, 2);
+    }
+
+
 }

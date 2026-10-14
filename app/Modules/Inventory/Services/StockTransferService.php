@@ -174,16 +174,23 @@ class StockTransferService
         $this->db->transStart();
 
         try {
-            $transfer = new StockTransferEntity([
-                'hash_id'             => $this->generateHashId(),
-                'transfer_number'     => $transferNumber,
-                'source_warehouse_id' => $sourceWarehouseId,
-                'target_warehouse_id' => $targetWarehouseId,
-                'status'              => StockTransferStatus::DRAFT,
-                'requested_by'        => $userId,
-                'transfer_date'       => $transferDate,
-                'notes'               => $notes,
-            ]);
+         $transfer = new StockTransferEntity([
+             'hash_id'             => $this->generateHashId(),
+             'transfer_number'     => $transferNumber,
+             'source_warehouse_id' => $sourceWarehouseId,
+             'target_warehouse_id' => $targetWarehouseId,
+             'status'              => StockTransferStatus::DRAFT,
+             'requested_by'        => $userId,
+             'transfer_date'       => $transferDate,
+             'notes'               => $notes,
+             'truck_plate'         => isset($header['truck_plate']) ? trim((string) $header['truck_plate']) : null,
+             'delivered_by'        => isset($header['delivered_by']) ? (int) ($header['delivered_by'] ?? 0) : null,
+             'sr_number'           => isset($header['sr_number']) ? trim((string) $header['sr_number']) : null,
+             'prepared_by'         => isset($header['prepared_by']) ? (int) ($header['prepared_by'] ?? 0) : null,
+             'checked_by'          => isset($header['checked_by']) ? (int) ($header['checked_by'] ?? 0) : null,
+             'issued_by'           => isset($header['issued_by']) ? (int) ($header['issued_by'] ?? 0) : null,
+             'received_by'         => isset($header['received_by']) ? (int) ($header['received_by'] ?? 0) : null,
+         ]);
 
             $insertedId = $this->transferModel->insert($transfer, true);
             if (! $insertedId) {
@@ -204,14 +211,19 @@ class StockTransferService
                     continue; // Skip blank or invalid rows
                 }
 
-                $line = new StockTransferItemEntity([
-                    'stock_transfer_id' => $transferId,
-                    'item_id'           => $itemId,
-                    'requested_qty'     => $requestedQty,
-                    'dispatched_qty'    => 0.00,
-                    'received_qty'      => 0.00,
-                    'bin_id'            => $binId,
-                ]);
+             $line = new StockTransferItemEntity([
+                 'stock_transfer_id' => $transferId,
+                 'item_id'           => $itemId,
+                 'requested_qty'     => $requestedQty,
+                 'dispatched_qty'    => 0.00,
+                 'received_qty'      => 0.00,
+                 'bin_id'            => $binId,
+                 'mfg_part_no'       => isset($itemData['mfg_part_no']) ? trim((string) $itemData['mfg_part_no']) : null,
+                 'serial_number'     => isset($itemData['serial_number']) ? trim((string) $itemData['serial_number']) : null,
+                 'unit_cost'         => isset($itemData['unit_cost']) ? (float) ($itemData['unit_cost'] ?? 0.0) : 0.0,
+                 'total_cost'        => (isset($itemData['unit_cost']) ? (float) ($itemData['unit_cost'] ?? 0.0) : 0.0) * $requestedQty,
+                 'remark'            => isset($itemData['remark']) ? trim((string) $itemData['remark']) : null,
+             ]);
 
                 if (! $this->itemModel->insert($line)) {
                     $errors = implode(', ', $this->itemModel->errors());
@@ -290,12 +302,19 @@ class StockTransferService
         $this->db->transStart();
 
         try {
-            $transfer->fill([
-                'source_warehouse_id' => $sourceWarehouseId,
-                'target_warehouse_id' => $targetWarehouseId,
-                'transfer_date'       => $transferDate,
-                'notes'               => $notes,
-            ]);
+             $transfer->fill([
+                 'source_warehouse_id' => $sourceWarehouseId,
+                 'target_warehouse_id' => $targetWarehouseId,
+                 'transfer_date'       => $transferDate,
+                 'notes'               => $notes,
+                 'truck_plate'         => isset($header['truck_plate']) ? trim((string) $header['truck_plate']) : null,
+                 'delivered_by'        => isset($header['delivered_by']) ? (int) ($header['delivered_by'] ?? 0) : null,
+                 'sr_number'           => isset($header['sr_number']) ? trim((string) $header['sr_number']) : null,
+                 'prepared_by'         => isset($header['prepared_by']) ? (int) ($header['prepared_by'] ?? 0) : null,
+                 'checked_by'          => isset($header['checked_by']) ? (int) ($header['checked_by'] ?? 0) : null,
+                 'issued_by'           => isset($header['issued_by']) ? (int) ($header['issued_by'] ?? 0) : null,
+                 'received_by'         => isset($header['received_by']) ? (int) ($header['received_by'] ?? 0) : null,
+             ]);
 
             if (! $this->transferModel->save($transfer)) {
                 $errors = implode(', ', $this->transferModel->errors());
@@ -315,14 +334,19 @@ class StockTransferService
                     continue;
                 }
 
-                $line = new StockTransferItemEntity([
-                    'stock_transfer_id' => $id,
-                    'item_id'           => $itemId,
-                    'requested_qty'     => $requestedQty,
-                    'dispatched_qty'    => 0.00,
-                    'received_qty'      => 0.00,
-                    'bin_id'            => $binId,
-                ]);
+                 $line = new StockTransferItemEntity([
+                     'stock_transfer_id' => $id,
+                     'item_id'           => $itemId,
+                     'requested_qty'     => $requestedQty,
+                     'dispatched_qty'    => 0.00,
+                     'received_qty'      => 0.00,
+                     'bin_id'            => $binId,
+                     'mfg_part_no'       => isset($itemData['mfg_part_no']) ? trim((string) $itemData['mfg_part_no']) : null,
+                     'serial_number'     => isset($itemData['serial_number']) ? trim((string) $itemData['serial_number']) : null,
+                     'unit_cost'         => isset($itemData['unit_cost']) ? (float) ($itemData['unit_cost'] ?? 0.0) : 0.0,
+                     'total_cost'        => (isset($itemData['unit_cost']) ? (float) ($itemData['unit_cost'] ?? 0.0) : 0.0) * $requestedQty,
+                     'remark'            => isset($itemData['remark']) ? trim((string) $itemData['remark']) : null,
+                 ]);
 
                 if (! $this->itemModel->insert($line)) {
                     $errors = implode(', ', $this->itemModel->errors());
