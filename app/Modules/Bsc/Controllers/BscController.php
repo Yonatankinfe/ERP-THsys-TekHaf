@@ -6,6 +6,7 @@ namespace App\Modules\Bsc\Controllers;
 
 use App\Modules\Bsc\Constants\ScorecardStatus;
 use App\Modules\Bsc\Services\ScorecardService;
+use App\Modules\Bsc\Services\BscEmployeeTaskService;
 use Bonfire\Core\AdminController;
 use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
@@ -171,6 +172,29 @@ class BscController extends AdminController
      */
     public function list()
     {
+        $userId = $this->currentUserId();
+        if ($userId !== null && ! $this->isDepartmentHead() && ! $this->canManageVersions()) {
+            $taskService = new BscEmployeeTaskService();
+            $myTasks = $taskService->getDashboardData($userId);
+            if (($myTasks['isEmployee'] ?? false) && ($myTasks['tasks'] ?? []) !== []) {
+                return $this->render($this->viewPrefix . 'bsc_employee_tasks', array_merge($this->commonData, $myTasks, [
+                    'taskPlanSaveUrl' => site_url(ADMIN_AREA . '/bsc/my-tasks/plan/save'),
+                    'taskPlanUseVersionUrl' => site_url(ADMIN_AREA . '/bsc/my-tasks/plan/use-version'),
+                    'taskPlanSubmitUrl' => site_url(ADMIN_AREA . '/bsc/my-tasks/plan/submit'),
+                    'supervisorInboxUrl' => site_url(ADMIN_AREA . '/bsc/my-tasks/supervisor-inbox'),
+                    'bscHomeUrl' => site_url(ADMIN_AREA . '/bsc/'),
+                ]));
+            }
+
+            $supervisorInbox = $taskService->getSupervisorInboxData($userId);
+            if (($supervisorInbox['plans'] ?? []) !== []) {
+                return $this->render($this->viewPrefix . 'bsc_employee_task_inbox', array_merge($this->commonData, $supervisorInbox, [
+                    'supervisorInboxUrl' => site_url(ADMIN_AREA . '/bsc/my-tasks/supervisor-inbox'),
+                    'bscHomeUrl' => site_url(ADMIN_AREA . '/bsc/'),
+                ]));
+            }
+        }
+
         // There is no "department head" role to test against, so the heads are
         // resolved from the users -> employees -> departments chain. A null
         // scope means "no restriction" and preserves the existing behaviour.
@@ -197,6 +221,77 @@ class BscController extends AdminController
         }
 
         return $this->render($this->viewPrefix . 'bsc_list', array_merge($this->commonData, $listData));
+    }
+
+    /** Save a new immutable draft snapshot for an employee's assigned KPI. */
+    public function saveTaskPlan(): ResponseInterface
+    {
+        $userId = $this->currentUserId();
+        if ($userId === null) {
+            return $this->response->setStatusCode(401)->setJSON(['success' => false, 'errors' => ['Please sign in again.']]);
+        }
+
+        $input = (array) $this->request->getPost();
+        $tasks = json_decode((string) ($input['tasks'] ?? ''), true);
+        if (! is_array($tasks)) {
+            $result = ['success' => false, 'httpStatus' => 422, 'errors' => ['The task list is not valid. Please review it and try again.']];
+        } else {
+            $input['tasks'] = $tasks;
+            $result = (new BscEmployeeTaskService())->saveDraft($userId, $input);
+        }
+
+        $httpStatus = (int) ($result['httpStatus'] ?? (($result['success'] ?? false) ? 200 : 422));
+        unset($result['httpStatus']);
+        $result['csrfName'] = csrf_token();
+        $result['csrfHash'] = csrf_hash();
+        return $this->response->setStatusCode($httpStatus)->setJSON($result);
+    }
+
+    /** Start a new draft using the tasks from a historical plan version. */
+    public function useTaskPlanVersion(): ResponseInterface
+    {
+        $userId = $this->currentUserId();
+        if ($userId === null) {
+            return $this->response->setStatusCode(401)->setJSON(['success' => false, 'errors' => ['Please sign in again.']]);
+        }
+
+        $result = (new BscEmployeeTaskService())->useVersion($userId, (array) $this->request->getPost());
+        $httpStatus = (int) ($result['httpStatus'] ?? (($result['success'] ?? false) ? 200 : 422));
+        unset($result['httpStatus']);
+        $result['csrfName'] = csrf_token();
+        $result['csrfHash'] = csrf_hash();
+        return $this->response->setStatusCode($httpStatus)->setJSON($result);
+    }
+
+    /** Submit the latest employee task plan to the supervisor and lock it. */
+    public function submitTaskPlan(): ResponseInterface
+    {
+        $userId = $this->currentUserId();
+        if ($userId === null) {
+            return $this->response->setStatusCode(401)->setJSON(['success' => false, 'errors' => ['Please sign in again.']]);
+        }
+
+        $result = (new BscEmployeeTaskService())->submitDraft($userId, (array) $this->request->getPost());
+        $httpStatus = (int) ($result['httpStatus'] ?? (($result['success'] ?? false) ? 200 : 422));
+        unset($result['httpStatus']);
+        $result['csrfName'] = csrf_token();
+        $result['csrfHash'] = csrf_hash();
+        return $this->response->setStatusCode($httpStatus)->setJSON($result);
+    }
+
+    /** Show submitted plans assigned to the signed-in user's supervisor inbox. */
+    public function supervisorTaskInbox()
+    {
+        $userId = $this->currentUserId();
+        if ($userId === null) {
+            return redirect()->to(site_url('login'))->with('error', 'Please sign in to view supervisor submissions.');
+        }
+
+        $inbox = (new BscEmployeeTaskService())->getSupervisorInboxData($userId);
+        return $this->render($this->viewPrefix . 'bsc_employee_task_inbox', array_merge($this->commonData, $inbox, [
+            'supervisorInboxUrl' => site_url(ADMIN_AREA . '/bsc/my-tasks/supervisor-inbox'),
+            'bscHomeUrl' => site_url(ADMIN_AREA . '/bsc/'),
+        ]));
     }
 
     /**

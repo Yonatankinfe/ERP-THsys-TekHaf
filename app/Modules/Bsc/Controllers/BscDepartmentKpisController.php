@@ -337,9 +337,11 @@ class BscDepartmentKpisController extends AdminController
         $message = (string) ($result['message'] ?? 'Published.');
 
         if ($isHtmx) {
-            session()->setFlashdata('message', $message);
-
-            return $this->response->setHeader('HX-Redirect', $boardUrl);
+            // For HTMX, show a toast and then redirect after a short delay
+            return $this->response->setBody(
+                '<script>window.dkToast && window.dkToast(' . json_encode($message) . ', "success");</script>'
+                . '<script>setTimeout(function () { window.location.href = "' . $boardUrl . '"; }, 1500);</script>'
+            );
         }
 
         return redirect()->to($boardUrl)->with('message', $message);
@@ -538,8 +540,11 @@ class BscDepartmentKpisController extends AdminController
         $targetUrl = site_url(ADMIN_AREA . '/bsc/department-kpi/' . $hashId . '/version/' . $newHash);
 
         if ($isHtmx) {
-            session()->setFlashdata('message', $message);
-            return $this->response->setHeader('HX-Redirect', $targetUrl);
+            // For HTMX, show a toast and then redirect after a short delay
+            return $this->response->setBody(
+                '<script>window.dkToast && window.dkToast(' . json_encode($message) . ', "success");</script>'
+                . '<script>setTimeout(function () { window.location.href = "' . $targetUrl . '"; }, 1500);</script>'
+            );
         }
 
         return redirect()->to($targetUrl)->with('message', $message);

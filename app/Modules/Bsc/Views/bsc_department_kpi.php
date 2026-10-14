@@ -130,7 +130,7 @@ foreach ($board as $dkC) {
 <?php $this->section('styles') ?>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet">
 
 <?php
 /* Your dk-* board stylesheet ("TEKHAF BSC — Department KPI Cascade &
@@ -192,47 +192,73 @@ if (is_file($dkCssFile)) {
 </div>
 <?php endif; ?>
 
+
 <!-- ═══════════════════ PAGE HEADER ═══════════════════ -->
 <x-page-head>
-    <div class="row align-items-center g-3">
-        <div class="col min-w-0">
-            <h2 class="bsc-headline mb-0">Set department KPI</h2>
-            <div class="bsc-body-sm mt-1 d-flex align-items-center gap-2 flex-wrap">
-                <span><?= esc($boardTitle !== '' ? $boardTitle : 'Corporate scorecard') ?></span>
-                <?php if ($deptLabel !== ''): ?>
-                    <span class="badge rounded-pill <?= $isLocked ? 'bg-success' : 'bg-warning text-dark' ?>">
-                        <?= esc($deptLabel) ?> · <?= $isLocked ? 'Published' : 'Draft' ?>
-                    </span>
-                <?php endif; ?>
-            </div>
-        </div>
-        <div class="col-auto d-flex align-items-center gap-2">
-            <a class="btn btn-light rounded-pill" href="<?= esc($showLink) ?>">
-                <i data-lucide="arrow-left" style="width:18px;height:18px;"></i>
-                <span>View scorecard</span>
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+
+        <!-- Back arrow + title -->
+        <div class="d-flex align-items-start gap-3 min-w-0">
+            <a href="<?= esc($adminLink) ?>"
+                class="bsc-icon-btn mt-1 flex-shrink-0"
+                aria-label="<?= esc(lang('Bsc.back')) ?>"
+                style="color: #000;">
+                <i class="fas fa-arrow-left" style="color: #000;"></i>
             </a>
 
-            <?php if ($isLocked): ?>
-                <button type="button" class="btn btn-primary rounded-pill"
-                        hx-get="<?= esc($createVersionModalUrl) ?>"
-                        hx-target="#modals-container" hx-swap="innerHTML"
+            <div class="min-w-0">
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    
+                    <h2 class="bsc-headline mb-0">Set department KPI</h2>
+
+                    <?php if ($deptLabel !== ''): ?>
+                        <span class="badge rounded-pill <?= $isLocked ? 'bg-success' : 'bg-warning text-dark' ?>">
+                            <?= esc($deptLabel) ?> · <?= $isLocked ? 'Published' : 'Draft' ?>
+                        </span>
+                    <?php endif; ?>
+                </div>
+
+                <p class="bsc-body-sm mt-1 mb-0">
+                    <?= esc($boardTitle !== '' ? $boardTitle : 'Corporate scorecard') ?>
+                </p>
+            </div>
+        </div>
+
+        <!-- Header actions -->
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <!-- <a class="btn btn-light rounded-pill" href="<?= esc($showLink) ?>">
+                <i data-lucide="arrow-left"
+                   style="width:18px;height:18px;"></i>
+                <span>View scorecard</span>
+            </a>
+                    -->
+
+            <?// php if ($isLocked): ?>
+               <!-- <button type="button"
+                        class="btn btn-primary rounded-pill"
+                        hx-get=" //esc($createVersionModalUrl) "
+                        hx-target="#modals-container"
+                        hx-swap="innerHTML"
                         hx-indicator="#dkSpinner">
-                    <i data-lucide="git-branch" style="width:18px;height:18px;"></i>
+                    <i data-lucide="git-branch"
+                       style="width:18px;height:18px;"></i>
                     <span>New version</span>
                 </button>
-            <?php else: ?>
-                <button type="button" class="btn btn-primary rounded-pill"
-                        hx-post="<?= esc($publishUrl) ?>"
-                        hx-target="#dkToastSink" hx-swap="innerHTML"
-                        hx-confirm="Publish and lock this department version? Measurements can no longer be edited."
-                        hx-indicator="#dkSpinner">
-                    <i data-lucide="lock" style="width:18px;height:18px;"></i>
-                    <span>Publish &amp; lock</span>
-                </button>
-            <?php endif; ?>
+                <? //php else: ?>
+                    <button type="button"
+                            class="btn btn-primary rounded-pill"
+                            data-bs-toggle="modal"
+                            data-bs-target="#publishConfirmModal">
+                        <i data-lucide="lock"
+                        style="width:18px;height:18px;"></i>
+                        <span>Publish &amp; lock</span>
+                    </button> -->
+                <?//php endif; ?>
         </div>
+
     </div>
 </x-page-head>
+
 
 <!-- ═══════════════════ STATS TILES ═══════════════════ -->
 <div class="dk-stats-grid">
@@ -266,36 +292,7 @@ if (is_file($dkCssFile)) {
     </div>
 </div>
 
-<!-- ═══════════════════ LOCKED / DRAFT BANNER ═══════════════════ -->
-<?php if ($isLocked): ?>
-    <div class="dk-locked-banner">
-        <div class="dk-locked-info">
-            <div class="dk-locked-icon"><i class="fas fa-lock"></i></div>
-            <div>
-                <h5 class="dk-locked-title"><?= esc($deptLabel) ?> is published and locked</h5>
-                <p class="dk-locked-desc mb-0">
-                    Measurements can no longer be edited. Assign employees to them to complete the cascade.
-                </p>
-            </div>
-        </div>
-        <a href="<?= esc($assignEmployeesUrl) ?>" class="btn btn-primary rounded-pill">
-            <i data-lucide="users" style="width:18px;height:18px;"></i>
-            <span>Assign employees</span>
-        </a>
-    </div>
-<?php else: ?>
-    <div class="dk-locked-banner" style="background:linear-gradient(135deg,#eff6ff 0%,#f0fdf4 100%);border-color:#bfdbfe;">
-        <div class="dk-locked-info">
-            <div class="dk-locked-icon" style="background:#2563eb;box-shadow:0 2px 6px rgba(37,99,235,.25);"><i class="fas fa-wand-magic-sparkles"></i></div>
-            <div>
-                <h5 class="dk-locked-title" style="color:#1e3a8a;">Cascade each KPI into department measurements</h5>
-                <p class="dk-locked-desc mb-0" style="color:#1d4ed8;">
-                    Use “Add measurement” on a KPI to add several at once — they save together, no page reload. Publish when you're done.
-                </p>
-            </div>
-        </div>
-    </div>
-<?php endif; ?>
+
 
 <!-- ═══════════════════ TOOLBAR ═══════════════════ -->
 <?php if ($board !== []): ?>
@@ -351,13 +348,15 @@ if (is_file($dkCssFile)) {
                         <?php endif; ?>
                     </div>
                     <h3 class="dk-kpi-name"><?= esc($card['name']) ?></h3>
-                    <div class="dk-kpi-meta">
-                        <span><i class="fas fa-barcode"></i> <?= esc($card['code'] !== '' ? $card['code'] : '—') ?></span>
-                        <span>·</span>
-                        <span><i class="fas fa-ruler"></i> <?= esc($card['unit'] !== '' ? $card['unit'] : '—') ?></span>
-                        <span>·</span>
-                        <span><?= $card['polarity'] === 'lower_better' ? '↓ lower is better' : '↑ higher is better' ?></span>
-                    </div>
+                     <div class="dk-kpi-meta">
+                         <span><i class="fas fa-barcode"></i> <?= esc($card['code'] !== '' ? $card['code'] : '—') ?></span>
+                         <span>·</span>
+                         <span><i class="fas fa-ruler"></i> <?= esc($card['unit'] !== '' ? $card['unit'] : '—') ?></span>
+                         <span>·</span>
+                         <span><?= $card['polarity'] === 'lower_better' ? '↓ lower is better' : '↑ higher is better' ?></span>
+                         <span>·</span>
+                         <span class="dk-kpi-target">Target: —</span>
+                     </div>
                 </div>
 
                 <div class="dk-card-head-right">
@@ -398,8 +397,47 @@ if (is_file($dkCssFile)) {
 
 <?php endif; ?>
 
-<!-- Hidden sink for publish-button error scripts -->
-<div id="dkToastSink" class="d-none"></div>
+
+
+
+<!-- ═══════════════════ PUBLISH CONFIRMATION SMART ALERT ═══════════════════ -->
+<div class="modal fade dkm-modal" id="publishConfirmModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content position-relative">
+            
+            <!-- X Close Button (Top Right) -->
+            <button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" data-bs-dismiss="modal" aria-label="Close" style="z-index: 10;"></button>
+            
+            <div class="modal-body text-center p-4 p-md-5">
+                <div class="mb-4">
+                    <div class="bg-primary bg-opacity-10 text-primary rounded-circle d-inline-flex align-items-center justify-content-center" style="width:64px;height:64px;font-size:24px;">
+                        <i class="fas fa-lock"></i>
+                    </div>
+                </div>
+                <h5 class="fw-bold mb-2" style="font-size: 1.25rem; color: var(--md-on-surface);">Publish and lock?</h5>
+                <p class="small mb-4" style="color: var(--md-text-secondary);">Once published, this department version will be locked. Measurements can no longer be edited. You will need to create a new version to make future changes.</p>
+                
+                <!-- Side-by-side buttons -->
+                <div class="d-flex gap-3 justify-content-center flex-nowrap">
+                    <button type="button" class="dkm-save-btn flex-fill justify-content-center"
+                            hx-post="<?= esc($publishUrl) ?>"
+                            hx-target="#dkToastSink"
+                            hx-swap="innerHTML"
+                            hx-indicator="#dkSpinner"
+                            data-bs-dismiss="modal">
+                        <i class="fas fa-lock"></i> Yes, Publish
+                    </button>
+                    <button type="button" class="btn btn-light rounded-pill flex-fill justify-content-center" data-bs-dismiss="modal">
+                        Cancel
+                    </button>
+                    
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
 
 </div><!-- /.bsc-md -->
 

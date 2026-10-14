@@ -1,3 +1,4 @@
+
 <?php $this->extend('master') ?>
 
 <?php $this->section('styles') ?>
@@ -9,6 +10,8 @@
 <?= file_get_contents(APPPATH . 'Modules/Bsc/Views/setting/assets/css/list.css') ?>
 <?= file_get_contents(APPPATH . 'Modules/Bsc/Views/assets/new.css') ?>
 <?= file_get_contents(APPPATH . 'Modules/Bsc/Views/assets/cascade.css') ?>
+<?= file_get_contents(APPPATH . 'Modules/Bsc/Views/assets/dept-kpi-modals.css') ?>
+<?= file_get_contents(APPPATH . 'Modules/Bsc/Views/assets/emp-assign-modals.css') ?>
 </style>
 <?php $this->endSection() ?>
 
@@ -44,79 +47,6 @@ foreach ($measurements as $m) { foreach ($m['assignments'] as $a) { $tw += (floa
  $levelCls = static fn (string $l): string => match ($l) { 'Program' => 'program', 'Activity' => 'activity', 'Week Task' => 'week', default => 'month' };
  $statCls  = static fn (string $s): string => match ($s) { 'Completed' => 'info', 'Behind' => 'warn', 'At Risk' => 'err', default => 'ok' };
 
-/* one WBS row (editable) */
- $renderWbs = static function (int $rid, array $a, int $mId) use ($fmt, $periods, $employees): string {
-    $empId  = (int) $a['employeeId'];
-    $level  = (string) ($a['level'] ?? 'Month Task');
-    $status = (string) ($a['status'] ?? 'On Track');
-    $var    = (float) ($a['variancePct'] ?? ((float) ($a['actualPct'] ?? 0) - (float) ($a['targetPct'] ?? 100)));
-    $n = 'assignments[' . $rid . ']';
-
-    $h  = '<div class="cas-wbs" data-row data-emp="' . $empId . '" data-status="' . esc($status) . '" data-level="' . esc($level) . '">';
-    $h .= '<input type="hidden" name="' . $n . '[id]" value="' . (int) $a['id'] . '">';
-    $h .= '<input type="hidden" name="' . $n . '[department_kpi_id]" value="' . $mId . '">';
-    $h .= '<input type="hidden" name="' . $n . '[variance_pct]" class="js-variance" value="' . esc($fmt($var)) . '">';
-
-    $h .= '<div class="cas-wbs-top">';
-    $h .= '<div class="md-field"><label>WBS code *</label>'
-        . '<input type="text" name="' . $n . '[wbs_code]" value="' . esc($a['wbsCode']) . '" placeholder="1.1" required style="font-family:ui-monospace,Menlo,monospace;font-weight:700;"></div>';
-    $h .= '<div class="md-field"><label>Level *</label><select name="' . $n . '[level]" class="js-level" required>';
-    foreach (['Program', 'Activity', 'Month Task', 'Week Task'] as $lv) {
-        $h .= '<option value="' . $lv . '"' . ($level === $lv ? ' selected' : '') . '>' . $lv . '</option>';
-    }
-    $h .= '</select></div>';
-    $h .= '<div class="md-field"><label>Task / sub-task description *</label>'
-        . '<input type="text" name="' . $n . '[task_description]" value="' . esc($a['taskDescription']) . '" placeholder="Describe the deliverable, activity or task…" required></div>';
-    $h .= '<div class="md-field"><label>Status</label><select name="' . $n . '[status]" class="js-status">';
-    foreach (['On Track', 'Completed', 'Behind', 'At Risk'] as $st) {
-        $h .= '<option value="' . $st . '"' . ($status === $st ? ' selected' : '') . '>' . $st . '</option>';
-    }
-    $h .= '</select></div><div></div></div>';
-
-    $h .= '<div class="cas-wbs-mid">';
-    $h .= '<div class="md-field"><label>Owner / employee *</label><select name="' . $n . '[employee_id]" class="js-emp" required><option value="">— Select employee —</option>';
-    foreach ($employees as $emp) {
-        $h .= '<option value="' . (int) $emp['id'] . '"' . ($empId === (int) $emp['id'] ? ' selected' : '') . '>'
-            . esc($emp['name']) . ($emp['code'] !== '' ? ' (' . esc($emp['code']) . ')' : '') . '</option>';
-    }
-    $h .= '</select></div>';
-    $h .= '<div class="md-field"><label>Role</label><input type="text" name="' . $n . '[role]" value="' . esc($a['role']) . '" placeholder="e.g. Lead, Officer"></div>';
-    $h .= '<div class="md-field"><label>System / module</label><input type="text" name="' . $n . '[system_module]" value="' . esc($a['systemModule'] ?: 'TEKHAF') . '"></div>';
-    $h .= '<div class="md-field"><label>Month</label><select name="' . $n . '[month]">';
-    for ($mn = 1; $mn <= 12; $mn++) { $mv = 'M' . $mn; $h .= '<option value="' . $mv . '"' . (($a['month'] ?? 'M1') === $mv ? ' selected' : '') . '>' . $mv . '</option>'; }
-    $h .= '</select></div>';
-    $h .= '<div class="md-field"><label>Week</label><select name="' . $n . '[week]">';
-    for ($wn = 1; $wn <= 5; $wn++) { $wv = 'W' . $wn; $h .= '<option value="' . $wv . '"' . (($a['week'] ?? 'W1') === $wv ? ' selected' : '') . '>' . $wv . '</option>'; }
-    $h .= '</select></div>';
-    $h .= '<div class="md-field"><label>Working days</label><input type="number" name="' . $n . '[working_days]" min="0" max="365" value="' . (int) ($a['workingDays'] ?? 0) . '"></div>';
-    $h .= '</div>';
-
-    $h .= '<div class="cas-wbs-strip">';
-    $h .= '<div class="cas-metric-cell"><label>Weight %</label><input type="number" step="0.01" min="0" max="100" class="js-weight" name="' . $n . '[weight]" value="' . esc($fmt($a['weight'])) . '"></div>';
-    $h .= '<div class="cas-metric-cell"><label>Baseline %</label><input type="number" step="0.01" min="0" max="100" name="' . $n . '[baseline_pct]" value="' . esc($fmt($a['baselinePct'] ?? 0)) . '"></div>';
-    $h .= '<div class="cas-metric-cell"><label>Target %</label><input type="number" step="0.01" min="0" max="1000" class="js-target" name="' . $n . '[target_pct]" value="' . esc($fmt($a['targetPct'] ?? 100)) . '"></div>';
-    $h .= '<div class="cas-metric-cell"><label>Actual %</label><input type="number" step="0.01" min="0" max="1000" class="js-actual" name="' . $n . '[actual_pct]" value="' . esc($fmt($a['actualPct'] ?? 0)) . '"></div>';
-    $h .= '<div class="cas-metric-cell"><label>Progress %</label><input type="number" step="0.01" min="0" max="100" name="' . $n . '[progress_pct]" value="' . esc($fmt($a['progressPct'] ?? 0)) . '"></div>';
-    $h .= '<div class="cas-metric-cell"><label>Variance</label><span class="cas-var ' . ($var >= 0 ? 'pos' : 'neg') . ' js-var-pill" style="width:100%;">' . ($var > 0 ? '+' : '') . esc($fmt($var)) . '%</span></div>';
-    $h .= '<div class="cas-metric-cell"><button type="button" class="bsc-text-btn" style="height:34px;" data-bs-toggle="collapse" data-bs-target="#dw_' . $rid . '" aria-expanded="false"><i class="fas fa-ellipsis me-1"></i> More</button></div>';
-    $h .= '</div>';
-
-    $h .= '<div class="collapse cas-drawer" id="dw_' . $rid . '">';
-    $h .= '<div class="md-field"><label>Source (minutes / ref)</label><input type="text" name="' . $n . '[source_minutes]" value="' . esc($a['sourceMinutes']) . '" placeholder="e.g. MOM 2026-03-12"></div>';
-    $h .= '<div class="md-field"><label>Notes / reported baseline</label><input type="text" name="' . $n . '[reported_baseline_notes]" value="' . esc($a['reportedBaselineNotes']) . '" placeholder="Baseline context or note…"></div>';
-    $h .= '<div class="md-field"><label>Quarterly commitments</label><div class="cas-qgrid-sm">';
-    foreach ($periods as $p) {
-        $pid = (int) $p['id'];
-        $h .= '<div class="cas-q"><label>' . esc($p['name']) . '</label>'
-            . '<input type="text" inputmode="decimal" name="' . $n . '[targets][' . $pid . ']" value="'
-            . esc((string) (($a['targets'] ?? [])[$pid] ?? '')) . '" placeholder="—"></div>';
-    }
-    $h .= '</div></div></div>';
-
-    $h .= '<button type="button" class="cas-row-remove" data-remove title="Remove task"><i class="fas fa-trash-can fa-12"></i></button>';
-    $h .= '</div>';
-    return $h;
-};
 ?>
 
 <div class="bsc-md cas-root" style="font-family:Inter,'Segoe UI',sans-serif;">
@@ -165,7 +95,8 @@ foreach ($measurements as $m) { foreach ($m['assignments'] as $a) { $tw += (floa
                     <?php endif; ?>
                 </div>
 
-                <p class="bsc-body-sm mt-1 mb-1">Give every measurement an owner and break it into WBS tasks — program, activity, month or week level.</p>
+                <div class="bsc-body-sm text-muted">
+                    <?= esc(lang('Bsc.employeeAssignmentDesc') ?? 'Assign employees to each department KPI measurement and its WBS tasks.') ?>
                 <div class="d-flex align-items-center gap-2 flex-wrap">
                     <span class="bsc-title-sm"><?= esc($scorecard['title'] ?? '') ?></span><span class="text-muted">·</span>
                     <span class="cas-badge info"><i class="fas fa-building"></i> <?= esc($department['name'] ?? '') ?></span>
@@ -235,10 +166,7 @@ foreach ($measurements as $m) { foreach ($m['assignments'] as $a) { $tw += (floa
     </div>
 </div>
 
-<!-- ═══════════ FORM ═══════════ -->
-<form method="post" action="<?= esc($saveUrl ?? '#') ?>" id="eaForm">
-<?= csrf_field() ?>
-<input type="hidden" name="action" id="eaAction" value="<?= $isPublished ? 'revision' : 'draft' ?>">
+<!-- toolbar -->
 
 <!-- toolbar -->
 <div class="bsc-toolbar">
@@ -297,31 +225,34 @@ foreach ($measurements as $m) { foreach ($m['assignments'] as $a) { $tw += (floa
                 <h5 class="bsc-panel-title mb-0 text-truncate"><?= esc($m['name']) ?></h5>
                 <div class="bsc-body-sm">
                     <?= (string) $m['description'] !== '' ? esc((string) $m['description']) . ' · ' : '' ?>
-                    <?= count($m['assignments']) ?> task<?= count($m['assignments']) === 1 ? '' : 's' ?> assigned
+                    <span class="ea-task-count"><?= count($m['assignments']) ?> task<?= count($m['assignments']) === 1 ? '' : 's' ?> assigned</span>
                 </div>
             </div>
             <div class="d-flex align-items-center gap-2 flex-shrink-0">
                 <span class="cas-badge info"><?= esc($fmt($m['deptWeight'])) ?>% dept weight</span>
-                <button type="button" class="mini-btn primary" data-add data-measure="<?= $mId ?>">
-                    <i class="fas fa-plus"></i> Add WBS task
-                </button>
+                <?php if (! $isPublished): ?>
+                    <button type="button" class="mini-btn primary"
+                            hx-get="<?= esc(($taskModalBaseUrl ?? '') . '?dept_kpi_id=' . $mId) ?>"
+                            hx-target="#modals-container"
+                            hx-swap="innerHTML"
+                            hx-indicator="#eaSpinner">
+                        <i class="fas fa-plus"></i> Add WBS task
+                    </button>
+                <?php endif; ?>
             </div>
         </div>
 
-        <div style="padding:16px 20px 18px; display:flex; flex-direction:column; gap:12px;" data-rows>
-            <?php if ($m['assignments'] === []): ?>
-                <div class="cas-empty" style="padding:22px;" data-empty>
-                    <div class="cas-empty-ic" style="width:38px;height:38px;font-size:.9rem;"><i class="fas fa-folder-tree"></i></div>
-                    <p class="mb-2">No WBS tasks or employees assigned to this measurement.</p>
-                    <button type="button" class="mini-btn primary" data-add data-measure="<?= $mId ?>">
-                        <i class="fas fa-plus"></i> Add the first task
-                    </button>
-                </div>
-            <?php endif; ?>
-
-            <?php foreach ($m['assignments'] as $a): ?>
-                <?= $renderWbs($rid++, $a, $mId) ?>
-            <?php endforeach; ?>
+        <div id="ea-tasks-<?= $mId ?>" class="p-3">
+            <?= view('App\Modules\Bsc\Views\partials\_emp_tasks_list', [
+                'deptKpiId'     => $mId,
+                'measurement'   => $m,
+                'assignments'   => (array) ($m['assignments'] ?? []),
+                'periods'       => $periods,
+                'isPublished'   => $isPublished,
+                'modalUrl'      => ($taskModalBaseUrl ?? '') . '?dept_kpi_id=' . $mId,
+                'editBaseUrl'   => ($taskEditBaseUrl ?? ''),
+                'deleteBaseUrl' => ($taskDeleteBaseUrl ?? ''),
+            ]) ?>
         </div>
     </div>
 <?php endforeach; ?>
@@ -340,23 +271,18 @@ foreach ($measurements as $m) { foreach ($m['assignments'] as $a) { $tw += (floa
         </div>
     </div>
     <div class="cas-dock-actions">
-        <a href="<?= esc($backUrl) ?>" class="bsc-outlined-btn">Cancel</a>
+        <a href="<?= esc($backUrl) ?>" class="bsc-outlined-btn">Back to department KPIs</a>
         <?php if ($isPublished): ?>
-            <input type="text" class="cas-reason" name="change_reason" placeholder="Revision reason (optional)">
-            <button type="submit" class="bsc-filled-btn" id="btnRevise">
-                <i class="fas fa-code-fork fa-14"></i> Save as new revision
+            <button type="button" class="bsc-filled-btn" data-bs-toggle="modal" data-bs-target="#empVerModal">
+                <i class="fas fa-code-fork fa-14"></i> Create new revision draft
             </button>
         <?php else: ?>
-            <button type="submit" class="bsc-outlined-btn" id="btnDraft">
-                <i class="fas fa-floppy-disk fa-14"></i> Save draft
-            </button>
             <button type="button" class="bsc-filled-btn" id="btnPublish">
                 <i class="fas fa-circle-check fa-14"></i> Publish &amp; lock
             </button>
         <?php endif; ?>
     </div>
 </div>
-</form>
 
 <!-- ═══ NEW VERSION MODAL ═══ -->
 <div class="modal fade" id="empVerModal" tabindex="-1" aria-hidden="true">
@@ -392,241 +318,125 @@ foreach ($measurements as $m) { foreach ($m['assignments'] as $a) { $tw += (floa
 
 </div><!-- /.bsc-md -->
 
-<!-- ═══ WBS ROW TEMPLATE ═══ -->
-<template id="eaRowTpl">
-    <div class="cas-wbs" data-row data-emp="" data-status="On Track" data-level="Month Task">
-        <input type="hidden" name="assignments[IDX][id]" value="0">
-        <input type="hidden" name="assignments[IDX][department_kpi_id]" value="0">
-        <input type="hidden" name="assignments[IDX][variance_pct]" class="js-variance" value="-100">
-
-        <div class="cas-wbs-top">
-            <div class="md-field"><label>WBS code *</label>
-                <input type="text" name="assignments[IDX][wbs_code]" placeholder="1.1" required style="font-family:ui-monospace,Menlo,monospace;font-weight:700;"></div>
-            <div class="md-field"><label>Level *</label><select name="assignments[IDX][level]" class="js-level" required>
-                <option>Program</option><option>Activity</option><option selected>Month Task</option><option>Week Task</option></select></div>
-            <div class="md-field"><label>Task / sub-task description *</label>
-                <input type="text" name="assignments[IDX][task_description]" placeholder="Describe the deliverable, activity or task…" required></div>
-            <div class="md-field"><label>Status</label><select name="assignments[IDX][status]" class="js-status">
-                <option selected>On Track</option><option>Completed</option><option>Behind</option><option>At Risk</option></select></div>
-            <div></div>
-        </div>
-
-        <div class="cas-wbs-mid">
-            <div class="md-field"><label>Owner / employee *</label><select name="assignments[IDX][employee_id]" class="js-emp" required>
-                <option value="">— Select employee —</option>
-                <?php foreach ($employees as $emp): ?>
-                    <option value="<?= (int) $emp['id'] ?>"><?= esc($emp['name']) ?><?= $emp['code'] !== '' ? ' (' . esc($emp['code']) . ')' : '' ?></option>
-                <?php endforeach; ?>
-            </select></div>
-            <div class="md-field"><label>Role</label><input type="text" name="assignments[IDX][role]" placeholder="e.g. Lead, Officer"></div>
-            <div class="md-field"><label>System / module</label><input type="text" name="assignments[IDX][system_module]" value="TEKHAF"></div>
-            <div class="md-field"><label>Month</label><select name="assignments[IDX][month]">
-                <?php for ($mn = 1; $mn <= 12; $mn++): ?><option value="M<?= $mn ?>" <?= $mn === 1 ? 'selected' : '' ?>>M<?= $mn ?></option><?php endfor; ?></select></div>
-            <div class="md-field"><label>Week</label><select name="assignments[IDX][week]">
-                <?php for ($wn = 1; $wn <= 5; $wn++): ?><option value="W<?= $wn ?>" <?= $wn === 1 ? 'selected' : '' ?>>W<?= $wn ?></option><?php endfor; ?></select></div>
-            <div class="md-field"><label>Working days</label><input type="number" name="assignments[IDX][working_days]" min="0" max="365" value="0"></div>
-        </div>
-
-        <div class="cas-wbs-strip">
-            <div class="cas-metric-cell"><label>Weight %</label><input type="number" step="0.01" min="0" max="100" class="js-weight" name="assignments[IDX][weight]" value="0"></div>
-            <div class="cas-metric-cell"><label>Baseline %</label><input type="number" step="0.01" min="0" max="100" name="assignments[IDX][baseline_pct]" value="0"></div>
-            <div class="cas-metric-cell"><label>Target %</label><input type="number" step="0.01" min="0" max="1000" class="js-target" name="assignments[IDX][target_pct]" value="100"></div>
-            <div class="cas-metric-cell"><label>Actual %</label><input type="number" step="0.01" min="0" max="1000" class="js-actual" name="assignments[IDX][actual_pct]" value="0"></div>
-            <div class="cas-metric-cell"><label>Progress %</label><input type="number" step="0.01" min="0" max="100" name="assignments[IDX][progress_pct]" value="0"></div>
-            <div class="cas-metric-cell"><label>Variance</label><span class="cas-var neg js-var-pill" style="width:100%;">-100%</span></div>
-            <div class="cas-metric-cell"><button type="button" class="bsc-text-btn" style="height:34px;" data-bs-toggle="collapse" data-bs-target="#DWR" aria-expanded="false"><i class="fas fa-ellipsis me-1"></i> More</button></div>
-        </div>
-
-        <div class="collapse cas-drawer" id="DWR">
-            <div class="md-field"><label>Source (minutes / ref)</label><input type="text" name="assignments[IDX][source_minutes]" placeholder="e.g. MOM 2026-03-12"></div>
-            <div class="md-field"><label>Notes / reported baseline</label><input type="text" name="assignments[IDX][reported_baseline_notes]" placeholder="Baseline context or note…"></div>
-            <div class="md-field"><label>Quarterly commitments</label><div class="cas-qgrid-sm">
-                <?php foreach ($periods as $p): ?>
-                    <div class="cas-q"><label><?= esc($p['name']) ?></label>
-                        <input type="text" inputmode="decimal" name="assignments[IDX][targets][<?= (int) $p['id'] ?>]" placeholder="—"></div>
-                <?php endforeach; ?>
-            </div></div>
-        </div>
-
-        <button type="button" class="cas-row-remove" data-remove title="Remove task"><i class="fas fa-trash-can fa-12"></i></button>
-    </div>
-</template>
+<!-- ═══ MODALS CONTAINER (HTMX TARGET) ═══ -->
+<div id="modals-container"></div>
 
 <?php $this->endSection() ?>
 
 <?php $this->section('scripts') ?>
 <script>
+    window.EA_CSRF_NAME   = '<?= esc(csrf_token()) ?>';
+    window.EA_CSRF_COOKIE = '<?= esc(config('Security')->cookieName ?: 'csrf_cookie') ?>';
+</script>
+
+<script>
+<?= file_get_contents(APPPATH . 'Modules/Bsc/Views/assets/emp-assign-modals.js') ?>
+</script>
+
+<script>
 (function () {
     'use strict';
-    var form = document.getElementById('eaForm');
-    if (!form) return;
 
-    var tpl = document.getElementById('eaRowTpl');
-    var actionInput = document.getElementById('eaAction');
-    var drawerSeq = 0;
-
-    function fmt(n) { var v = Number(n) || 0; return v % 1 === 0 ? String(v) : String(Math.round(v * 100) / 100); }
-
-    function renumber() {
-        form.querySelectorAll('[data-row]').forEach(function (row, i) {
-            row.querySelectorAll('[name^="assignments["]').forEach(function (f) {
-                f.name = f.name.replace(/assignments\[[^\]]*\]/, 'assignments[' + i + ']');
-            });
-        });
-    }
-
-    /* live variance = actual − target */
-    function calcVariance(row) {
-        var t = Number((row.querySelector('.js-target') || {}).value) || 0;
-        var a = Number((row.querySelector('.js-actual') || {}).value) || 0;
-        var v = Math.round((a - t) * 100) / 100;
-        var pill = row.querySelector('.js-var-pill');
-        if (pill) {
-            pill.className = 'cas-var js-var-pill ' + (v >= 0 ? 'pos' : 'neg');
-            pill.textContent = (v > 0 ? '+' : '') + fmt(v) + '%';
-        }
-        var hid = row.querySelector('.js-variance');
-        if (hid) hid.value = fmt(v);
-    }
-
-    function refreshStats() {
-        var rows = form.querySelectorAll('[data-row]');
-        var tw = 0;
-        rows.forEach(function (r) { tw += Number((r.querySelector('.js-weight') || {}).value) || 0; });
-        var t1 = document.getElementById('statTasks'), t2 = document.getElementById('statWeight'), t3 = document.getElementById('dockTasks');
-        if (t1) t1.textContent = rows.length;
-        if (t3) t3.textContent = rows.length;
-        if (t2) t2.textContent = fmt(tw) + '%';
-    }
-
-    /* add / remove */
-    form.addEventListener('click', function (e) {
-        var add = e.target.closest('[data-add]');
-        if (add) {
-            e.preventDefault();
-            var card = add.closest('[data-card]');
-            var holder = card.querySelector('[data-rows]');
-            var empty = card.querySelector('[data-empty]');
-            if (empty) empty.remove();
-
-            var row = tpl.content.firstElementChild.cloneNode(true);
-            row.querySelector('[name$="[department_kpi_id]"]').value = card.dataset.measure;
-
-            /* unique drawer id so Bootstrap collapse targets stay valid */
-            var did = 'dw_new_' + (++drawerSeq);
-            var drawer = row.querySelector('.cas-drawer'); drawer.id = did;
-            var tog = row.querySelector('[data-bs-toggle="collapse"]');
-            tog.setAttribute('data-bs-target', '#' + did);
-
-            holder.appendChild(row);
-            renumber(); refreshStats(); applyFilters();
-            var wbs = row.querySelector('input[name$="[wbs_code]"]');
-            if (wbs) wbs.focus();
-            return;
-        }
-        var rm = e.target.closest('[data-remove]');
-        if (rm) {
-            e.preventDefault();
-            rm.closest('[data-row]').remove();
-            renumber(); refreshStats(); applyFilters();
-        }
-    });
-
-    form.addEventListener('input', function (e) {
-        var row = e.target.closest('[data-row]');
-        if (!row) return;
-        if (e.target.matches('.js-target, .js-actual')) calcVariance(row);
-        if (e.target.matches('.js-weight')) refreshStats();
-        if (e.target.matches('.js-emp')) { row.dataset.emp = e.target.value; applyFilters(); }
-    });
-    form.addEventListener('change', function (e) {
-        var row = e.target.closest('[data-row]');
-        if (!row) return;
-        if (e.target.matches('.js-status')) { row.dataset.status = e.target.value; applyFilters(); }
-        if (e.target.matches('.js-level'))  { row.dataset.level = e.target.value;  applyFilters(); }
-    });
-
-    /* filters: search → cards · selects → rows */
-    var search = document.getElementById('eaSearch'), timer = null;
-    function applyFilters() {
-        var q = search ? search.value.toLowerCase().trim() : '';
-        var emp = (document.getElementById('eaFilterEmp') || {}).value || '';
-        var st  = (document.getElementById('eaFilterStatus') || {}).value || '';
-        var lv  = (document.getElementById('eaFilterLevel') || {}).value || '';
-
-        document.querySelectorAll('[data-card]').forEach(function (card) {
-            var cardOk = q === '' || card.textContent.toLowerCase().indexOf(q) !== -1;
-            var rows = card.querySelectorAll('[data-row]');
-            var visible = 0;
-            rows.forEach(function (row) {
-                var ok = (!emp || row.dataset.emp === emp)
-                      && (!st  || row.dataset.status === st)
-                      && (!lv  || row.dataset.level === lv);
-                row.style.display = ok ? '' : 'none';
-                if (ok) visible++;
-            });
-            var hasRows = rows.length > 0;
-            card.style.display = (cardOk && (visible > 0 || (!hasRows && !emp && !st && !lv))) ? '' : 'none';
-        });
-    }
-    ['eaFilterEmp', 'eaFilterStatus', 'eaFilterLevel'].forEach(function (id) {
-        var el = document.getElementById(id);
-        if (el) el.addEventListener('change', applyFilters);
-    });
-    if (search) search.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(applyFilters, 250); });
-
-    /* expand / collapse all detail drawers */
+    /* Expand / collapse all detail drawers */
     var expanded = false;
     var btnEx = document.getElementById('btnExpandAll');
-    if (btnEx) btnEx.addEventListener('click', function () {
-        expanded = !expanded;
-        document.querySelectorAll('.cas-drawer').forEach(function (d) {
-            var inst = bootstrap.Collapse.getOrCreateInstance(d, { toggle: false });
-            expanded ? inst.show() : inst.hide();
+    if (btnEx) {
+        btnEx.addEventListener('click', function () {
+            expanded = !expanded;
+            document.querySelectorAll('.eat-details-body').forEach(function (d) {
+                if (window.bootstrap && window.bootstrap.Collapse) {
+                    var inst = bootstrap.Collapse.getOrCreateInstance(d, { toggle: false });
+                    expanded ? inst.show() : inst.hide();
+                } else {
+                    d.classList.toggle('show', expanded);
+                }
+            });
+            var txt = document.getElementById('expandAllTxt');
+            if (txt) { txt.textContent = expanded ? 'Collapse details' : 'Expand details'; }
         });
-        document.getElementById('expandAllTxt').textContent = expanded ? 'Collapse details' : 'Expand details';
-    });
-
-    /* submit wiring */
-    function lockBtn(btn, txt) {
-        btn.disabled = true;
-        btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> ' + txt;
     }
-    var btnDraft = document.getElementById('btnDraft');
-    if (btnDraft) btnDraft.addEventListener('click', function () {
-        actionInput.value = 'draft';
-        lockBtn(btnDraft, 'Saving…');
-    });
-    var btnRevise = document.getElementById('btnRevise');
-    if (btnRevise) btnRevise.addEventListener('click', function () {
-        actionInput.value = 'revision';
-        lockBtn(btnRevise, 'Saving…');
-    });
+
+    /* Publish version modal / action */
+    var btnPublish = document.getElementById('btnPublish');
+    var btnHeader  = document.getElementById('btnHeaderPublish');
 
     function doPublish() {
-        actionInput.value = 'publish';
-        var b = document.getElementById('btnPublish') || document.getElementById('btnHeaderPublish');
-        if (b) lockBtn(b, 'Publishing…');
-        form.submit();
+        var pubForm = document.createElement('form');
+        pubForm.method = 'post';
+        pubForm.action = '<?= esc($publishVersionUrl ?? '#') ?>';
+        var csrf = document.createElement('input');
+        csrf.type = 'hidden';
+        csrf.name = window.EA_CSRF_NAME;
+        csrf.value = '<?= csrf_hash() ?>';
+        pubForm.appendChild(csrf);
+        document.body.appendChild(pubForm);
+        pubForm.submit();
     }
-    var btnPublish = document.getElementById('btnPublish');
-    if (btnPublish) btnPublish.addEventListener('click', function () {
-        if (window.Swal) {
-            Swal.fire({
-                icon: 'question',
-                title: 'Publish & lock this version?',
-                text: 'All WBS task assignments will be frozen. You can fork a revision later.',
-                showCancelButton: true, confirmButtonText: 'Publish & Lock',
-                cancelButtonText: 'Back', confirmButtonColor: '#0b57d0'
-            }).then(function (r) { if (r.isConfirmed) doPublish(); });
-        } else { doPublish(); }
-    });
-    var btnHeader = document.getElementById('btnHeaderPublish');
-    if (btnHeader) btnHeader.addEventListener('click', function () {
-        if (btnPublish) btnPublish.click(); else doPublish();
-    });
 
-    renumber(); refreshStats();
+    if (btnPublish) {
+        btnPublish.addEventListener('click', function () {
+            if (window.Swal) {
+                Swal.fire({
+                    icon: 'question',
+                    title: 'Publish & lock this version?',
+                    text: 'All WBS task assignments will be frozen. You can fork a revision later.',
+                    showCancelButton: true,
+                    confirmButtonText: 'Publish & Lock',
+                    cancelButtonText: 'Back',
+                    confirmButtonColor: '#0b57d0'
+                }).then(function (r) { if (r.isConfirmed) doPublish(); });
+            } else {
+                if (confirm('Publish and lock this employee version?')) { doPublish(); }
+            }
+        });
+    }
+
+    if (btnHeader) {
+        btnHeader.addEventListener('click', function () {
+            if (btnPublish) { btnPublish.click(); } else { doPublish(); }
+        });
+    }
+
+    /* Initialize filter listener on page load */
+    if (typeof window.eaApplyFilters === 'function') {
+        window.eaApplyFilters();
+    }
 })();
+</script>
+<script>
+    /* ── Tom Select for the Owner / employee field ─────────────────── */
+window.eaInitEmpSelect = function (modalEl) {
+    if (!modalEl) { return; }
+    if (typeof TomSelect === 'undefined') { return; }
+    modalEl.querySelectorAll('select[data-ea-emp-select]').forEach(function (sel) {
+        if (!sel.tomselect) {
+            new TomSelect(sel, { maxOptions: 500, placeholder: 'Search employee…', allowEmptyOption: false });
+        }
+    });
+};
+
+document.addEventListener('hidden.bs.modal', function (e) {
+    var modal = e.target;
+    if (!modal || !modal.classList || !modal.classList.contains('ea-modal')) { return; }
+    modal.querySelectorAll('select[data-ea-emp-select]').forEach(function (s) {
+        if (s.tomselect) { s.tomselect.destroy(); }
+    });
+});
+
+document.body.addEventListener('htmx:beforeRequest', function (e) {
+    var form = e.detail && e.detail.elt;
+    if (form && form.matches && form.matches('form.ea-form')) {
+        var btn = form.querySelector('[data-ea-save]');
+        if (btn) { btn.disabled = true; btn.classList.add('is-busy'); }
+    }
+});
+
+document.body.addEventListener('htmx:afterRequest', function (e) {
+    var form = e.detail && e.detail.elt;
+    if (form && form.matches && form.matches('form.ea-form')) {
+        var btn = form.querySelector('[data-ea-save]');
+        if (btn) { btn.disabled = false; btn.classList.remove('is-busy'); }
+    }
+});
 </script>
 <?php $this->endSection() ?>

@@ -1045,4 +1045,619 @@ class EmployeeKpiService
 
         return $periods;
     }
+
+    // ═══════════════════ WBS TASK MODAL CRUD (htmx) ═══════════════════
+
+    /**
+     * Resolves modal data for creating a single WBS task under a department measurement.
+     */
+    public function getTaskModalData(
+        string $scorecardHash,
+        array $departmentIds,
+        ?string $deptVersionHash,
+        ?string $empVersionHash,
+        int $deptKpiId
+    ): array {
+        $board = $this->getAssignmentBoardData($scorecardHash, $departmentIds, $deptVersionHash, $empVersionHash);
+        if (! ($board['found'] ?? false)) {
+            return ['found' => false, 'reason' => $board['reason'] ?? 'missing', 'error' => $board['error'] ?? 'Scorecard not found'];
+        }
+
+        $isPublished = ((string) ($board['empVersion']['status'] ?? 'draft')) === 'published';
+        if ($isPublished) {
+            return ['found' => false, 'reason' => 'locked', 'error' => 'This employee KPI version is published and locked. Create a new revision to assign tasks.'];
+        }
+
+        $measurement = null;
+        foreach ($board['measurements'] as $m) {
+            if ((int) $m['id'] === $deptKpiId) {
+                $measurement = $m;
+                break;
+            }
+        }
+
+        if ($measurement === null) {
+            return ['found' => false, 'reason' => 'missing', 'error' => 'Department measurement not found.'];
+        }
+
+        return [
+            'found'       => true,
+            'deptKpiId'   => $deptKpiId,
+            'measurement' => $measurement,
+            'employees'   => $board['employees'],
+            'periods'     => $board['periods'],
+            'scorecard'   => $board['scorecard'],
+            'deptVersion' => $board['deptVersion'],
+            'empVersion'  => $board['empVersion'],
+        ];
+    }
+
+    /**
+     * Stores multiple WBS task assignments together as one atomic operation.
+     */
+    public function storeMultipleTasks(
+        string $scorecardHash,
+        array $departmentIds,
+        ?string $deptVersionHash,
+        ?string $empVersionHash,
+        int $deptKpiId,
+        array $post,
+        ?int $userId
+    ): array {
+        $board = $this->getAssignmentBoardData($scorecardHash, $departmentIds, $deptVersionHash, $empVersionHash);
+        if (! ($board['found'] ?? false)) {
+            return ['success' => false, 'errors' => [$board['error'] ?? 'Scorecard not found.']];
+        }
+        if ((string) ($board['empVersion']['status'] ?? 'draft') === 'published') {
+            return ['success' => false, 'errors' => ['This employee KPI version is published and locked.']];
+        }
+
+        $measurementIds = array_map('intval', array_column($board['measurements'], 'id'));
+        if (! in_array($deptKpiId, $measurementIds, true)) {
+            return ['success' => false, 'errors' => ['Department measurement could not be found.']];
+        }
+
+        $rows = array_values((array) ($post['tasks'] ?? []));
+        if ($rows === []) {
+            return ['success' => false, 'errors' => ['Add at least one WBS task.']];
+        }
+
+        $validEmpIds = array_map('intval', array_column($board['employees'], 'id'));
+        $tasks = [];
+        $errors = [];
+        foreach ($rows as $index => $row) {
+            if (! is_array($row)) { continue; }
+            $rowNum = $index + 1;
+            $task = [
+                'wbs_code'                => trim((string) ($row['wbs_code'] ?? '')),
+                'level'                   => trim((string) ($row['level'] ?? 'Month Task')),
+                'task_description'        => trim((string) ($row['task_description'] ?? '')),
+                'employee_id'             => (int) ($row['employee_id'] ?? 0),
+                'status'                  => trim((string) ($row['status'] ?? 'On Track')),
+                'month'                   => trim((string) ($row['month'] ?? 'M1')),
+                'week'                    => trim((string) ($row['week'] ?? 'W1')),
+                'working_days'            => max(0, (int) ($row['working_days'] ?? 0)),
+                'weight'                  => (float) ($row['weight'] ?? 0),
+                'baseline_pct'            => (float) ($row['baseline_pct'] ?? 0),
+                'target_pct'              => (float) ($row['target_pct'] ?? 100),
+                'actual_pct'              => (float) ($row['actual_pct'] ?? 0),
+                'progress_pct'            => (float) ($row['progress_pct'] ?? 0),
+                'reported_baseline_notes' => trim((string) ($row['reported_baseline_notes'] ?? '')),
+            ];
+
+            if ($task['wbs_code'] === '' && $task['task_description'] === '' && $task['employee_id'] === 0) {
+                $errors[] = "WBS task {$rowNum}: complete the task or remove the empty row.";
+                continue;
+            }
+            if ($task['wbs_code'] === '') { $errors[] = "WBS task {$rowNum}: WBS code is required."; }
+            if ($task['task_description'] === '') { $errors[] = "WBS task {$rowNum}: description is required."; }
+            if ($task['employee_id'] <= 0) {
+                $errors[] = "WBS task {$rowNum}: owner / employee is required.";
+            } elseif (! in_array($task['employee_id'], $validEmpIds, true)) {
+                $errors[] = "WBS task {$rowNum}: selected employee does not belong to your department.";
+            }
+            if ($task['weight'] < 0 || $task['weight'] > 100) {
+                $errors[] = "WBS task {$rowNum}: weight must be between 0 and 100.";
+            }
+            $tasks[] = $task;
+        }
+
+        if ($errors !== []) { return ['success' => false, 'errors' => $errors]; }
+        if ($tasks === []) { return ['success' => false, 'errors' => ['Add at least one WBS task.']]; }
+
+        $db = Database::connect();
+        $deptKpiRow = $db->table('bsc_department_kpis')->where('id', $deptKpiId)->get()->getRowArray();
+        if ($deptKpiRow === null) {
+            return ['success' => false, 'errors' => ['Department measurement could not be found.']];
+        }
+
+        $now = date('Y-m-d H:i:s');
+        $taskIds = [];
+        $db->transStart();
+        try {
+            foreach ($tasks as $task) {
+                $insertData = [
+                    'version_id'              => (int) $board['scorecard']['id'],
+                    'dept_version_id'         => (int) $board['deptVersion']['id'],
+                    'emp_version_id'          => (int) $board['empVersion']['id'],
+                    'department_id'           => (int) $board['department']['id'],
+                    'parent_kpi_id'           => (int) ($deptKpiRow['parent_kpi_id'] ?? 0),
+                    'department_kpi_id'       => $deptKpiId,
+                    'employee_id'             => $task['employee_id'],
+                    'wbs_code'                => $task['wbs_code'],
+                    'level'                   => $task['level'],
+                    'role'                    => trim((string) ($post['role'] ?? '')),
+                    'system_module'           => trim((string) ($post['system_module'] ?? 'TEKHAF')) ?: 'TEKHAF',
+                    'task_description'        => $task['task_description'],
+                    'month'                   => $task['month'],
+                    'week'                    => $task['week'],
+                    'working_days'            => $task['working_days'],
+                    'weight'                  => $task['weight'],
+                    'baseline_pct'            => $task['baseline_pct'],
+                    'target_pct'              => $task['target_pct'],
+                    'actual_pct'              => $task['actual_pct'],
+                    'progress_pct'            => $task['progress_pct'],
+                    'variance_pct'            => round($task['actual_pct'] - $task['target_pct'], 2),
+                    'status'                  => $task['status'],
+                    'source_minutes'          => trim((string) ($post['source_minutes'] ?? '')),
+                    'reported_baseline_notes' => $task['reported_baseline_notes'],
+                    'assigned_by'             => $userId,
+                    'created_at'              => $now,
+                    'updated_at'              => $now,
+                ];
+                $taskId = $this->employeeKpis->insert($insertData);
+                if (! $taskId) { throw new \RuntimeException('Task insert failed.'); }
+                $taskIds[] = (int) $taskId;
+            }
+            $db->transComplete();
+        } catch (\Throwable $e) {
+            $db->transRollback();
+            log_message('error', '[emp-assign] storeMultipleTasks failed: ' . $e->getMessage());
+            return ['success' => false, 'errors' => ['Could not assign all WBS tasks. Please try again.']];
+        }
+
+        if ($db->transStatus() === false) {
+            return ['success' => false, 'errors' => ['Could not assign all WBS tasks. Please try again.']];
+        }
+
+        $count = count($taskIds);
+        return [
+            'success'   => true,
+            'taskIds'   => $taskIds,
+            'deptKpiId' => $deptKpiId,
+            'message'   => $count . ' WBS task' . ($count === 1 ? '' : 's') . ' assigned successfully.',
+        ];
+    }
+
+    /**
+     * Stores a single WBS task assignment and its existing quarterly targets.
+     */
+    public function storeSingleTask(
+        string $scorecardHash,
+        array $departmentIds,
+        ?string $deptVersionHash,
+        ?string $empVersionHash,
+        int $deptKpiId,
+        array $post,
+        ?int $userId
+    ): array {
+        $board = $this->getAssignmentBoardData($scorecardHash, $departmentIds, $deptVersionHash, $empVersionHash);
+        if (! ($board['found'] ?? false)) {
+            return ['success' => false, 'errors' => [$board['error'] ?? 'Scorecard not found.']];
+        }
+
+        $isPublished = ((string) ($board['empVersion']['status'] ?? 'draft')) === 'published';
+        if ($isPublished) {
+            return ['success' => false, 'errors' => ['This employee KPI version is published and locked.']];
+        }
+
+        $wbsCode     = trim((string) ($post['wbs_code'] ?? ''));
+        $level       = trim((string) ($post['level'] ?? 'Month Task'));
+        $taskDesc    = trim((string) ($post['task_description'] ?? ''));
+        $employeeId  = (int) ($post['employee_id'] ?? 0);
+        $status      = trim((string) ($post['status'] ?? 'On Track'));
+        $role        = trim((string) ($post['role'] ?? ''));
+        $systemMod   = trim((string) ($post['system_module'] ?? 'TEKHAF'));
+        $month       = trim((string) ($post['month'] ?? 'M1'));
+        $week        = trim((string) ($post['week'] ?? 'W1'));
+        $workingDays = max(0, (int) ($post['working_days'] ?? 0));
+        $weight      = (float) ($post['weight'] ?? 0);
+        $baselinePct = (float) ($post['baseline_pct'] ?? 0);
+        $targetPct   = (float) ($post['target_pct'] ?? 100);
+        $actualPct   = (float) ($post['actual_pct'] ?? 0);
+        $progressPct = (float) ($post['progress_pct'] ?? 0);
+        $variancePct = round($actualPct - $targetPct, 2);
+        $srcMinutes  = trim((string) ($post['source_minutes'] ?? ''));
+        $notesBase   = trim((string) ($post['reported_baseline_notes'] ?? ''));
+        $targets     = (array) ($post['targets'] ?? []);
+
+        $errors = [];
+        if ($wbsCode === '') {
+            $errors[] = 'WBS code is required.';
+        }
+        if ($taskDesc === '') {
+            $errors[] = 'Task / sub-task description is required.';
+        }
+        if ($employeeId <= 0) {
+            $errors[] = 'Owner / employee is required.';
+        }
+        $validEmpIds = array_column($board['employees'], 'id');
+        if ($employeeId > 0 && ! in_array($employeeId, $validEmpIds, true)) {
+            $errors[] = 'Selected employee does not belong to your department.';
+        }
+        if ($weight < 0 || $weight > 100) {
+            $errors[] = 'Weight must be between 0 and 100.';
+        }
+
+        if ($errors !== []) {
+            return ['success' => false, 'errors' => $errors];
+        }
+
+        $db = Database::connect();
+        $deptKpiRow = $db->table('bsc_department_kpis')->where('id', $deptKpiId)->get()->getRowArray();
+        if ($deptKpiRow === null) {
+            return ['success' => false, 'errors' => ['Department measurement could not be found.']];
+        }
+
+        $db->transStart();
+        try {
+            $versionId     = (int) $board['scorecard']['id'];
+            $deptVersionId = (int) $board['deptVersion']['id'];
+            $empVersionId  = (int) $board['empVersion']['id'];
+            $primaryDeptId = (int) $board['department']['id'];
+            $parentKpiId   = (int) ($deptKpiRow['parent_kpi_id'] ?? 0);
+
+            $insertData = [
+                'version_id'              => $versionId,
+                'dept_version_id'         => $deptVersionId,
+                'emp_version_id'          => $empVersionId,
+                'department_id'           => $primaryDeptId,
+                'parent_kpi_id'           => $parentKpiId,
+                'department_kpi_id'       => $deptKpiId,
+                'employee_id'             => $employeeId,
+                'wbs_code'                => $wbsCode,
+                'level'                   => $level,
+                'role'                    => $role,
+                'system_module'           => $systemMod !== '' ? $systemMod : 'TEKHAF',
+                'task_description'        => $taskDesc,
+                'month'                   => $month,
+                'week'                    => $week,
+                'working_days'            => $workingDays,
+                'weight'                  => $weight,
+                'baseline_pct'            => $baselinePct,
+                'target_pct'              => $targetPct,
+                'actual_pct'              => $actualPct,
+                'progress_pct'            => $progressPct,
+                'variance_pct'            => $variancePct,
+                'status'                  => $status,
+                'source_minutes'          => $srcMinutes,
+                'reported_baseline_notes' => $notesBase,
+                'assigned_by'             => $userId,
+                'created_at'              => date('Y-m-d H:i:s'),
+                'updated_at'              => date('Y-m-d H:i:s'),
+            ];
+
+            $taskId = (int) $this->employeeKpis->insert($insertData);
+
+            foreach ($targets as $pId => $tVal) {
+                $pId = (int) $pId;
+                if ($tVal !== '' && $tVal !== null && is_numeric($tVal)) {
+                    $this->employeeKpiTargets->insert([
+                        'employee_kpi_id' => $taskId,
+                        'period_id'       => $pId,
+                        'target'          => (float) $tVal,
+                        'created_at'      => date('Y-m-d H:i:s'),
+                        'updated_at'      => date('Y-m-d H:i:s'),
+                    ]);
+                }
+            }
+
+            $db->transComplete();
+        } catch (\Throwable $e) {
+            $db->transRollback();
+            log_message('error', '[emp-assign] storeSingleTask failed: ' . $e->getMessage());
+
+            return ['success' => false, 'errors' => ['Could not assign task: ' . $e->getMessage()]];
+        }
+
+        if ($db->transStatus() === false) {
+            return ['success' => false, 'errors' => ['Could not assign task. Please try again.']];
+        }
+
+        return [
+            'success'   => true,
+            'taskId'    => $taskId,
+            'deptKpiId' => $deptKpiId,
+            'message'   => 'WBS task assigned successfully.',
+        ];
+    }
+
+    /**
+     * Data for editing an existing WBS task.
+     */
+    public function getTaskForEdit(
+        string $scorecardHash,
+        array $departmentIds,
+        ?string $deptVersionHash,
+        ?string $empVersionHash,
+        int $taskId
+    ): array {
+        $board = $this->getAssignmentBoardData($scorecardHash, $departmentIds, $deptVersionHash, $empVersionHash);
+        if (! ($board['found'] ?? false)) {
+            return ['found' => false, 'error' => 'Scorecard not found.'];
+        }
+
+        $isPublished = ((string) ($board['empVersion']['status'] ?? 'draft')) === 'published';
+        if ($isPublished) {
+            return ['found' => false, 'error' => 'This employee KPI version is published and locked.'];
+        }
+
+        $task = $this->employeeKpis->where('id', $taskId)->where('deleted_at', null)->first();
+        if ($task === null) {
+            return ['found' => false, 'error' => 'Task not found.'];
+        }
+
+        $deptKpiId = (int) $task['department_kpi_id'];
+        $measurement = null;
+        foreach ($board['measurements'] as $m) {
+            if ((int) $m['id'] === $deptKpiId) {
+                $measurement = $m;
+                break;
+            }
+        }
+
+        $targetsRaw = $this->employeeKpiTargets->where('employee_kpi_id', $taskId)->findAll();
+        $targets = [];
+        foreach ($targetsRaw as $t) {
+            $targets[(int) $t['period_id']] = rtrim(rtrim(number_format((float) $t['target'], 2), '0'), '.');
+        }
+        $task['targets'] = $targets;
+
+        return [
+            'found'       => true,
+            'task'        => $task,
+            'deptKpiId'   => $deptKpiId,
+            'measurement' => $measurement,
+            'employees'   => $board['employees'],
+            'periods'     => $board['periods'],
+            'scorecard'   => $board['scorecard'],
+            'deptVersion' => $board['deptVersion'],
+            'empVersion'  => $board['empVersion'],
+        ];
+    }
+
+    /**
+     * Updates an existing WBS task.
+     */
+    public function updateSingleTask(
+        string $scorecardHash,
+        array $departmentIds,
+        ?string $deptVersionHash,
+        ?string $empVersionHash,
+        int $taskId,
+        array $post,
+        ?int $userId
+    ): array {
+        $board = $this->getAssignmentBoardData($scorecardHash, $departmentIds, $deptVersionHash, $empVersionHash);
+        if (! ($board['found'] ?? false)) {
+            return ['success' => false, 'errors' => ['Scorecard not found.']];
+        }
+
+        $isPublished = ((string) ($board['empVersion']['status'] ?? 'draft')) === 'published';
+        if ($isPublished) {
+            return ['success' => false, 'errors' => ['This employee KPI version is published and locked.']];
+        }
+
+        $task = $this->employeeKpis->where('id', $taskId)->where('deleted_at', null)->first();
+        if ($task === null) {
+            return ['success' => false, 'errors' => ['Task not found.']];
+        }
+
+        $wbsCode     = trim((string) ($post['wbs_code'] ?? ''));
+        $level       = trim((string) ($post['level'] ?? 'Month Task'));
+        $taskDesc    = trim((string) ($post['task_description'] ?? ''));
+        $employeeId  = (int) ($post['employee_id'] ?? 0);
+        $status      = trim((string) ($post['status'] ?? 'On Track'));
+        $role        = trim((string) ($post['role'] ?? ''));
+        $systemMod   = trim((string) ($post['system_module'] ?? 'TEKHAF'));
+        $month       = trim((string) ($post['month'] ?? 'M1'));
+        $week        = trim((string) ($post['week'] ?? 'W1'));
+        $workingDays = max(0, (int) ($post['working_days'] ?? 0));
+        $weight      = (float) ($post['weight'] ?? 0);
+        $baselinePct = (float) ($post['baseline_pct'] ?? 0);
+        $targetPct   = (float) ($post['target_pct'] ?? 100);
+        $actualPct   = (float) ($post['actual_pct'] ?? 0);
+        $progressPct = (float) ($post['progress_pct'] ?? 0);
+        $variancePct = round($actualPct - $targetPct, 2);
+        $srcMinutes  = trim((string) ($post['source_minutes'] ?? ''));
+        $notesBase   = trim((string) ($post['reported_baseline_notes'] ?? ''));
+        $targets     = (array) ($post['targets'] ?? []);
+
+        $errors = [];
+        if ($wbsCode === '') {
+            $errors[] = 'WBS code is required.';
+        }
+        if ($taskDesc === '') {
+            $errors[] = 'Task / sub-task description is required.';
+        }
+        if ($employeeId <= 0) {
+            $errors[] = 'Owner / employee is required.';
+        }
+        $validEmpIds = array_column($board['employees'], 'id');
+        if ($employeeId > 0 && ! in_array($employeeId, $validEmpIds, true)) {
+            $errors[] = 'Selected employee does not belong to your department.';
+        }
+        if ($weight < 0 || $weight > 100) {
+            $errors[] = 'Weight must be between 0 and 100.';
+        }
+
+        if ($errors !== []) {
+            return ['success' => false, 'errors' => $errors];
+        }
+
+        $db = Database::connect();
+        $db->transStart();
+        try {
+            $updateData = [
+                'employee_id'             => $employeeId,
+                'wbs_code'                => $wbsCode,
+                'level'                   => $level,
+                'role'                    => $role,
+                'system_module'           => $systemMod !== '' ? $systemMod : 'TEKHAF',
+                'task_description'        => $taskDesc,
+                'month'                   => $month,
+                'week'                    => $week,
+                'working_days'            => $workingDays,
+                'weight'                  => $weight,
+                'baseline_pct'            => $baselinePct,
+                'target_pct'              => $targetPct,
+                'actual_pct'              => $actualPct,
+                'progress_pct'            => $progressPct,
+                'variance_pct'            => $variancePct,
+                'status'                  => $status,
+                'source_minutes'          => $srcMinutes,
+                'reported_baseline_notes' => $notesBase,
+                'updated_at'              => date('Y-m-d H:i:s'),
+            ];
+
+            $this->employeeKpis->update($taskId, $updateData);
+
+            if (array_key_exists('targets', $post)) {
+                $this->employeeKpiTargets->where('employee_kpi_id', $taskId)->delete();
+
+                foreach ($targets as $pId => $tVal) {
+                    $pId = (int) $pId;
+                    if ($tVal !== '' && $tVal !== null && is_numeric($tVal)) {
+                        $this->employeeKpiTargets->insert([
+                            'employee_kpi_id' => $taskId,
+                            'period_id'       => $pId,
+                            'target'          => (float) $tVal,
+                            'created_at'      => date('Y-m-d H:i:s'),
+                            'updated_at'      => date('Y-m-d H:i:s'),
+                        ]);
+                    }
+                }
+            }
+
+            $db->transComplete();
+        } catch (\Throwable $e) {
+            $db->transRollback();
+            log_message('error', '[emp-assign] updateSingleTask failed: ' . $e->getMessage());
+
+            return ['success' => false, 'errors' => ['Could not update task: ' . $e->getMessage()]];
+        }
+
+        if ($db->transStatus() === false) {
+            return ['success' => false, 'errors' => ['Could not update task. Please try again.']];
+        }
+
+        return [
+            'success'   => true,
+            'taskId'    => $taskId,
+            'deptKpiId' => (int) $task['department_kpi_id'],
+            'message'   => 'WBS task updated successfully.',
+        ];
+    }
+
+    /**
+     * Deletes a single WBS task.
+     */
+    public function deleteSingleTask(
+        string $scorecardHash,
+        array $departmentIds,
+        ?string $deptVersionHash,
+        ?string $empVersionHash,
+        int $taskId,
+        ?int $userId
+    ): array {
+        $board = $this->getAssignmentBoardData($scorecardHash, $departmentIds, $deptVersionHash, $empVersionHash);
+        if (! ($board['found'] ?? false)) {
+            return ['success' => false, 'errors' => ['Scorecard not found.']];
+        }
+
+        $isPublished = ((string) ($board['empVersion']['status'] ?? 'draft')) === 'published';
+        if ($isPublished) {
+            return ['success' => false, 'errors' => ['This employee KPI version is published and locked.']];
+        }
+
+        $task = $this->employeeKpis->where('id', $taskId)->where('deleted_at', null)->first();
+        if ($task === null) {
+            return ['success' => false, 'errors' => ['Task not found.']];
+        }
+
+        $deptKpiId = (int) $task['department_kpi_id'];
+
+        $db = Database::connect();
+        $db->transStart();
+        try {
+            $this->employeeKpiTargets->where('employee_kpi_id', $taskId)->delete();
+            $this->employeeKpis->update($taskId, ['deleted_at' => date('Y-m-d H:i:s')]);
+            $db->transComplete();
+        } catch (\Throwable $e) {
+            $db->transRollback();
+
+            return ['success' => false, 'errors' => ['Could not delete task: ' . $e->getMessage()]];
+        }
+
+        if ($db->transStatus() === false) {
+            return ['success' => false, 'errors' => ['Could not delete task. Please try again.']];
+        }
+
+        return [
+            'success'   => true,
+            'deptKpiId' => $deptKpiId,
+            'message'   => 'WBS task deleted successfully.',
+        ];
+    }
+
+    /**
+     * Retrieves tasks for one department measurement, for the HTMX out-of-band swap.
+     */
+    public function getTasksForMeasurement(
+        string $scorecardHash,
+        array $departmentIds,
+        ?string $deptVersionHash,
+        ?string $empVersionHash,
+        int $deptKpiId
+    ): array {
+        $board = $this->getAssignmentBoardData($scorecardHash, $departmentIds, $deptVersionHash, $empVersionHash);
+        if (! ($board['found'] ?? false)) {
+            return ['found' => false];
+        }
+
+        $measurement = null;
+        foreach ($board['measurements'] as $m) {
+            if ((int) $m['id'] === $deptKpiId) {
+                $measurement = $m;
+                break;
+            }
+        }
+
+        if ($measurement === null) {
+            return ['found' => false];
+        }
+
+        $totalTasks = 0;
+        $totalStaffWeight = 0.0;
+        foreach ($board['measurements'] as $m) {
+            foreach ($m['assignments'] as $a) {
+                $totalTasks++;
+                $totalStaffWeight += (float) ($a['weight'] ?? 0);
+            }
+        }
+
+        return [
+            'found'            => true,
+            'deptKpiId'        => $deptKpiId,
+            'measurement'      => $measurement,
+            'assignments'      => $measurement['assignments'],
+            'periods'          => $board['periods'],
+            'isPublished'      => ((string) ($board['empVersion']['status'] ?? 'draft')) === 'published',
+            'deptVersionHash'  => (string) ($board['deptVersion']['hashId'] ?? ''),
+            'empVersionHash'   => (string) ($board['empVersion']['hashId'] ?? ''),
+            'totalTasks'       => $totalTasks,
+            'totalStaffWeight' => $totalStaffWeight,
+        ];
+    }
 }
+

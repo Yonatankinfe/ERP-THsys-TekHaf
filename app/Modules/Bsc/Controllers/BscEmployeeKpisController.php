@@ -78,6 +78,7 @@ class BscEmployeeKpisController extends AdminController
         $versionSwitchBaseUrl = $baseUrl . '/emp-version/';
 
         $backUrl = site_url(ADMIN_AREA . '/bsc/department-kpi/' . $hashId . '/version/' . $activeDeptHash);
+        $empBaseUrl = $this->eaBaseUrl($hashId, $activeDeptHash, $activeEmpHash);
 
         return $this->render($this->viewPrefix . 'bsc_employee_assign', array_merge($data, [
             'saveUrl'              => $saveUrl,
@@ -86,6 +87,10 @@ class BscEmployeeKpisController extends AdminController
             'versionSwitchBaseUrl' => $versionSwitchBaseUrl,
             'backUrl'              => $backUrl,
             'adminUrl'             => site_url(ADMIN_AREA . '/bsc/'),
+            'taskModalBaseUrl'     => $empBaseUrl . '/task-modal',
+            'taskStoreUrl'         => $empBaseUrl . '/task-store',
+            'taskEditBaseUrl'      => $empBaseUrl . '/task-edit',
+            'taskDeleteBaseUrl'    => $empBaseUrl . '/task-delete',
         ]));
     }
 
@@ -197,6 +202,291 @@ class BscEmployeeKpisController extends AdminController
 
         return redirect()->to($baseUrl)
             ->with('message', sprintf('Employee KPI version %s published and locked successfully.', $result['version']['label'] ?? ''));
+    }
+
+    // ═══════════════════ WBS TASK MODALS (HTMX, ZERO REFRESH) ═══════════════════
+
+    /**
+     * GET — render modal for creating a new WBS task under a department measurement.
+     */
+    public function taskModal(string $hashId, ?string $deptVersionHash = null, ?string $empVersionHash = null)
+    {
+        $departmentIds = $this->requireHeadDepartments();
+        $deptKpiId     = (int) $this->request->getGet('dept_kpi_id');
+
+        $deptNorm = $this->eaNormVersion($deptVersionHash);
+        $empNorm  = $this->eaNormVersion($empVersionHash);
+
+        $data = $this->employeeKpiService->getTaskModalData(
+            $hashId,
+            $departmentIds,
+            $deptNorm,
+            $empNorm,
+            $deptKpiId
+        );
+
+        if (! ($data['found'] ?? false)) {
+            return $this->response->setBody(
+                $this->eaToastScript($data['error'] ?? 'Department measurement not found.')
+            );
+        }
+
+        $activeDeptHash = (string) ($data['deptVersion']['hashId'] ?? '');
+        $activeEmpHash  = (string) ($data['empVersion']['hashId'] ?? '');
+
+        $data['storeUrl'] = $this->eaBaseUrl($hashId, $activeDeptHash, $activeEmpHash) . '/task-store';
+
+        return $this->response->setBody(
+            view($this->viewPrefix . 'partials\_emp_task_modal', $data)
+        );
+    }
+
+    /**
+     * POST — stores one or more WBS tasks and swaps back the updated task list.
+     */
+    public function storeTask(string $hashId, ?string $deptVersionHash = null, ?string $empVersionHash = null)
+    {
+        $departmentIds = $this->requireHeadDepartments();
+        $deptNorm      = $this->eaNormVersion($deptVersionHash);
+        $empNorm       = $this->eaNormVersion($empVersionHash);
+
+        $deptKpiId = (int) $this->request->getPost('department_kpi_id');
+        $post = (array) $this->request->getPost();
+        $storeMethod = isset($post['tasks']) && is_array($post['tasks'])
+            ? 'storeMultipleTasks'
+            : 'storeSingleTask';
+        $result = $this->employeeKpiService->{$storeMethod}(
+            $hashId,
+            $departmentIds,
+            $deptNorm,
+            $empNorm,
+            $deptKpiId,
+            $post,
+            $this->currentUserId()
+        );
+
+        return $this->eaMutationResponse($hashId, $departmentIds, $deptNorm, $empNorm, $result);
+    }
+
+    /**
+     * GET — edit modal for an existing WBS task.
+     */
+    public function taskEditModal(string $hashId, string $deptVersionHash = '0', string $empVersionHash = '0', int $taskId = 0)
+    {
+        $departmentIds = $this->requireHeadDepartments();
+        $deptNorm      = $this->eaNormVersion($deptVersionHash);
+        $empNorm       = $this->eaNormVersion($empVersionHash);
+
+        $data = $this->employeeKpiService->getTaskForEdit(
+            $hashId,
+            $departmentIds,
+            $deptNorm,
+            $empNorm,
+            (int) $taskId
+        );
+
+        if (! ($data['found'] ?? false)) {
+            return $this->response->setBody(
+                $this->eaToastScript($data['error'] ?? 'Task could not be found, or its version is locked.')
+            );
+        }
+
+        $activeDeptHash = (string) ($data['deptVersion']['hashId'] ?? '');
+        $activeEmpHash  = (string) ($data['empVersion']['hashId'] ?? '');
+
+        $data['updateUrl'] = $this->eaBaseUrl($hashId, $activeDeptHash, $activeEmpHash) . '/task-update/' . (int) $taskId;
+
+        return $this->response->setBody(
+            view($this->viewPrefix . 'partials\_emp_task_edit_modal', $data)
+        );
+    }
+
+    /**
+     * POST — updates an existing WBS task and swaps back the updated measurement task list.
+     */
+    public function updateTask(string $hashId, string $deptVersionHash = '0', string $empVersionHash = '0', int $taskId = 0)
+    {
+        $departmentIds = $this->requireHeadDepartments();
+        $deptNorm      = $this->eaNormVersion($deptVersionHash);
+        $empNorm       = $this->eaNormVersion($empVersionHash);
+
+        $result = $this->employeeKpiService->updateSingleTask(
+            $hashId,
+            $departmentIds,
+            $deptNorm,
+            $empNorm,
+            (int) $taskId,
+            (array) $this->request->getPost(),
+            $this->currentUserId()
+        );
+
+        return $this->eaMutationResponse($hashId, $departmentIds, $deptNorm, $empNorm, $result);
+    }
+
+    /**
+     * GET — confirmation modal for deleting a WBS task.
+     */
+    public function taskDeleteModal(string $hashId, string $deptVersionHash = '0', string $empVersionHash = '0', int $taskId = 0)
+    {
+        $departmentIds = $this->requireHeadDepartments();
+        $deptNorm      = $this->eaNormVersion($deptVersionHash);
+        $empNorm       = $this->eaNormVersion($empVersionHash);
+
+        $data = $this->employeeKpiService->getTaskForEdit(
+            $hashId,
+            $departmentIds,
+            $deptNorm,
+            $empNorm,
+            (int) $taskId
+        );
+
+        if (! ($data['found'] ?? false)) {
+            return $this->response->setBody(
+                $this->eaToastScript($data['error'] ?? 'Task could not be found, or its version is locked.')
+            );
+        }
+
+        $activeDeptHash = (string) ($data['deptVersion']['hashId'] ?? '');
+        $activeEmpHash  = (string) ($data['empVersion']['hashId'] ?? '');
+
+        $data['destroyUrl'] = $this->eaBaseUrl($hashId, $activeDeptHash, $activeEmpHash) . '/task-destroy/' . (int) $taskId;
+
+        return $this->response->setBody(
+            view($this->viewPrefix . 'partials\_emp_task_delete_modal', $data)
+        );
+    }
+
+    /**
+     * POST — deletes a WBS task and swaps back the updated measurement task list.
+     */
+    public function destroyTask(string $hashId, string $deptVersionHash = '0', string $empVersionHash = '0', int $taskId = 0)
+    {
+        $departmentIds = $this->requireHeadDepartments();
+        $deptNorm      = $this->eaNormVersion($deptVersionHash);
+        $empNorm       = $this->eaNormVersion($empVersionHash);
+
+        $result = $this->employeeKpiService->deleteSingleTask(
+            $hashId,
+            $departmentIds,
+            $deptNorm,
+            $empNorm,
+            (int) $taskId,
+            $this->currentUserId()
+        );
+
+        return $this->eaMutationResponse($hashId, $departmentIds, $deptNorm, $empNorm, $result);
+    }
+
+    // ═══════════════════ HTMX RESPONSE HELPERS ═══════════════════
+
+    private function eaNormVersion(?string $value): ?string
+    {
+        return ($value === null || $value === '' || $value === '0') ? null : $value;
+    }
+
+    private function eaBaseUrl(string $hashId, ?string $deptVersionHash, ?string $empVersionHash): string
+    {
+        $dept = $this->eaNormVersion($deptVersionHash);
+        $emp  = $this->eaNormVersion($empVersionHash);
+
+        if ($dept !== null && $emp !== null) {
+            return site_url(ADMIN_AREA . "/bsc/department-kpi/{$hashId}/version/{$dept}/assign-employees/emp-version/{$emp}");
+        }
+        if ($dept !== null) {
+            return site_url(ADMIN_AREA . "/bsc/department-kpi/{$hashId}/version/{$dept}/assign-employees");
+        }
+
+        return site_url(ADMIN_AREA . "/bsc/department-kpi/{$hashId}/assign-employees");
+    }
+
+    private function eaToastScript(string $message, string $kind = 'error'): string
+    {
+        return '<script>window.eaToast && window.eaToast(' . json_encode($message) . ', ' . json_encode($kind) . ');</script>';
+    }
+
+    private function eaMutationResponse(
+        string $hashId,
+        array $departmentIds,
+        ?string $deptVersionHash,
+        ?string $empVersionHash,
+        array $result
+    ): ResponseInterface {
+        $isHtmx   = $this->request->getHeaderLine('HX-Request') === 'true';
+        $boardUrl = $this->eaBaseUrl($hashId, $deptVersionHash, $empVersionHash);
+
+        if (! ($result['success'] ?? false)) {
+            $errors = (array) ($result['errors'] ?? []);
+            $alert  = '<div class="alert alert-danger mb-0"><i class="fas fa-circle-exclamation me-2"></i>'
+                . esc(implode(' ', $errors !== [] ? $errors : ['Could not save task.'])) . '</div>';
+
+            if ($isHtmx) {
+                return $this->response->setBody($alert);
+            }
+
+            return redirect()->to($boardUrl)->with('error', implode(' ', $errors));
+        }
+
+        if ($isHtmx) {
+            return $this->eaTasksFragment(
+                $hashId,
+                $departmentIds,
+                $deptVersionHash,
+                $empVersionHash,
+                (int) ($result['deptKpiId'] ?? 0),
+                (string) ($result['message'] ?? 'WBS task saved successfully.')
+            );
+        }
+
+        return redirect()->to($boardUrl)->with('message', (string) ($result['message'] ?? 'WBS task saved successfully.'));
+    }
+
+    private function eaTasksFragment(
+        string $hashId,
+        array $departmentIds,
+        ?string $deptVersionHash,
+        ?string $empVersionHash,
+        int $deptKpiId,
+        string $message
+    ): ResponseInterface {
+        $data = $this->employeeKpiService->getTasksForMeasurement(
+            $hashId,
+            $departmentIds,
+            $deptVersionHash,
+            $empVersionHash,
+            $deptKpiId
+        );
+
+        if (! ($data['found'] ?? false) || $deptKpiId <= 0) {
+            return $this->response->setBody(
+                '<script>window.eaToast && window.eaToast(' . json_encode('Saved — reload page to see updates.') . ', "error");'
+                . 'window.eaCloseModal && window.eaCloseModal();</script>'
+            );
+        }
+
+        $activeDeptHash = (string) ($data['deptVersionHash'] ?? '');
+        $activeEmpHash  = (string) ($data['empVersionHash'] ?? '');
+        $baseUrl        = $this->eaBaseUrl($hashId, $activeDeptHash, $activeEmpHash);
+
+        $listHtml = view($this->viewPrefix . 'partials\_emp_tasks_list', [
+            'deptKpiId'     => $deptKpiId,
+            'measurement'   => $data['measurement'],
+            'assignments'   => (array) ($data['assignments'] ?? []),
+            'periods'       => (array) ($data['periods'] ?? []),
+            'isPublished'   => (bool) ($data['isPublished'] ?? false),
+            'modalUrl'      => $baseUrl . '/task-modal?dept_kpi_id=' . $deptKpiId,
+            'editBaseUrl'   => $baseUrl . '/task-edit',
+            'deleteBaseUrl' => $baseUrl . '/task-delete',
+        ]);
+
+        $oobDiv = '<div id="ea-tasks-' . $deptKpiId . '" hx-swap-oob="outerHTML">' . $listHtml . '</div>';
+
+        $script = '<script>window.eaAfterSave && window.eaAfterSave('
+            . json_encode($message) . ', '
+            . json_encode((int) $data['totalTasks']) . ', '
+            . json_encode((float) $data['totalStaffWeight'])
+            . ');</script>';
+
+        return $this->response->setBody($oobDiv . $script);
     }
 
     // ═══════════════════ AUTHORISATION ═══════════════════

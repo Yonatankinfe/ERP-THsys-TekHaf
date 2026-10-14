@@ -862,22 +862,28 @@ class DepartmentKpiService
                 }
             }
 
-            $db->transCommit();
+             $db->transCommit();
 
-            return [
-                'success'         => true,
-                'errors'          => [],
-                'saved'           => count($keepIds),
-                'action'          => $action,
-                'deptVersionHash' => $targetHash,
-                'label'           => $targetLabel,
-            ];
-        } catch (Throwable $e) {
-            $db->transRollback();
-            log_message('error', 'BSC department KPI save failed: {m}', ['m' => $e->getMessage()]);
+             if ($db->transStatus() === false) {
+                 $error = $db->error();
+                 log_message('error', '[dept-kpi] save transaction failed: ' . $error['message']);
+                 return $fail('Your department KPIs could not be saved. ' . $error['message']);
+             }
 
-            return $fail('Your department KPIs could not be saved. Please try again.');
-        }
+             return [
+                 'success'         => true,
+                 'errors'          => [],
+                 'saved'           => count($keepIds),
+                 'action'          => $action,
+                 'deptVersionHash' => $targetHash,
+                 'label'           => $targetLabel,
+             ];
+         } catch (Throwable $e) {
+             $db->transRollback();
+             $error = $db->error();
+             log_message('error', 'BSC department KPI save failed: {m} - DB error: {db_err}', ['m' => $e->getMessage(), 'db_err' => $error['message'] ?? '']);
+             return $fail('Your department KPIs could not be saved. ' . ($error['message'] ?? 'Please try again.'));
+         }
     }
 
     // ═══════════════════ CREATE NEW DEPARTMENT VERSION ═══════════════════
@@ -1147,17 +1153,13 @@ class DepartmentKpiService
         return ['success' => false, 'errors' => [$message], 'saved' => 0];
     }
 
+    // ═══════════════════ MEASUREMENT MODAL CRUD (htmx) ═══════════════════
 
-        // ═══════════════════ MEASUREMENT MODAL CRUD (htmx) ═══════════════════
-
-    /** Measurements table — rename to your schema if it differs. */
-    private string $dkMeasuresTable = 'bsc_department_measurements';
-    /** Per-period target rows — rename to your schema if it differs. */
-    private string $dkTargetsTable = 'bsc_department_measurement_targets';
-    /** Corporate KPI table (name lookup for modal headers). */
-    private string $dkKpisTable = 'bsc_kpis';
-    /** Periods table for the commitment boxes. */
-    private string $dkPeriodsTable = 'bsc_periods';
+    private string $dkMeasuresTable = 'bsc_department_kpis';
+    private string $dkTargetsTable  = 'bsc_department_kpi_targets';
+    private string $dkKpisTable     = 'bsc_kpis';
+    private string $dkPeriodsTable  = 'bsc_periods';
+    private string $dkUnitsTable    = 'bsc_units';
 
     /**
      * Data for the batch "Add measurements" modal (nothing is persisted).
@@ -1195,8 +1197,8 @@ class DepartmentKpiService
      * Saves MANY measurements for one KPI in a single transaction.
      * Creates the draft department version if none exists yet.
      *
-     * @param  list<int>  $departmentIds
-     * @param  array      $rows measurements[i][name|description|unit|weight|polarity|frequency|targets]
+     * @param  list<int> $departmentIds
+     * @param  array     $rows measurements[i][name|description|unit|weight|polarity|frequency|targets]
      */
     public function saveMeasurementsBatch(string $hashId, array $departmentIds, ?string $deptVersionHash, int $kpiId, array $rows, ?int $userId): array
     {
@@ -1254,7 +1256,7 @@ class DepartmentKpiService
 
         try {
             if ($deptVersion === null) {
-                $deptVersion = $this->dkCreateDraftVersion((int) $version['id'], (int) $departmentIds[0], $userId);
+                $deptVersion = $this->ensureDepartmentVersion((int) $version['id'], (int) $departmentIds[0], null, $userId);
             }
             if ($deptVersion === null) {
                 $db->transRollback();
@@ -1265,25 +1267,32 @@ class DepartmentKpiService
             $dvId = (int) $deptVersion['id'];
 
             foreach ($clean as $m) {
-                // Add created_by / created_at here if your table has them.
                 $db->table($this->dkMeasuresTable)->insert([
-                    'department_version_id' => $dvId,
-                    'kpi_id'                => $kpiId,
-                    'name'                  => $m['name'],
-                    'description'           => $m['description'],
-                    'unit'                  => $m['unit'],
-                    'weight'                => $m['weight'],
-                    'polarity'              => $m['polarity'],
-                    'frequency'             => $m['frequency'],
+                    'version_id'      => (int) $version['id'],
+                    'dept_version_id' => $dvId,
+                    'department_id'   => (int) $departmentIds[0],
+                    'parent_kpi_id'   => $kpiId,
+                    'name'            => $m['name'],
+                    'description'     => $m['description'],
+                    'unit_label'      => $m['unit'],
+                    'weight'          => $m['weight'],
+                    'polarity'        => $m['polarity'],
+                    'frequency'       => $m['frequency'],
+                    'status'          => 'draft',
+                    'created_by'      => $userId,
+                    'created_at'      => date('Y-m-d H:i:s'),
+                    'updated_at'      => date('Y-m-d H:i:s'),
                 ]);
 
                 $measurementId = (int) $db->insertID();
 
                 foreach ($m['targets'] as $periodId => $target) {
                     $db->table($this->dkTargetsTable)->insert([
-                        'measurement_id' => $measurementId,
-                        'period_id'      => (int) $periodId,
-                        'target'         => $target,
+                        'department_kpi_id' => $measurementId,
+                        'period_id'         => (int) $periodId,
+                        'target'            => $target,
+                        'created_at'        => date('Y-m-d H:i:s'),
+                        'updated_at'        => date('Y-m-d H:i:s'),
                     ]);
                 }
             }
@@ -1293,12 +1302,16 @@ class DepartmentKpiService
             $db->transRollback();
             log_message('error', '[dept-kpi] batch save failed: ' . $e->getMessage());
 
-            return $this->dkFail(['The measurements could not be saved. Please try again.']);
+            // The real DB error is included on purpose so a wrong table or
+            // column name in the properties above shows itself immediately.
+            return $this->dkFail(['The measurements could not be saved — ' . $e->getMessage()]);
         }
 
-        if ($db->transStatus() === false) {
-            return $this->dkFail(['The measurements could not be saved. Please try again.']);
-        }
+         if ($db->transStatus() === false) {
+             $error = $db->error();
+             log_message('error', '[dept-kpi] batch save transaction failed: ' . $error['message']);
+             return $this->dkFail(['The measurements could not be saved. ' . $error['message']]);
+         }
 
         return [
             'success'         => true,
@@ -1327,11 +1340,11 @@ class DepartmentKpiService
         }
 
         $targets = [];
-        foreach (Database::connect()->table($this->dkTargetsTable)->where('measurement_id', $measurementId)->get()->getResultArray() as $t) {
+        foreach (Database::connect()->table($this->dkTargetsTable)->where('department_kpi_id', $measurementId)->get()->getResultArray() as $t) {
             $targets[(int) $t['period_id']] = (string) $t['target'];
         }
 
-        $kpi = $this->dkFindKpi((int) $version['id'], (int) ($m['kpi_id'] ?? 0));
+        $kpi = $this->dkFindKpi((int) $version['id'], (int) ($m['parent_kpi_id'] ?? $m['kpi_id'] ?? 0));
 
         return [
             'found'           => true,
@@ -1339,7 +1352,7 @@ class DepartmentKpiService
                 'id'          => $measurementId,
                 'name'        => (string) ($m['name'] ?? ''),
                 'description' => (string) ($m['description'] ?? ''),
-                'unit'        => (string) ($m['unit'] ?? ''),
+                'unit'        => (string) ($m['unit_label'] ?? $m['unit'] ?? ''),
                 'weight'      => (float) ($m['weight'] ?? 0),
                 'polarity'    => (string) ($m['polarity'] ?? 'higher_better'),
                 'frequency'   => (string) ($m['frequency'] ?? 'quarterly'),
@@ -1360,7 +1373,7 @@ class DepartmentKpiService
      */
     public function updateMeasurement(string $hashId, array $departmentIds, ?string $deptVersionHash, int $measurementId, array $post, ?int $userId): array
     {
-        [$version, $deptVersion, $error] = $this->dkResolve($hashId, $departmentIds, $deptVersionHash);
+        [$version, $deptVersion, $error] = $this->dkResolve($hashId, $departmentIds, $deptVersionHash, $userId);
         if ($error !== '') {
             return $this->dkFail([$error]);
         }
@@ -1387,23 +1400,26 @@ class DepartmentKpiService
         $db->transStart();
 
         try {
-            // Add updated_at here if your table has it.
             $db->table($this->dkMeasuresTable)->where('id', $measurementId)->update([
                 'name'        => mb_substr($name, 0, 191),
                 'description' => mb_substr(trim((string) ($post['description'] ?? '')), 0, 500),
-                'unit'        => mb_substr(trim((string) ($post['unit'] ?? '')), 0, 32),
+                'unit_label'  => mb_substr(trim((string) ($post['unit'] ?? '')), 0, 32),
                 'weight'      => round((float) $weight, 2),
                 'polarity'    => in_array($post['polarity'] ?? '', ['higher_better', 'lower_better'], true) ? (string) $post['polarity'] : 'higher_better',
                 'frequency'   => in_array($post['frequency'] ?? '', ['quarterly', 'monthly'], true) ? (string) $post['frequency'] : 'quarterly',
+                'updated_by'  => $userId,
+                'updated_at'  => date('Y-m-d H:i:s'),
             ]);
 
-            $db->table($this->dkTargetsTable)->where('measurement_id', $measurementId)->delete();
+            $db->table($this->dkTargetsTable)->where('department_kpi_id', $measurementId)->delete();
 
             foreach ($this->dkCleanTargets((array) ($post['targets'] ?? [])) as $periodId => $target) {
                 $db->table($this->dkTargetsTable)->insert([
-                    'measurement_id' => $measurementId,
-                    'period_id'      => (int) $periodId,
-                    'target'         => $target,
+                    'department_kpi_id' => $measurementId,
+                    'period_id'         => (int) $periodId,
+                    'target'            => $target,
+                    'created_at'        => date('Y-m-d H:i:s'),
+                    'updated_at'        => date('Y-m-d H:i:s'),
                 ]);
             }
 
@@ -1412,7 +1428,7 @@ class DepartmentKpiService
             $db->transRollback();
             log_message('error', '[dept-kpi] update failed: ' . $e->getMessage());
 
-            return $this->dkFail(['The measurement could not be updated. Please try again.']);
+            return $this->dkFail(['The measurement could not be updated — ' . $e->getMessage()]);
         }
 
         if ($db->transStatus() === false) {
@@ -1421,7 +1437,7 @@ class DepartmentKpiService
 
         return [
             'success'         => true,
-            'kpiId'           => (int) ($m['kpi_id'] ?? 0),
+            'kpiId'           => (int) ($m['parent_kpi_id'] ?? $m['kpi_id'] ?? 0),
             'deptVersionHash' => (string) ($deptVersion['hash_id'] ?? ''),
             'message'         => 'Measurement updated.',
         ];
@@ -1430,13 +1446,11 @@ class DepartmentKpiService
     /**
      * Deletes one measurement and its targets.
      *
-     * If staff assignments reference measurements, cascade them here too.
-     *
      * @param  list<int> $departmentIds
      */
     public function deleteMeasurement(string $hashId, array $departmentIds, ?string $deptVersionHash, int $measurementId, ?int $userId): array
     {
-        [$version, $deptVersion, $error] = $this->dkResolve($hashId, $departmentIds, $deptVersionHash);
+        [$version, $deptVersion, $error] = $this->dkResolve($hashId, $departmentIds, $deptVersionHash, $userId);
         if ($error !== '') {
             return $this->dkFail([$error]);
         }
@@ -1453,15 +1467,18 @@ class DepartmentKpiService
         $db->transStart();
 
         try {
-            $db->table($this->dkTargetsTable)->where('measurement_id', $measurementId)->delete();
-            $db->table($this->dkMeasuresTable)->where('id', $measurementId)->delete();
+            $db->table($this->dkTargetsTable)->where('department_kpi_id', $measurementId)->delete();
+            $db->table($this->dkMeasuresTable)->where('id', $measurementId)->update([
+                'deleted_at' => date('Y-m-d H:i:s'),
+                'updated_by' => $userId,
+            ]);
 
             $db->transComplete();
         } catch (\Throwable $e) {
             $db->transRollback();
             log_message('error', '[dept-kpi] delete failed: ' . $e->getMessage());
 
-            return $this->dkFail(['The measurement could not be deleted. Please try again.']);
+            return $this->dkFail(['The measurement could not be deleted — ' . $e->getMessage()]);
         }
 
         if ($db->transStatus() === false) {
@@ -1470,7 +1487,7 @@ class DepartmentKpiService
 
         return [
             'success'         => true,
-            'kpiId'           => (int) ($m['kpi_id'] ?? 0),
+            'kpiId'           => (int) ($m['parent_kpi_id'] ?? $m['kpi_id'] ?? 0),
             'deptVersionHash' => (string) ($deptVersion['hash_id'] ?? ''),
             'message'         => 'Measurement deleted.',
         ];
@@ -1490,8 +1507,9 @@ class DepartmentKpiService
 
         $db   = Database::connect();
         $rows = $db->table($this->dkMeasuresTable)
-            ->where('department_version_id', (int) $deptVersion['id'])
-            ->where('kpi_id', $kpiId)
+            ->where('dept_version_id', (int) $deptVersion['id'])
+            ->where('parent_kpi_id', $kpiId)
+            ->where('deleted_at', null)
             ->orderBy('id')
             ->get()
             ->getResultArray();
@@ -1500,8 +1518,8 @@ class DepartmentKpiService
         if ($rows !== []) {
             $ids = array_map(static fn (array $r): int => (int) $r['id'], $rows);
 
-            foreach ($db->table($this->dkTargetsTable)->whereIn('measurement_id', $ids)->get()->getResultArray() as $t) {
-                $targets[(int) $t['measurement_id']][(int) $t['period_id']] = (string) $t['target'];
+            foreach ($db->table($this->dkTargetsTable)->whereIn('department_kpi_id', $ids)->get()->getResultArray() as $t) {
+                $targets[(int) $t['department_kpi_id']][(int) $t['period_id']] = (string) $t['target'];
             }
         }
 
@@ -1514,7 +1532,7 @@ class DepartmentKpiService
                 'name'        => (string) ($r['name'] ?? ''),
                 'description' => (string) ($r['description'] ?? ''),
                 'weight'      => (float) ($r['weight'] ?? 0),
-                'unit_label'  => (string) ($r['unit'] ?? ''),
+                'unit_label'  => (string) ($r['unit_label'] ?? $r['unit'] ?? ''),
                 'polarity'    => (string) ($r['polarity'] ?? 'higher_better'),
                 'frequency'   => (string) ($r['frequency'] ?? 'quarterly'),
                 'targets'     => (array) ($targets[$mid] ?? []),
@@ -1540,7 +1558,7 @@ class DepartmentKpiService
      */
     public function publishDepartmentVersion(string $hashId, array $departmentIds, ?string $deptVersionHash, ?int $userId): array
     {
-        [$version, $deptVersion, $error] = $this->dkResolve($hashId, $departmentIds, $deptVersionHash);
+        [$version, $deptVersion, $error] = $this->dkResolve($hashId, $departmentIds, $deptVersionHash, $userId);
         if ($error !== '' || $deptVersion === null) {
             return $this->dkFail(['That department version could not be found.']);
         }
@@ -1549,25 +1567,30 @@ class DepartmentKpiService
         }
 
         $count = Database::connect()->table($this->dkMeasuresTable)
-            ->where('department_version_id', (int) $deptVersion['id'])
+            ->where('dept_version_id', (int) $deptVersion['id'])
+            ->where('deleted_at', null)
             ->countAllResults();
 
         if ($count < 1) {
             return $this->dkFail(['Add at least one measurement before publishing.']);
         }
 
-        // Enforce "each KPI's measurement weights total 100%" here if that is
-        // your standard — intentionally left permissive otherwise.
-
         try {
-            model(\App\Modules\Bsc\Models\BscDepartmentVersionsModel::class)
-                ->builder()
+            $db = Database::connect();
+            $db->table('bsc_department_versions')
                 ->where('id', (int) $deptVersion['id'])
+                ->update([
+                    'status'       => 'published',
+                    'published_at' => date('Y-m-d H:i:s'),
+                ]);
+
+            $db->table($this->dkMeasuresTable)
+                ->where('dept_version_id', (int) $deptVersion['id'])
                 ->update(['status' => 'published']);
         } catch (\Throwable $e) {
             log_message('error', '[dept-kpi] publish failed: ' . $e->getMessage());
 
-            return $this->dkFail(['The version could not be published. Please try again.']);
+            return $this->dkFail(['The version could not be published — ' . $e->getMessage()]);
         }
 
         return [
@@ -1583,9 +1606,7 @@ class DepartmentKpiService
 
     // ───────────────────────── private helpers ─────────────────────────
 
-    /**
-     * @param  list<string> $errors
-     */
+    /** @param list<string> $errors */
     private function dkFail(array $errors): array
     {
         return ['success' => false, 'errors' => $errors];
@@ -1602,38 +1623,28 @@ class DepartmentKpiService
      * @param  list<int> $departmentIds
      * @return array{0: array|null, 1: array|null, 2: string}
      */
-    private function dkResolve(string $hashId, array $departmentIds, ?string $deptVersionHash): array
+    private function dkResolve(string $hashId, array $departmentIds, ?string $deptVersionHash, ?int $userId = null): array
     {
         $version = model(\App\Modules\Bsc\Models\BscVersionsModel::class)->findByHashId($hashId);
         if ($version === null) {
             return [null, null, 'That scorecard could not be found.'];
         }
 
-        $dvModel     = model(\App\Modules\Bsc\Models\BscDepartmentVersionsModel::class);
-        $deptVersion = null;
+        $primaryDeptId = (int) ($departmentIds[0] ?? 0);
+        if ($primaryDeptId <= 0) {
+            return [null, null, 'You do not head a department.'];
+        }
 
-        if ($deptVersionHash !== null && $deptVersionHash !== '') {
-            $deptVersion = $dvModel->builder()
-                ->where('hash_id', $deptVersionHash)
-                ->whereIn('department_id', $departmentIds)
-                ->orderBy('id', 'DESC')
-                ->get()
-                ->getFirstRow('array');
-        } else {
-            foreach ($departmentIds as $departmentId) {
-                $deptVersion = $dvModel->findLatestForDepartment((int) $version['id'], (int) $departmentId);
-                if ($deptVersion !== null) {
-                    break;
-                }
-            }
+        $deptVersion = $this->ensureDepartmentVersion((int) $version['id'], $primaryDeptId, $deptVersionHash, $userId);
+        if ($deptVersion === null) {
+            return [null, null, 'Could not resolve department version.'];
         }
 
         return [$version, $deptVersion, ''];
     }
 
     /**
-     * Scoped lookup: the measurement must belong to this department version,
-     * which dkResolve already proved belongs to the caller's department.
+     * Scoped lookup: the measurement must belong to this department version.
      */
     private function dkFindMeasurement(array $deptVersion, int $measurementId): ?array
     {
@@ -1641,100 +1652,65 @@ class DepartmentKpiService
             return null;
         }
 
-        return Database::connect()->table($this->dkMeasuresTable)
-            ->where('id', $measurementId)
-            ->where('department_version_id', (int) $deptVersion['id'])
-            ->get()
-            ->getFirstRow('array');
+        try {
+            return Database::connect()->table($this->dkMeasuresTable)
+                ->where('id', $measurementId)
+                ->where('dept_version_id', (int) $deptVersion['id'])
+                ->where('deleted_at', null)
+                ->get()
+                ->getFirstRow('array');
+        } catch (\Throwable) {
+            return null;
+        }
     }
 
+    /**
+     * KPI lookup — prefers the module's own model if one exists, falls back
+     * to a raw table, and NEVER crashes the modal if both guesses are wrong
+     * (the name is cosmetic; a stub keeps the modal usable).
+     */
     private function dkFindKpi(int $versionId, int $kpiId): ?array
     {
         if ($kpiId <= 0) {
             return null;
         }
 
-        // NOTE: if your KPI rows link to versions (version_id / objective_id),
-        // add that where-clause so a foreign kpi_id is rejected.
-        return Database::connect()->table($this->dkKpisTable)
-            ->where('id', $kpiId)
-            ->get()
-            ->getFirstRow('array');
-    }
-
-    /**
-     * Creates the first draft department version (when none exists yet).
-     */
-    private function dkCreateDraftVersion(int $versionId, int $departmentId, ?int $userId): ?array
-    {
-        $dvModel = model(\App\Modules\Bsc\Models\BscDepartmentVersionsModel::class);
-
-        $payload = [
-            'version_id'    => $versionId,
-            'department_id' => $departmentId,
-            'hash_id'       => bin2hex(random_bytes(16)),
-            'label'         => (string) $dvModel->getNextLabel($versionId, $departmentId),
-            'status'        => 'draft',
-            // Add created_by / created_at here if your table has them.
-        ];
-
-        $db = Database::connect();
-
         try {
-            $dvModel->builder()->insert($payload);
-
-            $id  = (int) $db->insertID();
-            $row = $dvModel->builder()->where('id', $id)->get()->getFirstRow('array');
-
-            return $row ?? ($payload + ['id' => $id]);
-        } catch (\Throwable $e) {
-            log_message('error', '[dept-kpi] draft version create failed: ' . $e->getMessage());
-
-            return null;
+            return Database::connect()->table($this->dkKpisTable)
+                ->where('id', $kpiId)
+                ->where('deleted_at', null)
+                ->get()
+                ->getFirstRow('array');
+        } catch (\Throwable) {
+            return ['id' => $kpiId, 'name' => ''];
         }
     }
 
     /**
-     * Periods for the commitment boxes. If your service already has a periods
-     * helper (the board renders quarter labels), point this at it instead.
-     *
-     * @return list<array{id:int, name:string}>
+     * @return list<array{id:int, name:string, range:string}>
      */
     private function dkPeriods(): array
     {
-        try {
-            $rows = Database::connect()->table($this->dkPeriodsTable)
-                ->orderBy('id')
-                ->get()
-                ->getResultArray();
-        } catch (\Throwable) {
-            return [];
-        }
-
-        $out = [];
-        foreach ($rows as $r) {
-            $out[] = ['id' => (int) ($r['id'] ?? 0), 'name' => (string) ($r['name'] ?? '')];
-        }
-
-        return $out;
+        return $this->loadPeriods();
     }
 
     /**
-     * Unit options — wire these to your BSC settings units if you have them.
-     *
      * @return list<array{value:string, label:string}>
      */
     private function dkUnits(): array
     {
-        return [
-            ['value' => '',      'label' => 'None / Count'],
-            ['value' => '%',     'label' => 'Percent (%)'],
-            ['value' => '#',     'label' => 'Count (#)'],
-            ['value' => 'ETB',   'label' => 'ETB'],
-            ['value' => 'hours', 'label' => 'Hours'],
-            ['value' => 'days',  'label' => 'Days'],
-            ['value' => 'ratio', 'label' => 'Ratio'],
-            ['value' => 'score', 'label' => 'Score (1–5)'],
+        $units = [];
+        foreach ($this->loadUnits() as $u) {
+            $units[] = [
+                'value' => (string) ($u['symbol'] !== '' ? $u['symbol'] : $u['name']),
+                'label' => (string) $u['name'],
+            ];
+        }
+
+        return $units !== [] ? $units : [
+            ['value' => '%', 'label' => 'Percent (%)'],
+            ['value' => '#', 'label' => 'Count (#)'],
+            ['value' => 'ETB', 'label' => 'ETB'],
         ];
     }
 

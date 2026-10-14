@@ -9,12 +9,22 @@
  $kpiName    = (string) ($kpiName ?? '');
 ?>
 <div class="modal fade dkm-modal" id="dkDeleteMeasurementModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+         <div class="modal-content">
 
-            <form class="dkm-form" hx-post="<?= esc($destroyUrl) ?>"
-                  hx-target="#dkModalResponse" hx-swap="innerHTML"
-                  hx-indicator="#dkSpinner">
+             <div class="modal-header dkm-header">
+                 <div class="dkm-header-left">
+                     <span class="dkm-header-ic"><i class="fas fa-trash-can"></i></span>
+                     <div class="min-w-0">
+                         <h5 class="modal-title">Delete measurement?</h5>
+                     </div>
+                 </div>
+                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+             </div>
+
+             <form class="dkm-form" hx-post="<?= esc($destroyUrl) ?>"
+                   hx-target="#dkModalResponse" hx-swap="innerHTML"
+                   hx-indicator="#dkSpinner">
                 <?= csrf_field() ?>
 
                 <div class="modal-body text-center p-4">
@@ -32,10 +42,8 @@
                 </div>
 
                 <div class="modal-footer dkm-footer dkm-footer-center">
-                    <button type="button" class="btn btn-light rounded-3" data-bs-dismiss="modal">Keep it</button>
-                    <button type="submit" class="dkm-del-btn" data-dk-save>
-                        <i class="fas fa-trash-can"></i><span>Delete measurement</span>
-                    </button>
+                    <button type="button" class="btn btn-light rounded-pill px-4 py-2" data-bs-dismiss="modal">Keep it</button>
+                    <button type="submit" class="btn btn-danger rounded-pill px-4 py-2 fw-semibold"><i class="fas fa-trash-can"></i><span>Delete measurement</span></button>
                 </div>
             </form>
         </div>

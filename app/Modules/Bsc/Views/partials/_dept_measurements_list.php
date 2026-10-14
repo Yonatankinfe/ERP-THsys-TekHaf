@@ -39,7 +39,7 @@ foreach ($measurements as $m) {
             $tgts = (array) ($m['targets'] ?? []);
             ?>
             <div class="dkm-card">
-                <span class="dkm-card-accent"></span>
+                
 
                 <div class="dkm-card-main">
                     <div class="dkm-name">
@@ -90,18 +90,21 @@ foreach ($measurements as $m) {
                 <?php endif; ?>
             </div>
         <?php endforeach; ?>
-
-        <div class="dkm-sum <?= abs($weightSum - 100) < 0.05 ? 'ok' : 'warn' ?>">
-            <i class="fas fa-scale-unbalanced"></i> Total weight <?= esc($fmtW($weightSum)) ?>%
+        <div class="col-sm -2">
+            <div class="dkm-sum <?= abs($weightSum - 100) < 0.05 ? 'ok' : 'warn' ?>">
+                <i class="fas fa-scale-unbalanced"></i> Total weight <?= esc($fmtW($weightSum)) ?>%
+            </div>
         </div>
     <?php endif; ?>
 
     <?php if (! $isLocked): ?>
-        <button type="button" class="dkm-add"
-                hx-get="<?= esc($modalUrl) ?>"
-                hx-target="#modals-container" hx-swap="innerHTML"
-                hx-indicator="#dkSpinner">
-            <i class="fas fa-plus"></i> Add measurement<?= $measurements !== [] ? 's' : '' ?>
-        </button>
+        <div class="col-sm-4">
+            <button type="button" class="dkm-add"
+                    hx-get="<?= esc($modalUrl) ?>"
+                    hx-target="#modals-container" hx-swap="innerHTML"
+                    hx-indicator="#dkSpinner">
+                <i class="fas fa-plus"></i> Add measurement<?= $measurements !== [] ? 's' : '' ?>
+            </button>
+    </div>
     <?php endif; ?>
 </div>

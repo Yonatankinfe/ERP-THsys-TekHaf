@@ -6,6 +6,10 @@ use CodeIgniter\Router\RouteCollection;
 
   $routes->group('bsc', static function ($routes): void {
         $routes->match(['GET', 'POST'], '/', 'BscController::list', ['as' => 'bsc-list']);
+        $routes->post('my-tasks/plan/save', 'BscController::saveTaskPlan', ['as' => 'bsc-my-task-plan-save']);
+        $routes->post('my-tasks/plan/use-version', 'BscController::useTaskPlanVersion', ['as' => 'bsc-my-task-plan-use-version']);
+        $routes->post('my-tasks/plan/submit', 'BscController::submitTaskPlan', ['as' => 'bsc-my-task-plan-submit']);
+        $routes->get('my-tasks/supervisor-inbox', 'BscController::supervisorTaskInbox', ['as' => 'bsc-my-task-supervisor-inbox']);
         $routes->get('new', 'BscController::new', ['as' => 'bsc-new']);
         $routes->post('store', 'BscController::store', ['as' => 'bsc-store']);
 
@@ -73,25 +77,50 @@ use CodeIgniter\Router\RouteCollection;
 
 
 
+        // ── Assign Employees: WBS Task Modals (htmx, no refresh) ──
+        $routes->get("department-kpi/{$hashSegment}/assign-employees/task-modal", 'BscEmployeeKpisController::taskModal/$1');
+        $routes->get("department-kpi/{$hashSegment}/version/{$hashSegment}/assign-employees/task-modal", 'BscEmployeeKpisController::taskModal/$1/$2');
+        $routes->get("department-kpi/{$hashSegment}/version/{$hashSegment}/assign-employees/emp-version/{$hashSegment}/task-modal", 'BscEmployeeKpisController::taskModal/$1/$2/$3');
+
+        $routes->post("department-kpi/{$hashSegment}/assign-employees/task-store", 'BscEmployeeKpisController::storeTask/$1');
+        $routes->post("department-kpi/{$hashSegment}/version/{$hashSegment}/assign-employees/task-store", 'BscEmployeeKpisController::storeTask/$1/$2');
+        $routes->post("department-kpi/{$hashSegment}/version/{$hashSegment}/assign-employees/emp-version/{$hashSegment}/task-store", 'BscEmployeeKpisController::storeTask/$1/$2/$3');
+
+        $routes->get("department-kpi/{$hashSegment}/assign-employees/task-edit/(:num)", 'BscEmployeeKpisController::taskEditModal/$1/0/0/$2');
+        $routes->get("department-kpi/{$hashSegment}/version/{$hashSegment}/assign-employees/task-edit/(:num)", 'BscEmployeeKpisController::taskEditModal/$1/$2/0/$3');
+        $routes->get("department-kpi/{$hashSegment}/version/{$hashSegment}/assign-employees/emp-version/{$hashSegment}/task-edit/(:num)", 'BscEmployeeKpisController::taskEditModal/$1/$2/$3/$4');
+
+        $routes->post("department-kpi/{$hashSegment}/assign-employees/task-update/(:num)", 'BscEmployeeKpisController::updateTask/$1/0/0/$2');
+        $routes->post("department-kpi/{$hashSegment}/version/{$hashSegment}/assign-employees/task-update/(:num)", 'BscEmployeeKpisController::updateTask/$1/$2/0/$3');
+        $routes->post("department-kpi/{$hashSegment}/version/{$hashSegment}/assign-employees/emp-version/{$hashSegment}/task-update/(:num)", 'BscEmployeeKpisController::updateTask/$1/$2/$3/$4');
+
+        $routes->get("department-kpi/{$hashSegment}/assign-employees/task-delete/(:num)", 'BscEmployeeKpisController::taskDeleteModal/$1/0/0/$2');
+        $routes->get("department-kpi/{$hashSegment}/version/{$hashSegment}/assign-employees/task-delete/(:num)", 'BscEmployeeKpisController::taskDeleteModal/$1/$2/0/$3');
+        $routes->get("department-kpi/{$hashSegment}/version/{$hashSegment}/assign-employees/emp-version/{$hashSegment}/task-delete/(:num)", 'BscEmployeeKpisController::taskDeleteModal/$1/$2/$3/$4');
+
+        $routes->post("department-kpi/{$hashSegment}/assign-employees/task-destroy/(:num)", 'BscEmployeeKpisController::destroyTask/$1/0/0/$2');
+        $routes->post("department-kpi/{$hashSegment}/version/{$hashSegment}/assign-employees/task-destroy/(:num)", 'BscEmployeeKpisController::destroyTask/$1/$2/0/$3');
+        $routes->post("department-kpi/{$hashSegment}/version/{$hashSegment}/assign-employees/emp-version/{$hashSegment}/task-destroy/(:num)", 'BscEmployeeKpisController::destroyTask/$1/$2/$3/$4');
+
         // ── Department KPI measurements: modal CRUD (htmx, no refresh) ──
-        $routes->get('bsc/department-kpi/(:segment)/measurements-modal', 'BscDepartmentKpisController::measurementsModal/$1');
-        $routes->get('bsc/department-kpi/(:segment)/version/(:segment)/measurements-modal', 'BscDepartmentKpisController::measurementsModal/$1/$2');
+        $routes->get("department-kpi/{$hashSegment}/measurements-modal", 'BscDepartmentKpisController::measurementsModal/$1');
+        $routes->get("department-kpi/{$hashSegment}/version/{$hashSegment}/measurements-modal", 'BscDepartmentKpisController::measurementsModal/$1/$2');
 
-        $routes->post('bsc/department-kpi/(:segment)/measurements', 'BscDepartmentKpisController::storeMeasurements/$1');
-        $routes->post('bsc/department-kpi/(:segment)/version/(:segment)/measurements', 'BscDepartmentKpisController::storeMeasurements/$1/$2');
+        $routes->post("department-kpi/{$hashSegment}/measurements", 'BscDepartmentKpisController::storeMeasurements/$1');
+        $routes->post("department-kpi/{$hashSegment}/version/{$hashSegment}/measurements", 'BscDepartmentKpisController::storeMeasurements/$1/$2');
 
-        $routes->get('bsc/department-kpi/(:segment)/measurement-edit/(:num)', 'BscDepartmentKpisController::measurementEditModal/$1/0/$2');
-        $routes->get('bsc/department-kpi/(:segment)/version/(:segment)/measurement-edit/(:num)', 'BscDepartmentKpisController::measurementEditModal/$1/$2/$3');
-        $routes->post('bsc/department-kpi/(:segment)/measurement-update/(:num)', 'BscDepartmentKpisController::updateMeasurement/$1/0/$2');
-        $routes->post('bsc/department-kpi/(:segment)/version/(:segment)/measurement-update/(:num)', 'BscDepartmentKpisController::updateMeasurement/$1/$2/$3');
+        $routes->get("department-kpi/{$hashSegment}/measurement-edit/(:num)", 'BscDepartmentKpisController::measurementEditModal/$1/0/$2');
+        $routes->get("department-kpi/{$hashSegment}/version/{$hashSegment}/measurement-edit/(:num)", 'BscDepartmentKpisController::measurementEditModal/$1/$2/$3');
+        $routes->post("department-kpi/{$hashSegment}/measurement-update/(:num)", 'BscDepartmentKpisController::updateMeasurement/$1/0/$2');
+        $routes->post("department-kpi/{$hashSegment}/version/{$hashSegment}/measurement-update/(:num)", 'BscDepartmentKpisController::updateMeasurement/$1/$2/$3');
 
-        $routes->get('bsc/department-kpi/(:segment)/measurement-delete/(:num)', 'BscDepartmentKpisController::measurementDeleteModal/$1/0/$2');
-        $routes->get('bsc/department-kpi/(:segment)/version/(:segment)/measurement-delete/(:num)', 'BscDepartmentKpisController::measurementDeleteModal/$1/$2/$3');
-        $routes->post('bsc/department-kpi/(:segment)/measurement-destroy/(:num)', 'BscDepartmentKpisController::destroyMeasurement/$1/0/$2');
-        $routes->post('bsc/department-kpi/(:segment)/version/(:segment)/measurement-destroy/(:num)', 'BscDepartmentKpisController::destroyMeasurement/$1/$2/$3');
+        $routes->get("department-kpi/{$hashSegment}/measurement-delete/(:num)", 'BscDepartmentKpisController::measurementDeleteModal/$1/0/$2');
+        $routes->get("department-kpi/{$hashSegment}/version/{$hashSegment}/measurement-delete/(:num)", 'BscDepartmentKpisController::measurementDeleteModal/$1/$2/$3');
+        $routes->post("department-kpi/{$hashSegment}/measurement-destroy/(:num)", 'BscDepartmentKpisController::destroyMeasurement/$1/0/$2');
+        $routes->post("department-kpi/{$hashSegment}/version/{$hashSegment}/measurement-destroy/(:num)", 'BscDepartmentKpisController::destroyMeasurement/$1/$2/$3');
 
-        $routes->post('bsc/department-kpi/(:segment)/publish', 'BscDepartmentKpisController::publish/$1');
-        $routes->post('bsc/department-kpi/(:segment)/version/(:segment)/publish', 'BscDepartmentKpisController::publish/$1/$2');
+        $routes->post("department-kpi/{$hashSegment}/publish", 'BscDepartmentKpisController::publish/$1');
+        $routes->post("department-kpi/{$hashSegment}/version/{$hashSegment}/publish", 'BscDepartmentKpisController::publish/$1/$2');
     });
      
 

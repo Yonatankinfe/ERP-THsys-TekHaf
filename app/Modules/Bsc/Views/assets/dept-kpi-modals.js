@@ -11,7 +11,7 @@
         var sp = document.createElement('div');
         sp.id = 'dkSpinner';
         sp.className = 'htmx-indicator dk-spinner';
-        sp.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i><span>Working…</span>';
+        sp.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i>';
         document.body.appendChild(sp);
     }
 

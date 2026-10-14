@@ -52,10 +52,11 @@
 
                 <div class="modal-footer dkm-footer">
                     <span class="dkm-count-hint" data-dk-count></span>
-                    <button type="button" class="btn btn-light rounded-3" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="dkm-save-btn" data-dk-save>
+                     <button type="submit" class="dkm-save-btn" data-dk-save>
                         <i class="fas fa-floppy-disk"></i><span>Save measurement</span>
                     </button>
+                    <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal">Cancel</button>
+                   
                 </div>
             </form>
 
@@ -77,11 +78,7 @@
                             <input type="text" name="measurements[0][name]" maxlength="191" required
                                    placeholder="e.g. Payroll turnaround time" autocomplete="off">
                         </div>
-                        <div class="dkm-field dkm-col-desc">
-                            <label>Description</label>
-                            <input type="text" name="measurements[0][description]" maxlength="500"
-                                   placeholder="Optional details or formula notes" autocomplete="off">
-                        </div>
+                        
                         <div class="dkm-field">
                             <label>Unit</label>
                             <select name="measurements[0][unit]">
@@ -112,9 +109,12 @@
                     </div>
 
                     <?php if ($periods !== []): ?>
+                        
                         <div class="dkm-targets" data-dk-targets>
-                            <div class="dkm-targets-title"><i class="fas fa-calendar-week"></i> Quarterly commitments</div>
-                            <div class="dkm-targets-row">
+                            <div class="dkm-targets-title">
+                            <i class="fas fa-calendar-week"></i> Quarterly commitments</div>
+                            <br/>
+                            <div class="dkm-targets-col">
                                 <?php foreach ($periods as $p): ?>
                                     <label class="dkm-target-box">
                                         <span><?= esc((string) ($p['name'] ?? '')) ?></span>

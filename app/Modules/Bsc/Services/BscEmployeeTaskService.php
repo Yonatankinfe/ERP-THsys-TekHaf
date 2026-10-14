@@ -1,0 +1,741 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Bsc\Services;
+
+use App\Modules\Bsc\Models\BscEmployeeTaskBreakdownsModel;
+use App\Modules\Bsc\Models\BscEmployeeTaskPlanVersionsModel;
+use Config\Database;
+
+class BscEmployeeTaskService
+{
+    private const STATUS_DRAFT      = 'draft';
+    private const STATUS_SUBMITTED  = 'submitted';
+    private const STATUS_SUPERSEDED = 'superseded';
+    private const MAX_TASKS         = 250;
+
+    private BscEmployeeTaskBreakdownsModel $breakdowns;
+    private BscEmployeeTaskPlanVersionsModel $plans;
+
+    public function __construct()
+    {
+        $this->breakdowns = model(BscEmployeeTaskBreakdownsModel::class);
+        $this->plans      = model(BscEmployeeTaskPlanVersionsModel::class);
+    }
+
+    /** @return array<string, mixed> */
+    public function getDashboardData(int $userId): array
+    {
+        $db = Database::connect();
+        $employees = $db->table('employees e')
+            ->select('e.id, e.employee_code, e.job_title, e.department_id, e.supervisor_id, u.first_name, u.last_name')
+            ->join('users u', 'u.id = e.user_id', 'left')
+            ->where('e.user_id', $userId)
+            ->where('e.deleted_at', null)
+            ->get()
+            ->getResultArray();
+
+        if ($employees === []) {
+            return [
+                'isEmployee' => false,
+                'tasks' => [],
+                'supervisorSubmissionCount' => $this->countSupervisorSubmissions($userId),
+            ];
+        }
+
+        $employeeIds = array_map(static fn (array $employee): int => (int) $employee['id'], $employees);
+        $latestEmployeeVersions = $db->table('bsc_employee_versions')
+            ->select('MAX(id) AS latest_id')
+            ->where('status', 'published')
+            ->where('deleted_at', null)
+            ->groupBy('dept_version_id')
+            ->get()
+            ->getResultArray();
+        $employeeVersionIds = array_values(array_filter(array_map(
+            static fn (array $version): int => (int) ($version['latest_id'] ?? 0),
+            $latestEmployeeVersions
+        )));
+
+        $assignedTasks = [];
+        if ($employeeVersionIds !== []) {
+            $assignedTasks = $db->table('bsc_employee_kpis ek')
+                ->select(
+                    'ek.id AS assignment_id, ek.employee_id, ek.wbs_code, ek.level, ek.task_description, '
+                    . 'ek.status AS assignment_status, ek.target_pct, ek.actual_pct, ek.progress_pct, '
+                    . 'dk.name AS measurement_name, k.name AS corporate_kpi_name, '
+                    . 'v.title AS scorecard_title, d.title AS department_name, '
+                    . 'e.supervisor_id, u.first_name, u.last_name'
+                )
+                ->join('employees e', 'e.id = ek.employee_id', 'inner')
+                ->join('users u', 'u.id = e.user_id', 'left')
+                ->join('bsc_employee_versions ev', 'ev.id = ek.emp_version_id', 'inner')
+                ->join('bsc_department_kpis dk', 'dk.id = ek.department_kpi_id', 'left')
+                ->join('bsc_kpis k', 'k.id = ek.parent_kpi_id', 'left')
+                ->join('bsc_versions v', 'v.id = ek.version_id', 'left')
+                ->join('departments d', 'd.id = ek.department_id', 'left')
+                ->whereIn('ek.employee_id', $employeeIds)
+                ->whereIn('ek.emp_version_id', $employeeVersionIds)
+                ->where('ek.deleted_at', null)
+                ->where('e.deleted_at', null)
+                ->where('ev.status', 'published')
+                ->orderBy('d.title', 'ASC')
+                ->orderBy('dk.name', 'ASC')
+                ->orderBy('ek.wbs_code', 'ASC')
+                ->get()
+                ->getResultArray();
+        }
+
+        $assignmentIds = array_map(static fn (array $task): int => (int) $task['assignment_id'], $assignedTasks);
+        $versionsByAssignment = [];
+        $tasksByVersion       = [];
+        if ($assignmentIds !== []) {
+            $versionRows = $db->table('bsc_employee_task_plan_versions')
+                ->whereIn('employee_kpi_id', $assignmentIds)
+                ->whereIn('employee_id', $employeeIds)
+                ->orderBy('version_major', 'DESC')
+                ->orderBy('version_minor', 'DESC')
+                ->orderBy('id', 'DESC')
+                ->get()
+                ->getResultArray();
+
+            $versionIds = array_map(static fn (array $version): int => (int) $version['id'], $versionRows);
+            if ($versionIds !== []) {
+                $breakdownRows = $db->table('bsc_employee_task_breakdowns')
+                    ->whereIn('plan_version_id', $versionIds)
+                    ->whereIn('employee_id', $employeeIds)
+                    ->where('deleted_at', null)
+                    ->orderBy('sort_order', 'ASC')
+                    ->orderBy('id', 'ASC')
+                    ->get()
+                    ->getResultArray();
+
+                foreach ($breakdownRows as $row) {
+                    $tasksByVersion[(int) $row['plan_version_id']][] = $this->formatBreakdown($row);
+                }
+            }
+
+            foreach ($versionRows as $versionRow) {
+                $version = $this->formatPlanVersion(
+                    $versionRow,
+                    $tasksByVersion[(int) $versionRow['id']] ?? []
+                );
+                $versionsByAssignment[(int) $versionRow['employee_kpi_id']][] = $version;
+            }
+        }
+
+        $formattedTasks = [];
+        $breakdownCount = 0;
+        $completedCount = 0;
+        foreach ($assignedTasks as $task) {
+            $assignmentId = (int) $task['assignment_id'];
+            $versions     = $versionsByAssignment[$assignmentId] ?? [];
+            $current      = $versions[0] ?? null;
+            $items        = $current['tasks'] ?? [];
+            $breakdownCount += count($items);
+            foreach ($items as $item) {
+                if ($item['progressPct'] >= 100) {
+                    $completedCount++;
+                }
+            }
+
+            $formattedTasks[] = [
+                'assignmentId'      => $assignmentId,
+                'employeeId'        => (int) $task['employee_id'],
+                'hasSupervisor'     => (int) ($task['supervisor_id'] ?? 0) > 0,
+                'wbsCode'           => (string) ($task['wbs_code'] ?? ''),
+                'level'             => (string) ($task['level'] ?? ''),
+                'taskDescription'   => (string) ($task['task_description'] ?? ''),
+                'assignmentStatus'  => (string) ($task['assignment_status'] ?? ''),
+                'targetPct'         => (float) ($task['target_pct'] ?? 0),
+                'actualPct'         => (float) ($task['actual_pct'] ?? 0),
+                'progressPct'       => (float) ($task['progress_pct'] ?? 0),
+                'measurementName'   => (string) ($task['measurement_name'] ?? ''),
+                'corporateKpiName'  => (string) ($task['corporate_kpi_name'] ?? ''),
+                'scorecardTitle'    => (string) ($task['scorecard_title'] ?? ''),
+                'departmentName'    => (string) ($task['department_name'] ?? ''),
+                'employeeName'      => trim((string) ($task['first_name'] ?? '') . ' ' . (string) ($task['last_name'] ?? '')),
+                'versions'          => $versions,
+                'currentVersionId'  => $current['id'] ?? null,
+                'breakdowns'        => $items,
+            ];
+        }
+
+        $employee = $employees[0];
+        return [
+            'isEmployee'       => true,
+            'employeeId'       => (int) $employee['id'],
+            'employeeName'     => trim((string) ($employee['first_name'] ?? '') . ' ' . (string) ($employee['last_name'] ?? '')),
+            'employeeCode'     => (string) ($employee['employee_code'] ?? ''),
+            'hasSupervisor'    => (int) ($employee['supervisor_id'] ?? 0) > 0,
+            'jobTitle'         => (string) ($employee['job_title'] ?? ''),
+            'tasks'            => $formattedTasks,
+            'assignedCount'    => count($formattedTasks),
+            'breakdownCount'   => $breakdownCount,
+            'completedCount'   => $completedCount,
+            'supervisorSubmissionCount' => $this->countSupervisorSubmissions($userId),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    public function getSupervisorInboxData(int $userId): array
+    {
+        $db = Database::connect();
+        $rows = $db->table('bsc_employee_task_plan_versions p')
+            ->select(
+                'p.id AS plan_version_id, p.employee_kpi_id, p.employee_id, p.version_major, p.version_minor, '
+                . 'p.status, p.submitted_at, e.employee_code, e.job_title, '
+                . 'u.first_name, u.last_name, ek.wbs_code, ek.level, ek.task_description, '
+                . 'd.title AS department_name, dk.name AS measurement_name'
+            )
+            ->join('employees e', 'e.id = p.employee_id', 'inner')
+            ->join('users u', 'u.id = e.user_id', 'left')
+            ->join('bsc_employee_kpis ek', 'ek.id = p.employee_kpi_id', 'inner')
+            ->join('departments d', 'd.id = ek.department_id', 'left')
+            ->join('bsc_department_kpis dk', 'dk.id = ek.department_kpi_id', 'left')
+            ->where('p.supervisor_id', $userId)
+            ->where('p.status', self::STATUS_SUBMITTED)
+            ->where('e.deleted_at', null)
+            ->where('ek.deleted_at', null)
+            ->orderBy('p.submitted_at', 'DESC')
+            ->orderBy('p.id', 'DESC')
+            ->get()
+            ->getResultArray();
+
+        $versionIds = array_map(static fn (array $row): int => (int) $row['plan_version_id'], $rows);
+        $tasksByVersion = [];
+        if ($versionIds !== []) {
+            $taskRows = $db->table('bsc_employee_task_breakdowns')
+                ->whereIn('plan_version_id', $versionIds)
+                ->where('deleted_at', null)
+                ->orderBy('sort_order', 'ASC')
+                ->orderBy('id', 'ASC')
+                ->get()
+                ->getResultArray();
+            foreach ($taskRows as $taskRow) {
+                $tasksByVersion[(int) $taskRow['plan_version_id']][] = $this->formatBreakdown($taskRow);
+            }
+        }
+
+        $plans = [];
+        foreach ($rows as $row) {
+            $planId = (int) $row['plan_version_id'];
+            $items  = $tasksByVersion[$planId] ?? [];
+            foreach ($items as &$item) {
+                $item['depth'] = $this->taskDepth($item, $items);
+            }
+            unset($item);
+            $plans[] = [
+                'id'              => $planId,
+                'label'           => 'v' . (int) $row['version_major'] . '.' . (int) $row['version_minor'],
+                'submittedAt'     => (string) ($row['submitted_at'] ?? ''),
+                'employeeName'    => trim((string) ($row['first_name'] ?? '') . ' ' . (string) ($row['last_name'] ?? '')),
+                'employeeCode'    => (string) ($row['employee_code'] ?? ''),
+                'jobTitle'        => (string) ($row['job_title'] ?? ''),
+                'assignmentId'    => (int) $row['employee_kpi_id'],
+                'wbsCode'         => (string) ($row['wbs_code'] ?? ''),
+                'taskDescription' => (string) ($row['task_description'] ?? ''),
+                'level'            => (string) ($row['level'] ?? ''),
+                'departmentName'  => (string) ($row['department_name'] ?? ''),
+                'measurementName' => (string) ($row['measurement_name'] ?? ''),
+                'tasks'           => $items,
+            ];
+        }
+
+        return ['plans' => $plans, 'submissionCount' => count($plans)];
+    }
+
+    /** @return array<string, mixed> */
+    public function saveDraft(int $userId, array $input): array
+    {
+        $assignmentId = (int) ($input['employee_kpi_id'] ?? 0);
+        $assignment   = $this->findOwnedAssignment($userId, $assignmentId);
+        if ($assignment === null) {
+            return $this->failure('The assigned task could not be found.', 404);
+        }
+
+        $normalized = $this->normalizeTasks((array) ($input['tasks'] ?? []));
+        if (isset($normalized['errors'])) {
+            return ['success' => false, 'httpStatus' => 422, 'errors' => $normalized['errors']];
+        }
+        $tasks = $normalized['tasks'];
+
+        $db     = Database::connect();
+        $latest = $this->latestPlan($assignmentId);
+        if ($latest !== null && (string) $latest['status'] === self::STATUS_SUBMITTED) {
+            return $this->failure('This task plan has been submitted and is locked.', 409);
+        }
+
+        $baseVersionId = (int) ($input['base_version_id'] ?? 0);
+        $latestId      = (int) ($latest['id'] ?? 0);
+        if ($baseVersionId !== $latestId) {
+            return $this->failure('A newer task plan version exists. Reload the page before saving.', 409);
+        }
+
+        if ($latest !== null) {
+            $savedTasks = $this->loadVersionTasks((int) $latest['id']);
+            if ($this->canonicalTasks($tasks) === $this->canonicalTasks($savedTasks)) {
+                return [
+                    'success' => true,
+                    'changed' => false,
+                    'version' => $this->formatPlanVersion($latest, $savedTasks),
+                ];
+            }
+        }
+
+        $versionMajor = $latest === null ? 1 : (int) $latest['version_major'];
+        $versionMinor = $latest === null ? 0 : (int) $latest['version_minor'] + 1;
+        $db->transBegin();
+
+        $versionId = $this->plans->insert([
+            'employee_kpi_id' => $assignmentId,
+            'employee_id'     => (int) $assignment['employee_id'],
+            'version_major'   => $versionMajor,
+            'version_minor'   => $versionMinor,
+            'status'          => self::STATUS_DRAFT,
+            'created_by'      => $userId,
+        ], true);
+
+        if (! $versionId) {
+            $db->transRollback();
+            return $this->failure('Could not create a draft version. Please try again.', 500);
+        }
+
+        if ($latest !== null && (string) $latest['status'] === self::STATUS_DRAFT) {
+            $this->plans->update((int) $latest['id'], ['status' => self::STATUS_SUPERSEDED]);
+        }
+
+        $taskIds = [];
+        foreach ($tasks as $index => $task) {
+            $taskId = $this->breakdowns->insert([
+                'employee_kpi_id' => $assignmentId,
+                'employee_id'     => (int) $assignment['employee_id'],
+                'plan_version_id' => (int) $versionId,
+                'parent_id'       => null,
+                'sort_order'      => $index,
+                'title'           => $task['title'],
+                'description'     => $task['description'],
+                'reason'          => $task['reason'],
+                'planned_start'   => $task['plannedStart'],
+                'planned_end'     => $task['plannedEnd'],
+                'estimated_hours' => $task['estimatedHours'],
+                'actual_hours'    => 0,
+                'progress_pct'    => $task['progressPct'],
+                'status'          => $this->statusForProgress($task['progressPct']),
+            ], true);
+
+            if (! $taskId) {
+                $db->transRollback();
+                return $this->failure('Could not save all task details. Please try again.', 500);
+            }
+            $taskIds[$task['id']] = (int) $taskId;
+        }
+
+        foreach ($tasks as $task) {
+            if ($task['parentId'] === null) {
+                continue;
+            }
+            $taskId   = $taskIds[$task['id']] ?? 0;
+            $parentId = $taskIds[$task['parentId']] ?? 0;
+            if ($taskId <= 0 || $parentId <= 0 || ! $this->breakdowns->update($taskId, ['parent_id' => $parentId])) {
+                $db->transRollback();
+                return $this->failure('Could not save the task hierarchy. Please try again.', 500);
+            }
+        }
+
+        if ($db->transStatus() === false) {
+            $db->transRollback();
+            return $this->failure('Could not save the task plan. Please try again.', 500);
+        }
+        $db->transCommit();
+
+        $versionRow = $this->plans->find((int) $versionId);
+        return [
+            'success' => true,
+            'changed' => true,
+            'version' => $this->formatPlanVersion($versionRow ?? [], $this->loadVersionTasks((int) $versionId)),
+        ];
+    }
+
+    /**
+     * Make an older saved version the source for a new current draft.
+     * Historical snapshots remain unchanged for audit history.
+     *
+     * @return array<string, mixed>
+     */
+    public function useVersion(int $userId, array $input): array
+    {
+        $assignmentId = (int) ($input['employee_kpi_id'] ?? 0);
+        $sourceId     = (int) ($input['version_id'] ?? 0);
+        $assignment   = $this->findOwnedAssignment($userId, $assignmentId);
+        if ($assignment === null) {
+            return $this->failure('The assigned task could not be found.', 404);
+        }
+
+        $latest = $this->latestPlan($assignmentId);
+        if ($latest === null || (string) $latest['status'] !== self::STATUS_DRAFT) {
+            return $this->failure('Only an open draft can be made current. Submitted plans are locked.', 409);
+        }
+        if ((int) ($input['base_version_id'] ?? 0) !== (int) $latest['id']) {
+            return $this->failure('A newer task plan version exists. Reload the page before continuing.', 409);
+        }
+
+        $source = Database::connect()->table('bsc_employee_task_plan_versions')
+            ->where('id', $sourceId)
+            ->where('employee_kpi_id', $assignmentId)
+            ->where('employee_id', (int) $assignment['employee_id'])
+            ->get()
+            ->getRowArray();
+        if ($source === null || (int) $source['id'] === (int) $latest['id']) {
+            return $this->failure('Choose a saved version from this assigned task.', 404);
+        }
+        if (! in_array((string) $source['status'], [self::STATUS_DRAFT, self::STATUS_SUPERSEDED], true)) {
+            return $this->failure('This version cannot be used as a draft.', 409);
+        }
+
+        $sourceTasks = $this->loadVersionTasks($sourceId);
+        $result = $this->saveDraft($userId, [
+            'employee_kpi_id' => $assignmentId,
+            'base_version_id' => (int) $latest['id'],
+            'tasks' => $sourceTasks,
+        ]);
+        if (($result['success'] ?? false) === true) {
+            $result['usedVersion'] = 'v' . (int) $source['version_major'] . '.' . (int) $source['version_minor'];
+        }
+
+        return $result;
+    }
+
+    /** @return array<string, mixed> */
+    public function submitDraft(int $userId, array $input): array
+    {
+        $assignmentId = (int) ($input['employee_kpi_id'] ?? 0);
+        $versionId    = (int) ($input['version_id'] ?? 0);
+        $assignment = $this->findOwnedAssignment($userId, $assignmentId);
+        if ($assignment === null) {
+            return $this->failure('The assigned task could not be found.', 404);
+        }
+        $supervisorId = (int) ($assignment['supervisor_id'] ?? 0);
+
+        $latest = $this->latestPlan($assignmentId);
+        if ($latest === null || $versionId <= 0) {
+            return $this->failure('Save a draft before submitting it.', 422);
+        }
+        if ((int) $latest['id'] !== $versionId) {
+            return $this->failure('Only the latest draft version can be submitted.', 409);
+        }
+        if ((string) $latest['status'] !== self::STATUS_DRAFT) {
+            return $this->failure('This version is already submitted or locked.', 409);
+        }
+        if ($this->loadVersionTasks($versionId) === []) {
+            return $this->failure('Add at least one breakdown task before submitting.', 422);
+        }
+
+        $submittedAt = date('Y-m-d H:i:s');
+        if (! $this->plans->update($versionId, [
+            'status'       => self::STATUS_SUBMITTED,
+            'supervisor_id' => $supervisorId > 0 ? $supervisorId : null,
+            'submitted_by' => $userId,
+            'submitted_at' => $submittedAt,
+        ])) {
+            return $this->failure('Could not submit this task plan. Please try again.', 500);
+        }
+
+        $version = $this->plans->find($versionId) ?? array_merge($latest, [
+            'status' => self::STATUS_SUBMITTED,
+            'submitted_at' => $submittedAt,
+        ]);
+        return [
+            'success' => true,
+            'version' => $this->formatPlanVersion($version, $this->loadVersionTasks($versionId)),
+        ];
+    }
+
+    /** @return array<string, mixed>|null */
+    private function findOwnedAssignment(int $userId, int $assignmentId): ?array
+    {
+        if ($userId <= 0 || $assignmentId <= 0) {
+            return null;
+        }
+
+        $db = Database::connect();
+        $latestVersions = $db->table('bsc_employee_versions')
+            ->select('MAX(id) AS latest_id')
+            ->where('status', 'published')
+            ->where('deleted_at', null)
+            ->groupBy('dept_version_id')
+            ->get()
+            ->getResultArray();
+        $versionIds = array_values(array_filter(array_map(
+            static fn (array $version): int => (int) ($version['latest_id'] ?? 0),
+            $latestVersions
+        )));
+        if ($versionIds === []) {
+            return null;
+        }
+
+        return $db->table('bsc_employee_kpis ek')
+            ->select('ek.id, ek.employee_id, ek.wbs_code, ek.task_description, e.supervisor_id')
+            ->join('employees e', 'e.id = ek.employee_id', 'inner')
+            ->join('bsc_employee_versions ev', 'ev.id = ek.emp_version_id', 'inner')
+            ->where('ek.id', $assignmentId)
+            ->where('e.user_id', $userId)
+            ->whereIn('ek.emp_version_id', $versionIds)
+            ->where('ev.status', 'published')
+            ->where('ek.deleted_at', null)
+            ->where('e.deleted_at', null)
+            ->get()
+            ->getRowArray() ?: null;
+    }
+
+    /** @return array<string, mixed>|null */
+    private function latestPlan(int $assignmentId): ?array
+    {
+        return $this->plans->where('employee_kpi_id', $assignmentId)
+            ->orderBy('version_major', 'DESC')
+            ->orderBy('version_minor', 'DESC')
+            ->orderBy('id', 'DESC')
+            ->first();
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function loadVersionTasks(int $versionId): array
+    {
+        $rows = Database::connect()->table('bsc_employee_task_breakdowns')
+            ->where('plan_version_id', $versionId)
+            ->where('deleted_at', null)
+            ->orderBy('sort_order', 'ASC')
+            ->orderBy('id', 'ASC')
+            ->get()
+            ->getResultArray();
+
+        return array_map(fn (array $row): array => $this->formatBreakdown($row), $rows);
+    }
+
+    /** @param list<array<string, mixed>> $tasks @return array{tasks?: list<array<string, mixed>>, errors?: list<string>} */
+    private function normalizeTasks(array $tasks): array
+    {
+        if ($tasks === []) {
+            return ['errors' => ['Add at least one breakdown task before saving a draft.']];
+        }
+        if (count($tasks) > self::MAX_TASKS) {
+            return ['errors' => ['A plan can contain up to ' . self::MAX_TASKS . ' tasks.']];
+        }
+
+        $normalized = [];
+        $ids        = [];
+        $errors     = [];
+        foreach (array_values($tasks) as $index => $task) {
+            if (! is_array($task)) {
+                $errors[] = 'One task contains invalid details.';
+                continue;
+            }
+
+            $idRaw       = $task['id'] ?? null;
+            $parentRaw   = $task['parent_id'] ?? $task['parentId'] ?? null;
+            $id          = is_scalar($idRaw) ? trim((string) $idRaw) : '';
+            $parentId    = is_scalar($parentRaw) ? trim((string) $parentRaw) : '';
+            $title       = $this->textValue($task['title'] ?? '');
+            $start       = $this->textValue($task['planned_start'] ?? $task['plannedStart'] ?? '');
+            $end         = $this->textValue($task['planned_end'] ?? $task['plannedEnd'] ?? '');
+            $reason      = $this->textValue($task['reason'] ?? '');
+            $description = $this->textValue($task['description'] ?? '');
+            $hoursRaw = $task['estimated_hours'] ?? $task['estimatedHours'] ?? null;
+            $progressRaw = $task['progress_pct'] ?? $task['progressPct'] ?? 0;
+
+            if ($parentRaw !== null && ! is_scalar($parentRaw)) {
+                $errors[] = 'A task parent must be another task in this plan.';
+            }
+            if ($id === '' || mb_strlen($id) > 80 || isset($ids[$id])) {
+                $errors[] = 'Each breakdown task must have a unique task identifier.';
+            } else {
+                $ids[$id] = $index;
+            }
+            if ($title === '' || mb_strlen($title) > 191) {
+                $errors[] = 'Every task needs a title of 191 characters or fewer.';
+            }
+            if (! $this->validDate($start) || ! $this->validDate($end) || $end < $start) {
+                $errors[] = 'Enter a valid planned start and finish date for each task.';
+            }
+            if (! is_numeric($hoursRaw) || (float) $hoursRaw < 0.25 || (float) $hoursRaw > 999999) {
+                $errors[] = 'Planned hours must be at least 0.25 for every task.';
+            }
+            if ($reason === '' || mb_strlen($reason) > 5000) {
+                $errors[] = 'Add a reason for each task and its planned time (up to 5,000 characters).';
+            }
+            if (mb_strlen($description) > 5000) {
+                $errors[] = 'Task descriptions must be 5,000 characters or fewer.';
+            }
+            if (! is_numeric($progressRaw) || (float) $progressRaw < 0 || (float) $progressRaw > 100) {
+                $errors[] = 'Task progress must be between 0 and 100 percent.';
+            }
+
+            $normalized[] = [
+                'id'             => $id,
+                'parentId'       => $parentId === '' ? null : $parentId,
+                'title'          => $title,
+                'description'    => $description,
+                'reason'         => $reason,
+                'plannedStart'   => $start,
+                'plannedEnd'     => $end,
+                'estimatedHours' => is_numeric($hoursRaw) ? round((float) $hoursRaw, 2) : 0,
+                'progressPct'    => is_numeric($progressRaw) ? round((float) $progressRaw, 2) : 0,
+            ];
+        }
+
+        if ($errors !== []) {
+            return ['errors' => array_values(array_unique($errors))];
+        }
+
+        $byId = [];
+        foreach ($normalized as $task) {
+            $byId[$task['id']] = $task;
+        }
+        foreach ($normalized as $task) {
+            if ($task['parentId'] !== null && ! isset($byId[$task['parentId']])) {
+                $errors[] = 'A task refers to a parent that is not in this plan.';
+            }
+            if ($task['parentId'] === $task['id']) {
+                $errors[] = 'A task cannot be its own parent.';
+            }
+        }
+
+        $depths = [];
+        $visiting = [];
+        $depthFor = function (string $id) use (&$depthFor, &$depths, &$visiting, $byId): int {
+            if (isset($depths[$id])) {
+                return $depths[$id];
+            }
+            if (isset($visiting[$id])) {
+                return -1;
+            }
+            $visiting[$id] = true;
+            $parentId = $byId[$id]['parentId'];
+            $depth = $parentId === null ? 1 : (isset($byId[$parentId]) ? $depthFor($parentId) + 1 : 99);
+            unset($visiting[$id]);
+            $depths[$id] = $depth;
+            return $depth;
+        };
+
+        foreach ($normalized as $task) {
+            $depth = $depthFor($task['id']);
+            if ($depth < 1) {
+                $errors[] = 'The task hierarchy contains a parent-child loop.';
+            }
+        }
+
+        return $errors === [] ? ['tasks' => $normalized] : ['errors' => array_values(array_unique($errors))];
+    }
+
+    /** @param list<array<string, mixed>> $tasks */
+    private function canonicalTasks(array $tasks): string
+    {
+        $positions = [];
+        foreach (array_values($tasks) as $index => $task) {
+            $positions[(string) ($task['id'] ?? '')] = $index;
+        }
+
+        $canonical = [];
+        foreach (array_values($tasks) as $task) {
+            $parentId = $task['parentId'] ?? null;
+            $canonical[] = [
+                'parent'          => $parentId === null ? null : ($positions[(string) $parentId] ?? -1),
+                'title'           => trim((string) ($task['title'] ?? '')),
+                'description'     => trim((string) ($task['description'] ?? '')),
+                'reason'          => trim((string) ($task['reason'] ?? '')),
+                'plannedStart'    => (string) ($task['plannedStart'] ?? ''),
+                'plannedEnd'      => (string) ($task['plannedEnd'] ?? ''),
+                'estimatedHours'  => round((float) ($task['estimatedHours'] ?? 0), 2),
+                'progressPct'     => round((float) ($task['progressPct'] ?? 0), 2),
+            ];
+        }
+
+        return json_encode($canonical, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '[]';
+    }
+
+    private function validDate(string $value): bool
+    {
+        $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+        return $date !== false && $date->format('Y-m-d') === $value;
+    }
+
+    private function textValue(mixed $value): string
+    {
+        return is_scalar($value) ? trim((string) $value) : '';
+    }
+
+    private function countSupervisorSubmissions(int $userId): int
+    {
+        return (int) Database::connect()->table('bsc_employee_task_plan_versions')
+            ->where('supervisor_id', $userId)
+            ->where('status', self::STATUS_SUBMITTED)
+            ->countAllResults();
+    }
+
+    /** @param array<string, mixed> $task @param list<array<string, mixed>> $tasks */
+    private function taskDepth(array $task, array $tasks): int
+    {
+        $byId = [];
+        foreach ($tasks as $item) {
+            $byId[(int) $item['id']] = $item;
+        }
+        $depth   = 1;
+        $parent  = $task['parentId'] ?? null;
+        $visited = [(int) $task['id'] => true];
+        while ($parent !== null && isset($byId[(int) $parent])) {
+            if (isset($visited[(int) $parent])) {
+                break;
+            }
+            $visited[(int) $parent] = true;
+            $depth++;
+            $parent = $byId[(int) $parent]['parentId'] ?? null;
+        }
+        return $depth;
+    }
+
+    private function statusForProgress(float $progress): string
+    {
+        return $progress >= 100 ? 'Completed' : ($progress > 0 ? 'In Progress' : 'Not Started');
+    }
+
+    /** @return array<string, mixed> */
+    private function formatBreakdown(array $row): array
+    {
+        return [
+            'id'             => (int) ($row['id'] ?? 0),
+            'parentId'       => isset($row['parent_id']) && (int) $row['parent_id'] > 0 ? (int) $row['parent_id'] : null,
+            'title'          => (string) ($row['title'] ?? ''),
+            'description'    => (string) ($row['description'] ?? ''),
+            'reason'         => (string) ($row['reason'] ?? ''),
+            'plannedStart'   => (string) ($row['planned_start'] ?? ''),
+            'plannedEnd'     => (string) ($row['planned_end'] ?? ''),
+            'estimatedHours' => (float) ($row['estimated_hours'] ?? 0),
+            'actualHours'    => (float) ($row['actual_hours'] ?? 0),
+            'progressPct'    => (float) ($row['progress_pct'] ?? 0),
+            'status'         => (string) ($row['status'] ?? 'Not Started'),
+        ];
+    }
+
+    /** @param list<array<string, mixed>> $tasks @return array<string, mixed> */
+    private function formatPlanVersion(array $row, array $tasks): array
+    {
+        $major = (int) ($row['version_major'] ?? 1);
+        $minor = (int) ($row['version_minor'] ?? 0);
+        return [
+            'id'          => (int) ($row['id'] ?? 0),
+            'label'       => 'v' . $major . '.' . $minor,
+            'versionMajor'=> $major,
+            'versionMinor'=> $minor,
+            'status'      => (string) ($row['status'] ?? self::STATUS_DRAFT),
+            'createdAt'   => (string) ($row['created_at'] ?? ''),
+            'submittedAt' => (string) ($row['submitted_at'] ?? ''),
+            'tasks'       => $tasks,
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function failure(string $message, int $httpStatus): array
+    {
+        return ['success' => false, 'httpStatus' => $httpStatus, 'errors' => [$message]];
+    }
+}

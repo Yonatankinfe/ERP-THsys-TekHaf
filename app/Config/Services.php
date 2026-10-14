@@ -200,4 +200,13 @@ class Services extends BaseService
 
         return new \App\Modules\Bsc\Services\DepartmentKpiService();
     }
+
+    public static function employeeKpiService(bool $getShared = true)
+    {
+        if ($getShared) {
+            return static::getSharedInstance('employeeKpiService');
+        }
+
+        return new \App\Modules\Bsc\Services\EmployeeKpiService();
+    }
 }
