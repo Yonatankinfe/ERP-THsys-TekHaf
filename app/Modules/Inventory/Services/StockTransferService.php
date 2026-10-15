@@ -274,6 +274,7 @@ class StockTransferService
         $sourceWarehouseId = (int) ($header['source_warehouse_id'] ?? 0);
         $targetWarehouseId = (int) ($header['target_warehouse_id'] ?? 0);
         $transferDate      = (string) ($header['transfer_date'] ?? date('Y-m-d'));
+        $truckPlate             = isset($header['truck_plate']) ? trim((string) $header['truck_plate']) : null;
         $notes             = isset($header['notes']) ? trim((string) $header['notes']) : null;
 
         if ($sourceWarehouseId <= 0 || $targetWarehouseId <= 0) {

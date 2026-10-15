@@ -1,13 +1,13 @@
 <?php
 /**
- * Stock Transfer action modal — reject / dispatch / receive.
+ * Stock Transfer action modal — approvalRequest / reject / dispatch / receive.
  *
  * Same .po-modal chrome as the rest of the ERP (see the Production quality
  * modal). Field names, hx-* wiring and line-item inputs are unchanged;
  * only the presentation is new.
  *
  * @var \App\Modules\Inventory\Entities\StockTransferEntity $transfer
- * @var string $action    'reject' | 'dispatch' | 'receive'
+ * @var string $action    'approvalRequest' | 'reject' | 'dispatch' | 'receive'
  * @var string $adminLink
  * @var string|null $from
  */
@@ -16,16 +16,156 @@ $isFromShow = ($from ?? '') === 'show';
 $rowTarget  = '#transfer-row-' . (int) $transfer->id;
 $formTarget = $isFromShow ? 'this' : $rowTarget;
 $formSwap   = $isFromShow ? 'none' : 'outerHTML';
+$formId   = 'stock-transfer-form';
+$formSubmitId   = 'stock-transfer-submit';
+$formSubmitIndicator   = '#stock-transfer-submit-indicator';
+$formSubmitIndicatorId   = 'stock-transfer-submit-indicator';
 ?>
 <div id="modal-backdrop" class="modal-backdrop fade"></div>
 <div class="modal fade d-block po-modal" id="modal" tabindex="-1" role="dialog"
      aria-modal="true" aria-labelledby="st-modal-title">
 
-    <div class="modal-dialog modal-dialog-centered <?= in_array($action, ['dispatch', 'receive'], true) ? 'modal-lg' : '' ?>">
+    <div class="modal-dialog modal-dialog-centered <?= in_array($action, ['approvalRequest', 'dispatch', 'receive'], true) ? 'modal-lg' : '' ?>">
         <div class="modal-content">
 
-            <!-- ================= REJECTION ================= -->
-            <?php if ($action === 'reject'): ?>
+
+            <!-- ================= APPROVAL REQUEST ================= -->
+<?php if ($action === 'approvalRequest'): ?>
+    <?php
+        // Read-only totals for the review footer
+        $totalRequested = 0.0;
+        foreach ($transfer->items as $item) {
+            $totalRequested += (float) $item->requested_qty;
+        }
+        $lineCount = count($transfer->items);
+    ?>
+    <div class="po-modal__head">
+        <span class="po-modal__icon po-modal__icon--primary" aria-hidden="true">
+            <i class="fas fa-paper-plane"></i>
+        </span>
+        <div class="po-modal__head-text">
+            <h5 class="po-modal__title" id="st-modal-title">Submit for Approval</h5>
+            <p class="po-modal__subtitle">
+                #<?= esc($transfer->transfer_number) ?> ·
+                <?= $lineCount ?> line<?= $lineCount === 1 ? '' : 's' ?>
+            </p>
+        </div>
+        <button type="button" class="btn-close po-modal__close" aria-label="Close"
+                onclick="closeModal()"></button>
+    </div>
+
+    <form id="<?= $formId ?>" 
+            method="post"
+            hx-post="<?= $adminLink . 'submit-approval/' . (int) $transfer->id ?>"
+            hx-target="<?= $formTarget ?>"
+            hx-swap="<?= $formSwap ?>"
+            hx-indicator="<?= $formSubmitIndicator ?>"
+          >
+        <?= csrf_field() ?>
+        <input type="hidden" name="from" value="<?= esc($from ?? '') ?>">
+
+        <div class="po-modal__body">
+            <div class="st-route">
+                <span class="st-route__node">
+                    <i class="fas fa-warehouse" aria-hidden="true"></i>
+                    <?= esc($transfer->source_warehouse_name) ?>
+                </span>
+                <i class="fas fa-arrow-right st-route__arrow" aria-hidden="true"></i>
+                <span class="st-route__node st-route__node--to">
+                    <i class="fas fa-location-dot" aria-hidden="true"></i>
+                    <?= esc($transfer->target_warehouse_name) ?>
+                </span>
+            </div>
+
+            <div class="po-hint po-hint--info mb-3" role="note">
+                <i class="fas fa-circle-info" aria-hidden="true"></i>
+                <span>
+                    Review the route and quantities below — nothing here can be edited.
+                    Submitting locks this draft and routes the voucher for approval;
+                    dispatch and receiving stay locked until it is approved or rejected.
+                </span>
+            </div>
+
+            <!-- Read-only requisition summary -->
+            <div class="po-context">               
+
+
+                <div class="po-context__row">
+                    <span class="po-context__label">Transfer date</span>
+                    <span class="po-context__value"><?= esc(date('Y-m-d', strtotime((string) $transfer->transfer_date))) ?></span>
+                </div>
+                    <div class="po-context__row">
+                        <span class="po-context__label">Transfer number</span>
+                        <span class="po-context__value"><?= esc($transfer->transfer_number ) ?></span>
+                    </div>                
+                <?php if (! empty($transfer->truck_plate)): ?>
+                    <div class="po-context__row">
+                        <span class="po-context__label">Truck plate</span>
+                        <span class="po-context__value"><?= esc($transfer->truck_plate) ?></span>
+                    </div>
+                <?php endif; ?>
+
+                <?php if (! empty($transfer->notes)): ?>
+                    <div class="po-context__row">
+                        <span class="po-context__label">Notes / purpose</span>
+                        <span class="po-context__wrap"><?= esc($transfer->notes) ?></span>
+                    </div>
+                <?php endif; ?>
+            </div>            
+
+            <!-- Read-only requisition summary -->
+            <div class="st-table-wrap">
+                <table class="st-table">
+                    <thead>
+                        <tr>
+                            <th scope="col"><?= lang('Inventory.materialOrItem') ?? 'Material / Item' ?></th>
+                            <th scope="col" class="st-th--num"><?= lang('Inventory.requested') ?? 'Requested' ?></th>
+                            <th scope="col" class="st-th--num"><?= lang('Inventory.unitCost') ?? 'Unit Cost' ?></th>
+                            <th scope="col" class="st-th--num"><?= lang('Inventory.totalCost') ?? 'Total Cost' ?></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($transfer->items as $item): ?>
+                            <tr>
+                                <td>
+                                    <div class="st-item__title"><?= esc($item->item_title ?? '') ?></div>
+                                    <div class="st-item__code"><?= esc($item->item_code ?? 'ITEM') ?></div>
+                                </td>
+                                <td class="st-td--num"><?= number_format((float) $item->requested_qty, 2) ?></td>
+                                <td class="st-td--num"><?= number_format((float) $item->unit_cost, 2) ?></td>
+                                <td class="st-td--num"><?= number_format((float) $item->total_cost, 2) ?></td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="st-tally is-ok">
+                <i class="fas fa-check" aria-hidden="true"></i>
+                <span>
+                    <?= $lineCount ?> line<?= $lineCount === 1 ? '' : 's' ?> ·
+                    total requested qty <strong><?= number_format($totalRequested, 2) ?></strong>
+                </span>
+            </div>
+        </div>
+
+        <div class="po-modal__foot">
+
+            <button type="submit" class="po-modal__btn po-modal__btn--primary" id="<?= $formSubmitId ?>">
+                <span id="<?= $formSubmitIndicatorId ?>" class="htmx-indicator spinner-border spinner-border-sm me-1 d-none" role="status"></span>                
+                <i class="fas fa-paper-plane" aria-hidden="true"></i>
+                Submit for Approval
+            </button>
+            <button type="button" class="po-modal__btn po-modal__btn--ghost" onclick="closeModal()">
+                Cancel
+            </button>
+            
+        </div>
+    </form>
+
+        <!-- ================= REJECTION ================= -->
+        <?php elseif ($action === 'reject'): ?>
+            
                 <div class="po-modal__head">
                     <span class="po-modal__icon po-modal__icon--danger" aria-hidden="true">
                         <i class="fas fa-ban"></i>
@@ -424,4 +564,49 @@ $formSwap   = $isFromShow ? 'none' : 'outerHTML';
     document.addEventListener('keydown', onKeydown);
     openModal();
 })();
+</script>
+
+
+
+<script>
+// Handle form submission button state
+document.getElementById('<?= $formId ?>')?.addEventListener('htmx:configRequest', function(evt) {
+    
+    // Show loading state on button
+    const submitBtn = document.getElementById('<?= $formSubmitId ?>');
+    const indicator = document.getElementById('<?= $formSubmitIndicatorId ?>');
+    if (submitBtn && indicator) {
+        submitBtn.disabled = true;
+        indicator.classList.remove('d-none');
+        const icon = submitBtn.querySelector('i');
+        if (icon) icon.style.display = 'none';
+    }
+});
+
+// Reset button state after request
+document.getElementById('<?= $formId ?>')?.addEventListener('htmx:afterRequest', function(evt) {
+    const submitBtn = document.getElementById('<?= $formSubmitId ?>');
+    const indicator = document.getElementById('<?= $formSubmitIndicatorId ?>');
+    if (submitBtn && indicator) {
+        submitBtn.disabled = false;
+        indicator.classList.add('d-none');
+        const icon = submitBtn.querySelector('i');
+        if (icon) icon.style.display = 'inline-block';
+    }
+    
+    // Check if response is JSON
+    const contentType = evt.detail.xhr.getResponseHeader('Content-Type');
+    if (contentType && contentType.includes('application/json')) {
+        try {
+            const response = JSON.parse(evt.detail.xhr.response);
+            if (response.success) {
+                // Close modal and reload after delay
+                setTimeout(closeModal, 1500);
+                setTimeout(() => window.location.reload(), 2000);
+            }
+        } catch(e) {
+            // Not JSON, keep HTML response
+        }
+    }
+});
 </script>

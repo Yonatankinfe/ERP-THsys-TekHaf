@@ -243,7 +243,7 @@ class StockTransfersController extends AdminController
         // $transfer = $this->transferService->getTransferWithItems($id);
         $transfer = $this->transferService->getTransferByHashId($hashId);
         if ($transfer === null) {
-            return redirect()->to($this->adminLink)->with('error', "Stock Transfer #{$id} not found.");
+            return redirect()->to($this->adminLink)->with('error', "Stock Transfer #{$hashId} not found.");
         }
 
         $warehouses = $this->warehouseService->getActiveWarehousesList();
@@ -308,6 +308,7 @@ class StockTransfersController extends AdminController
             'source_warehouse_id' => $this->request->getPost('source_warehouse_id'),
             'target_warehouse_id' => $this->request->getPost('target_warehouse_id'),
             'transfer_date'       => $this->request->getPost('transfer_date'),
+            'truck_plate'       => $this->request->getPost('truck_plate'),
             'notes'               => $this->request->getPost('notes'),
         ];
 
@@ -491,6 +492,45 @@ class StockTransfersController extends AdminController
          return $items;
      }
 
+
+    /**
+     * Show approval modal
+     */
+    public function approvalModal(int $id): ResponseInterface|string
+    {
+        $userId = (int) (auth()->id() ?? 1);
+
+        $action = trim((string) ($this->request->getGet('action') ?? 'create'));
+
+        $permission = match ($action) {
+            'create'   => 'stocktransfers.create',
+            'dispatch' => 'stocktransfers.dispatch',
+            'receive'  => 'stocktransfers.receive',
+            default    => 'stocktransfers.view',
+        };
+
+        if (! $this->authorize($permission)) {
+            return $this->unauthorizedResponse();
+        }
+
+        try {
+        $transfer = $this->transferService->getTransferWithItems($id);
+        if ($transfer === null) {
+            return $this->response->setStatusCode(200)->setBody($this->renderOobAlert('danger', 'Transfer not found.'));
+        }            
+
+        return view($this->viewPrefix . 'partials/approval_modal', [
+            'transfer'  => $transfer,
+            'action'    => $action,
+            'from'      => $this->getFromContext(),
+            'adminLink' => $this->adminLink,
+        ]);
+        } catch (\Exception $e) {
+            return alert('danger', $e->getMessage());
+        }
+    }
+
+
     /**
      * HTMX endpoint: submit draft transfer for approval.
      */
@@ -500,6 +540,10 @@ class StockTransfersController extends AdminController
             return $this->unauthorizedResponse();
         }
 
+        //return $this->response->setStatusCode(200)->setBody($this->renderOobAlert('danger', 'Testing...'));
+        return alert('success', 'Testing');
+
+
         $userId = (int) (auth()->id() ?? 1);
 
         try {
@@ -508,7 +552,7 @@ class StockTransfersController extends AdminController
 
             if ($this->getFromContext() === 'show') {
                 session()->setFlashdata('message', "Transfer #{$transfer->transfer_number} submitted for managerial approval.");
-                return $this->response->setHeader('HX-Redirect', $this->adminLink . 'show/' . $id)->setBody('');
+                return $this->response->setHeader('HX-Redirect', $this->adminLink . 'show/' . $transfer->hash_id)->setBody('');
             }
 
             $alertHtml = $this->renderOobAlert('success', "Transfer #{$transfer->transfer_number} submitted for managerial approval.");
@@ -519,7 +563,7 @@ class StockTransfersController extends AdminController
 
             return $this->response->setBody($rowHtml . $alertHtml);
         } catch (Throwable $e) {
-            return $this->response->setStatusCode(400)->setBody($this->renderOobAlert('danger', $e->getMessage()));
+            return $this->response->setStatusCode(200)->setBody($this->renderOobAlert('danger', $e->getMessage()));
         }
     }
 
@@ -540,7 +584,7 @@ class StockTransfersController extends AdminController
 
             if ($this->getFromContext() === 'show') {
                 session()->setFlashdata('message', "Transfer #{$transfer->transfer_number} approved successfully.");
-                return $this->response->setHeader('HX-Redirect', $this->adminLink . 'show/' . $id)->setBody('');
+                return $this->response->setHeader('HX-Redirect', $this->adminLink . 'show/' . $transfer->hash_id)->setBody('');
             }
 
             $alertHtml = $this->renderOobAlert('success', "Transfer #{$transfer->transfer_number} approved successfully.");
@@ -551,18 +595,19 @@ class StockTransfersController extends AdminController
 
             return $this->response->setBody($rowHtml . $alertHtml);
         } catch (Throwable $e) {
-            return $this->response->setStatusCode(400)->setBody($this->renderOobAlert('danger', $e->getMessage()));
+            return $this->response->setStatusCode(200)->setBody($this->renderOobAlert('danger', $e->getMessage()));
         }
     }
 
     /**
-     * HTMX endpoint: render status modal (reject, dispatch, or receive).
+     * HTMX endpoint: render status modal (approvalRequest, reject, dispatch, or receive).
      */
     public function statusModal(int $id): ResponseInterface|string
     {
-        $action = trim((string) ($this->request->getGet('action') ?? 'reject'));
+        $action = trim((string) ($this->request->getGet('action') ?? 'approvalRequest'));
 
         $permission = match ($action) {
+            'approvalRequest'   => 'stocktransfers.create',
             'reject'   => 'stocktransfers.approve',
             'dispatch' => 'stocktransfers.dispatch',
             'receive'  => 'stocktransfers.receive',
@@ -575,7 +620,7 @@ class StockTransfersController extends AdminController
 
         $transfer = $this->transferService->getTransferWithItems($id);
         if ($transfer === null) {
-            return $this->response->setStatusCode(404)->setBody($this->renderOobAlert('danger', 'Transfer not found.'));
+            return $this->response->setStatusCode(200)->setBody($this->renderOobAlert('danger', 'Transfer not found.'));
         }
 
         return view($this->viewPrefix . 'partials/status_modal', [
@@ -604,7 +649,7 @@ class StockTransfersController extends AdminController
 
             if ($this->getFromContext() === 'show') {
                 session()->setFlashdata('message', "Transfer #{$transfer->transfer_number} was rejected.");
-                return $this->response->setHeader('HX-Redirect', $this->adminLink . 'show/' . $id)->setBody('');
+                return $this->response->setHeader('HX-Redirect', $this->adminLink . 'show/' . $transfer->hash_id)->setBody('');
             }
 
             $alertHtml = $this->renderOobAlert('warning', "Transfer #{$transfer->transfer_number} was rejected.");
@@ -617,7 +662,7 @@ class StockTransfersController extends AdminController
                 ->setHeader('HX-Trigger', 'closeModal')
                 ->setBody($rowHtml . $alertHtml);
         } catch (Throwable $e) {
-            return $this->response->setStatusCode(400)->setBody($this->renderOobAlert('danger', $e->getMessage()));
+            return $this->response->setStatusCode(200)->setBody($this->renderOobAlert('danger', $e->getMessage()));
         }
     }
 
@@ -639,7 +684,7 @@ class StockTransfersController extends AdminController
 
             if ($this->getFromContext() === 'show') {
                 session()->setFlashdata('message', "Transfer #{$transfer->transfer_number} dispatched. Stock deducted from source warehouse.");
-                return $this->response->setHeader('HX-Redirect', $this->adminLink . 'show/' . $id)->setBody('');
+                return $this->response->setHeader('HX-Redirect', $this->adminLink . 'show/' . $transfer->hash_id)->setBody('');
             }
 
             $alertHtml = $this->renderOobAlert('success', "Transfer #{$transfer->transfer_number} dispatched. Stock deducted from source warehouse.");
@@ -652,7 +697,7 @@ class StockTransfersController extends AdminController
                 ->setHeader('HX-Trigger', 'closeModal')
                 ->setBody($rowHtml . $alertHtml);
         } catch (Throwable $e) {
-            return $this->response->setStatusCode(400)->setBody($this->renderOobAlert('danger', $e->getMessage()));
+            return $this->response->setStatusCode(200)->setBody($this->renderOobAlert('danger', $e->getMessage()));
         }
     }
 
@@ -679,7 +724,7 @@ class StockTransfersController extends AdminController
 
             if ($this->getFromContext() === 'show') {
                 session()->setFlashdata('message', $msg);
-                return $this->response->setHeader('HX-Redirect', $this->adminLink . 'show/' . $id)->setBody('');
+                return $this->response->setHeader('HX-Redirect', $this->adminLink . 'show/' . $transfer->hash_id)->setBody('');
             }
 
             $alertHtml = $this->renderOobAlert('success', $msg);
@@ -692,7 +737,7 @@ class StockTransfersController extends AdminController
                 ->setHeader('HX-Trigger', 'closeModal')
                 ->setBody($rowHtml . $alertHtml);
         } catch (Throwable $e) {
-            return $this->response->setStatusCode(400)->setBody($this->renderOobAlert('danger', $e->getMessage()));
+            return $this->response->setStatusCode(200)->setBody($this->renderOobAlert('danger', $e->getMessage()));
         }
     }
 
@@ -712,7 +757,7 @@ class StockTransfersController extends AdminController
 
             return $this->response->setBody($this->renderOobAlert('success', "Draft Transfer #{$id} deleted."));
         } catch (Throwable $e) {
-            return $this->response->setStatusCode(400)->setBody($this->renderOobAlert('danger', $e->getMessage()));
+            return $this->response->setStatusCode(200)->setBody($this->renderOobAlert('danger', $e->getMessage()));
         }
     }
 
@@ -737,7 +782,7 @@ class StockTransfersController extends AdminController
         $message = 'Access Denied: You do not have permission for this stock transfer action.';
 
         if ($this->request->hasHeader('HX-Request')) {
-            return $this->response->setStatusCode(403)->setBody(
+            return $this->response->setStatusCode(200)->setBody(
                 $this->renderOobAlert('danger', $message)
             );
         }
@@ -768,7 +813,7 @@ class StockTransfersController extends AdminController
 
         return <<<HTML
         <div id="alerts-wrapper" hx-swap-oob="innerHTML">
-            <div class="alert {$bgClass} alert-dismissible fade show shadow-sm mb-3" role="alert">
+            <div class="alert {$bgClass} alert-dismissible fade show shadow-sm mb-3 w-100" style="text-align: left; display: block;" role="alert">
                 <i class="fas {$icon} me-2"></i>
                 <span>{$escapedMsg}</span>
                 <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>

@@ -31,8 +31,13 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Inventory\Controllers'],
         $routes->get('searchItems/', 'StockTransfersController::searchItems');
         $routes->get('getItemDetails', 'StockTransfersController::getItemDetails', ['as' => 'stock-transfer-get-item-details']);
         $routes->get('getItemDetails/', 'StockTransfersController::getItemDetails');
+        
+
+        // HTMX modal
+        $routes->get('approval-modal/(:segment)', 'StockTransfersController::approvalModal/$1', ['as' => 'stock-transfer-approval-modal']);        
         $routes->get('status-modal/(:num)', 'StockTransfersController::statusModal/$1', ['as' => 'stock-transfer-status-modal']);
         $routes->post('submit-approval/(:num)', 'StockTransfersController::submitApproval/$1', ['as' => 'stock-transfer-submit-approval']);
+
         $routes->post('approve/(:num)', 'StockTransfersController::approve/$1', ['as' => 'stock-transfer-approve']);
         $routes->post('reject/(:num)', 'StockTransfersController::reject/$1', ['as' => 'stock-transfer-reject']);
         $routes->post('dispatch/(:num)', 'StockTransfersController::dispatch/$1', ['as' => 'stock-transfer-dispatch']);

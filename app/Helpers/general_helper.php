@@ -602,6 +602,15 @@ if (!function_exists("renderStepper")) {
                 "approved" => "Approved",
                 "issued" => "Issued"
             ],
+            "stock_transfers" => [
+                "draft" => "Draft",
+                "requested" => "Pending Supervisor",
+                "approved" => "Approved",
+                "dispatched" => "Dispatched",
+                "received" => "Received"
+            ],
+
+
             "maintenance_request" => [
                 "draft" => "Draft",
                 "requested" => "Request",
