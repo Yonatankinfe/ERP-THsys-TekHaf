@@ -20,8 +20,8 @@ class BscEmployeeTaskBreakdownsModel extends Model
 
     protected $allowedFields = [
         'employee_kpi_id', 'employee_id', 'plan_version_id', 'parent_id', 'sort_order',
-        'title', 'description', 'reason',
-        'planned_start', 'planned_end', 'estimated_hours', 'actual_hours',
+        'task_key', 'title', 'description', 'reason',
+        'planned_start', 'planned_end', 'task_type', 'schedule_details', 'estimated_hours', 'actual_hours',
         'progress_pct', 'status',
     ];
 }
