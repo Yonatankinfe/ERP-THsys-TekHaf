@@ -45,6 +45,16 @@ class BscEmployeeTaskService
         }
 
         $employeeIds = array_map(static fn (array $employee): int => (int) $employee['id'], $employees);
+        $activityRows = $db->table('bsc_employee_task_activity')
+            ->select('id, employee_kpi_id, task_key, task_title, event_type, old_value, new_value, created_at')
+            ->whereIn('employee_id', $employeeIds)
+            ->where('created_at >=', date('Y-m-d 00:00:00', strtotime('-364 days')))
+            ->orderBy('created_at', 'ASC')
+            ->orderBy('id', 'ASC')
+            ->get()
+            ->getResultArray();
+        $activity = array_map(fn (array $row): array => $this->formatActivityEvent($row), $activityRows);
+
         $latestEmployeeVersions = $db->table('bsc_employee_versions')
             ->select('MAX(id) AS latest_id')
             ->where('status', 'published')
@@ -173,6 +183,7 @@ class BscEmployeeTaskService
             'assignedCount'    => count($formattedTasks),
             'breakdownCount'   => $breakdownCount,
             'completedCount'   => $completedCount,
+            'activity'         => $activity,
             'supervisorSubmissionCount' => $this->countSupervisorSubmissions($userId),
         ];
     }
@@ -272,16 +283,18 @@ class BscEmployeeTaskService
             return $this->failure('A newer task plan version exists. Reload the page before saving.', 409);
         }
 
+        $savedTasks = $latest !== null ? $this->loadVersionTasks((int) $latest['id']) : [];
         if ($latest !== null) {
-            $savedTasks = $this->loadVersionTasks((int) $latest['id']);
             if ($this->canonicalTasks($tasks) === $this->canonicalTasks($savedTasks)) {
                 return [
                     'success' => true,
                     'changed' => false,
                     'version' => $this->formatPlanVersion($latest, $savedTasks),
+                    'activityEvents' => [],
                 ];
             }
         }
+        $activityEvents = $this->taskActivityChanges($savedTasks, $tasks);
 
         $versionMajor = $latest === null ? 1 : (int) $latest['version_major'];
         $versionMinor = $latest === null ? 0 : (int) $latest['version_minor'] + 1;
@@ -312,12 +325,15 @@ class BscEmployeeTaskService
                 'employee_id'     => (int) $assignment['employee_id'],
                 'plan_version_id' => (int) $versionId,
                 'parent_id'       => null,
+                'task_key'        => $task['taskKey'],
                 'sort_order'      => $index,
                 'title'           => $task['title'],
                 'description'     => $task['description'],
                 'reason'          => $task['reason'],
                 'planned_start'   => $task['plannedStart'],
                 'planned_end'     => $task['plannedEnd'],
+                'task_type'       => $task['taskType'],
+                'schedule_details'=> json_encode($task['scheduleDetails'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
                 'estimated_hours' => $task['estimatedHours'],
                 'actual_hours'    => 0,
                 'progress_pct'    => $task['progressPct'],
@@ -343,6 +359,18 @@ class BscEmployeeTaskService
             }
         }
 
+        $activityCreatedAt = date('Y-m-d H:i:s');
+        foreach ($activityEvents as $activityEvent) {
+            $activityEvent['employee_kpi_id'] = $assignmentId;
+            $activityEvent['employee_id'] = (int) $assignment['employee_id'];
+            $activityEvent['plan_version_id'] = (int) $versionId;
+            $activityEvent['created_at'] = $activityCreatedAt;
+            if (! $db->table('bsc_employee_task_activity')->insert($activityEvent)) {
+                $db->transRollback();
+                return $this->failure('Could not record task activity. Please try again.', 500);
+            }
+        }
+
         if ($db->transStatus() === false) {
             $db->transRollback();
             return $this->failure('Could not save the task plan. Please try again.', 500);
@@ -354,6 +382,12 @@ class BscEmployeeTaskService
             'success' => true,
             'changed' => true,
             'version' => $this->formatPlanVersion($versionRow ?? [], $this->loadVersionTasks((int) $versionId)),
+            'activityEvents' => array_map(function (array $event) use ($activityCreatedAt, $assignmentId): array {
+                return $this->formatActivityEvent(array_merge($event, [
+                    'employee_kpi_id' => $assignmentId,
+                    'created_at' => $activityCreatedAt,
+                ]));
+            }, $activityEvents),
         ];
     }
 
@@ -524,6 +558,7 @@ class BscEmployeeTaskService
 
         $normalized = [];
         $ids        = [];
+        $taskKeys   = [];
         $errors     = [];
         foreach (array_values($tasks) as $index => $task) {
             if (! is_array($task)) {
@@ -532,8 +567,10 @@ class BscEmployeeTaskService
             }
 
             $idRaw       = $task['id'] ?? null;
+            $taskKeyRaw  = $task['task_key'] ?? $task['taskKey'] ?? $idRaw;
             $parentRaw   = $task['parent_id'] ?? $task['parentId'] ?? null;
             $id          = is_scalar($idRaw) ? trim((string) $idRaw) : '';
+            $taskKey     = is_scalar($taskKeyRaw) ? trim((string) $taskKeyRaw) : '';
             $parentId    = is_scalar($parentRaw) ? trim((string) $parentRaw) : '';
             $title       = $this->textValue($task['title'] ?? '');
             $start       = $this->textValue($task['planned_start'] ?? $task['plannedStart'] ?? '');
@@ -541,6 +578,21 @@ class BscEmployeeTaskService
             $reason      = $this->textValue($task['reason'] ?? '');
             $description = $this->textValue($task['description'] ?? '');
             $hoursRaw = $task['estimated_hours'] ?? $task['estimatedHours'] ?? null;
+            $taskType = $this->textValue($task['task_type'] ?? $task['taskType'] ?? 'daily');
+            $scheduleDetailsRaw = $task['schedule_details'] ?? $task['scheduleDetails'] ?? [];
+            if (is_string($scheduleDetailsRaw)) {
+                $decodedSchedule = json_decode($scheduleDetailsRaw, true);
+                $scheduleDetailsRaw = is_array($decodedSchedule) ? $decodedSchedule : [];
+            }
+            $scheduleDetails = [];
+            if (is_array($scheduleDetailsRaw)) {
+                foreach (['scheduleWeek', 'scheduleMonth', 'monthWeek', 'scheduleStartDay', 'scheduleEndDay', 'scheduleQuarter', 'scheduleYear'] as $scheduleKey) {
+                    $value = $scheduleDetailsRaw[$scheduleKey] ?? null;
+                    if (is_scalar($value)) {
+                        $scheduleDetails[$scheduleKey] = mb_substr(trim((string) $value), 0, 24);
+                    }
+                }
+            }
             $progressRaw = $task['progress_pct'] ?? $task['progressPct'] ?? 0;
 
             if ($parentRaw !== null && ! is_scalar($parentRaw)) {
@@ -551,17 +603,30 @@ class BscEmployeeTaskService
             } else {
                 $ids[$id] = $index;
             }
+            if ($taskKey === '' || mb_strlen($taskKey) > 80 || isset($taskKeys[$taskKey])) {
+                $errors[] = 'Each breakdown task must have a unique activity identifier.';
+            } else {
+                $taskKeys[$taskKey] = true;
+            }
             if ($title === '' || mb_strlen($title) > 191) {
                 $errors[] = 'Every task needs a title of 191 characters or fewer.';
             }
             if (! $this->validDate($start) || ! $this->validDate($end) || $end < $start) {
                 $errors[] = 'Enter a valid planned start and finish date for each task.';
             }
-            if (! is_numeric($hoursRaw) || (float) $hoursRaw < 0.25 || (float) $hoursRaw > 999999) {
-                $errors[] = 'Planned hours must be at least 0.25 for every task.';
+            if (! in_array($taskType, ['daily', 'weekly', 'monthly', 'quarterly'], true)) {
+                $errors[] = 'Choose a valid task schedule.';
+            }
+            if ($taskType === 'daily' && (! is_numeric($hoursRaw) || (float) $hoursRaw < 0.25 || (float) $hoursRaw > 999999)) {
+                $errors[] = 'Daily planned time must be at least 0.25 hours.';
+            } elseif ($taskType !== 'daily' && $hoursRaw !== null && $hoursRaw !== '' && (! is_numeric($hoursRaw) || (float) $hoursRaw < 0 || (float) $hoursRaw > 999999)) {
+                $errors[] = 'Planned hours must be a valid non-negative number.';
+            }
+            if (in_array($taskType, ['weekly', 'monthly', 'quarterly'], true)) {
+                $errors = array_merge($errors, $this->schedulePeriodErrors($taskType, $scheduleDetails, $start, $end));
             }
             if ($reason === '' || mb_strlen($reason) > 5000) {
-                $errors[] = 'Add a reason for each task and its planned time (up to 5,000 characters).';
+                $errors[] = 'Add a reason for each task and its schedule (up to 5,000 characters).';
             }
             if (mb_strlen($description) > 5000) {
                 $errors[] = 'Task descriptions must be 5,000 characters or fewer.';
@@ -572,13 +637,16 @@ class BscEmployeeTaskService
 
             $normalized[] = [
                 'id'             => $id,
+                'taskKey'        => $taskKey,
                 'parentId'       => $parentId === '' ? null : $parentId,
                 'title'          => $title,
                 'description'    => $description,
                 'reason'         => $reason,
                 'plannedStart'   => $start,
                 'plannedEnd'     => $end,
-                'estimatedHours' => is_numeric($hoursRaw) ? round((float) $hoursRaw, 2) : 0,
+                'taskType'       => in_array($taskType, ['daily', 'weekly', 'monthly', 'quarterly'], true) ? $taskType : 'daily',
+                'scheduleDetails'=> $scheduleDetails,
+                'estimatedHours' => $taskType === 'daily' && is_numeric($hoursRaw) ? round((float) $hoursRaw, 2) : 0,
                 'progressPct'    => is_numeric($progressRaw) ? round((float) $progressRaw, 2) : 0,
             ];
         }
@@ -645,6 +713,8 @@ class BscEmployeeTaskService
                 'reason'          => trim((string) ($task['reason'] ?? '')),
                 'plannedStart'    => (string) ($task['plannedStart'] ?? ''),
                 'plannedEnd'      => (string) ($task['plannedEnd'] ?? ''),
+                'taskType'        => (string) ($task['taskType'] ?? 'daily'),
+                'scheduleDetails' => $task['scheduleDetails'] ?? [],
                 'estimatedHours'  => round((float) ($task['estimatedHours'] ?? 0), 2),
                 'progressPct'     => round((float) ($task['progressPct'] ?? 0), 2),
             ];
@@ -657,6 +727,76 @@ class BscEmployeeTaskService
     {
         $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $value);
         return $date !== false && $date->format('Y-m-d') === $value;
+    }
+
+    /** @param array<string, string> $details @return list<string> */
+    private function schedulePeriodErrors(string $type, array $details, string $start, string $end): array
+    {
+        if (! $this->validDate($start) || ! $this->validDate($end)) {
+            return [];
+        }
+
+        $errors = [];
+        try {
+            $plannedStart = new \DateTimeImmutable($start);
+            $plannedEnd = new \DateTimeImmutable($end);
+            if ($type === 'weekly') {
+                $week = (string) ($details['scheduleWeek'] ?? '');
+                $startDay = (int) ($details['scheduleStartDay'] ?? 0);
+                $endDay = (int) ($details['scheduleEndDay'] ?? 0);
+                if (! preg_match('/^\d{4}-W(?:0[1-9]|[1-4]\d|5[0-3])$/', $week) || $startDay < 1 || $startDay > 7 || $endDay < 1 || $endDay > 7 || $startDay > $endDay) {
+                    return ['Choose a valid week and start/end days for this task.'];
+                }
+                $monday = new \DateTimeImmutable($week . '-1');
+                $expectedStart = $monday->modify('+' . ($startDay - 1) . ' days');
+                $expectedEnd = $monday->modify('+' . ($endDay - 1) . ' days');
+                if ($plannedStart->format('Y-m-d') !== $expectedStart->format('Y-m-d') || $plannedEnd->format('Y-m-d') !== $expectedEnd->format('Y-m-d')) {
+                    $errors[] = 'Weekly task dates must match the selected week and weekdays.';
+                }
+            } elseif ($type === 'monthly') {
+                $month = (string) ($details['scheduleMonth'] ?? '');
+                $weekNumber = (int) ($details['monthWeek'] ?? 0);
+                $startDay = (int) ($details['scheduleStartDay'] ?? 0);
+                $endDay = (int) ($details['scheduleEndDay'] ?? 0);
+                if (! preg_match('/^\d{4}-(?:0[1-9]|1[0-2])$/', $month) || $weekNumber < 1 || $weekNumber > 6 || $startDay < 1 || $startDay > 7 || $endDay < 1 || $endDay > 7 || $startDay > $endDay) {
+                    return ['Choose a valid month, week, and start/end days for this task.'];
+                }
+                $monthStart = new \DateTimeImmutable($month . '-01');
+                $monthEnd = $monthStart->modify('last day of this month');
+                $weeksInMonth = (int) ceil(((int) $monthStart->format('N') - 1 + (int) $monthEnd->format('j')) / 7);
+                if ($weekNumber > $weeksInMonth) {
+                    return ['Choose a week that exists in the selected month.'];
+                }
+                $weekStart = $monthStart->modify('monday this week')->modify('+' . (($weekNumber - 1) * 7) . ' days');
+                $weekEnd = $weekStart->modify('+6 days');
+                $periodStart = $weekStart > $monthStart ? $weekStart : $monthStart;
+                $periodEnd = $weekEnd < $monthEnd ? $weekEnd : $monthEnd;
+                $expectedStart = $weekStart->modify('+' . ($startDay - 1) . ' days');
+                $expectedEnd = $weekStart->modify('+' . ($endDay - 1) . ' days');
+                if ($expectedStart < $periodStart) { $expectedStart = $periodStart; }
+                if ($expectedStart > $periodEnd) { $expectedStart = $periodEnd; }
+                if ($expectedEnd < $periodStart) { $expectedEnd = $periodStart; }
+                if ($expectedEnd > $periodEnd) { $expectedEnd = $periodEnd; }
+                if ($plannedStart->format('Y-m-d') !== $expectedStart->format('Y-m-d') || $plannedEnd->format('Y-m-d') !== $expectedEnd->format('Y-m-d')) {
+                    $errors[] = 'Monthly task dates must match the selected week and weekdays.';
+                }
+            } elseif ($type === 'quarterly') {
+                $quarter = (int) ($details['scheduleQuarter'] ?? 0);
+                $year = (int) ($details['scheduleYear'] ?? 0);
+                if ($quarter < 1 || $quarter > 4 || $year < 2000 || $year > 2100) {
+                    return ['Choose a valid quarter and year for this task.'];
+                }
+                $periodStart = new \DateTimeImmutable(sprintf('%04d-%02d-01', $year, (($quarter - 1) * 3) + 1));
+                $periodEnd = $periodStart->modify('+3 months')->modify('-1 day');
+                if ($plannedStart < $periodStart || $plannedEnd > $periodEnd) {
+                    $errors[] = 'Quarterly task dates must stay within the selected quarter.';
+                }
+            }
+        } catch (\Throwable) {
+            $errors[] = 'Choose a valid schedule period for this task.';
+        }
+
+        return $errors;
     }
 
     private function textValue(mixed $value): string
@@ -698,17 +838,175 @@ class BscEmployeeTaskService
         return $progress >= 100 ? 'Completed' : ($progress > 0 ? 'In Progress' : 'Not Started');
     }
 
+    /** @param list<array<string, mixed>> $before @param list<array<string, mixed>> $after @return list<array<string, mixed>> */
+    private function taskActivityChanges(array $before, array $after): array
+    {
+        $beforeByKey = [];
+        $afterByKey = [];
+        $beforeParents = [];
+        $afterParents = [];
+        foreach ($before as $task) {
+            $key = (string) ($task['taskKey'] ?? $task['task_key'] ?? $task['id'] ?? '');
+            if ($key !== '') {
+                $beforeByKey[$key] = $task;
+                $beforeParents[(string) ($task['id'] ?? '')] = $key;
+            }
+        }
+        foreach ($after as $task) {
+            $key = (string) ($task['taskKey'] ?? $task['task_key'] ?? $task['id'] ?? '');
+            if ($key !== '') {
+                $afterByKey[$key] = $task;
+                $afterParents[(string) ($task['id'] ?? '')] = $key;
+            }
+        }
+
+        $events = [];
+        foreach ($afterByKey as $key => $task) {
+            $oldTask = $beforeByKey[$key] ?? null;
+            if ($oldTask === null) {
+                $events[] = $this->activityChange($key, $task, 'task_created', null, null);
+                continue;
+            }
+
+            $oldProgress = round((float) ($oldTask['progressPct'] ?? 0), 2);
+            $newProgress = round((float) ($task['progressPct'] ?? 0), 2);
+            if ($oldProgress !== $newProgress) {
+                $events[] = $this->activityChange($key, $task, 'progress_updated', $this->formatPercent($oldProgress), $this->formatPercent($newProgress));
+            }
+            $oldStatus = $this->statusForProgress($oldProgress);
+            $newStatus = $this->statusForProgress($newProgress);
+            if ($oldStatus !== $newStatus) {
+                $events[] = $this->activityChange($key, $task, 'status_changed', $oldStatus, $newStatus);
+            }
+
+            $oldFields = [];
+            $newFields = [];
+            $fields = [
+                'title' => 'title',
+                'description' => 'description',
+                'reason' => 'reason',
+                'plannedStart' => 'plannedStart',
+                'plannedEnd' => 'plannedEnd',
+                'taskType' => 'taskType',
+                'scheduleDetails' => 'scheduleDetails',
+                'estimatedHours' => 'estimatedHours',
+            ];
+            foreach ($fields as $field => $source) {
+                $oldValue = $oldTask[$source] ?? null;
+                $newValue = $task[$source] ?? null;
+                if ($field === 'estimatedHours') {
+                    $oldValue = round((float) $oldValue, 2);
+                    $newValue = round((float) $newValue, 2);
+                }
+                if ($this->activityValue($oldValue) !== $this->activityValue($newValue)) {
+                    $oldFields[$field] = $oldValue;
+                    $newFields[$field] = $newValue;
+                }
+            }
+            $oldParent = ($oldTask['parentId'] ?? null) === null ? null : ($beforeParents[(string) $oldTask['parentId']] ?? null);
+            $newParent = ($task['parentId'] ?? null) === null ? null : ($afterParents[(string) $task['parentId']] ?? null);
+            if ($oldParent !== $newParent) {
+                $oldFields['parentTask'] = $oldParent;
+                $newFields['parentTask'] = $newParent;
+            }
+            if ($oldFields !== []) {
+                $events[] = $this->activityChange(
+                    $key,
+                    $task,
+                    'task_updated',
+                    json_encode($oldFields, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '{}',
+                    json_encode($newFields, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '{}'
+                );
+            }
+        }
+
+        foreach ($beforeByKey as $key => $task) {
+            if (! isset($afterByKey[$key])) {
+                $events[] = $this->activityChange(
+                    $key,
+                    $task,
+                    'task_removed',
+                    json_encode($this->taskActivitySnapshot($task), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '{}',
+                    null
+                );
+            }
+        }
+
+        return $events;
+    }
+
+    /** @param array<string, mixed> $task @return array<string, mixed> */
+    private function taskActivitySnapshot(array $task): array
+    {
+        $progress = round((float) ($task['progressPct'] ?? 0), 2);
+        return [
+            'title' => (string) ($task['title'] ?? ''),
+            'plannedStart' => (string) ($task['plannedStart'] ?? ''),
+            'plannedEnd' => (string) ($task['plannedEnd'] ?? ''),
+            'progressPct' => $progress,
+            'status' => $this->statusForProgress($progress),
+        ];
+    }
+
+    /** @param array<string, mixed> $task @return array<string, mixed> */
+    private function activityChange(string $key, array $task, string $type, ?string $oldValue, ?string $newValue): array
+    {
+        if ($type === 'task_created' && $newValue === null) {
+            $newValue = json_encode($this->taskActivitySnapshot($task), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '{}';
+        }
+        return [
+            'task_key' => $key,
+            'task_title' => mb_substr((string) ($task['title'] ?? ''), 0, 191),
+            'event_type' => $type,
+            'old_value' => $oldValue,
+            'new_value' => $newValue,
+        ];
+    }
+
+    private function formatPercent(float $value): string
+    {
+        return rtrim(rtrim(number_format($value, 2, '.', ''), '0'), '.') . '%';
+    }
+
+    private function activityValue(mixed $value): string
+    {
+        return is_array($value)
+            ? (json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '[]')
+            : (string) ($value ?? '');
+    }
+
+    /** @param array<string, mixed> $row @return array<string, mixed> */
+    private function formatActivityEvent(array $row): array
+    {
+        $createdAt = (string) ($row['created_at'] ?? '');
+        return [
+            'id' => (int) ($row['id'] ?? 0),
+            'assignmentId' => (int) ($row['employee_kpi_id'] ?? 0),
+            'taskKey' => (string) ($row['task_key'] ?? ''),
+            'taskTitle' => (string) ($row['task_title'] ?? ''),
+            'eventType' => (string) ($row['event_type'] ?? ''),
+            'oldValue' => $row['old_value'] ?? null,
+            'newValue' => $row['new_value'] ?? null,
+            'createdAt' => $createdAt,
+            'date' => substr($createdAt, 0, 10),
+            'count' => 1,
+        ];
+    }
+
     /** @return array<string, mixed> */
     private function formatBreakdown(array $row): array
     {
         return [
             'id'             => (int) ($row['id'] ?? 0),
+            'taskKey'        => (string) (($row['task_key'] ?? '') !== '' ? $row['task_key'] : 'legacy-' . (int) ($row['id'] ?? 0)),
             'parentId'       => isset($row['parent_id']) && (int) $row['parent_id'] > 0 ? (int) $row['parent_id'] : null,
             'title'          => (string) ($row['title'] ?? ''),
             'description'    => (string) ($row['description'] ?? ''),
             'reason'         => (string) ($row['reason'] ?? ''),
             'plannedStart'   => (string) ($row['planned_start'] ?? ''),
             'plannedEnd'     => (string) ($row['planned_end'] ?? ''),
+            'taskType'       => (string) ($row['task_type'] ?? 'daily'),
+            'scheduleDetails'=> is_string($row['schedule_details'] ?? null) ? (json_decode((string) $row['schedule_details'], true) ?: []) : [],
             'estimatedHours' => (float) ($row['estimated_hours'] ?? 0),
             'actualHours'    => (float) ($row['actual_hours'] ?? 0),
             'progressPct'    => (float) ($row['progress_pct'] ?? 0),

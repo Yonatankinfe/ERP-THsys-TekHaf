@@ -228,7 +228,7 @@ class BscController extends AdminController
     {
         $userId = $this->currentUserId();
         if ($userId === null) {
-            return $this->response->setStatusCode(401)->setJSON(['success' => false, 'errors' => ['Please sign in again.']]);
+            return $this->taskPlanJsonResponse(['success' => false, 'errors' => ['Please sign in again.']], 401);
         }
 
         $input = (array) $this->request->getPost();
@@ -242,9 +242,10 @@ class BscController extends AdminController
 
         $httpStatus = (int) ($result['httpStatus'] ?? (($result['success'] ?? false) ? 200 : 422));
         unset($result['httpStatus']);
-        $result['csrfName'] = csrf_token();
-        $result['csrfHash'] = csrf_hash();
-        return $this->response->setStatusCode($httpStatus)->setJSON($result);
+        $message = ! empty($result['changed'])
+            ? 'Draft ' . (string) ($result['version']['label'] ?? '') . ' saved.'
+            : 'Your draft is already up to date.';
+        return $this->taskPlanJsonResponse($result, $httpStatus, $message);
     }
 
     /** Start a new draft using the tasks from a historical plan version. */
@@ -252,15 +253,14 @@ class BscController extends AdminController
     {
         $userId = $this->currentUserId();
         if ($userId === null) {
-            return $this->response->setStatusCode(401)->setJSON(['success' => false, 'errors' => ['Please sign in again.']]);
+            return $this->taskPlanJsonResponse(['success' => false, 'errors' => ['Please sign in again.']], 401);
         }
 
         $result = (new BscEmployeeTaskService())->useVersion($userId, (array) $this->request->getPost());
         $httpStatus = (int) ($result['httpStatus'] ?? (($result['success'] ?? false) ? 200 : 422));
         unset($result['httpStatus']);
-        $result['csrfName'] = csrf_token();
-        $result['csrfHash'] = csrf_hash();
-        return $this->response->setStatusCode($httpStatus)->setJSON($result);
+        $message = 'Draft ' . (string) ($result['version']['label'] ?? '') . ' is now your current version.';
+        return $this->taskPlanJsonResponse($result, $httpStatus, $message);
     }
 
     /** Submit the latest employee task plan to the supervisor and lock it. */
@@ -268,14 +268,29 @@ class BscController extends AdminController
     {
         $userId = $this->currentUserId();
         if ($userId === null) {
-            return $this->response->setStatusCode(401)->setJSON(['success' => false, 'errors' => ['Please sign in again.']]);
+            return $this->taskPlanJsonResponse(['success' => false, 'errors' => ['Please sign in again.']], 401);
         }
 
         $result = (new BscEmployeeTaskService())->submitDraft($userId, (array) $this->request->getPost());
         $httpStatus = (int) ($result['httpStatus'] ?? (($result['success'] ?? false) ? 200 : 422));
         unset($result['httpStatus']);
+        $message = ! empty($result['version']['label'])
+            ? (string) $result['version']['label'] . ' submitted and locked.'
+            : 'Task plan submitted and locked.';
+        return $this->taskPlanJsonResponse($result, $httpStatus, $message);
+    }
+
+    /** Return a JSON task-plan response with alerts rendered by the shared helper. */
+    private function taskPlanJsonResponse(array $result, int $httpStatus, string $successMessage = ''): ResponseInterface
+    {
+        $success = (bool) ($result['success'] ?? false);
+        $message = $success
+            ? $successMessage
+            : (string) (($result['errors'][0] ?? '') ?: 'The task plan could not be saved. Please try again.');
+        $result['alertHtml'] = inline_alert($success ? 'success' : 'danger', esc($message));
         $result['csrfName'] = csrf_token();
         $result['csrfHash'] = csrf_hash();
+
         return $this->response->setStatusCode($httpStatus)->setJSON($result);
     }
 
