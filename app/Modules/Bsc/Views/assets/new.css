@@ -1,0 +1,1263 @@
+
+/* =====================================================================
+   New scorecard builder — presentation only (standards §4.2).
+   Icons: Font Awesome (layout-provided). Tree reuses the Bsc settings
+   accordion classes. Department shares are independent per KPI.
+   ===================================================================== */
+.bsc-md {
+    --md-primary: #0b57d0;
+    --md-on-primary: #fff;
+    --md-surface: #fff;
+    --md-on-surface: #1f1f1f;
+    --md-on-surface-variant: #5f6368;
+    --md-outline-variant: #e3e6e8;
+    --md-surface-container: #f0f4f9;
+    --md-surface-container-low: #f8fafd;
+    --md-secondary-container: #d3e3fd;
+    --md-on-secondary-container: #041e49;
+    --md-state: rgba(31, 31, 31, .05);
+
+    --md-radius: 16px;
+    --md-radius-sm: 10px;
+    --md-radius-pill: 999px;
+    --md-shadow: 0 1px 2px rgba(0, 0, 0, .03), 0 6px 20px rgba(0, 0, 0, .04);
+
+    font-family: Roboto, system-ui, -apple-system, sans-serif;
+    color: var(--md-on-surface);
+    -webkit-font-smoothing: antialiased;
+}
+.bsc-md h2, .bsc-md h3, .bsc-md h5 { font-family: inherit; }
+.min-w-0 { min-width: 0; }
+
+/* Font Awesome size helpers */
+.fa-12 { font-size: 12px; } .fa-14 { font-size: 14px; } .fa-16 { font-size: 16px; }
+.fa-18 { font-size: 18px; } .fa-20 { font-size: 20px; }
+
+/* type */
+.bsc-headline    { font-size: 1.375rem; font-weight: 500; line-height: 1.75rem; letter-spacing: -.01em; }
+.bsc-panel-title { font-size: 1.0625rem; font-weight: 500; line-height: 1.5rem; }
+.bsc-body-md     { font-size: .875rem;   line-height: 1.25rem; }
+.bsc-body-sm     { font-size: .75rem;    line-height: 1.125rem; color: var(--md-on-surface-variant); }
+.bsc-label {
+    font-size: .6875rem; font-weight: 500; line-height: 1rem;
+    letter-spacing: .05em; text-transform: uppercase;
+    color: var(--md-on-surface-variant);
+}
+
+/* buttons */
+.bsc-filled-btn, .bsc-outlined-btn, .bsc-text-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+    border: 0; border-radius: var(--md-radius-pill);
+    font-size: .875rem; font-weight: 500; text-decoration: none; cursor: pointer;
+    transition: filter .15s ease, background .12s ease, box-shadow .15s ease;
+}
+.bsc-filled-btn   { height: 40px; padding: 0 22px; background: var(--md-primary); color: var(--md-on-primary); }
+.bsc-filled-btn:hover   { color: var(--md-on-primary); filter: brightness(.94); box-shadow: 0 1px 3px rgba(0,0,0,.18); }
+.bsc-outlined-btn { height: 38px; padding: 0 16px; border: 1px solid var(--md-outline-variant); background: transparent; color: var(--md-primary); font-size: .8125rem; }
+.bsc-outlined-btn:hover { background: var(--md-state); border-color: #747775; color: var(--md-primary); }
+.bsc-text-btn     { height: 38px; padding: 0 14px; background: transparent; color: var(--md-on-surface-variant); font-size: .8125rem; }
+.bsc-text-btn:hover     { background: var(--md-state); color: var(--md-on-surface); }
+.bsc-filled-btn:focus-visible, .bsc-outlined-btn:focus-visible, .bsc-text-btn:focus-visible,
+.bsc-icon-btn:focus-visible, .mini-btn:focus-visible { outline: 2px solid var(--md-primary); outline-offset: 2px; }
+.bsc-icon-btn {
+    width: 30px; height: 30px; border-radius: var(--md-radius-pill); border: 0;
+    background: transparent; color: var(--md-on-surface-variant);
+    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    transition: background .12s ease, color .12s ease; cursor: pointer;
+}
+.bsc-icon-btn:hover { background: var(--md-state); color: var(--md-on-surface); }
+.bsc-icon-btn[disabled] { opacity: .35; cursor: not-allowed; }
+
+/* compact action buttons (Add / Select all / Remove all) */
+.mini-btn {
+    display: inline-flex; align-items: center; gap: 5px;
+    height: 26px; padding: 0 11px;
+    border: 1px solid var(--md-outline-variant); border-radius: var(--md-radius-pill);
+    background: var(--md-surface); color: var(--md-on-surface-variant);
+    font: inherit; font-size: .75rem; font-weight: 500; white-space: nowrap; cursor: pointer;
+    transition: background .12s ease, color .12s ease, border-color .12s ease;
+}
+.mini-btn i { font-size: 11px; }
+.mini-btn:hover { background: var(--md-surface-container); color: var(--md-on-surface); border-color: #cfd4d8; }
+.mini-btn.primary { border-color: #c7dafc; color: var(--md-primary); }
+.mini-btn.primary:hover { background: var(--md-secondary-container); border-color: #a8c6fa; color: #0842a0; }
+.mini-btn.danger { border-color: #f3c8c8; color: #b91c1c; }
+.mini-btn.danger:hover { background: #fee2e2; border-color: #eba6a6; color: #991b1b; }
+
+/* fields */
+.md-field label { display: block; margin-bottom: 6px; font-size: .6875rem; font-weight: 500; color: var(--md-on-surface-variant); letter-spacing: .05em; text-transform: uppercase; }
+.md-field input, .md-field textarea {
+    width: 100%; border: 1px solid var(--md-outline-variant); border-radius: var(--md-radius-sm);
+    padding: 10px 14px; font-size: .875rem; color: var(--md-on-surface);
+    background: var(--md-surface); outline: none; font-family: inherit;
+    transition: border-color .15s ease, box-shadow .15s ease;
+}
+.md-field input:focus, .md-field textarea:focus { border-color: var(--md-primary); box-shadow: 0 0 0 1px var(--md-primary); }
+.md-field input::placeholder, .md-field textarea::placeholder { color: #9aa0a6; }
+.md-field.is-invalid input, .md-field.is-invalid textarea { border-color: #dc2626 !important; box-shadow: 0 0 0 1px #dc2626; }
+
+/* Tom Select — dropdown renders at <body> level so cards can never clip it */
+.ts-wrapper { width: 100%; }
+body > .ts-dropdown {
+    z-index: 2080; border-radius: 10px; border: 1px solid #e3e6e8;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .14); overflow: hidden;
+}
+body > .ts-dropdown .active { background: #d3e3fd; }
+
+/* validation highlight (red lines only — no message) */
+.dept-row.is-invalid .ts-control,
+.dept-row.is-invalid .dept-weight-wrap input { border-color: #dc2626 !important; box-shadow: 0 0 0 1px #dc2626; }
+
+/* surfaces */
+.bsc-surface {
+    background: var(--md-surface); border: 1px solid var(--md-outline-variant);
+    border-radius: var(--md-radius); box-shadow: var(--md-shadow);
+    padding: 22px 24px 24px; margin-bottom: 20px;
+}
+.bsc-surface-head { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
+.bsc-surface-icon {
+    width: 40px; height: 40px; border-radius: var(--md-radius-pill);
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+
+/* upload / files / map */
+.md-upload-zone {
+    border: 1.5px dashed var(--md-outline-variant); border-radius: 14px;
+    background: var(--md-surface-container-low); padding: 22px 16px; text-align: center;
+    cursor: pointer; transition: border-color .15s ease, background .15s ease;
+}
+.md-upload-zone:hover, .md-upload-zone.dragover { border-color: var(--md-primary); background: var(--md-secondary-container); }
+.md-upload-icon {
+    width: 44px; height: 44px; border-radius: 50%;
+    background: var(--md-surface-container); color: var(--md-primary);
+    display: flex; align-items: center; justify-content: center; margin: 0 auto 10px;
+}
+.md-file-item {
+    display: flex; align-items: center; gap: 12px; padding: 9px 12px;
+    background: var(--md-surface); border: 1px solid var(--md-outline-variant);
+    border-radius: 12px; transition: background .12s ease;
+}
+.md-file-item:hover { background: var(--md-surface-container-low); }
+.md-map-frame { position: relative; border: 1px solid var(--md-outline-variant); border-radius: 14px; background: var(--md-surface-container-low); overflow: hidden; }
+.md-map-badge {
+    position: absolute; top: 12px; left: 12px; z-index: 2;
+    background: rgba(255, 255, 255, .92); backdrop-filter: blur(4px);
+    border: 1px solid var(--md-outline-variant); border-radius: var(--md-radius-pill);
+    padding: 3px 10px; font-size: .6875rem; font-weight: 500; color: var(--md-on-surface-variant);
+}
+.md-map-actions { position: absolute; top: 10px; right: 10px; display: flex; gap: 6px; z-index: 2; }
+.md-map-actions .bsc-icon-btn { background: rgba(255,255,255,.92); width: 30px; height: 30px; box-shadow: var(--md-shadow); }
+#mapPreview.has-image { cursor: zoom-in; }
+
+/* strategic map lightbox */
+#mapLightbox {
+    position: fixed; inset: 0; z-index: 2100;
+    display: none; align-items: center; justify-content: center;
+    background: rgba(15, 23, 42, .8); padding: 24px; cursor: zoom-out;
+}
+#mapLightbox img {
+    max-width: 92vw; max-height: 90vh;
+    border-radius: 12px; background: #fff; padding: 8px;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, .4);
+}
+
+/* ---------- strategic map viewer (preview thumbnail + lightbox) ----------
+   Shared by the scorecard detail screen and the edit screen. In preview mode a
+   half-width thumbnail is shown inline; clicking it (or the compact View
+   button) opens the full image in a lightbox, so nothing is rendered inline at
+   full size. */
+.bsc-map-view { display: inline-block; max-width: 100%; }
+
+/* Inline preview: half the column width, capped, and keeps a sane height on
+   tall portrait maps. */
+.bsc-map-view.is-preview { display: block; width: 100%; max-width: 460px; }
+.bsc-map-shot {
+    position: relative; display: block; width: 100%;
+    padding: 0; border: 1px solid var(--md-outline-variant); border-radius: 14px;
+    overflow: hidden; background: var(--md-surface-container); cursor: zoom-in;
+}
+.bsc-map-shot img {
+    display: block; width: 100%;
+    height: clamp(150px, 26vw, 240px);
+    object-fit: cover; object-position: center top;
+}
+.bsc-map-shot-zoom {
+    position: absolute; left: 50%; bottom: 10px;
+    transform: translateX(-50%);
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 12px; border-radius: 999px;
+    background: rgba(15, 23, 42, .78); color: #fff;
+    font-size: .75rem; font-weight: 500; white-space: nowrap;
+    opacity: 0; transition: opacity .15s ease;
+}
+.bsc-map-shot:hover .bsc-map-shot-zoom,
+.bsc-map-shot:focus-visible .bsc-map-shot-zoom { opacity: 1; }
+.bsc-map-shot:focus-visible { outline: 2px solid var(--md-primary); outline-offset: 2px; }
+
+.bsc-map-view-btn { cursor: pointer; }
+
+.bsc-map-lightbox {
+    position: fixed; inset: 0; z-index: 2100;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(15, 23, 42, .8); padding: 24px; cursor: zoom-out;
+}
+.bsc-map-lightbox[hidden] { display: none; }
+.bsc-map-lightbox img {
+    max-width: 92vw; max-height: 90vh;
+    border-radius: 12px; background: #fff; padding: 8px;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, .4);
+    cursor: default;
+}
+.bsc-map-lightbox-close {
+    position: absolute; top: 18px; right: 18px;
+    width: 36px; height: 36px; border-radius: 50%;
+    border: 0; background: rgba(255, 255, 255, .92); color: #0f172a;
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, .2);
+}
+.bsc-map-lightbox-close:hover { background: #fff; }
+.bsc-map-lightbox-close:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+/* search / chips / toggle */
+.bsc-search {
+    display: flex; align-items: center; gap: 10px;
+    height: 42px; padding: 0 16px;
+    background: var(--md-surface-container); border: 1px solid transparent;
+    border-radius: var(--md-radius-pill);
+    transition: background .15s ease, border-color .15s ease, box-shadow .15s ease;
+}
+.bsc-search i { color: var(--md-on-surface-variant); transition: color .15s ease; }
+.bsc-search:focus-within { background: var(--md-surface); border-color: var(--md-primary); box-shadow: 0 0 0 1px var(--md-primary); }
+.bsc-search:focus-within i { color: var(--md-primary); }
+.bsc-search input { flex: 1; min-width: 0; border: 0; background: transparent; outline: none; font: inherit; font-size: .875rem; color: var(--md-on-surface); }
+.bsc-search input::placeholder { color: var(--md-on-surface-variant); }
+
+.bsc-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    height: 28px; padding: 0 12px;
+    border: 1px solid var(--md-outline-variant); border-radius: var(--md-radius-pill);
+    background: var(--md-surface); color: var(--md-on-surface-variant);
+    font-size: .75rem; font-weight: 500; white-space: nowrap; text-decoration: none;
+}
+.bsc-chip:hover { background: var(--md-state); color: var(--md-on-surface); }
+.bsc-chip.ok   { background: #dcfce7; border-color: transparent; color: #166534; }
+.bsc-chip.warn { background: #ffe9cc; border-color: transparent; color: #92400e; }
+.bsc-chip-dot  { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+.view-toggle { display: inline-flex; gap: 2px; background: var(--md-surface-container); border-radius: var(--md-radius-pill); padding: 3px; }
+.view-toggle button {
+    height: 34px; padding: 0 16px; border: 0; border-radius: var(--md-radius-pill);
+    background: transparent; color: var(--md-on-surface-variant);
+    font: inherit; font-size: .8125rem; font-weight: 500; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 7px;
+    transition: background .15s ease, color .15s ease, box-shadow .15s ease;
+}
+.view-toggle button:hover { color: var(--md-on-surface); }
+.view-toggle button.active { background: var(--md-surface); color: var(--md-on-surface); box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+.view-toggle button:focus-visible { outline: 2px solid var(--md-primary); outline-offset: 1px; }
+
+/* Detail screen reuses the builder's pill toggle so both screens feel identical. */
+.bsc-view-toggle {
+    display: inline-flex; gap: 2px; flex-shrink: 0;
+    background: var(--md-surface-container); border-radius: var(--md-radius-pill); padding: 3px;
+}
+.bsc-view-toggle button {
+    height: 32px; padding: 0 14px; border: 0; border-radius: var(--md-radius-pill);
+    background: transparent; color: var(--md-on-surface-variant);
+    font: inherit; font-size: .75rem; font-weight: 500; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px;
+    transition: background .15s ease, color .15s ease, box-shadow .15s ease;
+}
+.bsc-view-toggle button:hover { color: var(--md-on-surface); }
+.bsc-view-toggle button.active { background: var(--md-surface); color: var(--md-on-surface); box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+.bsc-view-toggle button:focus-visible { outline: 2px solid var(--md-primary); outline-offset: 1px; }
+
+/* ---------- detail screen: strategy tree ----------
+   Reuses the builder's Bootstrap accordion and kpi-q-box tiles, so Show reads
+   exactly like Edit — only the read-only variants below are added. */
+.bsc-tree-empty { text-align: center; padding: 36px 12px; }
+
+.bsc-show-obj + .bsc-show-obj {
+    border-top: 1px dashed var(--md-outline-variant);
+    margin-top: 10px;
+    padding-top: 10px;
+}
+.bsc-show-obj-head {
+    display: flex; align-items: center; gap: 8px;
+    margin-bottom: 8px;
+}
+
+/* One KPI per row: identity | targets | achievement + accountability. */
+.bsc-show-kpi {
+    display: grid;
+    grid-template-columns: minmax(170px, 1.3fr) minmax(0, 1.6fr) minmax(150px, 1fr);
+    gap: 12px; align-items: center;
+    padding: 10px 12px; margin-bottom: 6px;
+    background: var(--md-surface-container-low, #f8fafd);
+    border: 1px solid var(--md-outline-variant);
+    border-radius: 10px;
+}
+.bsc-show-kpi-main { min-width: 0; }
+.bsc-show-kpi-targets { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.bsc-show-kpi-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+
+/* Read-only stand-in for the builder's editable target input. */
+.kpi-q-box.is-static { padding: 6px 9px; min-width: 74px; }
+.kpi-q-box.is-static .q-label { margin-bottom: 2px; }
+.kpi-q-box.is-static .q-static {
+    display: block; text-align: center;
+    font-size: .8125rem; font-weight: 600;
+    font-variant-numeric: tabular-nums; color: var(--md-on-surface);
+}
+
+/* Shared by the tree rows; bold, colour-coded achievement figure. */
+.bsc-tree-ach { font-size: .8125rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.bsc-tree-depts { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+
+/* Below the three-column breakpoint the row stacks instead of squeezing. */
+@media (max-width: 991.98px) {
+    .bsc-show-kpi { grid-template-columns: 1fr; gap: 8px; }
+    .bsc-show-kpi-right { justify-content: space-between; }
+}
+@media (max-width: 575.98px) {
+    .bsc-view-toggle { width: 100%; }
+    .bsc-view-toggle button { flex: 1; justify-content: center; }
+}
+
+/* reference strips */
+.ref-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; }
+
+/* per-KPI target grid */
+.kpi-quarter-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+.kpi-q-box { background: #f8fafd; border: 1px solid #e3e6e8; border-radius: 8px; padding: 8px 10px; }
+.kpi-q-box .q-label { font-size: .625rem; font-weight: 500; color: #5f6368; letter-spacing: .05em; text-transform: uppercase; margin-bottom: 5px; display: flex; justify-content: space-between; gap: 4px; }
+.kpi-q-box input { border: 1px solid #e3e6e8; border-radius: 6px; background: #fff; padding: 5px 8px; font-size: .8125rem; font-weight: 500; width: 100%; outline: none; text-align: center; font-variant-numeric: tabular-nums; }
+.kpi-q-box input:focus { border-color: var(--md-primary); box-shadow: 0 0 0 1px var(--md-primary); }
+
+/* department allocation — independent shares per department */
+.dept-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.dept-row select, .dept-row .ts-wrapper { flex: 1; min-width: 0; }
+.dept-row select, .dept-row .ts-control {
+    border: 1px solid #e3e6e8; border-radius: 8px;
+    padding: 6px 12px; font-size: .8125rem; background: #fff;
+    color: var(--md-on-surface); outline: none; font-family: inherit;
+}
+.dept-row .ts-control { min-height: 34px; display: flex; align-items: center; }
+.dept-weight-wrap { width: 100px; position: relative; flex-shrink: 0; }
+.dept-weight-wrap input { width: 100%; border: 1px solid #e3e6e8; border-radius: 8px; padding: 6px 26px 6px 10px; font-size: .8125rem; font-weight: 500; text-align: right; outline: none; font-variant-numeric: tabular-nums; }
+.dept-weight-wrap input:focus { border-color: var(--md-primary); }
+.percent-mark { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); font-size: 11px; color: #5f6368; pointer-events: none; }
+
+/* ---------- tree view: perspective accordion ----------
+   Bootstrap paints accordion items with the page's secondary background, which
+   tinted every perspective header. The tree stays on a white surface instead —
+   the perspective colour is carried by its icon tile, the left accent edge and
+   the weight bar, so no row colour is lost. */
+.persp-accordion,
+.persp-accordion .accordion-item,
+.persp-accordion .accordion-button,
+.persp-accordion .accordion-body {
+    background-color: #fff;
+}
+
+/* Thin separators keep the stacked perspectives readable on white. */
+.persp-accordion > .accordion-item {
+    border: 1px solid #e8eaed;
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 10px;
+}
+
+.persp-accordion .accordion-button {
+    color: inherit;
+    box-shadow: none;
+}
+.persp-accordion .accordion-button:not(.collapsed) {
+    background-color: #fff;
+    box-shadow: none;
+}
+.persp-accordion .accordion-button:focus,
+.persp-accordion .accordion-button:focus-visible {
+    box-shadow: inset 3px 0 0 var(--md-primary);
+    border-color: transparent;
+}
+.persp-accordion .accordion-button::after { filter: grayscale(1) opacity(.55); }
+
+/* Nested objective accordions sit on white too, separated by a hairline. */
+.persp-accordion .obj-accordion > .accordion-item {
+    border: 1px solid #eef0f3;
+    border-radius: 10px;
+    background-color: #fff;
+}
+.persp-accordion .obj-accordion .accordion-button { background-color: #fff; }
+.persp-accordion .obj-accordion .accordion-button:not(.collapsed) { background-color: #fff; }
+
+/* Third level (KPI) is nested inside the objective, so it inherits the tree's
+   white surface and only needs a lighter hairline. */
+.persp-accordion .kpi-accordion > .accordion-item {
+    border: 1px solid #f1f3f6;
+    border-radius: 8px;
+    background-color: #fff;
+}
+.persp-accordion .kpi-accordion .accordion-button { background-color: #fff; }
+.persp-accordion .kpi-accordion .accordion-button:not(.collapsed) { background-color: #fff; }
+
+/* table view */
+.bsc-table-wrap { border: 1px solid #e3e6e8; border-radius: 10px; overflow: auto; background: #fff; max-height: 70vh; }
+.bsc-table { width: 100%; min-width: 900px; border-collapse: separate; border-spacing: 0; margin: 0; }
+.bsc-table thead th {
+    font-size: .625rem; font-weight: 500; letter-spacing: .05em; text-transform: uppercase;
+    color: #5f6368; background: #f8fafd;
+    padding: 9px 12px; border-bottom: 1px solid #e3e6e8;
+    white-space: nowrap; text-align: left; position: sticky; top: 0; z-index: 1;
+}
+.bsc-table thead th.text-end, .bsc-table td.text-end { text-align: right; }
+.bsc-table td { padding: 8px 12px; border-bottom: 1px solid #e3e6e8; vertical-align: middle; }
+.bsc-table tbody tr:last-child td { border-bottom: 0; }
+.bsc-table tr.kpi-row { transition: background .12s ease; }
+.bsc-table tr.kpi-row:hover td { background: #f8fafd; }
+.bsc-table tr.group-row td {
+    background: color-mix(in srgb, var(--pc) 7%, #fff);
+    border-bottom: 1px solid color-mix(in srgb, var(--pc) 28%, transparent);
+    box-shadow: inset 3px 0 0 var(--pc); cursor: pointer; padding: 9px 12px;
+}
+.bsc-table tr.group-row:hover td { background: color-mix(in srgb, var(--pc) 11%, #fff); }
+.bsc-table tr.group-row .chevron-arrow { transition: transform .18s ease; color: var(--pc); }
+.bsc-table tr.group-row.closed .chevron-arrow { transform: rotate(-90deg); }
+
+/* Perspective icon tile in the table header row — mirrors the tree view tile so
+   the same perspective looks identical in either layout. */
+.bsc-persp-ic {
+    width: 30px; height: 30px; border-radius: 9px; flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+}
+.bsc-persp-ic i, .bsc-persp-ic svg { width: 15px; height: 15px; }
+.bsc-table .cell-input {
+    width: 76px; border: 1px solid #e3e6e8; border-radius: 6px;
+    background: #fff; padding: 5px 8px; font-size: .8125rem; font-weight: 500;
+    text-align: center; outline: none; font-variant-numeric: tabular-nums; font-family: inherit;
+}
+.bsc-table .cell-input:focus { border-color: var(--md-primary); box-shadow: 0 0 0 1px var(--md-primary); }
+.bsc-table .q-wrap { position: relative; display: inline-block; }
+.bsc-table .q-wrap .u { position: absolute; right: 7px; top: 50%; transform: translateY(-50%); font-size: 10px; color: #5f6368; pointer-events: none; }
+.bsc-table .q-wrap .cell-input { padding-right: 20px; }
+
+/* objective presentation in table view */
+.bsc-td-obj { display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 200px; }
+.bsc-td-obj .o-ic {
+    width: 26px; height: 26px; border-radius: 8px; flex-shrink: 0;
+    background: #f0f4f9; color: #5f6368;
+    display: inline-flex; align-items: center; justify-content: center;
+}
+
+/* department cell — click to expand the inline allocation editor */
+.bsc-table th.th-depts, .bsc-table td:last-child { min-width: 250px; }
+.bsc-td-depts {
+    display: flex; align-items: center; gap: 5px;
+    max-width: 300px; min-width: 0; cursor: pointer;
+    padding: 3px 6px; margin: -3px -6px;
+    border-radius: var(--md-radius-pill);
+    transition: background .12s ease, box-shadow .12s ease;
+}
+.bsc-td-depts:hover { background: #eef3fb; }
+.bsc-td-depts:focus-visible { outline: 2px solid var(--md-primary); outline-offset: 1px; }
+.bsc-td-depts.is-open { background: #e8eefb; box-shadow: inset 0 0 0 1px #c7dafc; }
+.dept-chip {
+    display: inline-flex; align-items: center; height: 22px; padding: 0 8px;
+    border-radius: var(--md-radius-pill); font-size: .6875rem; font-weight: 500;
+    background: #fff; border: 1px solid #e3e6e8; color: #3c4043;
+    white-space: nowrap; max-width: 118px; overflow: hidden; text-overflow: ellipsis;
+    flex-shrink: 1; min-width: 0;
+}
+.dept-chip strong { font-weight: 600; margin-left: 2px; font-variant-numeric: tabular-nums; }
+.dept-chip.more { color: #5f6368; flex-shrink: 0; }
+.td-none { font-size: .75rem; color: #9aa0a6; white-space: nowrap; }
+/* the always-visible "+" affordance */
+.cell-add {
+    width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: var(--md-secondary-container); color: var(--md-primary);
+    font-size: 11px; transition: background .12s ease, color .12s ease;
+}
+.bsc-td-depts:hover .cell-add { background: var(--md-primary); color: #fff; }
+.cell-edit {
+    width: 24px; height: 24px; border: 0; border-radius: 50%;
+    background: transparent; color: #5f6368; cursor: pointer; flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    transition: background .12s ease, color .12s ease;
+}
+.cell-edit:hover { background: #fff; color: var(--md-primary); }
+.cell-edit:focus-visible { outline: 2px solid var(--md-primary); outline-offset: 1px; }
+/* Σ badge inside the cell */
+.dept-sum {
+    display: inline-flex; align-items: center; height: 22px; padding: 0 8px;
+    border-radius: var(--md-radius-pill); font-size: .6875rem; font-weight: 600;
+    font-variant-numeric: tabular-nums; flex-shrink: 0; white-space: nowrap;
+    background: #f0f4f9; color: #5f6368;
+}
+.dept-sum.ok   { background: #dcfce7; color: #166534; }
+.dept-sum.warn { background: #ffe9cc; color: #92400e; }
+
+/* department DETAIL row (expanded under a KPI row in table view) */
+tr.dept-detail-row > td { padding: 0 12px 12px 15px; background: #fbfcfd; border-bottom: 1px solid #e3e6e8; }
+.detail-panel {
+    border: 1px solid color-mix(in srgb, var(--pc, #4f46e5) 18%, #e8eaed);
+    border-radius: 12px; background: #fff; padding: 0;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .03);
+    overflow: hidden;
+}
+.dp-head {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    padding: 10px 14px; margin: 0;
+    background: color-mix(in srgb, var(--pc, #4f46e5) 6%, #fbfcfd);
+    border-bottom: 1px solid color-mix(in srgb, var(--pc, #4f46e5) 16%, #e8eaed);
+}
+.dp-title {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: .6875rem; font-weight: 600; letter-spacing: .05em; text-transform: uppercase;
+    color: #3c4043;
+}
+.dp-hint { font-size: .75rem; color: #9aa0a6; }
+.dp-actions { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+.dp-body { padding: 12px 14px 14px; }
+
+/* the moved-in allocation editor sits flush inside the panel */
+.detail-panel .dept-block-head { margin-top: 0 !important; margin-bottom: 10px !important; justify-content: flex-end !important; }
+/* the panel head already shows the title and the Σ badge */
+.detail-panel .dept-block-head .bsc-label,
+.detail-panel .dept-block-head .bsc-chip { display: none; }
+.detail-panel .dept-rows { margin-bottom: 0; }
+.detail-panel .dept-row:last-child { margin-bottom: 0; }
+.detail-panel .dept-empty {
+    padding: 14px; text-align: center; font-size: .8125rem; color: #9aa0a6;
+    border: 1px dashed var(--md-outline-variant); border-radius: 8px; background: #f8fafd;
+    margin-bottom: 10px;
+}
+
+/* ---------- small strategic-map thumbnail (edit screen) ---------- */
+.bsc-map-thumb {
+    display: block; border: 1px solid var(--md-outline-variant);
+    border-radius: 12px; overflow: hidden; background: #f8fafd;
+    cursor: zoom-in; transition: border-color .15s ease, box-shadow .15s ease;
+}
+.bsc-map-thumb:hover { border-color: var(--md-primary); box-shadow: 0 4px 14px rgba(0, 0, 0, .08); }
+.bsc-map-thumb img { display: block; width: 100%; height: 130px; object-fit: cover; }
+.bsc-map-thumb.is-empty {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 6px; height: 130px; border-style: dashed; cursor: pointer; color: var(--md-on-surface-variant);
+}
+.bsc-map-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.bsc-map-actions .mini-btn { cursor: pointer; margin: 0; }
+
+/* attachment rows carry a remove button beside the link */
+.bsc-doc-list li { position: relative; }
+.bsc-doc-list li .bsc-icon-btn {
+    position: absolute; top: 50%; right: 8px; transform: translateY(-50%);
+    width: 26px; height: 26px; background: #fff;
+}
+.bsc-doc-add { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.bsc-doc-add label { cursor: pointer; margin: 0; }
+
+/* read-only title field (edit mode) */
+.md-field.is-readonly input:disabled {
+    background: var(--md-surface-container);
+    color: var(--md-on-surface-variant);
+    cursor: not-allowed;
+    opacity: 1;
+}
+
+/* ---------- semicircular performance dial ----------
+   Threshold wedges radiating from a hub with a needle, the scale labelled
+   along the arc. Shared by the list side panel, the scorecard detail hero
+   and the edit screen so a score reads identically everywhere. */
+.bsc-dial { width: 100%; max-width: 300px; margin: 0 auto; }
+.bsc-dial-sm { max-width: 250px; }
+
+/* Edit screen: the performance dial shares a row with the strategic map and the
+   attachment list instead of sitting on a row of its own, so it scales to the
+   narrow column and stops pushing the form down the page. */
+.bsc-edit-dial { max-width: 250px; }
+@media (max-width: 575.98px) { .bsc-edit-dial { max-width: 100%; } }
+.bsc-dial-svg { width: 100%; height: auto; display: block; overflow: visible; }
+
+.bsc-dial-tick {
+    font-size: 11px; font-weight: 500; font-family: Roboto, sans-serif;
+    fill: var(--md-on-surface-variant);
+}
+.bsc-dial-needle {
+    transform-box: view-box;
+    transition: transform .55s cubic-bezier(.2, 0, 0, 1);
+}
+.bsc-dial-needle line {
+    stroke: var(--md-on-surface);
+    stroke-width: 3.5;
+    stroke-linecap: round;
+}
+.bsc-dial-hub { fill: var(--md-on-surface); }
+
+/* Edit screen: a white needle reads clearly over the coloured threshold wedges
+   at the larger edit size, where the darker default stroke can disappear into
+   the mid-range bands. */
+.bsc-edit-dial .bsc-dial-needle line { stroke: #ffffff; }
+.bsc-edit-dial .bsc-dial-hub { fill: #ffffff; }
+
+/* Detail screen: same white needle over the coloured threshold wedges. */
+.bsc-show-dial .bsc-dial-needle line { stroke: #ffffff; }
+.bsc-show-dial .bsc-dial-hub { fill: #ffffff; }
+
+.bsc-dial-value {
+    font-size: 19px; font-weight: 700; font-family: Roboto, sans-serif;
+    font-variant-numeric: tabular-nums;
+}
+.bsc-dial-caption {
+    font-size: 11px; font-weight: 500; font-family: Roboto, sans-serif;
+    fill: var(--md-on-surface-variant);
+}
+
+/* ---------- list: one scorecard, many versions ----------
+   A scorecard keeps ONE row. Its earlier versions live in an indented
+   sub-row revealed by the caret, so creating a version never looks like
+   creating a scorecard. */
+.bsc-ver-caret {
+    width: 20px; height: 20px; flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    border: 0; border-radius: 6px; padding: 0;
+    background: var(--md-surface-container);
+    color: var(--md-on-surface-variant);
+    cursor: pointer;
+    transition: transform .18s ease, background .15s ease, color .15s ease;
+}
+.bsc-ver-caret:hover { background: var(--md-state); color: var(--md-on-surface); }
+.bsc-ver-caret:focus-visible { outline: 2px solid var(--md-primary); outline-offset: 1px; }
+.bsc-ver-caret i { transition: transform .18s ease; }
+.bsc-ver-caret.is-open i { transform: rotate(90deg); }
+
+.bsc-ver-pill {
+    flex-shrink: 0;
+    font-size: .625rem; font-weight: 600; letter-spacing: .03em;
+    padding: 2px 7px; border-radius: 999px;
+    background: var(--md-surface-container); color: var(--md-on-surface-variant);
+    border: 1px solid var(--md-outline-variant);
+}
+
+/* The version list is a dropdown inside the name cell: a second <tr> would
+   break DataTables ("Incorrect column count"), and this also keeps the versions
+   attached to their scorecard through sorting, paging and Responsive. */
+.bsc-ver-panel {
+    margin-top: 6px;
+    border: 1px solid var(--md-outline-variant);
+    border-radius: 10px;
+    background: var(--md-surface-container-low, #f8fafd);
+    overflow: hidden;
+    max-width: 460px;
+}
+.bsc-ver-panel[hidden] { display: none; }
+
+.bsc-ver-item {
+    display: flex; align-items: center; gap: 8px;
+    padding: 7px 10px; text-decoration: none; color: inherit;
+    transition: background .12s ease;
+}
+.bsc-ver-item + .bsc-ver-item { border-top: 1px solid var(--md-outline-variant); }
+.bsc-ver-item:hover { background: var(--md-state); text-decoration: none; }
+.bsc-ver-item:focus-visible { outline: 2px solid var(--md-primary); outline-offset: -2px; }
+
+.bsc-ver-item-label {
+    font-size: .75rem; font-weight: 600; min-width: 42px;
+    font-variant-numeric: tabular-nums;
+}
+
+.bsc-ver-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+.bsc-ver-dot.is-draft { background: #f59e0b; }
+.bsc-ver-dot.is-live  { background: #16a34a; }
+
+.bsc-ver-item-date {
+    font-size: .6875rem; color: var(--md-on-surface-variant);
+    font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+
+.bsc-ver-item-reason {
+    font-size: .6875rem; color: var(--md-on-surface-variant);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    min-width: 0; flex: 1;
+}
+
+.bsc-ver-item-go {
+    margin-left: auto; font-size: .625rem;
+    color: var(--md-on-surface-variant); flex-shrink: 0;
+    transition: transform .15s ease;
+}
+.bsc-ver-item:hover .bsc-ver-item-go { transform: translateX(2px); color: var(--md-primary); }
+
+.bsc-ver-panel-all {
+    display: flex; align-items: center; gap: 6px;
+    padding: 8px 10px;
+    border-top: 1px solid var(--md-outline-variant);
+    background: var(--md-surface);
+    font-size: .6875rem; font-weight: 500; color: var(--md-primary);
+    text-decoration: none;
+}
+.bsc-ver-panel-all:hover { background: var(--md-state); text-decoration: none; }
+
+/* ---------- version history timeline ----------
+   A vertical rail with one node per version: the current one is highlighted
+   and offers Edit, every earlier one offers a non-destructive "go back". */
+.bsc-ver-list { list-style: none; margin: 0; padding: 4px 0 0; position: relative; }
+
+/* The rail, drawn behind the markers. */
+.bsc-ver-list::before {
+    content: ""; position: absolute; left: 15px; top: 26px; bottom: 22px;
+    width: 2px; background: var(--md-outline-variant);
+}
+
+.bsc-ver {
+    position: relative; display: grid;
+    grid-template-columns: 32px minmax(0, 1fr) auto;
+    gap: 14px; align-items: start;
+    padding: 12px 12px 12px 0;
+}
+.bsc-ver + .bsc-ver { border-top: 1px solid var(--md-outline-variant); }
+
+.bsc-ver-marker {
+    width: 32px; height: 32px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: var(--md-surface-container); color: var(--md-on-surface-variant);
+    border: 2px solid var(--md-outline-variant);
+    position: relative; z-index: 1; flex-shrink: 0;
+}
+.bsc-ver.is-current .bsc-ver-marker {
+    background: var(--md-primary); color: var(--md-on-primary);
+    border-color: var(--md-primary);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--md-primary) 15%, transparent);
+}
+
+.bsc-ver-body { min-width: 0; }
+.bsc-ver-label { font-weight: 600; font-size: .9375rem; }
+
+.bsc-ver-badge {
+    font-size: .625rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase;
+    padding: 2px 8px; border-radius: 999px;
+}
+.bsc-ver-badge.is-current { background: var(--md-primary); color: var(--md-on-primary); }
+
+.bsc-ver-status {
+    font-size: .625rem; font-weight: 500;
+    padding: 2px 8px; border-radius: 999px; border: 1px solid var(--md-outline-variant);
+}
+.bsc-ver-status.is-draft { background: #fef3c7; color: #92400e; border-color: #fde68a; }
+.bsc-ver-status.is-live  { background: #dcfce7; color: #166534; border-color: #bbf7d0; }
+
+.bsc-ver-reason {
+    display: flex; align-items: flex-start; gap: 7px; margin-top: 7px;
+    padding: 8px 10px; border-radius: 9px;
+    background: var(--md-surface-container-low, #f8fafd);
+    border: 1px solid var(--md-outline-variant);
+    font-size: .8125rem; color: var(--md-on-surface-variant);
+}
+.bsc-ver-reason i { margin-top: 2px; flex-shrink: 0; opacity: .65; }
+
+.bsc-ver-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+/* The version dialogs deliberately have no bespoke CSS: they use the project's
+   Bootstrap modal standard (see Views/setting/_add_period.php), so they look
+   identical to every other dialog in the admin. */
+
+@media (max-width: 767.98px) {
+    .bsc-ver { grid-template-columns: 32px minmax(0, 1fr); }
+    .bsc-ver-actions { grid-column: 2; margin-top: 8px; }
+    .bsc-ver-actions .bsc-outlined-btn { width: 100%; }
+}
+
+/* ---------- scorecard detail hero ---------- */
+.bsc-hero-stat {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--md-outline-variant);
+}
+.bsc-hero-stat:last-child { border-bottom: 0; }
+.bsc-hero-value {
+    font-size: 1.375rem; font-weight: 500; line-height: 1.75rem;
+    letter-spacing: -.01em; font-variant-numeric: tabular-nums;
+    color: var(--md-on-surface);
+}
+
+.bsc-persp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.bsc-persp-card {
+    padding: 10px 12px; border-radius: 12px;
+    border: 1px solid var(--md-outline-variant);
+    background: color-mix(in srgb, var(--pc) 5%, #fff);
+}
+.bsc-persp-top { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.bsc-persp-name { font-size: .75rem; color: var(--md-on-surface-variant); }
+.bsc-persp-val { font-size: 1.25rem; font-weight: 500; font-variant-numeric: tabular-nums; margin-top: 4px; }
+.bsc-persp-track { height: 4px; margin-top: 8px; border-radius: 2px; background: var(--md-surface-container); overflow: hidden; }
+.bsc-persp-track > span { display: block; height: 100%; border-radius: 2px; }
+
+.bsc-best-callout {
+    display: flex; align-items: center; gap: 10px; margin-top: 14px;
+    padding: 10px 12px; border-radius: 12px;
+    background: color-mix(in srgb, var(--bc) 8%, #fff);
+    border: 1px solid color-mix(in srgb, var(--bc) 24%, var(--md-outline-variant));
+}
+.bsc-best-ic {
+    width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: color-mix(in srgb, var(--bc) 16%, #fff); color: var(--bc);
+}
+.bsc-best-val { font-weight: 600; color: var(--bc); font-variant-numeric: tabular-nums; }
+
+/* read-only department cell used on the scorecard detail page */
+.bsc-td-depts-static { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; min-width: 0; }
+
+/* ---------- department "+N" expansion (detail screen, read-only) ----------
+   The list opens in place in BOTH views — a grid-spanning card in the tree and
+   a detail row in the table — so it can never cover the rows beneath it. */
+
+.bsc-td-depts-static-wrap { min-width: 0; }
+
+button.dept-chip.more.is-toggle {
+    gap: 4px; cursor: pointer;
+    font-family: inherit; line-height: 1;
+    transition: background .12s ease, border-color .12s ease, color .12s ease;
+}
+button.dept-chip.more.is-toggle:hover,
+button.dept-chip.more.is-toggle[aria-expanded="true"] {
+    background: var(--md-secondary-container); border-color: var(--md-primary); color: var(--md-primary);
+}
+button.dept-chip.more.is-toggle:focus-visible { outline: 2px solid var(--md-primary); outline-offset: 1px; }
+.bsc-dept-caret { opacity: .6; transition: transform .15s ease; }
+button.dept-chip.more.is-toggle[aria-expanded="true"] .bsc-dept-caret { transform: rotate(180deg); }
+
+/* Inline expansion (tree view): spans the whole KPI card — the card is a
+   3-column grid — so the rows below are pushed down instead of covered by a
+   floating menu. */
+.bsc-dept-inline {
+    grid-column: 1 / -1;
+    display: block;
+    margin-top: 10px;
+    border: 1px solid var(--md-outline-variant);
+    border-radius: 10px;
+    background: var(--md-surface);
+    overflow: hidden;
+}
+.bsc-dept-inline[hidden] { display: none; }
+
+/* Table view: the same list opens as a detail row beneath its KPI row, using
+   the builder's own panel. [hidden] must be honoured explicitly on <tr>. */
+tr.dept-detail-row[hidden] { display: none; }
+tr.dept-detail-row > td .detail-panel { margin-top: 0; }
+
+/* One shared look for both panels: the tree's inline card and the table's
+   detail row render the identical list, so they must not diverge. */
+.bsc-dept-inline,
+tr.dept-detail-row > td .detail-panel {
+    border: 1px solid var(--md-outline-variant);
+    border-radius: 12px;
+    background: var(--md-surface);
+    overflow: hidden;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .03);
+}
+
+/* The list is the same everywhere, so the rules below style it identically in
+   the tree's inline card and the table's detail row. The old floating-menu
+   variant is gone: both views now expand in place. */
+
+.bsc-dept-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 9px 12px;
+    background: var(--md-surface-container-low, #f8fafd);
+    border-bottom: 1px solid var(--md-outline-variant);
+    font-size: .6875rem; font-weight: 600; letter-spacing: .03em; text-transform: uppercase;
+    color: var(--md-on-surface-variant);
+}
+.bsc-dept-head-n {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px;
+    background: var(--md-primary); color: var(--md-on-primary); font-size: .625rem;
+}
+
+/* Block so the rows stack. The containing card/row is toggled via [hidden],
+   which is what opens and closes the list. */
+.bsc-dept-list { display: block; max-height: none; overflow: visible; padding: 4px 0; }
+
+/* Scorecard department cascade (KPI + assigned employees) */
+.bsc-cascade { background: #fff; }
+.bsc-cascade-head {
+    padding: 14px 16px 10px;
+    border-bottom: 1px solid var(--md-outline-variant);
+}
+.bsc-cascade-kicker {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: var(--md-on-surface-variant);
+    margin-bottom: 2px;
+}
+.bsc-cascade-dept {
+    border-bottom: 1px solid var(--md-outline-variant);
+    padding: 16px;
+}
+.bsc-cascade-dept:last-child { border-bottom: 0; }
+.bsc-cascade-dept-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+}
+.bsc-cascade-dept-name {
+    font-size: 16px;
+    font-weight: 600;
+    margin: 0 0 6px;
+}
+.bsc-cascade-dept-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+}
+.bsc-cascade-share {
+    min-width: 120px;
+    text-align: right;
+}
+.bsc-cascade-share strong {
+    display: block;
+    font-size: 20px;
+    font-variant-numeric: tabular-nums;
+}
+.bsc-cascade-share-bar {
+    display: block;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--md-surface-container);
+    overflow: hidden;
+    margin-top: 6px;
+}
+.bsc-cascade-share-bar > span {
+    display: block;
+    height: 100%;
+    background: var(--md-primary);
+}
+.bsc-cascade-measures { display: flex; flex-direction: column; gap: 12px; }
+.bsc-cascade-measure {
+    border: 1px solid var(--md-outline-variant);
+    border-radius: 12px;
+    padding: 14px;
+    background: var(--md-surface-container-low, #f8fafd);
+}
+.bsc-cascade-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.bsc-cascade-targets {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(88px, 1fr));
+    gap: 8px;
+    margin: 12px 0;
+}
+.bsc-cascade-q {
+    background: #fff;
+    border: 1px solid var(--md-outline-variant);
+    border-radius: 8px;
+    padding: 8px;
+    text-align: center;
+}
+.bsc-cascade-q span {
+    display: block;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--md-on-surface-variant);
+}
+.bsc-cascade-q strong { font-variant-numeric: tabular-nums; }
+.bsc-cascade-empty {
+    padding: 14px 4px;
+    color: var(--md-on-surface-variant);
+    font-size: 13px;
+}
+.bsc-cascade-empty.sm { padding: 8px 0 0; }
+.bsc-cascade-staff { font-size: 13px; background: #fff; }
+.bsc-cascade-staff th {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .03em;
+    color: var(--md-on-surface-variant);
+    font-weight: 600;
+    white-space: nowrap;
+}
+.bsc-cascade-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--md-secondary-container);
+    color: var(--md-primary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    flex-shrink: 0;
+}
+
+.bsc-dept-row {
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 12px;
+}
+.bsc-dept-row + .bsc-dept-row { border-top: 1px solid color-mix(in srgb, var(--md-outline-variant) 55%, transparent); }
+
+.bsc-dept-name { flex: 1; min-width: 0; font-size: .8125rem; color: var(--md-on-surface); }
+
+.bsc-dept-bar {
+    width: 58px; height: 4px; border-radius: 2px; flex-shrink: 0;
+    background: var(--md-surface-container); overflow: hidden;
+}
+.bsc-dept-bar > span {
+    display: block; height: 100%; border-radius: 2px;
+    background: var(--md-primary);
+}
+
+.bsc-dept-w {
+    width: 46px; text-align: right; flex-shrink: 0;
+    font-size: .75rem; font-weight: 600;
+    font-variant-numeric: tabular-nums; color: var(--md-on-surface);
+}
+
+.bsc-dept-foot {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 8px 12px;
+    background: var(--md-surface-container-low, #f8fafd);
+    border-top: 1px solid var(--md-outline-variant);
+    font-size: .6875rem; font-weight: 500; color: var(--md-on-surface-variant);
+}
+
+/* ---------- documents & strategic map (scorecard detail) ---------- */
+.bsc-doc-image {
+    display: block; border: 1px solid var(--md-outline-variant);
+    border-radius: 12px; overflow: hidden; background: #f8fafd;
+    transition: box-shadow .15s ease, border-color .15s ease;
+}
+.bsc-doc-image:hover { border-color: var(--md-primary); box-shadow: 0 4px 16px rgba(0, 0, 0, .08); }
+.bsc-doc-image img { display: block; width: 100%; max-height: 320px; object-fit: contain; }
+
+.bsc-doc-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.bsc-doc-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 12px; border: 1px solid var(--md-outline-variant);
+    border-radius: 10px; background: #fff; text-decoration: none;
+    color: inherit; transition: background .12s ease, border-color .12s ease;
+}
+.bsc-doc-item:hover { background: #f8fafd; border-color: var(--md-primary); color: inherit; }
+.bsc-doc-item:focus-visible { outline: 2px solid var(--md-primary); outline-offset: 1px; }
+.bsc-doc-ic {
+    width: 34px; height: 34px; border-radius: 9px; flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: var(--md-surface-container); color: var(--md-on-surface-variant);
+}
+
+/* public reference (hash_id) */
+.bsc-ref {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: .75rem; letter-spacing: .04em;
+    background: var(--md-surface-container); color: var(--md-on-surface);
+    padding: 2px 8px; border-radius: 6px;
+}
+
+/* bottom bar */
+.bsc-bottom-bar {
+    position: sticky; bottom: 12px; z-index: 100;
+    background: #fff; border: 1px solid #e3e6e8;
+    border-radius: 16px; box-shadow: 0 4px 16px rgba(0, 0, 0, .08);
+    padding: 12px 20px;
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+}
+
+/* =====================================================================
+   Set department KPI - the department head's own cascade.
+
+   Built from the same design tokens as the rest of the module so the
+   screen reads as part of the scorecard rather than a bolted-on form.
+   The hierarchy is deliberate: strategy context (card head) -> what this
+   department measures (rows) -> the weight it all adds up to (meter).
+   ===================================================================== */
+
+/* ---------- context strip: department / cards / measurements ---------- */
+.dk-strip {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 18px;
+    padding: 14px 22px; margin-bottom: 20px;
+    background: var(--md-surface-container-low, #f8fafd);
+    border: 1px solid var(--md-outline-variant);
+    border-radius: var(--md-radius);
+}
+.dk-strip-item { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.dk-strip-val {
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    font-size: .9375rem; font-weight: 500; color: var(--md-on-surface);
+}
+.dk-strip-sep { width: 1px; height: 30px; background: var(--md-outline-variant); }
+
+/* ---------- card: one allocated scorecard KPI ---------- */
+.dk-card { padding: 0; overflow: hidden; }
+
+.dk-card-head {
+    position: relative;
+    display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+    padding: 16px 22px 16px 26px;
+    border-bottom: 1px solid var(--md-outline-variant);
+}
+
+/* A colour bar carries the perspective, so a head scrolling many cards
+   can tell at a glance which branch of the strategy each one belongs to. */
+.dk-card-accent {
+    position: absolute; left: 0; top: 0; bottom: 0;
+    width: 4px; border-radius: 0 3px 3px 0;
+}
+
+.dk-card-head-main { flex: 1; min-width: 220px; }
+
+/* Perspective then Objective: the trail back up the strategy tree. */
+.dk-crumbs { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; margin-bottom: 3px; }
+.dk-crumb {
+    font-size: .6875rem; font-weight: 500; letter-spacing: .03em;
+    text-transform: uppercase; color: var(--md-on-surface-variant);
+}
+.dk-crumb.is-obj { text-transform: none; letter-spacing: 0; font-size: .75rem; }
+.dk-crumbs i { color: var(--md-on-surface-variant); opacity: .55; font-size: 9px; }
+
+.dk-kpi-name {
+    margin: 0; font-size: 1.0625rem; font-weight: 500; line-height: 1.4;
+    color: var(--md-on-surface);
+}
+.dk-kpi-meta {
+    display: flex; align-items: center; gap: 5px; flex-wrap: wrap;
+    margin-top: 2px; font-size: .75rem; color: var(--md-on-surface-variant);
+}
+
+/* The cascaded share. Deliberately read-only and visually distinct from
+   the inputs below: this is what was handed to the department, not
+   something they set. */
+.dk-cascade {
+    display: flex; flex-direction: column; align-items: flex-end; gap: 2px;
+    padding: 8px 14px; flex-shrink: 0;
+    background: var(--md-surface);
+    border: 1px solid var(--md-outline-variant);
+    border-radius: var(--md-radius-sm);
+}
+.dk-cascade-val {
+    font-size: 1.375rem; font-weight: 600; line-height: 1.1;
+    font-variant-numeric: tabular-nums; color: var(--md-primary);
+}
+.dk-cascade-val small { font-size: .8125rem; font-weight: 500; margin-left: 1px; }
+/* ---------- measurement rows ---------- */
+.dk-body { padding: 18px 22px 20px; }
+.dk-rows { display: flex; flex-direction: column; gap: 12px; }
+
+.dk-row {
+    position: relative;
+    padding: 14px 16px;
+    background: var(--md-surface-container-low, #f8fafd);
+    border: 1px solid var(--md-outline-variant);
+    border-radius: var(--md-radius-sm);
+    transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;
+}
+.dk-row:focus-within {
+    background: var(--md-surface);
+    border-color: #c7dafc;
+    box-shadow: 0 0 0 1px var(--md-primary);
+}
+
+/* Identity fields take the room they need; the measure fields sit below
+   in a fixed rhythm so a column of cards lines up visually. */
+.dk-row-grid {
+    display: grid; gap: 12px;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    margin-bottom: 12px;
+}
+.dk-row-grid--tight {
+    grid-template-columns: minmax(0, 1.4fr) 92px minmax(0, 1fr) minmax(0, 1fr);
+    margin-bottom: 0;
+}
+.dk-f select {
+    width: 100%; border: 1px solid var(--md-outline-variant); border-radius: var(--md-radius-sm);
+    padding: 10px 12px; font-size: .875rem; font-family: inherit;
+    background: var(--md-surface); color: var(--md-on-surface); outline: none;
+    transition: border-color .15s ease, box-shadow .15s ease;
+}
+.dk-f select:focus { border-color: var(--md-primary); box-shadow: 0 0 0 1px var(--md-primary); }
+.dk-f-w input { text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.dk-targets { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--md-outline-variant); }
+.dk-q-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.dk-q-row .kpi-q-box { flex: 1; min-width: 118px; }
+
+/* Remove sits in the corner rather than on the field it would disturb,
+   and only appears on hover so a full card of rows stays calm. */
+.dk-remove {
+    position: absolute; top: 10px; right: 10px;
+    width: 26px; height: 26px; border-radius: 50%; border: 1px solid transparent;
+    background: transparent; color: var(--md-on-surface-variant);
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; opacity: 0;
+    transition: opacity .15s ease, background .12s ease, color .12s ease;
+}
+
+/* ---------- weight meter ---------- */
+.dk-card-foot {
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 14px; margin-top: 16px;
+}
+.dk-meter { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 200px; max-width: 360px; }
+.dk-meter-track {
+    flex: 1; height: 6px; border-radius: 3px; overflow: hidden;
+    background: var(--md-surface-container);
+}
+.dk-meter-bar {
+    display: block; height: 100%; border-radius: 3px;
+    background: var(--md-primary);
+    transition: width .2s ease, background .2s ease;
+}
+.dk-meter-bar.is-warn { background: #ea8c00; }
+.dk-meter-txt {
+    font-size: .75rem; color: var(--md-on-surface-variant); white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+.dk-meter-txt strong { margin-left: 4px; font-weight: 600; }
+.dk-meter-txt.is-ok strong { color: #166534; }
+.dk-meter-txt.is-warn strong { color: #92400e; }
+
+/* ---------- sticky save bar ---------- */
+.dk-savebar {
+    position: sticky; bottom: 12px; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 12px;
+    padding: 12px 20px; margin-top: 20px;
+    background: var(--md-surface); border: 1px solid var(--md-outline-variant);
+    border-radius: 16px; box-shadow: 0 4px 16px rgba(0, 0, 0, .08);
+}
+.dk-savebar-info {
+    display: flex; align-items: center; gap: 8px;
+    font-size: .75rem; color: var(--md-on-surface-variant); min-width: 0;
+}
+.dk-savebar-info i { color: var(--md-primary); flex-shrink: 0; }
+
+/* ---------- responsive ---------- */
+@media (max-width: 900px) {
+    .dk-row-grid,
+    .dk-row-grid--tight { grid-template-columns: minmax(0, 1fr); }
+    .dk-card-head { align-items: flex-start; }
+    .dk-cascade { align-items: flex-start; }
+    .dk-strip-sep { display: none; }
+    .dk-meter { max-width: none; }
+}
+
+.dk-row:hover .dk-remove,
+.dk-remove:focus-visible { opacity: 1; }
+.dk-remove:hover { background: #fee2e2; border-color: #f3c8c8; color: #b91c1c; }
+.dk-remove:focus-visible { outline: 2px solid var(--md-primary); outline-offset: 1px; }
+
+.dk-empty {
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    padding: 22px 16px; margin-bottom: 12px; text-align: center;
+    border: 1px dashed var(--md-outline-variant); border-radius: var(--md-radius-sm);
+    color: var(--md-on-surface-variant);
+}
+.dk-empty i { opacity: .45; }
+
+

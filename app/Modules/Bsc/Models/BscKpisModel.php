@@ -13,7 +13,7 @@ class BscKpisModel extends Model
     protected $useSoftDeletes = true;
 
     protected $allowedFields = [
-        'objective_id', 'name', 'code', 'description', 'unit', 
+        'objective_id', 'name', 'code', 'description', 'unit', 'formula_id',
         'polarity', 'frequency', 'weight', 'sort_order', 'is_active', 'created_by', 'updated_by',
     ];
 

@@ -171,6 +171,44 @@ class Services extends BaseService
         );
     }
 
+    public static function scorecardService($getShared = true)
+    {
+        if ($getShared) {
+            return static::getSharedInstance('scorecardService');
+        }
+
+        return new \App\Modules\Bsc\Services\ScorecardService(
+            service('perspectiveService'),
+            service('thresholdService'),
+            service('periodService'),
+            service('unitService')
+        );
+    }
+
+    /**
+     * The department head's own KPI cascade.
+     *
+     * Unlike the other BSC services this one builds its own models, because
+     * the tables it owns (bsc_department_kpis / bsc_department_kpi_targets)
+     * are private to the cascade and no Settings service reads them.
+     */
+    public static function departmentKpiService($getShared = true)
+    {
+        if ($getShared) {
+            return static::getSharedInstance('departmentKpiService');
+        }
+
+        return new \App\Modules\Bsc\Services\DepartmentKpiService();
+    }
+
+    public static function employeeKpiService(bool $getShared = true)
+    {
+        if ($getShared) {
+            return static::getSharedInstance('employeeKpiService');
+        }
+
+        return new \App\Modules\Bsc\Services\EmployeeKpiService();
+    }
 
     // ===================================================================
     // Quote Module Services

@@ -146,7 +146,7 @@ class KpiService
         }
     }
 
-    private function saveOne(array $row, int $userId): array
+     private function saveOne(array $row, int $userId): array
     {
         $data = $this->prepareData($row, null, $userId);
 
@@ -154,9 +154,24 @@ class KpiService
             return ['success' => false, 'message' => 'Total KPI weight for this objective exceeds 100%.'];
         }
 
-        return $this->model->insert($data)
-            ? ['success' => true]
-            : ['success' => false, 'message' => 'Failed to save KPI.'];
+        $insertId = $this->model->insert($data);
+        
+        if (! $insertId) {
+            // 1. Get the actual database error
+            $dbError = \Config\Database::connect()->error();
+            $errorMsg = $dbError['message'] ?? 'Unknown database error';
+            
+            // 2. Check for model-level validation errors
+            $modelErrors = $this->model->errors();
+            if (!empty($modelErrors)) {
+                $errorMsg .= ' | Validation: ' . implode(', ', $modelErrors);
+            }
+
+            // 3. Return the REAL error to your screen
+            return ['success' => false, 'message' => 'DB ERROR: ' . $errorMsg];
+        }
+
+        return ['success' => true];
     }
 
     private function updateOne(int $id, array $row, int $userId): array
@@ -206,18 +221,17 @@ class KpiService
             'code'         => strtoupper(trim($post['code'] ?? '')) ?: null,
             'description'  => trim($post['description'] ?? '') ?: null,
             'unit'         => trim($post['unit'] ?? '') ?: null,
+            'formula_id'   => !empty($post['formula_id']) ? (int) $post['formula_id'] : null,
             'polarity'     => $post['polarity'] ?? ($existing->polarity ?? 'higher_better'),
             'frequency'    => $post['frequency'] ?? ($existing->frequency ?? 'monthly'),
             'weight'       => (float) ($post['weight'] ?? 0),
             'sort_order'   => $sortOrder,
             'is_active'    => isset($post['is_active']) ? 1 : 0,
             'updated_by'   => $userId,
-            'updated_at'   => Time::now()->toDateTimeString(),
         ];
 
         if (! $existing) {
             $data['created_by'] = $userId;
-            $data['created_at'] = Time::now()->toDateTimeString();
         }
 
         return $data;

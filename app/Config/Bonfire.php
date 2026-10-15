@@ -26,8 +26,10 @@ class Bonfire extends BonfireBonfire
      *  You may leave the array empty if you do not wish to use module discovery.
      */
     public $appModules = [
-        'App\Modules' => APPPATH . 'Modules',
-    ];
+            'App\Modules' => APPPATH . 'Modules',              // ← umbrella (causes {})
+            'App\Modules\Bsc'      => APPPATH . 'Modules/Bsc'      // ← explicit
+            
+        ];
 
     /**
      * --------------------------------------------------------------------------
@@ -53,7 +55,6 @@ class Bonfire extends BonfireBonfire
      *   'sys-logs'      => 3,
      *
      * It is used by MenuItem class to assign non-default weight to a menu.
-     *
      * Menu Users and the menus belonging to custom modules can be arranged
      * this way, as well as the submenus of Tools and Settings. The placement
      * of menus Tools and Settings will not be affected by this setting.

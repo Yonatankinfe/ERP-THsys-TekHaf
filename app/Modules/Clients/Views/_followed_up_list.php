@@ -12,6 +12,7 @@ $regions = $regionsModel->orderBy('title', 'asc')->findAll();
 
 ?>
 
+
 <div class="row mb-3 position-relative">
 <div class="col-12 d-flex justify-content-end pt-3 pb-3">
     <button id="followed-filter-toggle-button" class="btn filter-toggle-btn btn-outline-dark d-flex align-items-center rounded-pill" type="button" aria-label="Additional Filters">
