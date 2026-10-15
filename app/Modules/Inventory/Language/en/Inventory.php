@@ -144,6 +144,8 @@ return [
     'uom'                         => 'UOM',
     'destinationBin'              => 'Destination Bin',
     'requestedQty'                => 'Requested Qty',
+    'dispatchedQty'                => 'Dispatched Qty',
+    'receivedQty'                => 'Received Qty',
     'quantity'                    => 'Quantity',
     'mfgPartNo'                   => 'MFG Part no',
     'serialNumber'                => 'Serial number',
@@ -152,6 +154,7 @@ return [
     'remark'                      => 'Remark',
     'dragToReorder'               => 'Drag the',
     'handleToReorderLines'        => 'handle to reorder lines.',
+    'line'                       => 'line',
     'lines'                       => 'lines',
     'totalRequestedQty'           => 'Total requested qty:',
     
@@ -161,5 +164,62 @@ return [
 
     'voucherDispatchGroup' => 'Dispatch & reference',
     'voucherSignatures'    => 'Authorization signatures',    
+
+    // --- Show View Keys ---
+    'varianceDetected'                   => 'Variance detected',
+    'submitForApproval'                  => 'Submit for Approval',
+    'submitTransferForApprovalConfirm'   => 'Submit transfer for managerial approval?',
+    'approve'                            => 'Approve',
+    'confirmApprovalOfStockTransfer'     => 'Confirm approval of stock transfer?',
+    'reject'                             => 'Reject',
+    'dispatchItems'                      => 'Dispatch Items',
+    'receiveAndVerify'                   => 'Receive & Verify',
+    'transferRejectedOrCancelledClosed'  => 'This transfer has been rejected or cancelled — the workflow is closed and no further actions are available.',
+    
+    // Workflow Steps
+    'stepCreated'                        => 'Created',
+    'stepDraftSaved'                     => 'Draft saved',
+    'stepSubmitted'                      => 'Submitted',
+    'stepAwaitingApproval'               => 'Awaiting approval',
+    'stepApproved'                       => 'Approved',
+    'stepClearedForDispatch'             => 'Cleared for dispatch',
+    'stepDispatched'                     => 'Dispatched',
+    'stepInTransit'                      => 'In transit',
+    'stepReceived'                       => 'Received',
+    'stepStockBookedIn'                  => 'Stock booked in',
+    
+    // KPIs & Summaries
+    'withVariance'                       => 'with variance',
+    'noVarianceDetected'                 => 'no variance detected',
+    'onThisVoucher'                      => 'on this voucher',
+    'sumOfAllLines'                      => 'sum of all lines',
+    'percentOfRequested'                 => '% of requested',
+    'awaitingDispatch'                   => 'awaiting dispatch',
+    'percentFulfilled'                   => '% fulfilled',
+    'awaitingReceipt'                    => 'awaiting receipt',
+    
+    // Route & Parties
+    'source'                             => 'Source',
+    'destination'                        => 'Destination',
+    'created'                            => 'Created',
+    'requestedBy'                        => 'Requested By',
+    'approvedBy'                         => 'Approved By',
+    
+    // Notes & Line Items
+    'notesAndWorkflowLog'                => 'Notes & Workflow Log',
+    'voucherLineItems'                   => 'Voucher line items',
+    'requestedDispatchedReceivedPerLine' => 'Requested · dispatched · received quantities per line',
+    'materialOrItem'                     => 'Material / Item',
+    'requested'                          => 'Requested',
+    'dispatched'                         => 'Dispatched',
+    'received'                           => 'Received',
+    'variance'                           => 'Variance',
+    'bin'                                => 'Bin',
+    'short'                              => 'Short',
+    'over'                               => 'Over',
+    'match'                              => 'Match',
+    'pendingReceipt'                     => 'pending receipt',
+    'noLineItemsOnThisVoucher'           => 'No line items on this voucher.',
+    'totals'                             => 'Totals',
     
 ];
