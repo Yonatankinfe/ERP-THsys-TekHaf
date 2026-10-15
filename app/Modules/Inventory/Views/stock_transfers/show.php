@@ -109,13 +109,11 @@ $workflowSteps = [
         <?php endif; ?>
 
         <?php if ($transfer->canBeApproved()): ?>
+
             <button type="button" class="st-btn st-btn--success"
-                    hx-post="<?= $adminLink . 'approve/' . (int) $transfer->id ?>"
-                    hx-vals='{"from": "show"}'
-                    hx-target="this"
-                    hx-swap="none"
-                    hx-confirm="<?= lang('Inventory.confirmApprovalOfStockTransfer') ?? 'Confirm approval of stock transfer?' ?>">
-                <i class="fas fa-check" aria-hidden="true"></i> <?= lang('Inventory.approve') ?? 'Approve' ?>
+                    hx-get="<?= $adminLink . 'status-modal/' . (int) $transfer->id . '?action=approve&from=show' ?>"
+                    hx-target="#modals-container" hx-swap="innerHTML">
+                <i class="fas fa-check-double" aria-hidden="true"></i> <?= lang('Inventory.approve') ?? 'Approve' ?>
             </button>
 
             <button type="button" class="st-btn st-btn--danger"
@@ -137,7 +135,7 @@ $workflowSteps = [
             <button type="button" class="st-btn st-btn--success"
                     hx-get="<?= $adminLink . 'status-modal/' . (int) $transfer->id . '?action=receive&from=show' ?>"
                     hx-target="#modals-container" hx-swap="innerHTML">
-                <i class="fas fa-box-open" aria-hidden="true"></i> <?= lang('Inventory.receiveAndVerify') ?? 'Receive & Verify' ?>
+                <i class="fas fa-check-double" aria-hidden="true"></i> <?= lang('Inventory.receiveAndVerify') ?? 'Receive & Verify' ?>
             </button>
         <?php endif; ?>
     </div>
