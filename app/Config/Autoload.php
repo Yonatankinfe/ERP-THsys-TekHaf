@@ -42,8 +42,8 @@ class Autoload extends AutoloadConfig
     public $psr4 = [
         APP_NAMESPACE => APPPATH,
         'Config'      => APPPATH . 'Config',
-        'App\Modules\Bsc' => APPPATH . 'Modules/Bsc'
         'App\Modules\Backup' => APPPATH . 'Modules/Backup',
+        'App\Modules\Bsc' => APPPATH . 'Modules/Bsc',
         'App\Modules\Inventory' => APPPATH . 'Modules/Inventory',
     ];
 
