@@ -184,18 +184,7 @@ $pageTitle = $isNew
      </div>
 
 
-     <!-- Notes / Justification -->
-     <div class="row mb-4">
-     <div class="col-12">
-         <label for="transfer_notes" class="form-label">
-             <?= lang('Inventory.transferNotes') ?? 'Notes / Purpose' ?>
-             <small class="text-secondary fw-normal"></small>
-         </label>
-         <textarea id="transfer_notes" name="notes" class="form-control" rows="3"
-                   placeholder="<?= lang('Inventory.transferNotesPlaceholder') ?? 'Justification, requisition memo number, or operational instructions…' ?>"
-                   <?= ! $isEditable ? 'disabled' : '' ?>><?= esc($notes) ?></textarea>
-     </div>
-     </div>
+
 
 
 
@@ -278,6 +267,20 @@ $pageTitle = $isNew
             </div>
         </div>
     </div>
+
+
+     <!-- Notes / Justification -->
+     <div class="row">
+     <div class="col-12">
+         <label for="transfer_notes" class="form-label">
+             <?= lang('Inventory.transferNotes') ?? 'Notes / Purpose' ?>
+             <small class="text-secondary fw-normal"></small>
+         </label>
+         <textarea id="transfer_notes" name="notes" class="form-control" rows="2"
+                   placeholder="<?= lang('Inventory.transferNotesPlaceholder') ?? 'Justification, requisition memo number, or operational instructions…' ?>"
+                   <?= ! $isEditable ? 'disabled' : '' ?>><?= esc($notes) ?></textarea>
+     </div>
+     </div>    
 
     <!-- ======================= Sticky action bar ======================= -->
     <div class="sg-sticky-actions">

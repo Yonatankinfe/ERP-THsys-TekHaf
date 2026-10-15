@@ -530,6 +530,37 @@ class StockTransfersController extends AdminController
         }
     }
 
+    /**
+     * HTMX endpoint: render status modal (approvalRequest, reject, dispatch, or receive).
+     */
+    public function statusModal(int $id): ResponseInterface|string
+    {
+        $action = trim((string) ($this->request->getGet('action') ?? 'approvalRequest'));
+
+        $permission = match ($action) {
+            'approvalRequest'   => 'stocktransfers.create',
+            'reject'   => 'stocktransfers.approve',
+            'dispatch' => 'stocktransfers.dispatch',
+            'receive'  => 'stocktransfers.receive',
+            default    => 'stocktransfers.view',
+        };
+
+        if (! $this->authorize($permission)) {
+            return $this->unauthorizedResponse();
+        }
+
+        $transfer = $this->transferService->getTransferWithItems($id);
+        if ($transfer === null) {
+            return $this->response->setStatusCode(200)->setBody($this->renderOobAlert('danger', 'Transfer not found.'));
+        }
+
+        return view($this->viewPrefix . 'partials/status_modal', [
+            'transfer'  => $transfer,
+            'action'    => $action,
+            'from'      => $this->getFromContext(),
+            'adminLink' => $this->adminLink,
+        ]);
+    }
 
     /**
      * HTMX endpoint: submit draft transfer for approval.
@@ -539,10 +570,6 @@ class StockTransfersController extends AdminController
         if (! $this->authorize('stocktransfers.create')) {
             return $this->unauthorizedResponse();
         }
-
-        //return $this->response->setStatusCode(200)->setBody($this->renderOobAlert('danger', 'Testing...'));
-        return alert('success', 'Testing');
-
 
         $userId = (int) (auth()->id() ?? 1);
 
@@ -599,37 +626,6 @@ class StockTransfersController extends AdminController
         }
     }
 
-    /**
-     * HTMX endpoint: render status modal (approvalRequest, reject, dispatch, or receive).
-     */
-    public function statusModal(int $id): ResponseInterface|string
-    {
-        $action = trim((string) ($this->request->getGet('action') ?? 'approvalRequest'));
-
-        $permission = match ($action) {
-            'approvalRequest'   => 'stocktransfers.create',
-            'reject'   => 'stocktransfers.approve',
-            'dispatch' => 'stocktransfers.dispatch',
-            'receive'  => 'stocktransfers.receive',
-            default    => 'stocktransfers.view',
-        };
-
-        if (! $this->authorize($permission)) {
-            return $this->unauthorizedResponse();
-        }
-
-        $transfer = $this->transferService->getTransferWithItems($id);
-        if ($transfer === null) {
-            return $this->response->setStatusCode(200)->setBody($this->renderOobAlert('danger', 'Transfer not found.'));
-        }
-
-        return view($this->viewPrefix . 'partials/status_modal', [
-            'transfer'  => $transfer,
-            'action'    => $action,
-            'from'      => $this->getFromContext(),
-            'adminLink' => $this->adminLink,
-        ]);
-    }
 
     /**
      * HTMX endpoint: process rejection.
@@ -813,10 +809,12 @@ class StockTransfersController extends AdminController
 
         return <<<HTML
         <div id="alerts-wrapper" hx-swap-oob="innerHTML">
+            <div _="on load wait 15 seconds then transition opacity to 0 then remove me">
             <div class="alert {$bgClass} alert-dismissible fade show shadow-sm mb-3 w-100" style="text-align: left; display: block;" role="alert">
                 <i class="fas {$icon} me-2"></i>
                 <span>{$escapedMsg}</span>
                 <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
             </div>
         </div>
         HTML;

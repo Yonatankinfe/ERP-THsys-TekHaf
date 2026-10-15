@@ -25,12 +25,12 @@ $formSubmitIndicatorId   = 'stock-transfer-submit-indicator';
 <div class="modal fade d-block po-modal" id="modal" tabindex="-1" role="dialog"
      aria-modal="true" aria-labelledby="st-modal-title">
 
-    <div class="modal-dialog modal-dialog-centered <?= in_array($action, ['approvalRequest', 'dispatch', 'receive'], true) ? 'modal-lg' : '' ?>">
+    <div class="modal-dialog modal-dialog-centered <?= in_array($action, ['approvalRequest', 'approve', 'dispatch', 'receive'], true) ? 'modal-lg' : '' ?>">
         <div class="modal-content">
 
 
             <!-- ================= APPROVAL REQUEST ================= -->
-<?php if ($action === 'approvalRequest'): ?>
+    <?php if ($action === 'approvalRequest'): ?>
     <?php
         // Read-only totals for the review footer
         $totalRequested = 0.0;
@@ -163,6 +163,157 @@ $formSubmitIndicatorId   = 'stock-transfer-submit-indicator';
         </div>
     </form>
 
+
+        <!-- ================= APPROVE ================= -->
+        <?php elseif ($action === 'approve'): ?>
+            <?php
+                // Read-only totals for the review footer
+                $totalRequested = 0.0;
+                $totalValue     = 0.0;
+                foreach ($transfer->items as $item) {
+                    $totalRequested += (float) $item->requested_qty;
+                    $totalValue     += (float) $item->total_cost;
+                }
+                $lineCount = count($transfer->items);
+            ?>
+            <div class="po-modal__head">
+                <span class="po-modal__icon po-modal__icon--success" aria-hidden="true">
+                    <i class="fas fa-check-double"></i>
+                </span>
+                <div class="po-modal__head-text">
+                    <h5 class="po-modal__title" id="st-modal-title">Approve transfer</h5>
+                    <p class="po-modal__subtitle">
+                        #<?= esc($transfer->transfer_number) ?> ·
+                        <?= $lineCount ?> line<?= $lineCount === 1 ? '' : 's' ?>
+                    </p>
+                </div>
+                <button type="button" class="btn-close po-modal__close" aria-label="Close"
+                        onclick="closeModal()"></button>
+            </div>
+
+            <form id="<?= $formId ?>"
+                  method="post"
+                  hx-post="<?= $adminLink . 'approve/' . (int) $transfer->id ?>"
+                  hx-target="<?= $formTarget ?>"
+                  hx-swap="<?= $formSwap ?>"
+                  hx-indicator="<?= $formSubmitIndicator ?>">
+                <?= csrf_field() ?>
+                <input type="hidden" name="from" value="<?= esc($from ?? '') ?>">
+
+                <div class="po-modal__body">
+                    <div class="st-route">
+                        <span class="st-route__node">
+                            <i class="fas fa-warehouse" aria-hidden="true"></i>
+                            <?= esc($transfer->source_warehouse_name) ?>
+                        </span>
+                        <i class="fas fa-arrow-right st-route__arrow" aria-hidden="true"></i>
+                        <span class="st-route__node st-route__node--to">
+                            <i class="fas fa-location-dot" aria-hidden="true"></i>
+                            <?= esc($transfer->target_warehouse_name) ?>
+                        </span>
+                    </div>
+
+                    <div class="po-hint po-hint--success mb-3" role="note">
+                        <i class="fas fa-circle-info" aria-hidden="true"></i>
+                        <span>
+                            Approving releases this voucher for dispatch from
+                            <strong><?= esc($transfer->source_warehouse_name) ?></strong>.
+                            Review the route and quantities below — nothing here can be edited.
+                        </span>
+                    </div>
+
+                    <!-- Read-only requisition summary -->
+                    <div class="po-context">
+                        <div class="po-context__row">
+                            <span class="po-context__label">Transfer date</span>
+                            <span class="po-context__value"><?= esc(date('Y-m-d', strtotime((string) $transfer->transfer_date))) ?></span>
+                        </div>
+                        <div class="po-context__row">
+                            <span class="po-context__label">Transfer number</span>
+                            <span class="po-context__value"><?= esc($transfer->transfer_number) ?></span>
+                        </div>
+                        <?php if (! empty($transfer->truck_plate)): ?>
+                            <div class="po-context__row">
+                                <span class="po-context__label">Truck plate</span>
+                                <span class="po-context__value"><?= esc($transfer->truck_plate) ?></span>
+                            </div>
+                        <?php endif; ?>
+                        <?php if (! empty($transfer->sr_number)): ?>
+                            <div class="po-context__row">
+                                <span class="po-context__label">SR number</span>
+                                <span class="po-context__value"><?= esc($transfer->sr_number) ?></span>
+                            </div>
+                        <?php endif; ?>
+                        <?php if (! empty($transfer->notes)): ?>
+                            <div class="po-context__row">
+                                <span class="po-context__label">Notes / purpose</span>
+                                <span class="po-context__wrap"><?= esc($transfer->notes) ?></span>
+                            </div>
+                        <?php endif; ?>
+                    </div>
+
+                    <!-- Read-only line items -->
+                    <div class="st-table-wrap">
+                        <table class="st-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col"><?= lang('Inventory.materialOrItem') ?? 'Material / Item' ?></th>
+                                    <th scope="col" class="st-th--num"><?= lang('Inventory.requested') ?? 'Requested' ?></th>
+                                    <th scope="col" class="st-th--num"><?= lang('Inventory.unitCost') ?? 'Unit Cost' ?></th>
+                                    <th scope="col" class="st-th--num"><?= lang('Inventory.totalCost') ?? 'Total Cost' ?></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php foreach ($transfer->items as $item): ?>
+                                    <tr>
+                                        <td>
+                                            <div class="st-item__title"><?= esc($item->item_title ?? '') ?></div>
+                                            <div class="st-item__code"><?= esc($item->item_code ?? 'ITEM') ?></div>
+                                        </td>
+                                        <td class="st-td--num"><?= number_format((float) $item->requested_qty, 2) ?></td>
+                                        <td class="st-td--num"><?= number_format((float) $item->unit_cost, 2) ?></td>
+                                        <td class="st-td--num"><?= number_format((float) $item->total_cost, 2) ?></td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="st-tally is-ok">
+                        <i class="fas fa-check" aria-hidden="true"></i>
+                        <span>
+                            <?= $lineCount ?> line<?= $lineCount === 1 ? '' : 's' ?> ·
+                            total requested qty <strong><?= number_format($totalRequested, 2) ?></strong> ·
+                            total value <strong><?= number_format($totalValue, 2) ?></strong>
+                        </span>
+                    </div>
+
+                    <!-- Optional remarks — kept for the audit trail -->
+                    <div class="po-field mt-3 d-none">
+                        <label for="approval_remarks" class="po-field__label">
+                            Approval remarks
+                            <small class="text-secondary fw-normal">(optional)</small>
+                        </label>
+                        <textarea id="approval_remarks" name="remarks" class="form-control"
+                                  rows="2" autofocus
+                                  placeholder="e.g. verified against stock levels, approved for urgent replenishment…"></textarea>
+                    </div>
+                </div>
+
+                <div class="po-modal__foot">
+                    <button type="submit" class="po-modal__btn po-modal__btn--success" id="<?= $formSubmitId ?>">
+                        <span id="<?= $formSubmitIndicatorId ?>" class="htmx-indicator spinner-border spinner-border-sm me-1 d-none" role="status"></span>
+                        <i class="fas fa-check-double" aria-hidden="true"></i>
+                        Approve transfer
+                    </button>
+                    <button type="button" class="po-modal__btn po-modal__btn--ghost" onclick="closeModal()">
+                        Cancel
+                    </button>
+                </div>
+            </form>
+
+
+
         <!-- ================= REJECTION ================= -->
         <?php elseif ($action === 'reject'): ?>
             
@@ -175,21 +326,35 @@ $formSubmitIndicatorId   = 'stock-transfer-submit-indicator';
                         <p class="po-modal__subtitle">
                             #<?= esc($transfer->transfer_number) ?> ·
                             <?= count($transfer->items) ?> line<?= count($transfer->items) === 1 ? '' : 's' ?> ·
-                            <?= esc($transfer->source_warehouse_name) ?> → <?= esc($transfer->target_warehouse_name) ?>
                         </p>
                     </div>
                     <button type="button" class="btn-close po-modal__close" aria-label="Close"
                             onclick="closeModal()"></button>
                 </div>
 
-                <form method="post"
-                      hx-post="<?= $adminLink . 'reject/' . (int) $transfer->id ?>"
-                      hx-target="<?= $formTarget ?>"
-                      hx-swap="<?= $formSwap ?>">
+                <form id="<?= $formId ?>"
+                        method="post"
+                        hx-post="<?= $adminLink . 'reject/' . (int) $transfer->id ?>"
+                        hx-target="<?= $formTarget ?>"
+                        hx-swap="<?= $formSwap ?>"
+                        hx-indicator="<?= $formSubmitIndicator ?>"
+                        >
                     <?= csrf_field() ?>
                     <input type="hidden" name="from" value="<?= esc($from ?? '') ?>">
 
                     <div class="po-modal__body">
+                    <div class="st-route">
+                        <span class="st-route__node">
+                            <i class="fas fa-warehouse" aria-hidden="true"></i>
+                            <?= esc($transfer->source_warehouse_name) ?>
+                        </span>
+                        <i class="fas fa-arrow-right st-route__arrow" aria-hidden="true"></i>
+                        <span class="st-route__node st-route__node--to">
+                            <i class="fas fa-location-dot" aria-hidden="true"></i>
+                            <?= esc($transfer->target_warehouse_name) ?>
+                        </span>
+                    </div>
+
                         <div class="po-hint po-hint--danger mb-3" role="note">
                             <i class="fas fa-triangle-exclamation" aria-hidden="true"></i>
                             <span>
@@ -210,13 +375,15 @@ $formSubmitIndicatorId   = 'stock-transfer-submit-indicator';
                     </div>
 
                     <div class="po-modal__foot">
+                        <button type="submit" class="po-modal__btn po-modal__btn--danger" id="<?= $formSubmitId ?>">
+                            <span id="<?= $formSubmitIndicatorId ?>" class="htmx-indicator spinner-border spinner-border-sm me-1 d-none" role="status"></span>
+                            <i class="fas fa-ban" aria-hidden="true"></i>
+                            Reject transfer
+                        </button>                        
                         <button type="button" class="po-modal__btn po-modal__btn--ghost" onclick="closeModal()">
                             Cancel
                         </button>
-                        <button type="submit" class="po-modal__btn po-modal__btn--danger">
-                            <i class="fas fa-ban" aria-hidden="true"></i>
-                            Reject Transfer
-                        </button>
+
                     </div>
                 </form>
 
@@ -237,11 +404,13 @@ $formSubmitIndicatorId   = 'stock-transfer-submit-indicator';
                             onclick="closeModal()"></button>
                 </div>
 
-                <form method="post" id="st-dispatch-form" data-st-variance
+                <!-- id="st-dispatch-form" OLD -->
+                <form method="post" id="<?= $formId ?>" data-st-variance
                       data-v-match="Full" data-v-short="Short" data-v-over="Over" data-v-of="requested"
                       hx-post="<?= $adminLink . 'dispatch/' . (int) $transfer->id ?>"
                       hx-target="<?= $formTarget ?>"
-                      hx-swap="<?= $formSwap ?>">
+                      hx-swap="<?= $formSwap ?>"
+                      hx-indicator="<?= $formSubmitIndicator ?>">
                     <?= csrf_field() ?>
                     <input type="hidden" name="from" value="<?= esc($from ?? '') ?>">
 
@@ -311,13 +480,17 @@ $formSubmitIndicatorId   = 'stock-transfer-submit-indicator';
                     </div>
 
                     <div class="po-modal__foot">
-                        <button type="button" class="po-modal__btn po-modal__btn--ghost" onclick="closeModal()">
-                            Cancel
-                        </button>
-                        <button type="submit" class="po-modal__btn po-modal__btn--primary">
+
+                        <button type="submit" class="po-modal__btn po-modal__btn--primary" id="<?= $formSubmitId ?>">
+                            <span id="<?= $formSubmitIndicatorId ?>" class="htmx-indicator spinner-border spinner-border-sm me-1 d-none" role="status"></span>
                             <i class="fas fa-paper-plane" aria-hidden="true"></i>
                             Confirm &amp; Dispatch Stock
                         </button>
+
+                        <button type="button" class="po-modal__btn po-modal__btn--ghost" onclick="closeModal()">
+                            Cancel
+                        </button>
+
                     </div>
                 </form>
 
@@ -325,7 +498,7 @@ $formSubmitIndicatorId   = 'stock-transfer-submit-indicator';
             <?php elseif ($action === 'receive'): ?>
                 <div class="po-modal__head">
                     <span class="po-modal__icon po-modal__icon--success" aria-hidden="true">
-                        <i class="fas fa-clipboard-check"></i>
+                        <i class="fas fa-check-double"></i>
                     </span>
                     <div class="po-modal__head-text">
                         <h5 class="po-modal__title" id="st-modal-title">Receive Items</h5>
@@ -338,11 +511,13 @@ $formSubmitIndicatorId   = 'stock-transfer-submit-indicator';
                             onclick="closeModal()"></button>
                 </div>
 
-                <form method="post" id="st-receive-form" data-st-variance
+                <!-- id="st-receive-form" OLD -->
+                <form method="post" id="<?= $formId ?>" data-st-variance
                       data-v-match="Match" data-v-short="Short" data-v-over="Over" data-v-of="dispatched"
                       hx-post="<?= $adminLink . 'receive/' . (int) $transfer->id ?>"
                       hx-target="<?= $formTarget ?>"
-                      hx-swap="<?= $formSwap ?>">
+                      hx-swap="<?= $formSwap ?>"
+                      hx-indicator="<?= $formSubmitIndicator ?>">
                     <?= csrf_field() ?>
                     <input type="hidden" name="from" value="<?= esc($from ?? '') ?>">
 
@@ -413,12 +588,13 @@ $formSubmitIndicatorId   = 'stock-transfer-submit-indicator';
                     </div>
 
                     <div class="po-modal__foot">
+                        <button type="submit" class="po-modal__btn po-modal__btn--success" id="<?= $formSubmitId ?>">
+                        <span id="<?= $formSubmitIndicatorId ?>" class="htmx-indicator spinner-border spinner-border-sm me-1 d-none" role="status"></span>                          
+                            <i class="fas fa-check-double" aria-hidden="true"></i>
+                            Confirm receiving
+                        </button>                        
                         <button type="button" class="po-modal__btn po-modal__btn--ghost" onclick="closeModal()">
                             Cancel
-                        </button>
-                        <button type="submit" class="po-modal__btn po-modal__btn--success">
-                            <i class="fas fa-check-double" aria-hidden="true"></i>
-                            Confirm Receiving
                         </button>
                     </div>
                 </form>
@@ -566,8 +742,6 @@ $formSubmitIndicatorId   = 'stock-transfer-submit-indicator';
 })();
 </script>
 
-
-
 <script>
 // Handle form submission button state
 document.getElementById('<?= $formId ?>')?.addEventListener('htmx:configRequest', function(evt) {
@@ -609,4 +783,4 @@ document.getElementById('<?= $formId ?>')?.addEventListener('htmx:afterRequest',
         }
     }
 });
-</script>
+</script> 
