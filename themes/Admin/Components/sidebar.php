@@ -255,12 +255,8 @@ $canSeeReports       = $canSee(
             </li>
             <?php endif; ?>
 
-        <!-- BSC Group -->
-        <li class="nav-item">
-            <a class="nav-link <?= is_active_url(["bsc", "bsc"]) ?>" href="<?= site_url(ADMIN_AREA . "/bsc") ?>">
-                <i class="fas fa-chart-line"></i><span>BSC</span>
-            </a>
-        </li>
+
+
             <?php if ($canSeeHr): ?>
             <!-- HR Group -->
             <li class="nav-item">
@@ -382,12 +378,14 @@ $canSeeReports       = $canSee(
 
             <?php if ($canSeeHr): ?>
             <!-- BSC Group -->
-            <li class="nav-item">
-                <a class="nav-link <?= is_active_url(['bsc', 'hr/bsc']) ?>" href="<?= site_url(ADMIN_AREA . '/hr/bsc') ?>">
+            <li class="nav-item d-none">
+                <a class="nav-link <?= is_active_url(['bsc', 'hr/bsc']) ?>" href="<?= site_url(ADMIN_AREA . '/bsc') ?>">
                     <i class="fas fa-chart-line"></i> <span>BSC</span>
                 </a>
             </li>
             <?php endif; ?>
+
+                    <!-- BSC Group -->
 
             <?php if ($canSeeInventory): ?>
             <!-- Inventory Group -->
