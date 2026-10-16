@@ -30,10 +30,7 @@
                 method="post"
                 autocomplete="off"
                 hx-post="<?= $adminLink . 'save' ?>"
-                <?= $isNew
-                    ? 'hx-target="#warehouses-table-container" hx-swap="innerHTML"'
-                    : 'hx-target="#warehouse-row-' . (int) $warehouse->id . '" hx-swap="outerHTML"'
-                ?>
+                hx-target="#modals-container" hx-swap="innerHTML"
                 hx-indicator="#warehouse-submit-spinner"
             >
                 <?= csrf_field() ?>

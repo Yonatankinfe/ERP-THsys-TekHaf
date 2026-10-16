@@ -77,6 +77,35 @@ class WarehouseService
     }
 
     /**
+     * Fetch warehouses for the DataTables grid (all matching rows, capped).
+     *
+     * Mirrors StockTransferService::getTransfersForDatatable(): filtering and
+     * paging happen client-side, so rows are returned with bin counts attached.
+     *
+     * @param array{search?: string, status?: int|string|null} $filters
+     * @return list<WarehouseEntity>
+     */
+    public function getWarehousesForDatatable(array $filters = [], int $limit = 1000): array
+    {
+        $limit     = max(1, min(5000, $limit));
+        $search    = trim((string) ($filters['search'] ?? ''));
+        $statusRaw = $filters['status'] ?? null;
+        $status    = ($statusRaw !== null && $statusRaw !== '') ? (int) $statusRaw : null;
+
+        $items = $this->warehouseModel->getFilteredWarehouses($search, $status, $limit, 0);
+
+        // Attach computed bin counts (same as listWarehouses()).
+        foreach ($items as $warehouse) {
+            if ($warehouse->id !== null) {
+                $warehouse->total_bins = $this->binModel->countBinsByWarehouse($warehouse->id);
+                $warehouse->active_bins = $this->binModel->countBinsByWarehouse($warehouse->id, true);
+            }
+        }
+
+        return $items;
+    }
+
+    /**
      * Retrieve a single warehouse by ID.
      */
     public function getWarehouse(int $id): ?WarehouseEntity

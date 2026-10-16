@@ -8,6 +8,7 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Inventory\Controllers'],
     // --- Warehouses Master Routes (TEKHAF v3.0 / HTMX) ---
     $routes->group('inventory/warehouses', static function ($routes) {
         $routes->get('/', 'WarehousesController::index', ['as' => 'warehouses-list']);
+        $routes->get('get-table-data', 'WarehousesController::getTableData', ['as' => 'warehouse-table-data']);
         $routes->get('new', 'WarehousesController::new', ['as' => 'warehouse-new']);
         $routes->get('edit/(:num)', 'WarehousesController::edit/$1', ['as' => 'warehouse-edit']);
         $routes->post('save', 'WarehousesController::save', ['as' => 'warehouse-save']);

@@ -135,7 +135,7 @@
     background: var(--md-surface);
     border: 1px solid var(--md-outline-variant);
     border-radius: var(--md-radius);
-    box-shadow: var(--md-shadow);
+    /*box-shadow: var(--md-shadow);*/
 }
 
 .bsc-metric {
@@ -1295,7 +1295,7 @@
         border: 1px solid var(--md-outline-variant);
         border-radius: var(--md-radius);
         background: var(--md-surface);
-        box-shadow: var(--md-shadow);
+        /*box-shadow: var(--md-shadow);*/
         transition: border-color .15s ease, box-shadow .15s ease;
     }
 
