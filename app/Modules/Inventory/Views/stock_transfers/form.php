@@ -167,7 +167,7 @@ $pageTitle = $isNew
 
                  <!-- Truck Plate -->                 
                      <label for="truck_plate" class="form-label">
-                         <?= lang('Inventory.truckPlate') ?? 'Truck Plate' ?>
+                         <?= lang('Inventory.truckPlate') ?? 'Truck plate number' ?>
                         </label>
                      <input type="text" id="truck_plate" name="truck_plate"
                             class="form-control"
@@ -182,11 +182,6 @@ $pageTitle = $isNew
              </div>
          </div>
      </div>
-
-
-
-
-
 
 
     <!-- ======================= Line items ======================= -->
@@ -219,15 +214,15 @@ $pageTitle = $isNew
              <!-- Items header row -->
              <div class="d-flex flex-wrap align-items-center gap-2 pb-2 mb-2 border-bottom text-muted small fw-bold text-uppercase">
                  <div style="min-width: 35px; flex: 0 0 35px;" class="text-center">#</div>
-                 <div style="min-width: 140px; flex: 2;"><?= lang('Inventory.itemCode') ?? 'Item Code' ?> <span class="text-danger">*</span></div>
+                 <div style="min-width: 140px; flex: 2;"><?= lang('Inventory.itemCode') ?? 'Item code' ?> <span class="text-danger">*</span></div>
                  <div style="min-width: 200px; flex: 3;"><?= lang('Inventory.description') ?? 'Description' ?></div>
                  <div style="min-width: 75px; flex: 1;" class="text-center"><?= lang('Inventory.uom') ?? 'UOM' ?></div>
-                <div style="min-width: 100px; flex: 1.25;"><?= lang('Inventory.serialNumber') ?? 'Serial Number' ?></div>                 
+                <div style="min-width: 100px; flex: 1.25;"><?= lang('Inventory.serialNumber') ?? 'Serial number' ?></div>                 
                  
                  <div style="min-width: 110px; flex: 1.5;" class="text-end"><?= lang('Inventory.quantity') ?? 'Quantity' ?> <span class="text-danger">*</span></div>                 
                  
-                 <div style="min-width: 100px; flex: 1.25;"><?= lang('Inventory.unitCost') ?? 'Unit Cost' ?></div>
-                 <div style="min-width: 100px; flex: 1.25;"><?= lang('Inventory.totalCost') ?? 'Total Cost' ?></div>
+                 <div style="min-width: 100px; flex: 1.25;" class="text-end"><?= lang('Inventory.unitCost') ?? 'Unit Cost' ?></div>
+                 <div style="min-width: 100px; flex: 1.25;" class="text-end"><?= lang('Inventory.totalCost') ?? 'Total Cost' ?></div>
                  
                  <div style="min-width: 35px; flex: 0 0 35px;" class="text-center"></div>
              </div>

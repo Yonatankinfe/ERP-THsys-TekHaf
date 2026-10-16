@@ -48,7 +48,7 @@
                     type="text"
                     class="form-control form-control-sm itemdescription bg-light"
                     name="items[<?= $index ?>][item_description]"
-                    placeholder="Material Description"
+                    placeholder="<?= lang('Inventory.description') ?? 'Description' ?>"
                     value="<?= esc($selectedItemTitle) ?>"
                     readonly
                 >
@@ -60,7 +60,7 @@
                     type="text"
                     class="form-control form-control-sm itemunitofmeasure bg-light text-center"
                     name="items[<?= $index ?>][uom]"
-                    placeholder="UOM"
+                    placeholder="<?= lang('Inventory.uom') ?? 'UOM' ?>"
                     value="<?= esc($selectedItemUom) ?>"
                     readonly
                 >
@@ -101,7 +101,7 @@
                     type="text"
                     class="form-control form-control-sm"
                     name="items[<?= $index ?>][serial_number]"
-                    placeholder="Serial Number"
+                    placeholder="<?= lang('Inventory.serialNumber') ?? 'Serial number' ?>"
                     value="<?= esc($serialNumber) ?>"
                     <?= ! $isEditable ? 'disabled' : '' ?>
                 >

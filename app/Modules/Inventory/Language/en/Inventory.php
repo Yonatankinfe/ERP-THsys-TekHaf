@@ -94,13 +94,13 @@ return [
     'labelCurrentOccupancy'           => 'Current occupancy',
 
     // Stock Transfer Voucher Details (Added missing keys)
-    'truckPlate'                      => 'Truck Plate',
-    'deliveredBy'                     => 'Delivered By',
+    'truckPlate'                      => 'Truck plate number',
+    'deliveredBy'                     => 'Delivered by',
     'srNumber'                        => 'SR Number',
-    'preparedBy'                      => 'Prepared By',
-    'checkedBy'                       => 'Checked By',
-    'issuedBy'                        => 'Issued By',
-    'receivedBy'                      => 'Received By',
+    'preparedBy'                      => 'Prepared by',
+    'checkedBy'                       => 'Checked by',
+    'issuedBy'                        => 'Issued by',
+    'receivedBy'                      => 'Received by',
     // --- Additional Form Keys ---
     'editStockTransferSubtitle'   => 'Update requisition details and manage line items.',
     'labelBack'                   => 'Back',
