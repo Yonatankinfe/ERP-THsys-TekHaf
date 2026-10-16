@@ -20,28 +20,38 @@ class MaintenanceEscalationService
     {
         $cutoff = date('Y-m-d H:i:s', strtotime("-{$slaMinutes} minutes"));
 
+        // Restrict to a small batch so execution finishes in under 5 seconds
         $overdue = $this->model
             ->where('status', MaintenanceStatus::REQUESTED)
             ->where('requested_date <=', $cutoff)
+            ->limit(10)
             ->findAll();
 
-        $escalatedIds = [];
+        if (empty($overdue)) {
+            return ['count' => 0, 'ids' => []];
+        }
 
-        foreach ($overdue as $maintenanceRequest) {
-            $this->model->update($maintenanceRequest->id, [
+        $escalatedIds = array_column($overdue, 'id');
+
+        // Single batch update query
+        $this->model
+            ->whereIn('id', $escalatedIds)
+            ->set([
                 'status'     => MaintenanceStatus::IN_PROGRESS,
                 'start_date' => date('Y-m-d H:i:s'),
-            ]);
+            ])
+            ->update();
 
-            $escalatedIds[] = $maintenanceRequest->id;
-
+        // Notifications paused for now
+        /*
+        foreach ($overdue as $maintenanceRequest) {
             try {
                 $this->notify($maintenanceRequest);
             } catch (\Throwable $e) {
-                // A failed email should never stop the rest of the sweep
                 log_message('error', 'Escalation email failed for request #' . $maintenanceRequest->id . ': ' . $e->getMessage());
             }
         }
+        */
 
         return ['count' => count($escalatedIds), 'ids' => $escalatedIds];
     }

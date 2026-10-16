@@ -501,7 +501,7 @@ $formSubmitIndicatorId   = 'stock-transfer-submit-indicator';
                         <i class="fas fa-check-double"></i>
                     </span>
                     <div class="po-modal__head-text">
-                        <h5 class="po-modal__title" id="st-modal-title">Receive Items</h5>
+                        <h5 class="po-modal__title" id="st-modal-title">Receive items</h5>
                         <p class="po-modal__subtitle">
                             #<?= esc($transfer->transfer_number) ?> ·
                             <?= count($transfer->items) ?> line<?= count($transfer->items) === 1 ? '' : 's' ?>
