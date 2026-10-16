@@ -373,13 +373,14 @@
                 <tr>
                     <th width="5%">No.</th>
                     <th width="16%"><?= lang('Purchasing.labelCode') ?></th>
-                    <th width="36%"><?= lang('Purchasing.labelDescription') ?></th>
+                    <th width="25%"><?= lang('Purchasing.labelDescription') ?></th>
                     <th width="10%"><?= lang('Purchasing.labelPlateNumberShort') ?></th>
-                    <th width="15%"><?= lang('Purchasing.labelUnitOfMeasurementShort2') ?></th>
-                    <th width="22%"><?= lang('Purchasing.labelWarehouse') ?></th>
-                    <th width="15%"><?= lang('Purchasing.labelQuantity') ?></th>
-                    
-                    
+                    <th width="10%"><?= lang('Purchasing.labelUnitOfMeasurementShort2') ?></th>
+                    <th width="21%"><?= lang('Purchasing.labelWarehouse') ?></th>
+                    <th width="7%"><?= lang('Purchasing.labelQuantity') ?></th>
+                    <th width="25%"><?= lang('Purchasing.labelUnitPrice') ?></th>
+                    <th width="25%"><?= lang('Purchasing.labelLineTotal') ?></th>
+                                
                     
                 </tr>
             </thead>
@@ -435,6 +436,8 @@
                   <td><?= $unitOfMeasure ?></td>
                   <td><?= $locationName ?></td>
                   <td><?= $quantity ?></td>
+                  <td><?= $unitCost ?></td>
+                  <td><?= $totalCost ?></td>
                                 
                 </tr>
 
@@ -446,8 +449,10 @@
             </tbody>
             <tfoot>
                 <tr>
-                    <td colspan="6" style="text-align: right;">TOTAL QUANTITY</td>
+                    <td colspan="6" style="text-align: right;">TOTAL</td>
                     <td><?= esc($voucher->total_quantity) ?></td>
+                    <td></td>
+                    <td><?= formatDecimal($voucher->grand_total) ?></td>
                 </tr>
             </tfoot>
         </table>

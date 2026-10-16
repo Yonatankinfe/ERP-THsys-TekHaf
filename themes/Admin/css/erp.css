@@ -1930,3 +1930,63 @@ from your current inventory.css and rename:
     .po-bom__actions .btn,
     .erp-bom-empty__actions .btn { min-height: 42px; }
 }
+
+
+
+/* --- KPI strip -------------------------------------------------------------- */
+.st-kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 0.75rem;
+    margin-bottom: 1.25rem;
+}
+
+.st-kpi {
+    display: flex;
+    flex-direction: column;
+    min-height: 96px;
+    padding: 0.875rem 1rem;
+    background: #fff;
+    border: 1px solid var(--m3-border, #e1e3e1);
+    border-radius: 12px;
+}
+
+.st-kpi__label {
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: var(--erp-text-muted, #5f6368);
+    margin-bottom: 0.375rem;
+}
+
+.st-kpi__value {
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1.1;
+    color: var(--erp-text, #202124);
+    font-variant-numeric: tabular-nums;
+}
+
+.st-kpi__meta {
+    font-size: 0.75rem;
+    color: var(--erp-text-muted, #5f6368);
+    margin-top: 0.375rem;
+}
+.st-kpi__meta--warn { color: var(--erp-warning, #b06000); font-weight: 600; }
+
+.st-kpi__bar {
+    height: 6px;
+    margin-top: auto;
+    border-radius: 50rem;
+    background: var(--m3-surface-variant, #f0f4f9);
+    overflow: hidden;
+}
+.st-kpi__fill {
+    display: block;
+    height: 100%;
+    border-radius: 50rem;
+    background: var(--erp-primary, #0b57d0);
+    transition: width .35s ease;
+}
+.st-kpi__fill--success { background: var(--erp-success, #1e8e3e); }

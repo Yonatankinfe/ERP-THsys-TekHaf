@@ -40,7 +40,39 @@
 </x-page-head>
 
 <!-- Enhanced Statistics Cards -->
-<div class="row mb-2">
+
+<div class="st-kpis d-none">
+    <div class="st-kpi">
+        <span class="st-kpi__label"><?= lang('Purchasing.labelToday') ?></span>
+        <span class="st-kpi__value"><?= $stats['today']['total_count'] ?></span>
+        <span class="st-kpi__meta"><?= short_number($stats['today']['total_amount']) ?></span>
+    </div>
+
+    <div class="st-kpi">
+        <span class="st-kpi__label"><?= lang('Purchasing.labelPast7Days') ?></span>
+        <span class="st-kpi__value"><?= $stats['past7Days']['total_count'] ?></span>
+        <span class="st-kpi__meta"><?= short_number($stats['past7Days']['total_amount']) ?></span>
+    </div>
+
+    <div class="st-kpi">
+        <span class="st-kpi__label"><?= lang('Purchasing.labelPast30Days') ?></span>
+        <span class="st-kpi__value"><?= $stats['past30Days']['total_count'] ?></span>
+        <span class="st-kpi__meta"><?= short_number($stats['past30Days']['total_amount']) ?></span>
+    </div>
+
+    <div class="st-kpi">
+        <span class="st-kpi__label">Growth · Month over Month</span>
+        <span class="st-kpi__value text-success">
+                            <i class="fas fa-arrow-up me-1" aria-hidden="true"></i>
+                        350%
+        </span>
+        <span class="st-kpi__meta">
+            avg 0.3/day · this month 9 · last 2        </span>
+    </div>
+</div>
+
+
+<div class="row mb-3">
     <div class="col-12 col-md-6 col-xl-3 mb-3">
         <div class="card border rounded-3 shadow-sm">
             <div class="card-body">
@@ -55,8 +87,8 @@
                         <span class="h5"><?= short_number($stats['today']['total_amount']) ?></span>
                     </div>
                     <div class="text-end">
-                        <span class="badge bg-primary"><?= lang('Purchasing.statInternal') ?>: <?= $stats['today']['internal_count'] ?></span><br>
-                        <span class="badge bg-warning mt-1"><?= lang('Purchasing.statExternal') ?>: <?= $stats['today']['external_count'] ?></span>
+                        <span class="badge bg-light text-dark border rounded-pill px-2"><?= lang('Purchasing.statInternal') ?>: <?= $stats['today']['internal_count'] ?></span><br>
+                        <span class="badge bg-light text-dark border rounded-pill px-2 mt-1"><?= lang('Purchasing.statExternal') ?>: <?= $stats['today']['external_count'] ?></span>
                     </div>
                 </div>
             </div>
@@ -77,8 +109,8 @@
                         <span class="h5"><?= short_number($stats['past7Days']['total_amount']) ?></span>
                     </div>
                     <div class="text-end">
-                        <span class="badge bg-primary"><?= lang('Purchasing.statInternal') ?>: <?= $stats['past7Days']['internal_count'] ?></span><br>
-                        <span class="badge bg-warning mt-1"><?= lang('Purchasing.statExternal') ?>: <?= $stats['past7Days']['external_count'] ?></span>
+                        <span class="badge bg-light text-dark border rounded-pill px-2"><?= lang('Purchasing.statInternal') ?>: <?= $stats['past7Days']['internal_count'] ?></span><br>
+                        <span class="badge bg-light text-dark border rounded-pill px-2 mt-1"><?= lang('Purchasing.statExternal') ?>: <?= $stats['past7Days']['external_count'] ?></span>
                     </div>
                 </div>
             </div>
@@ -99,8 +131,8 @@
                         <span class="h5"><?= short_number($stats['past30Days']['total_amount']) ?></span>
                     </div>
                     <div class="text-end">
-                        <span class="badge bg-primary"><?= lang('Purchasing.statInternal') ?>: <?= $stats['past30Days']['internal_count'] ?></span><br>
-                        <span class="badge bg-warning mt-1"><?= lang('Purchasing.statExternal') ?>: <?= $stats['past30Days']['external_count'] ?></span>
+                        <span class="badge bg-light text-dark border rounded-pill px-2"><?= lang('Purchasing.statInternal') ?>: <?= $stats['past30Days']['internal_count'] ?></span><br>
+                        <span class="badge bg-light text-dark border rounded-pill px-2 mt-1"><?= lang('Purchasing.statExternal') ?>: <?= $stats['past30Days']['external_count'] ?></span>
                     </div>
                 </div>
             </div>
@@ -183,7 +215,7 @@
         </div>
         <div class="col-md-2">
             <label for="transactionType" class="form-label"><?= lang('Purchasing.filterTransactionType') ?></label>
-            <select class="form-control" id="transactionType" x-model="transactionType" 
+            <select class="form-select rounded-pill" id="transactionType" x-model="transactionType" 
             @change="showInternalFilters = (transactionType == 'internal'); 
             showExternalFilters = (transactionType == 'external')">
             <option value=""><?= lang('Purchasing.filterAllTypes') ?></option>
@@ -193,7 +225,7 @@
     </div>
     <div class="col-md-2">
         <label for="approvalStatus" class="form-label"><?= lang('Purchasing.filterApprovalStatus') ?></label>
-        <select class="form-control" id="approvalStatus" name="approvalStatus">
+        <select class="form-select rounded-pill" id="approvalStatus" name="approvalStatus">
             <option value=""><?= lang('Purchasing.labelAll') ?></option>
             <option value="draft"><?= lang('Purchasing.filterDraft') ?></option>
             <option value="pending"><?= lang('Purchasing.filterPending') ?></option>
@@ -203,7 +235,7 @@
     </div>
     <div class="col-md-2">
         <label for="issueReason" class="form-label"><?= lang('Purchasing.filterIssueReason') ?></label>
-        <select class="form-control" id="issueReason">
+        <select class="form-select rounded-pill" id="issueReason">
             <option value=""><?= lang('Purchasing.filterAllReasons') ?></option>
             <option value="production"><?= lang('Purchasing.filterProduction') ?></option>
             <option value="repair"><?= lang('Purchasing.filterRepair') ?></option>
@@ -303,7 +335,7 @@
     let storeIssueVouchersTable;
 
     $(document).ready(function() {
-        storeIssueVouchersTable = $('#storeIssueVouchersTable').DataTable({
+        window.storeIssueVouchersTable = $('#storeIssueVouchersTable').DataTable({
             responsive: false,
             processing: true,
             serverSide: false,
@@ -339,9 +371,14 @@
             ],            
             layout: {
                 topStart: {
-                    search: {
-                        placeholder: '<?= lang('Purchasing.filterQuickSearch') ?>'
-                    }
+                    div: {
+                    html: '<div class="erp-bom-search">'
+                        + '<i class="fas fa-magnifying-glass" aria-hidden="true"></i>'
+                        + '<input type="text" id="dt_search" name="dt_search" class="erp-bom-search__input" '
+                        + 'placeholder="Search voucher #, Issued to…" autocomplete="off" '
+                        + 'aria-label="Search voucher #, Issued to">'
+                        + '</div>'
+                }
                 },
                 topEnd: ['pageLength', 'buttons'],
                 bottomStart: 'info',
@@ -363,15 +400,28 @@
                     title: 'Store Issue Vouchers List',
                     className: 'btn btn-danger btn-sm me-1',
                     exportOptions: {
-                        columns: [0, 1, 2, 3, 4, 5, 6]
+                        columns: [0, 1, 2, 3, 4, 5]
                     }
                 }
             ]
         });
 
+
+    // Custom po-bom-search input → DataTable global search (350ms debounce,
+    // mirroring the old hx-trigger="keyup changed delay:350ms" behaviour).
+    let gridSearchTimer = null;
+    $('#dt_search').on('input', function () {
+        clearTimeout(gridSearchTimer);
+        const value = this.value;
+        gridSearchTimer = setTimeout(function () {
+            window.storeIssueVouchersTable.search(value).draw();
+        }, 350);
+    });
+
+
         // Event listener for filter buttons
         $('#applyFilters').on('click', function() {
-            storeIssueVouchersTable.ajax.reload();
+            window.storeIssueVouchersTable.ajax.reload();
         });
 
         $('#clearFilters').on('click', function() {
@@ -386,13 +436,15 @@
             $('#reference_number').val('');
             $('#deliveryNote').val('');
             $('#trackingNumber').val('');
+            $('#dt_search').val('');
             
             // Reset Alpine.js state
             if (typeof window.Alpine !== 'undefined') {
                 // This will be handled by the Alpine component
             }
-            
-            storeIssueVouchersTable.ajax.reload();
+
+            window.storeIssueVouchersTable.search('').columns().search('').ajax.reload();            
+            // storeIssueVouchersTable.ajax.reload();
         });
 
         $('#resetFilters').on('click', function() {
@@ -427,7 +479,7 @@
         }
     });
 
-// Handle Dispatch button clicks
+    // Handle Dispatch button clicks
     $(document).on('click', '.dispatch-transfer-btn', function(e) {
         e.preventDefault();
         e.stopPropagation();
@@ -444,7 +496,7 @@
         
     });
 
-// Handle Print button clicks
+    // Handle Print button clicks
     $(document).on('click', '.print-voucher-btn', function(e) {
         e.preventDefault();
         e.stopPropagation();
@@ -467,7 +519,7 @@
     });
 
 
-// Global modal close functions
+    // Global modal close functions
     window.closeModal = function() {
         const modal = document.getElementById('modal');
         const backdrop = document.getElementById('modal-backdrop');

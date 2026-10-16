@@ -385,10 +385,10 @@ class StoreIssueController extends AdminController
             $typeBadge = "";
             if ($record->transaction_type == "internal") {
                 $typeBadge =
-                    '<span class="badge bg-primary rounded-pill">Internal</span>';
+                    '<span class="badge bg-light text-dark border rounded-pill px-2">Internal</span>';
             } else {
                 $typeBadge =
-                    '<span class="badge bg-warning rounded-pill">External</span>';
+                    '<span class="badge bg-light text-dark border rounded-pill px-2">External</span>';
             }
 
             // Issue reason badge
