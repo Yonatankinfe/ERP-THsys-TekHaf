@@ -40,7 +40,7 @@
 </x-page-head>    
 
     <!-- Enhanced Statistics Cards -->
-    <div class="row mb-2">
+    <div class="row mb-3">
         <div class="col-12 col-md-6 col-xl-3 mb-3">
             <div class="card border rounded-3 shadow-sm">
                 <div class="card-body">
@@ -290,7 +290,7 @@
             }            
         }
 
-        goodsReceivingVouchersTable = $('#goodsReceivingVouchersTable').DataTable({
+        window.goodsReceivingVouchersTable = $('#goodsReceivingVouchersTable').DataTable({
             responsive: false,
             processing: true,
             serverSide: false,
@@ -328,9 +328,14 @@
             ],
             layout: {
                 topStart: {
-                    search: {
-                        placeholder: '<?= lang('Purchasing.filterQuickSearch') ?? 'Search' ?>'
-                    }
+                    div: {
+                    html: '<div class="erp-bom-search">'
+                        + '<i class="fas fa-magnifying-glass" aria-hidden="true"></i>'
+                        + '<input type="text" id="dt_search" name="dt_search" class="erp-bom-search__input" '
+                        + 'placeholder="Search voucher #, supplier…" autocomplete="off" '
+                        + 'aria-label="Search voucher #, supplier…">'
+                        + '</div>'
+                }
                 },
                 topEnd: ['pageLength', 'buttons'],
                 bottomStart: 'info',
@@ -349,9 +354,21 @@
             ]
         });
 
+    // Custom po-bom-search input → DataTable global search (350ms debounce,
+    // mirroring the old hx-trigger="keyup changed delay:350ms" behaviour).
+    let gridSearchTimer = null;
+    $('#dt_search').on('input', function () {
+        clearTimeout(gridSearchTimer);
+        const value = this.value;
+        gridSearchTimer = setTimeout(function () {
+            window.goodsReceivingVouchersTable.search(value).draw();
+        }, 350);
+    });
+        
+
         // Event listener for filter buttons
         $('#applyFilters').on('click', function() {
-            goodsReceivingVouchersTable.ajax.reload();
+            window.goodsReceivingVouchersTable.ajax.reload();
         });
 
 
