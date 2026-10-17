@@ -108,6 +108,7 @@ $workflowSteps = [
 
         <?php endif; ?>
 
+
         <?php if ($transfer->canBeApproved()): ?>
 
             <button type="button" class="st-btn st-btn--success"
@@ -115,6 +116,12 @@ $workflowSteps = [
                     hx-target="#modals-container" hx-swap="innerHTML">
                 <i class="fas fa-check-double" aria-hidden="true"></i> <?= lang('Inventory.approve') ?? 'Approve' ?>
             </button>
+
+                <button type="button" class="st-btn st-btn--warning-quiet" 
+                        hx-get="<?= $adminLink ?>status-modal/<?= (int) $transfer->id ?>?action=returnDraft&from=show"
+                        hx-target="#modals-container" hx-swap="innerHTML">
+                    <i class="fas fa-rotate-left"></i> <?= lang('Inventory.returnDraft') ?? 'Return to Draft' ?>
+                </button>            
 
             <button type="button" class="st-btn st-btn--danger"
                     hx-get="<?= $adminLink . 'status-modal/' . (int) $transfer->id . '?action=reject&from=show' ?>"

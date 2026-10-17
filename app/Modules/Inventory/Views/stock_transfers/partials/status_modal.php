@@ -7,7 +7,7 @@
  * only the presentation is new.
  *
  * @var \App\Modules\Inventory\Entities\StockTransferEntity $transfer
- * @var string $action    'approvalRequest' | 'reject' | 'dispatch' | 'receive'
+* @var string $action    'approvalRequest' | 'approve' | 'returnDraft' | 'reject' | 'dispatch' | 'receive'
  * @var string $adminLink
  * @var string|null $from
  */
@@ -312,7 +312,77 @@ $formSubmitIndicatorId   = 'stock-transfer-submit-indicator';
                 </div>
             </form>
 
+    <!-- ================= RETURN TO DRAFT ================= -->
+    <?php elseif ($action === 'returnDraft'): ?>
+        <div class="po-modal__head">
+            <span class="po-modal__icon po-modal__icon--warning" aria-hidden="true">
+                <i class="fas fa-rotate-left"></i>
+            </span>
+            <div class="po-modal__head-text">
+                <h5 class="po-modal__title" id="st-modal-title">Return to Draft</h5>
+                <p class="po-modal__subtitle">
+                    #<?= esc($transfer->transfer_number) ?> ·
+                    <?= count($transfer->items) ?> line<?= count($transfer->items) === 1 ? '' : 's' ?>
+                </p>
+            </div>
+            <button type="button" class="btn-close po-modal__close" aria-label="Close"
+                    onclick="closeModal()"></button>
+        </div>
 
+        <form id="<?= $formId ?>"
+            method="post"
+            hx-post="<?= $adminLink . 'return-draft/' . (int) $transfer->id ?>"
+            hx-target="<?= $formTarget ?>"
+            hx-swap="<?= $formSwap ?>"
+            hx-indicator="<?= $formSubmitIndicator ?>">
+            <?= csrf_field() ?>
+            <input type="hidden" name="from" value="<?= esc($from ?? '') ?>">
+
+            <div class="po-modal__body">
+                <div class="st-route">
+                    <span class="st-route__node">
+                        <i class="fas fa-warehouse" aria-hidden="true"></i>
+                        <?= esc($transfer->source_warehouse_name) ?>
+                    </span>
+                    <i class="fas fa-arrow-right st-route__arrow" aria-hidden="true"></i>
+                    <span class="st-route__node st-route__node--to">
+                        <i class="fas fa-location-dot" aria-hidden="true"></i>
+                        <?= esc($transfer->target_warehouse_name) ?>
+                    </span>
+                </div>
+
+                <div class="po-hint po-hint--warning mb-3" role="note">
+                    <i class="fas fa-rotate-left" aria-hidden="true"></i>
+                    <span>
+                        Returning sets this voucher back to <strong>Draft</strong> and unlocks editing —
+                        the requester can adjust the route, line items or voucher details and submit it
+                        for approval again. Dispatch and receiving stay locked until it is re-approved.
+                    </span>
+                </div>
+
+                <div class="po-field">
+                    <label for="return_reason" class="po-field__label">
+                        Return Reason
+                        <span class="po-req" aria-hidden="true">*</span>
+                    </label>
+                    <textarea id="return_reason" name="reason" class="form-control"
+                            rows="3" required autofocus
+                            placeholder="e.g. adjust quantities, wrong destination, attach SR number…"></textarea>
+                    <div class="form-text">Shown to the requester as guidance for the revision.</div>
+                </div>
+            </div>
+
+            <div class="po-modal__foot">
+                <button type="submit" class="po-modal__btn po-modal__btn--warning" id="<?= $formSubmitId ?>">
+                    <span id="<?= $formSubmitIndicatorId ?>" class="htmx-indicator spinner-border spinner-border-sm me-1 d-none" role="status"></span>
+                    <i class="fas fa-rotate-left" aria-hidden="true"></i>
+                    Return to Draft
+                </button>
+                <button type="button" class="po-modal__btn po-modal__btn--ghost" onclick="closeModal()">
+                    Cancel
+                </button>
+            </div>
+        </form>
 
         <!-- ================= REJECTION ================= -->
         <?php elseif ($action === 'reject'): ?>

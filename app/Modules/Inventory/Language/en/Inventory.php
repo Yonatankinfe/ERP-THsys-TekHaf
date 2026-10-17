@@ -171,6 +171,7 @@ return [
     'submitTransferForApprovalConfirm'   => 'Submit transfer for managerial approval?',
     'approve'                            => 'Approve',
     'confirmApprovalOfStockTransfer'     => 'Confirm approval of stock transfer?',
+    'returnDraft'                        => 'Return to Draft',
     'reject'                             => 'Reject',
     'dispatchItems'                      => 'Dispatch Items',
     'receiveAndVerify'                   => 'Receive & Verify',
