@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Inventory\Controllers;
 
+use App\Modules\Company\Models\CompanyModel;
 use App\Modules\Inventory\Entities\StockTransferEntity;
 use App\Modules\Inventory\Models\WarehouseBinModel;
 use App\Modules\Inventory\Services\StockTransferService;
@@ -217,6 +218,12 @@ class StockTransfersController extends AdminController
             . '" class="dropdown-item">'
             . '<i class="fas fa-eye me-2" aria-hidden="true"></i>View</a></li>';
 
+        if (! $transfer->isDraft() && ! $transfer->isRejected()) {
+            $html .= '<li><a href="' . esc(url_to('stock-transfer-print', $transfer->hash_id))
+                . '" target="_blank" rel="noopener" class="dropdown-item">'
+                . '<i class="fas fa-print me-2" aria-hidden="true"></i>Print</a></li>';
+        }
+
         if ($transfer->isEditable()) {
             $html .= '<li><hr class="dropdown-divider"></li>'
                 . '<li><a href="' . esc($this->adminLink . 'edit/' . $transfer->hash_id)
@@ -407,6 +414,71 @@ class StockTransfersController extends AdminController
         }
 
         return $this->show((int) $transfer->id);
+    }
+
+    /**
+     * Display the print-friendly Stock Transfer voucher as a standalone page,
+     * replicating the Store Issue Voucher print design for visual consistency.
+     *
+     * @return \CodeIgniter\HTTP\RedirectResponse|string
+     */
+    public function print(string $hashId)
+    {
+        if (! $this->authorize('stocktransfers.view')) {
+            return $this->unauthorizedResponse();
+        }
+
+        $transfer = $this->transferService->getTransferByHashId($hashId);
+        if ($transfer === null || $transfer->id === null) {
+            return redirect()->to($this->adminLink)->with('error', 'Stock Transfer not found.');
+        }
+
+        // Mirror SIV behaviour: printing is only allowed once the voucher has
+        // been approved (and while it remains in an active workflow state).
+        if ($transfer->isDraft() || $transfer->isRejected()) {
+            return redirect()
+                ->back()
+                ->with(
+                    'error',
+                    'Error: Printing denied. The Stock Transfer requires approval before it can be printed.'
+                );
+        }
+
+        $companyModel = new CompanyModel();
+        $company      = $companyModel->first();
+
+        return $this->render($this->viewPrefix . 'print', [
+            'transfer'        => $transfer,
+            'company'         => $company,
+            'adminLink'       => $this->adminLink,
+            'now'             => date('Y-m-d H:i:s'),
+            'today'           => date('Y-m-d'),
+            'preparedByName'  => $this->resolveUserFullName($transfer->prepared_by),
+            'checkedByName'   => $this->resolveUserFullName($transfer->checked_by),
+            'issuedByName'    => $this->resolveUserFullName($transfer->issued_by),
+            'receivedByName'  => $this->resolveUserFullName($transfer->received_by),
+            'deliveredByName' => $this->resolveUserFullName($transfer->delivered_by),
+        ]);
+    }
+
+    /**
+     * Resolve a user ID to a displayable full name ("First Last" or username).
+     */
+    private function resolveUserFullName($userId): string
+    {
+        $userId = (int) ($userId ?? 0);
+        if ($userId <= 0) {
+            return '';
+        }
+
+        $user = $this->userModel->find($userId);
+        if ($user === null) {
+            return '';
+        }
+
+        $name = trim(((string) ($user->first_name ?? '')) . ' ' . ((string) ($user->last_name ?? '')));
+
+        return $name !== '' ? $name : (string) ($user->username ?? '');
     }
 
     /**

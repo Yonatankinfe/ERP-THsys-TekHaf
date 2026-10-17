@@ -160,7 +160,9 @@ return [
     
     // Actions & States
     'backToTransfers'             => 'Back to Transfers',
-    'saving'                      => 'Saving…',    
+    'saving'                      => 'Saving…',   
+    'print'                       => 'Print',
+    'labelCode'                   => 'Code', 
 
     'voucherDispatchGroup' => 'Dispatch & reference',
     'voucherSignatures'    => 'Authorization signatures',    
