@@ -111,23 +111,30 @@ $workflowSteps = [
 
         <?php if ($transfer->canBeApproved()): ?>
 
+        <?php if ($canApprove ?? false): ?>
             <button type="button" class="st-btn st-btn--success"
                     hx-get="<?= $adminLink . 'status-modal/' . (int) $transfer->id . '?action=approve&from=show' ?>"
                     hx-target="#modals-container" hx-swap="innerHTML">
                 <i class="fas fa-check-double" aria-hidden="true"></i> <?= lang('Inventory.approve') ?? 'Approve' ?>
             </button>
+            <?php endif; ?>
 
-                <button type="button" class="st-btn st-btn--warning-quiet" 
-                        hx-get="<?= $adminLink ?>status-modal/<?= (int) $transfer->id ?>?action=returnDraft&from=show"
-                        hx-target="#modals-container" hx-swap="innerHTML">
-                    <i class="fas fa-rotate-left"></i> <?= lang('Inventory.returnDraft') ?? 'Return to Draft' ?>
-                </button>            
+            <?php if ($canReturnToDraft ?? false): ?>
+            <button type="button" class="st-btn st-btn--warning-quiet" 
+                    hx-get="<?= $adminLink ?>status-modal/<?= (int) $transfer->id ?>?action=returnDraft&from=show"
+                    hx-target="#modals-container" hx-swap="innerHTML">
+                <i class="fas fa-rotate-left"></i> <?= lang('Inventory.returnDraft') ?? 'Return to Draft' ?>
+            </button>
+            <?php endif; ?>  
 
+            <?php if ($canReject ?? false): ?>
             <button type="button" class="st-btn st-btn--danger"
                     hx-get="<?= $adminLink . 'status-modal/' . (int) $transfer->id . '?action=reject&from=show' ?>"
                     hx-target="#modals-container" hx-swap="innerHTML">
                 <i class="fas fa-ban" aria-hidden="true"></i> <?= lang('Inventory.reject') ?? 'Reject' ?>
             </button>
+            <?php endif; ?>
+
         <?php endif; ?>
 
         <?php if ($transfer->canBeDispatched()): ?>

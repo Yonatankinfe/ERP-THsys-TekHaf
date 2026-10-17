@@ -7,7 +7,11 @@ namespace App\Modules\Inventory\Controllers;
 use App\Modules\Inventory\Entities\StockTransferEntity;
 use App\Modules\Inventory\Models\WarehouseBinModel;
 use App\Modules\Inventory\Services\StockTransferService;
+use App\Modules\Inventory\Services\StockTransferPermissionService;
+use App\Modules\Inventory\Constants\StockTransferStatus;
+
 use App\Modules\Inventory\Services\WarehouseService;
+
 use App\Modules\Items\Models\ItemModel;
 use Bonfire\Users\Models\UserModel;
 use Bonfire\Core\AdminController;
@@ -24,14 +28,22 @@ use Throwable;
  */
 class StockTransfersController extends AdminController
 {
-    protected string $viewPrefix = 'App\Modules\Inventory\Views\stock_transfers\\';
-    protected string $adminLink;
-
     private StockTransferService $transferService;
+    private StockTransferPermissionService $permissionService;
+
     private WarehouseService $warehouseService;
     private ItemModel $itemModel;
     private WarehouseBinModel $binModel;
     private UserModel $userModel;
+
+    protected $adminLink;
+    protected $backLink;
+
+    protected $theme = "Admin";
+    protected $viewPrefix = 'App\Modules\Inventory\Views\stock_transfers\\';
+    protected $modelPrefix = "App\Modules\Inventory\Models\\";
+    
+    
 
      public function initController(
          RequestInterface $request,
@@ -40,12 +52,17 @@ class StockTransfersController extends AdminController
      ): void {
          parent::initController($request, $response, $logger);
 
-         $this->transferService  = new StockTransferService();
+         //$this->transferService  = new StockTransferService();
+         $this->transferService = service("stockTransferService");
+         $this->permissionService = service("stockTransferPermissionService");
+
          $this->warehouseService = new WarehouseService();
          $this->itemModel        = new ItemModel();
          $this->binModel         = new WarehouseBinModel();
          $this->userModel        = new UserModel();
+         
          $this->adminLink        = site_url(ADMIN_AREA . '/inventory/stock-transfers/');
+         $this->backLink        = site_url(ADMIN_AREA . '/inventory/stock-transfers');
      }
 
     /**
@@ -331,6 +348,8 @@ class StockTransfersController extends AdminController
      */
     public function show(string $hashId): ResponseInterface|string
     {
+        $userId = (int) auth()->id();
+
         if (! $this->authorize('stocktransfers.view')) {
             return $this->unauthorizedResponse();
         }
@@ -341,9 +360,35 @@ class StockTransfersController extends AdminController
             return redirect()->to($this->adminLink)->with('error', "Stock Transfer #{$hashId} not found.");
         }
 
+        // ============================================================
+        // PERMISSION CHECKS - Calculated in Controller
+        // ============================================================
+
+        $canApprove =
+            $this->permissionService->canApprove($userId) &&
+            $transfer->status === StockTransferStatus::REQUESTED;        
+
+        $canReturnToDraft =
+            $this->permissionService->hasPermission(
+                $userId,
+                "stocktransfers.approve"
+            ) && $transfer->status === StockTransferStatus::REQUESTED;
+
+        $canReject =
+            $this->permissionService->hasPermission(
+                $userId,
+                "stocktransfers.reject"
+            ) && $transfer->status === StockTransferStatus::REQUESTED;            
+
+
         return $this->render($this->viewPrefix . 'show', [
             'transfer'  => $transfer,
             'adminLink' => $this->adminLink,
+
+            // Permission flags for the view
+            "canApprove" => $canApprove,
+            "canReturnToDraft" => $canReturnToDraft,
+            "canReject" => $canReject,
         ]);
     }
 

@@ -39,6 +39,8 @@ final class InventoryPermissions
     public const STOCK_TRANSFERS_DISPATCH   = 'stocktransfers.dispatch';
     public const STOCK_TRANSFERS_RECEIVE    = 'stocktransfers.receive';
     public const STOCK_TRANSFERS_DELETE     = 'stocktransfers.delete';
+    public const STOCK_TRANSFERS_DELETE_ALL = 'stocktransfers.delete_all';
+    public const STOCK_TRANSFERS_REJECT     = 'stocktransfers.reject';
     public const STOCK_TRANSFERS_SETTINGS   = 'stocktransfers.settings';
 
     /**
@@ -76,6 +78,8 @@ final class InventoryPermissions
             self::STOCK_TRANSFERS_DISPATCH   => 'Can execute stock transfer dispatches',
             self::STOCK_TRANSFERS_RECEIVE    => 'Can execute stock transfer receiving',
             self::STOCK_TRANSFERS_DELETE     => 'Can delete stock transfers',
+            self::STOCK_TRANSFERS_DELETE_ALL     => 'Can bypass ownership check and delete all stock transfers',
+            self::STOCK_TRANSFERS_REJECT     => 'Can reject requested stock transfers',
             self::STOCK_TRANSFERS_SETTINGS   => 'Can manage stock transfer settings',
         ];
     }
