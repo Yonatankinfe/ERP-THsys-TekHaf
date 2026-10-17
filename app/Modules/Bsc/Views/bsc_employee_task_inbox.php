@@ -51,7 +51,7 @@
                         <div class="ew-task-tree ew-readonly-tree">
                             <?php foreach ((array) $plan['tasks'] as $task): ?>
                                 <div class="ew-task-row" data-depth="<?= (int) ($task['depth'] ?? 1) ?>">
-                                    <span class="ew-task-marker"><i class="fas <?= (int) ($task['depth'] ?? 1) > 1 ? 'fas fa-plus' : 'fa-list-check' ?>" aria-hidden="true"></i></span>
+                                    <span class="ew-task-marker"><i class="fas <?= (int) ($task['depth'] ?? 1) > 1 ? 'fa-turn-down' : 'fa-list-check' ?>" aria-hidden="true"></i></span>
                                     <span class="ew-task-main"><strong><?= esc((string) $task['title']) ?></strong><small><?= esc((string) $task['plannedStart']) ?> – <?= esc((string) $task['plannedEnd']) ?> · <?= number_format((float) $task['estimatedHours'], 2) ?> planned hours · <?= number_format((float) $task['progressPct'], 0) ?>% complete<?= ! empty($task['reason']) ? ' · ' . esc((string) $task['reason']) : '' ?></small></span>
                                 </div>
                             <?php endforeach; ?>

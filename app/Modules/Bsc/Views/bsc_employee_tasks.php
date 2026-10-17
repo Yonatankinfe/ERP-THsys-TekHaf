@@ -62,7 +62,11 @@
                     <div class="ew-assignment-meta">
                         <span><i class="fas fa-building" aria-hidden="true"></i> <?= esc((string) ($task['departmentName'] ?? '')) ?></span>
                         <span><i class="fas fa-sitemap" aria-hidden="true"></i> <?= esc((string) ($task['level'] ?? '')) ?></span>
-                        <span><i class="fas fa-chart-line" aria-hidden="true"></i> <strong data-assigned-progress><?= number_format((float) ($task['progressPct'] ?? 0), 0) ?>%</strong> assigned task progress</span>
+                    </div>
+                    <?php $initialProgress = max(0, min(100, (float) ($task['progressPct'] ?? 0))); ?>
+                    <div class="ew-assignment-progress">
+                        <div class="ew-assignment-progress-label"><span>Assigned task progress</span><strong data-assigned-progress><?= number_format($initialProgress, 0) ?>%</strong></div>
+                        <div class="ew-assignment-progress-track" role="progressbar" aria-label="Assigned task progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?= (int) round($initialProgress) ?>" data-assigned-progress-track><span data-assigned-progress-fill style="width: <?= $initialProgress ?>%"></span></div>
                     </div>
                     <div class="ew-plan-toolbar">
                         <div class="ew-version-controls">

@@ -31,7 +31,9 @@
 }
 .dkm-modal .ts-wrapper.focus .ts-control { background: #fff; border-color: var(--md-primary); }
 .dkm-modal .ts-dropdown {
-    margin-top: 4px; background: #fff; border: 1px solid var(--md-outline-variant);
+    margin-top: 4px; 
+    background: #fff; 
+    border: 1px solid var(--md-outline-variant);
     border-radius: 12px; box-shadow: 0 8px 24px rgba(31, 31, 31, .14);
 }
 .dkm-modal .ts-dropdown .option { padding: 8px 12px; font-size: .875rem; }
