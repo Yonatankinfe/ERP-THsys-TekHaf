@@ -426,6 +426,7 @@ class AuthGroups extends BonfireAuthGroups
         "clients.edit_all" => "Can edit all client (bypass ownership check)",
         "clients.delete" => "Can delete existing clients",
         "clients.settings" => "Can manage clients settings in admin area",
+        
         // Departments module related permissions:
         "departments.list" => "Can view list of departments",
         "departments.view" => "Can view departments details",
@@ -434,6 +435,7 @@ class AuthGroups extends BonfireAuthGroups
         "departments.delete" => "Can delete existing departments",
         "departments.settings" =>
             "Can manage departments settings in admin area",
+        
         // Branches module related permissions:
         "branches.list" => "Can view list of branches",
         "branches.view" => "Can view branches details",
@@ -441,6 +443,7 @@ class AuthGroups extends BonfireAuthGroups
         "branches.edit" => "Can edit existing branches",
         "branches.delete" => "Can delete existing branches",
         "branches.settings" => "Can manage branches settings in admin area",
+
         // Quality Performance Measurement (QPM) items module related permissions:
         "qpmitems.list" =>
             "Can view list of quality performance measurement (QPM) items",
@@ -454,6 +457,7 @@ class AuthGroups extends BonfireAuthGroups
             "Can delete existing quality performance measurement (QPM) item",
         "qpmitems.settings" =>
             "Can manage quality performance measurement (QPM) item settings in admin area",
+
         // Quality Performance Measurement (QPM) metrics module related permissions:
         "qpmmetrics.list" =>
             "Can view list of quality performance measurement (QPM) qpmmetrics",
@@ -467,6 +471,7 @@ class AuthGroups extends BonfireAuthGroups
             "Can delete existing quality performance measurement (QPM) metric",
         "qpmmetrics.settings" =>
             "Can manage quality performance measurement (QPM) metric settings in admin area",
+
         // Quality Performance Measurement (QPM) metrics module related permissions:
         "qpmmeasurements.list" =>
             "Can view list of quality performance measurement (QPM) measurements",
@@ -489,6 +494,7 @@ class AuthGroups extends BonfireAuthGroups
         "items.delete" => "Can delete existing inventory items",
         "items.settings" => "Can manage inventory items settings in admin area",
         "items.import" => "Can import inventory item",
+
         // Inventory (Parts) module related permissions:
         "parts.list" => "Can view list of parts",
         "parts.view" => "Can view parts details",
@@ -1043,7 +1049,7 @@ class AuthGroups extends BonfireAuthGroups
             "warehouses.*",
             "warehouselocations.*",
             "stocktransfers.*",
-            "stocktransfer.*",
+            //"stocktransfer.*",
             "suppliers.*",
             "itemsadjustment.*",
             "employees.*",
@@ -1784,7 +1790,7 @@ class AuthGroups extends BonfireAuthGroups
             "warehouses.*",
             "warehouselocations.*",
             "stocktransfers.*",
-            "stocktransfer.*",
+            //"stocktransfer.*",
             "suppliers.*",
             "itemsadjustment.*",
             "leaves.*",
@@ -1831,8 +1837,8 @@ class AuthGroups extends BonfireAuthGroups
             "warehouselocations.view",
             "stocktransfers.list",
             "stocktransfers.view",
-            "stocktransfer.list",
-            "stocktransfer.view",
+            //"stocktransfer.list",
+            //"stocktransfer.view",
             "suppliers.*",
             "leaves.create",
             "leaves.edit",
@@ -1857,7 +1863,7 @@ class AuthGroups extends BonfireAuthGroups
             "goodsreceiving.*",
             "storeissuevouchers.*",
             "stocktransfers.*",
-            "stocktransfer.*",
+            //"stocktransfer.*",
             "itemsadjustment.*",
             "suppliers.*",
             "inventoryreport.*",
@@ -1910,8 +1916,14 @@ class AuthGroups extends BonfireAuthGroups
             "goodsreceiving.*",
             "warehouses.*",
             "warehouselocations.*",
-            "stocktransfers.*",
-            "stocktransfer.*",
+            "stocktransfers.list",
+            "stocktransfers.all_access",
+            "stocktransfers.view",
+            "stocktransfers.create",
+            "stocktransfers.edit",
+            "stocktransfers.dispatch",
+            "stocktransfers.receive",
+            "stocktransfers.print",
             "itemadjustment.*",
             "suppliers.*",
             
@@ -2493,8 +2505,9 @@ class AuthGroups extends BonfireAuthGroups
             "vehicleidentification.list",
             "vehicleidentification.view",
             "stocktransfers.list",
+            "stocktransfers.all_access",
             "stocktransfers.view",
-            "stocktransfer.view",
+            "stocktransfers.print",
             "warehouses.list",
             "warehouses.view",
             "warehouselocations.list",

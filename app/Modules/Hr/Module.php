@@ -84,31 +84,31 @@ class Module extends BaseModule
         $sidebar->menu('sidebar')->collection('content')->addItem($trainings);
 
         // Jobs
-        $item = new MenuItem([
+        $job = new MenuItem([
             'title' => lang('Hr.jobTitle'),
             'namedRoute' => 'jobs-list',
             'fontAwesomeIcon' => 'fas fa-briefcase',
             'permission' => 'jobs.view',
         ]);
-        $sidebar->menu('sidebar')->collection('content')->addItem($item);
+        //$sidebar->menu('sidebar')->collection('content')->addItem($job);
 
         // recruitments
-        $item    = new MenuItem([
+        $recruitment    = new MenuItem([
             'title'           => lang('Hr.recruitment'),
             'namedRoute'      => 'recruitments-list',
             'fontAwesomeIcon' => 'fas fa-tasks',
             'permission'      => 'recruitments.view',
         ]);
-        $sidebar->menu('sidebar')->collection('content')->addItem($item);
+        //$sidebar->menu('sidebar')->collection('content')->addItem($recruitment);
 
         // transfers
-        $item    = new MenuItem([
+        $transfer    = new MenuItem([
             'title'           => lang('Hr.transferTitle'),
             'namedRoute'      => 'transfers-list',
             'fontAwesomeIcon' => 'fa-solid fa-right-left',
             'permission'      => 'transfers.view',
         ]);
-        $sidebar->menu('sidebar')->collection('content')->addItem($item);
+        //$sidebar->menu('sidebar')->collection('content')->addItem($transfer);
 
            $item    = new MenuItem([
             'title'           => lang('Hr.exitTitle'),
