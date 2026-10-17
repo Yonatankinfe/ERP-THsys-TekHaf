@@ -672,6 +672,51 @@ class StockTransfersController extends AdminController
     }
 
 
+
+    /**
+     * HTMX endpoint: process rejection.
+     */
+    public function returnDraft(int $id)
+    {
+        // 1) Authorize — supervisor/superadmin only (server-side guard, not just hidden buttons)
+        // 2) Fetch + guard: only 'pending' transfers can go back. Do NOT allow it once
+        //    dispatched — stock is already deducted at that point.
+        // 3) Set status back to 'draft'; persist reason + returned_by / returned_at for audit
+        // 4) Respond in the same shape as submit-approval (JSON {success:true} or row swap)
+
+        if (! $this->authorize('stocktransfers.reject')) {
+            return $this->unauthorizedResponse();
+        }
+
+        $userId = (int) (auth()->id() ?? 1);
+        $reason = trim((string) ($this->request->getPost('reason') ?? ''));
+
+        try {
+            $this->transferService->returnDraftTransfer($id, $userId, $reason);
+            $transfer = $this->transferService->getTransferWithItems($id);
+
+            if ($this->getFromContext() === 'show') {
+                session()->setFlashdata('message', "Transfer #{$transfer->transfer_number} was returned to draft.");
+                return $this->response->setHeader('HX-Redirect', $this->adminLink . 'show/' . $transfer->hash_id)->setBody('');
+            }
+
+            $alertHtml = $this->renderOobAlert('warning', "Transfer #{$transfer->transfer_number} was returned to draft.");
+            $rowHtml   = view($this->viewPrefix . 'partials/table_row', [
+                'transfer'  => $transfer,
+                'adminLink' => $this->adminLink,
+            ]);
+
+            return $this->response
+                ->setHeader('HX-Trigger', 'closeModal')
+                ->setBody($rowHtml . $alertHtml);
+        } catch (Throwable $e) {
+            return $this->response->setStatusCode(200)->setBody($this->renderOobAlert('danger', $e->getMessage()));
+        }
+
+
+    }
+
+
     /**
      * HTMX endpoint: process rejection.
      */

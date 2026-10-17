@@ -442,6 +442,50 @@ class StockTransferService
         }
     }
 
+
+    /**
+     * Return to Draft a Requested transfer with reason logging.
+     * Transition: REQUESTED -> DRAFT
+     */
+    public function returnDraftTransfer(int $id, int $userId, string $reason): bool
+    {
+        $reason = trim($reason);
+        if ($reason === '') {
+            throw new InvalidArgumentException('A valid return to draft reason must be provided.');
+        }
+
+        $transfer = $this->transferModel->find($id);
+        if ($transfer === null) {
+            throw new InvalidArgumentException("Stock Transfer #{$id} not found.");
+        }
+
+        if (! StockTransferStatus::canTransition($transfer->status, StockTransferStatus::DRAFT)) {
+            throw new InvalidArgumentException("Cannot return to draft transfer from current status '{$transfer->status}'.");
+        }
+
+        $timestamp   = date('Y-m-d H:i:s');
+        $appendApprovalRemarks = trim((string) ($transfer->approval_remarks ?? ''));
+        $appendApprovalRemarks .= "\n[RETURNED by User #{$userId} on {$timestamp}]: {$reason}";
+
+        $this->db->transStart();
+
+        try {
+            $this->transferModel->update($id, [
+                'status'      => StockTransferStatus::DRAFT,
+                'approved_by' => $userId,
+                'approval_remarks'       => trim($appendApprovalRemarks),
+            ]);
+
+            $this->db->transComplete();
+
+            return $this->db->transStatus() !== false;
+        } catch (Throwable $e) {
+            $this->db->transRollback();
+            throw $e;
+        }
+    }
+
+
     /**
      * Reject a Requested transfer with reason logging.
      * Transition: REQUESTED -> REJECTED
@@ -463,8 +507,8 @@ class StockTransferService
         }
 
         $timestamp   = date('Y-m-d H:i:s');
-        $appendNotes = trim((string) ($transfer->notes ?? ''));
-        $appendNotes .= "\n[REJECTED by User #{$userId} on {$timestamp}]: {$reason}";
+        $appendApprovalRemarks = trim((string) ($transfer->approval_remarks ?? ''));
+        $appendApprovalRemarks .= "\n[REJECTED by User #{$userId} on {$timestamp}]: {$reason}";
 
         $this->db->transStart();
 
@@ -472,7 +516,7 @@ class StockTransferService
             $this->transferModel->update($id, [
                 'status'      => StockTransferStatus::REJECTED,
                 'approved_by' => $userId,
-                'notes'       => trim($appendNotes),
+                'approval_remarks'       => trim($appendApprovalRemarks),
             ]);
 
             $this->db->transComplete();
@@ -622,15 +666,15 @@ class StockTransferService
                 );
             }
 
-            // Append variance notes if discrepancies detected
-            $notes = trim((string) ($transfer->notes ?? ''));
+            // Append variance approval_remarks if discrepancies detected
+            $approvalRemarks = trim((string) ($transfer->approval_remarks ?? ''));
             if (! empty($variancesLogged)) {
-                $notes .= "\n[RECEIVING VARIANCE LOG]: " . implode('; ', $variancesLogged);
+                $approvalRemarks .= "\n[RECEIVING VARIANCE LOG]: " . implode('; ', $variancesLogged);
             }
 
             $this->transferModel->update($id, [
                 'status' => StockTransferStatus::RECEIVED,
-                'notes'  => trim($notes),
+                'approval_remarks'  => trim($approvalRemarks),
             ]);
 
             $this->db->transComplete();

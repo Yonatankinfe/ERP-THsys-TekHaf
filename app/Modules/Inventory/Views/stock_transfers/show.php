@@ -245,9 +245,14 @@ $workflowSteps = [
             <dd class="st-defgrid__value"><?= esc(date('M d, Y', strtotime((string) $transfer->transfer_date))) ?></dd>
         </div>
         <div class="st-defgrid__item">
+            <dt class="st-defgrid__label"><?= lang('Inventory.truckPlate') ?? 'Truck plate number' ?></dt>
+            <dd class="st-defgrid__value"><?= esc($transfer->truck_plate) ?></dd>
+        </div>
+
+        <div class="st-defgrid__item">
             <dt class="st-defgrid__label"><?= lang('Inventory.created') ?? 'Created' ?></dt>
             <dd class="st-defgrid__value st-defgrid__value--muted"><?= esc(date('Y-m-d H:i', strtotime((string) $transfer->created_at))) ?></dd>
-        </div>
+        </div>        
         <div class="st-defgrid__item">
             <dt class="st-defgrid__label"><?= lang('Inventory.requestedBy') ?? 'Requested By' ?></dt>
             <dd class="st-defgrid__value"><?= esc($transfer->requester_name) ?></dd>
@@ -262,12 +267,24 @@ $workflowSteps = [
 </div>
 
 <!-- ======================= Notes / workflow log ======================= -->
-<?php if (! empty($transfer->notes)): ?>
+
+<?php if (! empty($transfer->notes) || ! empty($transfer->approval_remarks)): ?>
     <div class="st-notes">
         <div class="st-notes__title">
             <i class="fas fa-sticky-note" aria-hidden="true"></i> <?= lang('Inventory.notesAndWorkflowLog') ?? 'Notes & Workflow Log' ?>
         </div>
+
+    <?php if (! empty($transfer->approval_remarks)): ?>
         <p class="st-notes__body"><?= nl2br(esc($transfer->notes)) ?></p>
+    <?php endif; ?>        
+
+    <!-- Approval remarks  -->
+    <?php if (! empty($transfer->approval_remarks)): ?>
+        <p class="st-notes__body"><?= nl2br(esc($transfer->approval_remarks)) ?></p>
+    <?php endif; ?>
+
+
+
     </div>
 <?php endif; ?>
 

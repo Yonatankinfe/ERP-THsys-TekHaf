@@ -607,7 +607,8 @@ if (!function_exists("renderStepper")) {
                 "requested" => "Pending Supervisor",
                 "approved" => "Approved",
                 "dispatched" => "Dispatched",
-                "received" => "Received"
+                "received" => "Received",
+                "rejected" => "Rejected",
             ],
 
 
@@ -635,7 +636,7 @@ if (!function_exists("renderStepper")) {
             if ($currentStatus == $key) {
                 // If the status is 'rejected', use the red class
                 // Otherwise, use the standard 'active' class
-                $class = $key == "rejected" ? "active rejected" : "active";
+                $class = $key == "rejected" ? "active" : "active";
             }
 
             $html .= '<li class="step ' . $class . '">' . $label . "</li>";
