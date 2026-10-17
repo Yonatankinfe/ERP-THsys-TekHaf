@@ -622,9 +622,6 @@ class BscEmployeeTaskService
             } elseif ($taskType !== 'daily' && $hoursRaw !== null && $hoursRaw !== '' && (! is_numeric($hoursRaw) || (float) $hoursRaw < 0 || (float) $hoursRaw > 999999)) {
                 $errors[] = 'Planned hours must be a valid non-negative number.';
             }
-            if (in_array($taskType, ['weekly', 'monthly', 'quarterly'], true)) {
-                $errors = array_merge($errors, $this->schedulePeriodErrors($taskType, $scheduleDetails, $start, $end));
-            }
             if ($reason === '' || mb_strlen($reason) > 5000) {
                 $errors[] = 'Add a reason for each task and its schedule (up to 5,000 characters).';
             }
@@ -727,76 +724,6 @@ class BscEmployeeTaskService
     {
         $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $value);
         return $date !== false && $date->format('Y-m-d') === $value;
-    }
-
-    /** @param array<string, string> $details @return list<string> */
-    private function schedulePeriodErrors(string $type, array $details, string $start, string $end): array
-    {
-        if (! $this->validDate($start) || ! $this->validDate($end)) {
-            return [];
-        }
-
-        $errors = [];
-        try {
-            $plannedStart = new \DateTimeImmutable($start);
-            $plannedEnd = new \DateTimeImmutable($end);
-            if ($type === 'weekly') {
-                $week = (string) ($details['scheduleWeek'] ?? '');
-                $startDay = (int) ($details['scheduleStartDay'] ?? 0);
-                $endDay = (int) ($details['scheduleEndDay'] ?? 0);
-                if (! preg_match('/^\d{4}-W(?:0[1-9]|[1-4]\d|5[0-3])$/', $week) || $startDay < 1 || $startDay > 7 || $endDay < 1 || $endDay > 7 || $startDay > $endDay) {
-                    return ['Choose a valid week and start/end days for this task.'];
-                }
-                $monday = new \DateTimeImmutable($week . '-1');
-                $expectedStart = $monday->modify('+' . ($startDay - 1) . ' days');
-                $expectedEnd = $monday->modify('+' . ($endDay - 1) . ' days');
-                if ($plannedStart->format('Y-m-d') !== $expectedStart->format('Y-m-d') || $plannedEnd->format('Y-m-d') !== $expectedEnd->format('Y-m-d')) {
-                    $errors[] = 'Weekly task dates must match the selected week and weekdays.';
-                }
-            } elseif ($type === 'monthly') {
-                $month = (string) ($details['scheduleMonth'] ?? '');
-                $weekNumber = (int) ($details['monthWeek'] ?? 0);
-                $startDay = (int) ($details['scheduleStartDay'] ?? 0);
-                $endDay = (int) ($details['scheduleEndDay'] ?? 0);
-                if (! preg_match('/^\d{4}-(?:0[1-9]|1[0-2])$/', $month) || $weekNumber < 1 || $weekNumber > 6 || $startDay < 1 || $startDay > 7 || $endDay < 1 || $endDay > 7 || $startDay > $endDay) {
-                    return ['Choose a valid month, week, and start/end days for this task.'];
-                }
-                $monthStart = new \DateTimeImmutable($month . '-01');
-                $monthEnd = $monthStart->modify('last day of this month');
-                $weeksInMonth = (int) ceil(((int) $monthStart->format('N') - 1 + (int) $monthEnd->format('j')) / 7);
-                if ($weekNumber > $weeksInMonth) {
-                    return ['Choose a week that exists in the selected month.'];
-                }
-                $weekStart = $monthStart->modify('monday this week')->modify('+' . (($weekNumber - 1) * 7) . ' days');
-                $weekEnd = $weekStart->modify('+6 days');
-                $periodStart = $weekStart > $monthStart ? $weekStart : $monthStart;
-                $periodEnd = $weekEnd < $monthEnd ? $weekEnd : $monthEnd;
-                $expectedStart = $weekStart->modify('+' . ($startDay - 1) . ' days');
-                $expectedEnd = $weekStart->modify('+' . ($endDay - 1) . ' days');
-                if ($expectedStart < $periodStart) { $expectedStart = $periodStart; }
-                if ($expectedStart > $periodEnd) { $expectedStart = $periodEnd; }
-                if ($expectedEnd < $periodStart) { $expectedEnd = $periodStart; }
-                if ($expectedEnd > $periodEnd) { $expectedEnd = $periodEnd; }
-                if ($plannedStart->format('Y-m-d') !== $expectedStart->format('Y-m-d') || $plannedEnd->format('Y-m-d') !== $expectedEnd->format('Y-m-d')) {
-                    $errors[] = 'Monthly task dates must match the selected week and weekdays.';
-                }
-            } elseif ($type === 'quarterly') {
-                $quarter = (int) ($details['scheduleQuarter'] ?? 0);
-                $year = (int) ($details['scheduleYear'] ?? 0);
-                if ($quarter < 1 || $quarter > 4 || $year < 2000 || $year > 2100) {
-                    return ['Choose a valid quarter and year for this task.'];
-                }
-                $periodStart = new \DateTimeImmutable(sprintf('%04d-%02d-01', $year, (($quarter - 1) * 3) + 1));
-                $periodEnd = $periodStart->modify('+3 months')->modify('-1 day');
-                if ($plannedStart < $periodStart || $plannedEnd > $periodEnd) {
-                    $errors[] = 'Quarterly task dates must stay within the selected quarter.';
-                }
-            }
-        } catch (\Throwable) {
-            $errors[] = 'Choose a valid schedule period for this task.';
-        }
-
-        return $errors;
     }
 
     private function textValue(mixed $value): string

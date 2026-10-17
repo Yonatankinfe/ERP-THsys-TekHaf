@@ -279,6 +279,8 @@
         var useVersionButton = card.querySelector('[data-use-version]');
         var addButton = card.querySelector('[data-add-task]');
         var progressValue = card.querySelector('[data-assigned-progress]');
+        var progressTrack = card.querySelector('[data-assigned-progress-track]');
+        var progressFill = card.querySelector('[data-assigned-progress-fill]');
         var dirty = editable && isDirty(assignment);
 
         if (versionSelect) {
@@ -299,7 +301,10 @@
         }
 
         var tasks = displayedTasks(assignment);
-        if (progressValue) { progressValue.textContent = String(assignmentProgress(assignment)) + '%'; }
+        var progressPct = Math.max(0, Math.min(100, assignmentProgress(assignment)));
+        if (progressValue) { progressValue.textContent = String(progressPct) + '%'; }
+        if (progressTrack) { progressTrack.setAttribute('aria-valuenow', String(progressPct)); }
+        if (progressFill) { progressFill.style.width = progressPct + '%'; }
         if (taskList) {
             if (tasks.length === 0) {
                 taskList.innerHTML = '<div class="ew-empty-plan"><i class="fas fa-circle-info" aria-hidden="true"></i><span><strong>No breakdown tasks in this plan yet</strong><small>Add a task and schedule it before saving your first draft.</small></span></div>';
@@ -805,31 +810,11 @@
         }
         if (!details || typeof details !== 'object') { return 'Schedule updated'; }
 
-        var weekdayNames = ['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-        var startDay = Number(details.scheduleStartDay);
-        var endDay = Number(details.scheduleEndDay);
-        var dayRange = startDay >= 1 && startDay <= 7 && endDay >= startDay && endDay <= 7
-            ? (weekdayNames[startDay] === weekdayNames[endDay] ? weekdayNames[startDay] : weekdayNames[startDay] + '–' + weekdayNames[endDay])
-            : '';
         var monthFormatter = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' });
-
-        function dateRangeLabel(start, end) {
-            var sameYear = start.getFullYear() === end.getFullYear();
-            var sameMonth = sameYear && start.getMonth() === end.getMonth();
-            var startOptions = sameYear ? { month: 'short', day: 'numeric' } : { month: 'short', day: 'numeric', year: 'numeric' };
-            var endOptions = sameMonth ? { day: 'numeric', year: 'numeric' } : { month: 'short', day: 'numeric', year: 'numeric' };
-            var startLabel = new Intl.DateTimeFormat(undefined, startOptions).format(start);
-            var endLabel = new Intl.DateTimeFormat(undefined, endOptions).format(end);
-            return startLabel + '–' + endLabel;
-        }
 
         var weekMatch = String(details.scheduleWeek || '').match(/^(\d{4})-W(\d{2})$/);
         if (weekMatch) {
-            var weekStart = isoWeekStart(details.scheduleWeek);
-            var firstDay = startDay >= 1 && startDay <= 7 ? addDays(weekStart, startDay - 1) : weekStart;
-            var lastDay = endDay >= 1 && endDay <= 7 ? addDays(weekStart, endDay - 1) : addDays(weekStart, 6);
-            var weekLabel = 'Week ' + Number(weekMatch[2]) + ' · ' + dateRangeLabel(firstDay, lastDay);
-            return weekLabel + (dayRange ? ' · ' + dayRange : '');
+            return 'Week ' + Number(weekMatch[2]) + ' · ' + weekMatch[1];
         }
 
         var monthMatch = String(details.scheduleMonth || '').match(/^(\d{4})-(\d{2})$/);
@@ -837,17 +822,7 @@
             var monthDate = new Date(Number(monthMatch[1]), Number(monthMatch[2]) - 1, 1);
             var monthLabel = monthFormatter.format(monthDate);
             var monthWeek = Number(details.monthWeek);
-            var monthParts = [monthLabel];
-            if (monthWeek >= 1 && monthWeek <= 6) {
-                var bounds = monthWeekBounds(details.scheduleMonth, monthWeek);
-                var selectedStart = startDay >= 1 && startDay <= 7 ? addDays(bounds.anchor, startDay - 1) : bounds.min;
-                var selectedEnd = endDay >= 1 && endDay <= 7 ? addDays(bounds.anchor, endDay - 1) : bounds.max;
-                selectedStart = new Date(Math.max(bounds.min.getTime(), Math.min(bounds.max.getTime(), selectedStart.getTime())));
-                selectedEnd = new Date(Math.max(bounds.min.getTime(), Math.min(bounds.max.getTime(), selectedEnd.getTime())));
-                monthParts.push('Week ' + monthWeek + ' · ' + dateRangeLabel(selectedStart, selectedEnd));
-            }
-            if (dayRange) { monthParts.push(dayRange); }
-            return monthParts.join(' · ');
+            return monthLabel + (monthWeek >= 1 && monthWeek <= 6 ? ' · Week ' + monthWeek : '');
         }
 
         var quarter = Number(details.scheduleQuarter);
@@ -1181,90 +1156,7 @@
         }
     }
 
-    function localDate(year, month, day) {
-        return new Date(year, month, day);
-    }
-
-    function mondayOf(date) {
-        var monday = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-        monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
-        return monday;
-    }
-
-    function isoWeekStart(value) {
-        var match = String(value || '').match(/^(\d{4})-W(\d{2})$/);
-        if (!match) { return mondayOf(new Date()); }
-        var jan4 = new Date(Number(match[1]), 0, 4);
-        var firstMonday = mondayOf(jan4);
-        firstMonday.setDate(firstMonday.getDate() + (Number(match[2]) - 1) * 7);
-        return firstMonday;
-    }
-
-    function isoWeekValue(date) {
-        var monday = mondayOf(date);
-        var isoYear = addDays(monday, 3).getFullYear();
-        var jan4 = new Date(isoYear, 0, 4);
-        var weekOne = mondayOf(jan4);
-        var weekNumber = Math.floor((monday.getTime() - weekOne.getTime()) / 604800000) + 1;
-        return isoYear + '-W' + String(weekNumber).padStart(2, '0');
-    }
-
-    function monthWeekBounds(monthValue, weekNumber) {
-        var match = String(monthValue || '').match(/^(\d{4})-(\d{2})$/);
-        var current = new Date();
-        var year = match ? Number(match[1]) : current.getFullYear();
-        var month = match ? Number(match[2]) - 1 : current.getMonth();
-        var first = localDate(year, month, 1);
-        var last = localDate(year, month + 1, 0);
-        var firstMonday = mondayOf(first);
-        var monthWeeks = Math.ceil((((first.getDay() + 6) % 7) + last.getDate()) / 7);
-        var safeWeek = Math.min(monthWeeks, Math.max(1, Number(weekNumber) || 1));
-        var anchor = addDays(firstMonday, (safeWeek - 1) * 7);
-        return {
-            anchor: anchor,
-            weekNumber: safeWeek,
-            min: new Date(Math.max(first.getTime(), anchor.getTime())),
-            max: new Date(Math.min(last.getTime(), addDays(anchor, 6).getTime()))
-        };
-    }
-
-    function quarterBounds(quarter, year) {
-        var q = Math.max(1, Math.min(4, Number(quarter) || 1));
-        var y = Number(year) || new Date().getFullYear();
-        return { min: localDate(y, (q - 1) * 3, 1), max: localDate(y, q * 3, 0) };
-    }
-
-    function setDateField(name, date) {
-        var input = form && form.elements.namedItem(name);
-        if (!input || !date) { return; }
-        if (input._flatpickr) { input._flatpickr.setDate(date, false); }
-        else { input.value = dateOnly(date); }
-    }
-
-    function scheduleBounds(type) {
-        if (type === 'weekly') {
-            var monday = isoWeekStart(form.elements.namedItem('schedule_week').value);
-            return { anchor: monday, min: monday, max: addDays(monday, 6) };
-        }
-        if (type === 'monthly') {
-            return monthWeekBounds(form.elements.namedItem('schedule_month').value, form.elements.namedItem('month_week').value);
-        }
-        if (type === 'quarterly') {
-            return quarterBounds(form.elements.namedItem('schedule_quarter').value, form.elements.namedItem('schedule_year').value);
-        }
-        return null;
-    }
-
-    function syncWeekdayFromDate(input, date) {
-        if (!input || !date || !form) { return; }
-        var type = form.elements.namedItem('task_type').value;
-        if (type !== 'weekly' && type !== 'monthly') { return; }
-        var fieldName = input.name === 'planned_start' ? 'schedule_start_day' : 'schedule_end_day';
-        var field = form.elements.namedItem(fieldName);
-        if (field) { field.value = String(((date.getDay() + 6) % 7) + 1); }
-    }
-
-    function refreshScheduleControls(resetToSelectedDays) {
+    function refreshScheduleControls() {
         if (!form) { return; }
         var typeField = form.elements.namedItem('task_type');
         var type = typeField ? typeField.value : 'daily';
@@ -1277,65 +1169,6 @@
             hoursInput.required = isDaily;
             if (!isDaily) { hoursInput.value = ''; }
         }
-        var weekly = form.querySelector('[data-week-schedule]');
-        var monthly = form.querySelector('[data-month-schedule]');
-        var quarter = form.querySelector('[data-quarter-schedule]');
-        var weekdays = form.querySelector('[data-weekdays]');
-        if (weekly) { weekly.hidden = type !== 'weekly'; }
-        if (monthly) { monthly.hidden = type !== 'monthly'; }
-        if (quarter) { quarter.hidden = type !== 'quarterly'; }
-        if (weekdays) { weekdays.hidden = type !== 'weekly' && type !== 'monthly'; }
-
-        var now = new Date();
-        var weekInput = form.elements.namedItem('schedule_week');
-        var monthInput = form.elements.namedItem('schedule_month');
-        var quarterInput = form.elements.namedItem('schedule_quarter');
-        var yearInput = form.elements.namedItem('schedule_year');
-        if (weekInput && !weekInput.value) { weekInput.value = isoWeekValue(now); }
-        if (monthInput && !monthInput.value) { monthInput.value = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0'); }
-        if (quarterInput && !quarterInput.value) { quarterInput.value = String(Math.floor(now.getMonth() / 3) + 1); }
-        if (yearInput && !yearInput.value) { yearInput.value = String(now.getFullYear()); }
-        var monthWeekInput = form.elements.namedItem('month_week');
-        if (monthWeekInput && !monthWeekInput.value) {
-            var firstOfMonth = localDate(now.getFullYear(), now.getMonth(), 1);
-            monthWeekInput.value = String(Math.min(5, Math.floor((now.getDate() - 1 + ((firstOfMonth.getDay() + 6) % 7)) / 7) + 1));
-        }
-
-        var bounds = scheduleBounds(type);
-        if (type === 'monthly' && bounds && form.elements.namedItem('month_week')) {
-            form.elements.namedItem('month_week').value = String(bounds.weekNumber);
-        }
-        var startInput = form.elements.namedItem('planned_start');
-        var endInput = form.elements.namedItem('planned_end');
-        if (startInput && startInput._flatpickr) {
-            startInput._flatpickr.set('minDate', bounds ? bounds.min : null);
-            startInput._flatpickr.set('maxDate', bounds ? bounds.max : null);
-        }
-        if (endInput && endInput._flatpickr) {
-            endInput._flatpickr.set('minDate', bounds ? bounds.min : null);
-            endInput._flatpickr.set('maxDate', bounds ? bounds.max : null);
-        }
-        if (!bounds) { return; }
-
-        var startDate = startInput && startInput.value ? new Date(startInput.value + 'T00:00:00') : null;
-        var endDate = endInput && endInput.value ? new Date(endInput.value + 'T00:00:00') : null;
-        var startInside = startDate && startDate >= bounds.min && startDate <= bounds.max;
-        var endInside = endDate && endDate >= bounds.min && endDate <= bounds.max;
-        if ((type === 'weekly' || type === 'monthly') && (resetToSelectedDays || !startInside || !endInside)) {
-            var startDay = Number(form.elements.namedItem('schedule_start_day').value) || 1;
-            var endDay = Number(form.elements.namedItem('schedule_end_day').value) || 7;
-            var computedStart = addDays(bounds.anchor, startDay - 1);
-            var computedEnd = addDays(bounds.anchor, endDay - 1);
-            if (computedStart < bounds.min) { computedStart = bounds.min; }
-            if (computedEnd > bounds.max) { computedEnd = bounds.max; }
-            setDateField('planned_start', computedStart);
-            setDateField('planned_end', computedEnd);
-            form.elements.namedItem('schedule_start_day').value = String(((computedStart.getDay() + 6) % 7) + 1);
-            form.elements.namedItem('schedule_end_day').value = String(((computedEnd.getDay() + 6) % 7) + 1);
-        } else {
-            if (!startInside) { setDateField('planned_start', bounds.min); }
-            if (!endInside) { setDateField('planned_end', bounds.max); }
-        }
     }
 
     function initializeDatePickers() {
@@ -1344,8 +1177,7 @@
             window.flatpickr(input, {
                 dateFormat: 'Y-m-d',
                 allowInput: true,
-                disableMobile: true,
-                onChange: function (dates) { syncWeekdayFromDate(input, dates[0]); }
+                disableMobile: true
             });
         });
     }
@@ -1400,16 +1232,7 @@
         var now = new Date();
         setFormValue('planned_start', dateOnly(now));
         setFormValue('planned_end', dateOnly(addDays(now, 7)));
-        var monthValue = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
-        var firstOfMonth = localDate(now.getFullYear(), now.getMonth(), 1);
         setFormValue('task_type', task ? (task.taskType || 'daily') : 'daily');
-        setFormValue('schedule_week', isoWeekValue(now));
-        setFormValue('schedule_month', monthValue);
-        setFormValue('month_week', String(Math.min(6, Math.floor((now.getDate() - 1 + ((firstOfMonth.getDay() + 6) % 7)) / 7) + 1)));
-        setFormValue('schedule_start_day', '1');
-        setFormValue('schedule_end_day', '5');
-        setFormValue('schedule_quarter', String(Math.floor(now.getMonth() / 3) + 1));
-        setFormValue('schedule_year', String(now.getFullYear()));
         if (task) {
             setFormValue('title', task.title);
             setFormValue('description', task.description);
@@ -1418,16 +1241,8 @@
             setFormValue('estimated_hours', (task.taskType || 'daily') === 'daily' ? task.estimatedHours : '');
             setFormValue('progress_pct', task.progressPct);
             setFormValue('reason', task.reason);
-            var savedSchedule = task.scheduleDetails || {};
-            if (savedSchedule.scheduleWeek) { setFormValue('schedule_week', savedSchedule.scheduleWeek); }
-            if (savedSchedule.scheduleMonth) { setFormValue('schedule_month', savedSchedule.scheduleMonth); }
-            if (savedSchedule.monthWeek) { setFormValue('month_week', savedSchedule.monthWeek); }
-            if (savedSchedule.scheduleStartDay) { setFormValue('schedule_start_day', savedSchedule.scheduleStartDay); }
-            if (savedSchedule.scheduleEndDay) { setFormValue('schedule_end_day', savedSchedule.scheduleEndDay); }
-            if (savedSchedule.scheduleQuarter) { setFormValue('schedule_quarter', savedSchedule.scheduleQuarter); }
-            if (savedSchedule.scheduleYear) { setFormValue('schedule_year', savedSchedule.scheduleYear); }
         }
-        refreshScheduleControls(true);
+        refreshScheduleControls();
         modal.show();
     }
 
@@ -1440,15 +1255,7 @@
             plannedStart: form.elements.namedItem('planned_start').value,
             plannedEnd: form.elements.namedItem('planned_end').value,
             taskType: taskType,
-            scheduleDetails: {
-                scheduleWeek: form.elements.namedItem('schedule_week').value,
-                scheduleMonth: form.elements.namedItem('schedule_month').value,
-                monthWeek: form.elements.namedItem('month_week').value,
-                scheduleStartDay: form.elements.namedItem('schedule_start_day').value,
-                scheduleEndDay: form.elements.namedItem('schedule_end_day').value,
-                scheduleQuarter: form.elements.namedItem('schedule_quarter').value,
-                scheduleYear: form.elements.namedItem('schedule_year').value
-            },
+            scheduleDetails: {},
             estimatedHours: taskType === 'daily' ? Math.round((Number(form.elements.namedItem('estimated_hours').value) || 0) * 100) / 100 : 0,
             progressPct: Math.max(0, Math.min(100, Number(form.elements.namedItem('progress_pct').value) || 0)),
             reason: String(form.elements.namedItem('reason').value || '').trim()
@@ -1457,20 +1264,6 @@
 
     function parentTaskError(assignment, data) {
         if (data.plannedEnd < data.plannedStart) { return 'Planned finish must be on or after the start date.'; }
-        if ((data.taskType === 'weekly' || data.taskType === 'monthly') && Number(data.scheduleDetails.scheduleStartDay) > Number(data.scheduleDetails.scheduleEndDay)) {
-            return 'The start day must come before the end day in the selected week.';
-        }
-        if (data.taskType === 'weekly' && !data.scheduleDetails.scheduleWeek) { return 'Choose a week for this task.'; }
-        if (data.taskType === 'monthly' && (!data.scheduleDetails.scheduleMonth || !data.scheduleDetails.monthWeek)) { return 'Choose a month and week for this task.'; }
-        if (data.taskType === 'quarterly' && (!data.scheduleDetails.scheduleQuarter || !data.scheduleDetails.scheduleYear)) { return 'Choose a quarter and year for this task.'; }
-        var bounds = scheduleBounds(data.taskType);
-        if (bounds) {
-            var startDate = new Date(data.plannedStart + 'T00:00:00');
-            var endDate = new Date(data.plannedEnd + 'T00:00:00');
-            if (startDate < bounds.min || startDate > bounds.max || endDate < bounds.min || endDate > bounds.max) {
-                return 'Keep the planned dates inside the selected ' + taskTypeLabel(data).toLowerCase() + ' period.';
-            }
-        }
         if (data.parentId === null) { return ''; }
         var parent = findTask(assignment, data.parentId);
         if (!parent) { return 'Choose a parent task from this assignment.'; }
@@ -1699,7 +1492,7 @@
         });
     }
     initializeDatePickers();
-    refreshScheduleControls(false);
+    refreshScheduleControls();
     root.addEventListener('click', async function (event) {
         var detailClose = event.target.closest('[data-detail-close], [data-detail-backdrop]');
         if (detailClose) {
@@ -1879,15 +1672,8 @@
 
     root.addEventListener('change', async function (event) {
         if (form && event.target.form === form) {
-            if (event.target.name === 'task_type' || event.target.name === 'schedule_week' || event.target.name === 'schedule_month'
-                || event.target.name === 'month_week' || event.target.name === 'schedule_start_day' || event.target.name === 'schedule_end_day'
-                || event.target.name === 'schedule_quarter' || event.target.name === 'schedule_year') {
-                refreshScheduleControls(true);
-                return;
-            }
-            if (event.target.matches('[data-plan-date]') && event.target.value) {
-                var chosenDate = new Date(event.target.value + 'T00:00:00');
-                if (!Number.isNaN(chosenDate.getTime())) { syncWeekdayFromDate(event.target, chosenDate); }
+            if (event.target.name === 'task_type') {
+                refreshScheduleControls();
                 return;
             }
         }
