@@ -907,11 +907,13 @@ class AuthGroups extends BonfireAuthGroups
         "stocktransfers.dispatch"   => "Can dispatch items for approved stock transfers",
         "stocktransfers.receive"    => "Can receive and accept transferred items",
         "stocktransfers.delete"     => "Can delete draft or rejected stock transfers",
+        "stocktransfers.delete_all" => "Can bypass ownership check and delete all stock transfers",
+        "stocktransfers.reject"     => "Can reject requested stock transfers",
         "stocktransfers.settings"   => "Can manage stock transfer settings in admin area",
 
         /*
         |--------------------------------------------------------------------------
-        | Stock Transfer Voucher (STV) Permissions
+        | Stock Transfer Voucher (STV) Permissions OLD
         |--------------------------------------------------------------------------
         | These are permissions for managing the stock transfer voucher, including creation,
         | editing, and the deleting.
@@ -922,7 +924,9 @@ class AuthGroups extends BonfireAuthGroups
         "stocktransfer.view" => "Can view details of a stock transfer voucher",
         "stocktransfer.create" => "Can create a new stock transfer voucher",
         "stocktransfer.edit" => "Can edit an existing stock transfer voucher",
+        "stocktransfer.edit_all" => "Can edit all stock transfer vouchers (bypass ownership check)",
         "stocktransfer.delete" => "Can delete a stock transfer voucher",
+        "stocktransfer.delete_all" => "Can delete all stock transfer vouchers (bypass ownership check)",
         "stocktransfer.approve" => "Can approve a stock transfer voucher",
         "stocktransfer.reject" => "Can reject a stock transfer voucher",
         "stocktransfer.dispatch" => "Can dispatch items for approved stock transfers",

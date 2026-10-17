@@ -244,4 +244,37 @@ class Services extends BaseService
 
     }
 
+    // ===================================================================
+    // Stock Transfers Module Services
+    // ===================================================================
+    public static function stockTransferService($getShared = true)
+    {
+        if ($getShared) {
+            return static::getSharedInstance("stockTransferService");
+        }
+
+        return new \App\Modules\Inventory\Services\StockTransferService(
+            model(
+                "App\Modules\Inventory\Models\StockTransferModel"
+            ),
+            model(
+                "App\Modules\Inventory\Models\StockTransferItemModel"
+            ),
+            model("App\Modules\Inventory\Models\WarehouseModel")
+        );
+    }
+
+
+    public static function stockTransferPermissionService($getShared = true)
+    {
+        if ($getShared) {
+            return static::getSharedInstance('stockTransferPermissionService');
+        }
+
+        return new \App\Modules\Inventory\Services\StockTransferPermissionService(
+            model('Bonfire\Users\Models\UserModel')
+        );
+    }    
+
+
 }
