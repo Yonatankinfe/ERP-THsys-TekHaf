@@ -21,6 +21,7 @@ use CodeIgniter\Entity\Entity;
  * @property int|null    $approved_by
  * @property string      $transfer_date
  * @property string|null $notes
+ * @property string|null $approval_remarks
  * @property string|null $created_at
  * @property string|null $updated_at
  * @property string|null $deleted_at

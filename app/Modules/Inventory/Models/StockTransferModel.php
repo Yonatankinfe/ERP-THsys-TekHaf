@@ -32,6 +32,7 @@ class StockTransferModel extends Model
          'approved_by',
          'transfer_date',
          'notes',
+         'approval_remarks',
          'truck_plate',
          'delivered_by',
          'sr_number',

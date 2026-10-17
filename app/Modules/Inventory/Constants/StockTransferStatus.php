@@ -86,7 +86,7 @@ final class StockTransferStatus
      * Retrieve allowed target state transitions for a given status.
      * State Flow:
      * Draft -> Requested
-     * Requested -> Approved | Rejected
+     * Requested -> Draft | Approved | Rejected
      * Approved -> Dispatched
      * Dispatched -> Received
      *
@@ -96,7 +96,7 @@ final class StockTransferStatus
     {
         return match ($currentStatus) {
             self::DRAFT      => [self::REQUESTED],
-            self::REQUESTED  => [self::APPROVED, self::REJECTED],
+            self::REQUESTED  => [self::DRAFT, self::APPROVED, self::REJECTED],
             self::APPROVED   => [self::DISPATCHED],
             self::DISPATCHED => [self::RECEIVED],
             self::RECEIVED, self::REJECTED => [],

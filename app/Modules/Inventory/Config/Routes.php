@@ -40,6 +40,7 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Inventory\Controllers'],
         $routes->post('submit-approval/(:num)', 'StockTransfersController::submitApproval/$1', ['as' => 'stock-transfer-submit-approval']);
 
         $routes->post('approve/(:num)', 'StockTransfersController::approve/$1', ['as' => 'stock-transfer-approve']);
+        $routes->post('return-draft/(:num)', 'StockTransfersController::returnDraft/$1', ['as' => 'stock-transfer-return-draft']);
         $routes->post('reject/(:num)', 'StockTransfersController::reject/$1', ['as' => 'stock-transfer-reject']);
         $routes->post('dispatch/(:num)', 'StockTransfersController::dispatch/$1', ['as' => 'stock-transfer-dispatch']);
         $routes->post('receive/(:num)', 'StockTransfersController::receive/$1', ['as' => 'stock-transfer-receive']);
