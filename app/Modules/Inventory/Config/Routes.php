@@ -26,6 +26,7 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Inventory\Controllers'],
         $routes->get('edit/(:segment)', 'StockTransfersController::edit/$1', ['as' => 'stock-transfer-edit']);
         $routes->post('update/(:num)', 'StockTransfersController::update/$1', ['as' => 'stock-transfer-update']);
         $routes->get('show/(:segment)', 'StockTransfersController::show/$1', ['as' => 'stock-transfer-show']);
+        $routes->get('print/(:segment)', 'StockTransfersController::print/$1', ['as' => 'stock-transfer-print']);
         $routes->get('hash/(:segment)', 'StockTransfersController::showByHash/$1', ['as' => 'stock-transfer-show-hash']);
         $routes->match(['get', 'post'], 'add-item-row', 'StockTransfersController::addItemRow', ['as' => 'stock-transfer-add-item-row']);
         $routes->get('searchItems', 'StockTransfersController::searchItems', ['as' => 'stock-transfer-search-items']);

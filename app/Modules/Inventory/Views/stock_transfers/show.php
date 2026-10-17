@@ -152,6 +152,12 @@ $workflowSteps = [
                 <i class="fas fa-check-double" aria-hidden="true"></i> <?= lang('Inventory.receiveAndVerify') ?? 'Receive & Verify' ?>
             </button>
         <?php endif; ?>
+
+        <?php if (! $transfer->isDraft() && ! $transfer->isRejected()): ?>
+            <a href="<?= url_to('stock-transfer-print', $transfer->hash_id) ?>" target="_blank" rel="noopener" class="st-btn st-btn--outline">
+                <i class="fas fa-print" aria-hidden="true"></i> <?= lang('Inventory.print') ?? 'Print' ?>
+            </a>
+        <?php endif; ?>
     </div>
 </div>
 
@@ -244,10 +250,12 @@ $workflowSteps = [
             <dt class="st-defgrid__label"><?= lang('Inventory.transferDate') ?? 'Transfer Date' ?></dt>
             <dd class="st-defgrid__value"><?= esc(date('M d, Y', strtotime((string) $transfer->transfer_date))) ?></dd>
         </div>
+        <?php if (! empty($transfer->truck_plate)): ?>
         <div class="st-defgrid__item">
             <dt class="st-defgrid__label"><?= lang('Inventory.truckPlate') ?? 'Truck plate number' ?></dt>
-            <dd class="st-defgrid__value"><?= esc($transfer->truck_plate) ?></dd>
+            <dd class="st-defgrid__value"><?= esc($transfer->truck_plate) ?? 'N/A' ?></dd>
         </div>
+        <?php endif; ?>
 
         <div class="st-defgrid__item">
             <dt class="st-defgrid__label"><?= lang('Inventory.created') ?? 'Created' ?></dt>
@@ -274,16 +282,14 @@ $workflowSteps = [
             <i class="fas fa-sticky-note" aria-hidden="true"></i> <?= lang('Inventory.notesAndWorkflowLog') ?? 'Notes & Workflow Log' ?>
         </div>
 
-    <?php if (! empty($transfer->approval_remarks)): ?>
+    <?php if (! empty($transfer->notes)): ?>
         <p class="st-notes__body"><?= nl2br(esc($transfer->notes)) ?></p>
-    <?php endif; ?>        
+    <?php endif; ?>      
 
     <!-- Approval remarks  -->
     <?php if (! empty($transfer->approval_remarks)): ?>
         <p class="st-notes__body"><?= nl2br(esc($transfer->approval_remarks)) ?></p>
     <?php endif; ?>
-
-
 
     </div>
 <?php endif; ?>
