@@ -540,10 +540,12 @@ input[type="checkbox"]:indeterminate {
 
 .form-control {
     border-radius: 8px;
-    border: 1px solid #e2e8f0;
-    padding: 10px 12px;
+    border: 1px solid #d1d5db;
+    padding: 8px 12px;
+    font-size: 0.875rem;
     transition: border-color .15s ease-in-out, box-shadow .15s ease-in-out;
 }
+
 
 .form-control:focus,
 .form-select:focus {
@@ -1043,14 +1045,15 @@ input[type="checkbox"]:indeterminate {
 ========================================================================== */
 
 .modal-content {
-    border-radius: 1.75rem !important;
+    border-radius: 16px !important;
     overflow: hidden;
-    border: none;
+    border: 1px solid var(--erp-border);
+    box-shadow: var(--erp-shadow-modal);
 }
 
 .modal-header {
-    border-top-left-radius: 1.75rem;
-    border-top-right-radius: 1.75rem;
+    border-top-left-radius: 16px;
+    border-top-right-radius: 16px;
 }
 
 .modal-footer {
@@ -1090,10 +1093,9 @@ input[type="checkbox"]:indeterminate {
     border-collapse: collapse;
 }
 
-.mtl-table th,
+.mtl-table th, 
 .mtl-table td {
-    border: none;
-    padding: .6rem .6rem;
+    padding: 10px 16px; 
 }
 
 .mtl-table tbody td,
@@ -1102,13 +1104,16 @@ input[type="checkbox"]:indeterminate {
 }
 
 .mtl-table thead th {
-    background-color: var(--erp-primary-tint);
+    background-color: var(--erp-surface-variant); /* Changed from primary-tint to neutral gray */
     color: var(--erp-text-muted);
-    font-size: .75rem;
+    font-size: 0.75rem; /* 12px - crucial for density */
     font-weight: 600;
-    letter-spacing: .02em;
-    border-bottom: 1px solid var(--erp-primary-border);
+    text-transform: uppercase; /* Adds that modern SaaS feel */
+    letter-spacing: 0.04em;
+    padding: 10px 16px; /* Tighter than the default .6rem */
+    border-bottom: 1px solid var(--erp-border);
 }
+
 
 .mtl-table tbody tr:hover {
     background-color: #f8fafd;
