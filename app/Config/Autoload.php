@@ -44,6 +44,7 @@ class Autoload extends AutoloadConfig
         'Config'      => APPPATH . 'Config',
         'App\Modules\Backup' => APPPATH . 'Modules/Backup',
         'App\Modules\Bsc' => APPPATH . 'Modules/Bsc',
+        'App\Modules\Tire' => APPPATH . 'Modules/Tire',
         'App\Modules\Inventory' => APPPATH . 'Modules/Inventory',
     ];
 

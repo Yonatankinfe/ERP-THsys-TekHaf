@@ -111,6 +111,7 @@ $general_settings_paths = array_values($general_settings_links);
 $settings_links = [
     'Company'             => 'settings/company',
     'BSC'                 => 'settings/bsc',
+    lang('Tire.tireTitle') => 'settings/tire-setting',
     'Document'            => 'settings/documents',
     'Item categories'     => 'items/categories',
     'Banks'               => 'settings/banks',
@@ -143,6 +144,7 @@ $canSee = static function (string ...$permissions) use ($authUser): bool {
 
 // Module Visibility Conditions
 $canSeeAdminSettings = $canSee('admin.settings');
+$canSeeTirePolicy    = $canSee('tirepolicy.view', 'tirepolicy.edit', 'tirepolicy.delete');
 $canSeeCrm           = $canSee('clients.list');
 $canSeeHr            = $canSee('employees.list', 'leaves.list', 'jobs.view');
 $canSeePayroll       = $canSee('payroll.view', 'payroll.list', 'loans.view');
@@ -460,7 +462,7 @@ $canSeeReports       = $canSee(
             </li>
             <?php endif; ?>
 
-            <?php if ($canSeeAdminSettings): ?>
+            <?php if ($canSeeAdminSettings || $canSeeTirePolicy): ?>
             <!-- Settings Group -->
             <li class="nav-item">
                 <a class="nav-link <?= is_active_url($settings_paths) ? 'active' : '' ?>" data-bs-toggle="collapse" href="#settingsGroup" role="button" aria-expanded="false" aria-controls="settingsGroup">
@@ -469,13 +471,16 @@ $canSeeReports       = $canSee(
                 <div class="collapse <?= is_active_collapse($settings_paths) ? 'show' : '' ?>" id="settingsGroup">
                     <ul class="nav flex-column px-0">
                         <?php foreach ($settings_links as $setting => $url): ?>
+                        <?php if ($url === 'settings/tire-setting' ? $canSeeTirePolicy : $canSeeAdminSettings): ?>
                         <li class="nav-item">
                             <a class="nav-link <?= is_active_url([$url]) ?>" href="<?= site_url(ADMIN_AREA . '/' . $url) ?>">
                                 <span><?= $setting ?></span>
                             </a>
                         </li>
+                        <?php endif; ?>
                         <?php endforeach; ?>
 
+                        <?php if ($canSeeAdminSettings): ?>
                         <li class="nav-item">
                             <a class="nav-link <?= is_active_url($payroll_settings_paths) ? 'active' : '' ?>" data-bs-toggle="collapse" href="#settingsPayrollGroup" role="button" aria-expanded="<?= is_active_collapse($payroll_settings_paths) ? 'true' : 'false' ?>" aria-controls="settingsPayrollGroup">
                                 <span>Payroll <i class="fas fa-angle-down float-end"></i></span>
@@ -509,6 +514,7 @@ $canSeeReports       = $canSee(
                                 </ul>
                             </div>
                         </li>
+                        <?php endif; ?>
                     </ul>
                 </div>
             </li>

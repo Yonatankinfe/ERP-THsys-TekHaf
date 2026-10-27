@@ -276,5 +276,28 @@ class Services extends BaseService
         );
     }    
 
+    public static function tirePolicyService($getShared = true)
+    {
+        if ($getShared) {
+            return static::getSharedInstance('tirePolicyService');
+        }
+
+        return new \App\Modules\Tire\Services\TirePolicyService(
+            model('App\Modules\Tire\Models\TirePolicyParametersModel'),
+            service('unitService')
+        );
+    }
+
+    public static function tirePositionService($getShared = true)
+    {
+        if ($getShared) {
+            return static::getSharedInstance('tirePositionService');
+        }
+
+        return new \App\Modules\Tire\Services\TirePositionService(
+            model('App\Modules\Tire\Models\TirePositionsModel')
+        );
+    }
+
 
 }

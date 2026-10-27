@@ -606,6 +606,12 @@ class AuthGroups extends BonfireAuthGroups
         "banks.edit" => "Can edit existing banks",
         "banks.delete" => "Can delete existing banks",
         "banks.settings" => "Can manage banks settings in admin area",
+        "tirepolicy.view" => "Can view Tire Policy settings and parameters",
+        "tirepolicy.edit" => "Can create, edit, and activate or deactivate Tire Policy parameters",
+        "tirepolicy.delete" => "Can remove Tire Policy parameters",
+        "tireposition.view" => "Can view Tire Position settings and positions",
+        "tireposition.edit" => "Can create, edit, and activate or deactivate Tire Positions",
+        "tireposition.delete" => "Can remove Tire Positions",
         // vehicle identification module related permissions:
         "vehicleidentification.list" =>
             "Can view list of vehicle identification",
@@ -1073,7 +1079,9 @@ class AuthGroups extends BonfireAuthGroups
             "aftersales.*",
             "loans.*",
             "exits.*",
-            "workentries.*"
+            "workentries.*",
+            "tirepolicy.*",
+            "tireposition.*"
         ],
        
         "admin" => [
@@ -1127,6 +1135,12 @@ class AuthGroups extends BonfireAuthGroups
             "workentries.list",
             "workentries.all_access",
             "workentries.view",
+            "tirepolicy.view",
+            "tirepolicy.edit",
+            "tirepolicy.delete",
+            "tireposition.view",
+            "tireposition.edit",
+            "tireposition.delete",
         ],
         "developer" => [
             "admin.access",
@@ -1149,7 +1163,13 @@ class AuthGroups extends BonfireAuthGroups
             "storerequisitions.list",
             "storerequisitions.view",
             "purchaserequisitions.list",
-            "purchaserequisitions.view"
+            "purchaserequisitions.view",
+            "tirepolicy.view",
+            "tirepolicy.edit",
+            "tirepolicy.delete",
+            "tireposition.view",
+            "tireposition.edit",
+            "tireposition.delete"
         ],
         "user" => [],
         "beta" => ["beta.access"],

@@ -1,0 +1,291 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Tire\Controllers;
+
+use App\Modules\Tire\Constants\TirePolicyPermissions;
+use App\Modules\Tire\Constants\TirePositionPermissions;
+use App\Modules\Tire\Services\TirePolicyService;
+use App\Modules\Tire\Services\TirePositionService;
+use Bonfire\Core\AdminController;
+use CodeIgniter\HTTP\RequestInterface;
+use CodeIgniter\HTTP\ResponseInterface;
+use Psr\Log\LoggerInterface;
+
+/** HTTP boundary for Tire Policy parameter settings. */
+class TirePolicyController extends AdminController
+{
+    protected $theme = 'Admin';
+
+    private TirePolicyService $policyService;
+    private TirePositionService $positionService;
+
+    public function initController(
+        RequestInterface $request,
+        ResponseInterface $response,
+        LoggerInterface $logger
+    ): void {
+        parent::initController($request, $response, $logger);
+        helper('form');
+        $this->policyService   = service('tirePolicyService');
+        $this->positionService = service('tirePositionService');
+    }
+
+    public function index()
+    {
+        $canViewPolicy    = $this->canView();
+        $canViewPositions = $this->canViewPositions();
+        if (! $canViewPolicy && ! $canViewPositions) {
+            return $this->forbidden();
+        }
+
+        return $this->render('App\Modules\Tire\Views\settings\tire_settings', [
+            'parameters'         => $canViewPolicy ? $this->policyService->all() : [],
+            'positions'          => $canViewPositions ? $this->positionService->all() : [],
+            'canViewPolicy'      => $canViewPolicy,
+            'canViewPositions'   => $canViewPositions,
+            'canEdit'            => $this->canEdit(),
+            'canDelete'          => $this->canDelete(),
+            'canEditPositions'   => $this->canEditPositions(),
+            'canDeletePositions' => $this->canDeletePositions(),
+        ]);
+    }
+
+    public function table()
+    {
+        if (! $this->canView()) {
+            return $this->forbidden();
+        }
+
+        return $this->render('App\Modules\Tire\Views\settings\partials\_table', [
+            'parameters' => $this->policyService->all(),
+            'canEdit'   => $this->canEdit(),
+            'canDelete' => $this->canDelete(),
+        ]);
+    }
+
+    public function add()
+    {
+        if (! $this->canEdit()) {
+            return $this->forbidden();
+        }
+
+        return $this->render('App\Modules\Tire\Views\settings\partials\_form_modal', [
+            'parameter' => null,
+            'units'     => $this->policyService->unitsForSelect(),
+        ]);
+    }
+
+    public function show(string $hashId)
+    {
+        if (! $this->canView()) {
+            return $this->forbidden();
+        }
+
+        $parameter = $this->policyService->findByHashId($hashId);
+        if ($parameter === null) {
+            return $this->response->setStatusCode(404)->setBody('Tire policy parameter not found.');
+        }
+
+        return $this->render('App\\Modules\\Tire\\Views\\settings\\partials\\_show_modal', [
+            'parameter' => $parameter,
+        ]);
+    }
+
+    public function store()
+    {
+        if (! $this->canEdit()) {
+            return $this->forbidden();
+        }
+
+        $result = $this->policyService->create($this->request->getPost(), $this->currentUserId());
+        if (! $result['success']) {
+            return $this->failure($result);
+        }
+
+        return $this->success('Tire policy parameter created successfully.');
+    }
+
+    public function edit(string $hashId)
+    {
+        if (! $this->canEdit()) {
+            return $this->forbidden();
+        }
+
+        $parameter = $this->policyService->findByHashId($hashId);
+        if ($parameter === null) {
+            return $this->response->setStatusCode(404)->setBody('Tire policy parameter not found.');
+        }
+
+        return $this->render('App\Modules\Tire\Views\settings\partials\_form_modal', [
+            'parameter' => $parameter,
+            'units'     => $this->policyService->unitsForSelect((int) ($parameter->unit_id ?? 0) ?: null),
+        ]);
+    }
+
+    public function update(string $hashId)
+    {
+        if (! $this->canEdit()) {
+            return $this->forbidden();
+        }
+
+        $result = $this->policyService->update($hashId, $this->request->getPost(), $this->currentUserId());
+        if (! $result['success']) {
+            return $this->failure($result);
+        }
+
+        return $this->success('Tire policy parameter updated successfully.');
+    }
+
+    public function deleteModal(string $hashId)
+    {
+        if (! $this->canDelete()) {
+            return $this->forbidden();
+        }
+
+        $parameter = $this->policyService->findByHashId($hashId);
+        if ($parameter === null) {
+            return $this->response->setStatusCode(404)->setBody('Tire policy parameter not found.');
+        }
+
+        return $this->render('App\Modules\Tire\Views\settings\partials\_delete_modal', [
+            'parameter' => $parameter,
+        ]);
+    }
+
+    public function remove(string $hashId)
+    {
+        if (! $this->canDelete()) {
+            return $this->forbidden();
+        }
+
+        if (! $this->policyService->delete($hashId)) {
+            return $this->failure(['message' => 'Tire policy parameter could not be removed.']);
+        }
+
+        return $this->success('Tire policy parameter removed successfully.');
+    }
+
+    public function toggleStatus(string $hashId)
+    {
+        if (! $this->canEdit()) {
+            return $this->forbidden();
+        }
+
+        $status = $this->request->getPost('is_active');
+        if (! in_array($status, ['0', '1', 0, 1], true)) {
+            return $this->failure(['errors' => ['Choose a valid active or inactive status.']]);
+        }
+
+        $result = $this->policyService->setActive($hashId, (int) $status, $this->currentUserId());
+        if (! $result['success']) {
+            return $this->failure($result);
+        }
+
+        if ($this->isHtmxRequest()) {
+            $this->response->setHeader('HX-Trigger', json_encode([
+                'tirePolicyChanged' => null,
+            ], JSON_THROW_ON_ERROR));
+
+            return $this->response->setBody(alert('success', lang('Tire.statusUpdated')));
+        }
+
+        return redirect()->to(url_to('tire-policy-settings'))->with('message', lang('Tire.statusUpdated'));
+    }
+
+    private function canView(): bool
+    {
+        $user = auth()->user();
+
+        return $user !== null && $user->can(
+            TirePolicyPermissions::VIEW,
+            TirePolicyPermissions::EDIT,
+            TirePolicyPermissions::DELETE
+        );
+    }
+
+    private function canEdit(): bool
+    {
+        $user = auth()->user();
+
+        return $user !== null && $user->can(TirePolicyPermissions::EDIT);
+    }
+
+    private function canDelete(): bool
+    {
+        $user = auth()->user();
+
+        return $user !== null && $user->can(TirePolicyPermissions::DELETE);
+    }
+
+    private function canViewPositions(): bool
+    {
+        $user = auth()->user();
+
+        return $user !== null && $user->can(
+            TirePositionPermissions::VIEW,
+            TirePositionPermissions::EDIT,
+            TirePositionPermissions::DELETE
+        );
+    }
+
+    private function canEditPositions(): bool
+    {
+        $user = auth()->user();
+
+        return $user !== null && $user->can(TirePositionPermissions::EDIT);
+    }
+
+    private function canDeletePositions(): bool
+    {
+        $user = auth()->user();
+
+        return $user !== null && $user->can(TirePositionPermissions::DELETE);
+    }
+
+    private function currentUserId(): ?int
+    {
+        $userId = auth()->id();
+
+        return $userId === null ? null : (int) $userId;
+    }
+
+    private function forbidden(): ResponseInterface
+    {
+        return $this->response
+            ->setStatusCode(403)
+            ->setBody('<div class="alert alert-danger mb-0">You do not have permission to perform this Tire Policy action.</div>');
+    }
+
+    private function failure(array $result)
+    {
+        $messages = $result['errors'] ?? [$result['message'] ?? 'The request could not be completed.'];
+        $message  = implode(' ', array_map(static fn ($error): string => (string) $error, $messages));
+
+        if ($this->isHtmxRequest()) {
+            return $this->response->setStatusCode(422)->setBody(alert('danger', $message));
+        }
+
+        return redirect()->back()->withInput()->with('errors', $messages);
+    }
+
+    private function success(string $message)
+    {
+        if ($this->isHtmxRequest()) {
+            $this->response->setHeader('HX-Trigger', json_encode([
+                'closeModal'        => null,
+                'tirePolicyChanged' => null,
+            ], JSON_THROW_ON_ERROR));
+
+            return $this->response->setBody(alert('success', $message));
+        }
+
+        return redirect()->to(url_to('tire-policy-settings'))->with('message', $message);
+    }
+
+    private function isHtmxRequest(): bool
+    {
+        return $this->request->getHeaderLine('HX-Request') === 'true';
+    }
+}

@@ -75,6 +75,7 @@ class Migrations extends BaseConfig
         'App\Modules\TaxRates',
         'App\Modules\InventoryTransactions',
         'App\Modules\Banks',
+        'App\Modules\Tire',
     ];
 
     public array $migrationPaths = [

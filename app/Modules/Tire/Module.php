@@ -1,0 +1,38 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Tire;
+
+use App\Modules\Tire\Constants\TirePolicyPermissions;
+use App\Modules\Tire\Constants\TirePositionPermissions;
+use Bonfire\Core\BaseModule;
+use Bonfire\Menus\MenuItem;
+
+/** Registers Tire module settings in the shared admin sidebar. */
+final class Module extends BaseModule
+{
+    public function initAdmin(): void
+    {
+        $user = auth()->user();
+        if ($user === null || ! $user->can(
+            TirePolicyPermissions::VIEW,
+            TirePolicyPermissions::EDIT,
+            TirePolicyPermissions::DELETE,
+            TirePositionPermissions::VIEW,
+            TirePositionPermissions::EDIT,
+            TirePositionPermissions::DELETE
+        )) {
+            return;
+        }
+
+        $item = new MenuItem([
+            'title'           => lang('Tire.tireTitle'),
+            'namedRoute'      => 'tire-policy-settings',
+            'fontAwesomeIcon' => 'fas fa-tire',
+            'permission'      => '',
+        ]);
+
+        service('menus')->menu('sidebar')->collection('settings')->addItem($item);
+    }
+}
