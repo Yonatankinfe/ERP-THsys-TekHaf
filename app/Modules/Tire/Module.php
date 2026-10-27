@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Tire;
 
+use App\Modules\Tire\Constants\TireBrandCategoryPermissions;
+use App\Modules\Tire\Constants\TireBrandPermissions;
 use App\Modules\Tire\Constants\TirePolicyPermissions;
 use App\Modules\Tire\Constants\TirePositionPermissions;
 use Bonfire\Core\BaseModule;
@@ -21,7 +23,13 @@ final class Module extends BaseModule
             TirePolicyPermissions::DELETE,
             TirePositionPermissions::VIEW,
             TirePositionPermissions::EDIT,
-            TirePositionPermissions::DELETE
+            TirePositionPermissions::DELETE,
+            TireBrandPermissions::VIEW,
+            TireBrandPermissions::EDIT,
+            TireBrandPermissions::DELETE,
+            TireBrandCategoryPermissions::VIEW,
+            TireBrandCategoryPermissions::EDIT,
+            TireBrandCategoryPermissions::DELETE
         )) {
             return;
         }

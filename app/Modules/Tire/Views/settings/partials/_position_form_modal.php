@@ -93,13 +93,14 @@ $side      = old('side', $position->side ?? '');
                     </div>
                 </div>
                 <div class="modal-footer border-0 px-4 pb-4 pt-2">
-                    <button type="button" class="btn btn-light rounded-pill px-4 py-2" onclick="closeModal()">
-                        <?= lang('Tire.cancel') ?>
-                    </button>
-                    <button type="submit" class="btn btn-primary rounded-pill px-4 py-2 fw-semibold">
+                     <button type="submit" class="btn btn-primary rounded-pill px-4 py-2 fw-semibold">
                         <span class="spinner-border spinner-border-sm me-2 d-none tire-settings-submit-spinner" role="status" aria-hidden="true"></span>
                         <i class="fas fa-check me-2 tire-settings-save-icon" aria-hidden="true"></i><?= lang('Tire.savePosition') ?>
                     </button>
+                    <button type="button" class="btn btn-light rounded-pill px-4 py-2" onclick="closeModal()">
+                        <?= lang('Tire.cancel') ?>
+                    </button>
+                   
                 </div>
             </form>
         </div>

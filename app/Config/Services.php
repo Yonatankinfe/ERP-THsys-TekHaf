@@ -299,5 +299,29 @@ class Services extends BaseService
         );
     }
 
+    public static function tireBrandCategoryService($getShared = true)
+    {
+        if ($getShared) {
+            return static::getSharedInstance('tireBrandCategoryService');
+        }
+
+        return new \App\Modules\Tire\Services\TireBrandCategoryService(
+            model('App\Modules\Tire\Models\TireBrandCategoriesModel'),
+            service('tirePolicyService')
+        );
+    }
+
+    public static function tireBrandService($getShared = true)
+    {
+        if ($getShared) {
+            return static::getSharedInstance('tireBrandService');
+        }
+
+        return new \App\Modules\Tire\Services\TireBrandService(
+            model('App\Modules\Tire\Models\TireBrandsModel'),
+            service('tireBrandCategoryService')
+        );
+    }
+
 
 }

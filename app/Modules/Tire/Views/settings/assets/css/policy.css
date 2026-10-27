@@ -645,12 +645,16 @@
     .tire-policy-page #tireSettingsTabs .nav-item,
     .tire-policy-page #tireSettingsTabs .nav-link { flex: 0 0 auto; white-space: nowrap; }
     .tire-policy-page #tire-policy-pane > .d-flex,
-    .tire-policy-page #tire-positions-pane > .d-flex {
+    .tire-policy-page #tire-positions-pane > .d-flex,
+    .tire-policy-page #tire-brand-categories-pane > .d-flex,
+    .tire-policy-page #tire-brands-pane > .d-flex {
         align-items: stretch !important;
         gap: 0.75rem !important;
     }
     .tire-policy-page #tire-policy-pane > .d-flex > .btn,
-    .tire-policy-page #tire-positions-pane > .d-flex > .btn {
+    .tire-policy-page #tire-positions-pane > .d-flex > .btn,
+    .tire-policy-page #tire-brand-categories-pane > .d-flex > .btn,
+    .tire-policy-page #tire-brands-pane > .d-flex > .btn {
         width: 100%;
         justify-content: center;
         margin-left: 0 !important;
@@ -664,7 +668,9 @@
     }
     .tire-policy-page .dataTables_wrapper { width: 100%; max-width: 100%; }
     .tire-policy-page #tire-policy-table,
-    .tire-policy-page #tire-position-table {
+    .tire-policy-page #tire-position-table,
+    .tire-policy-page #tire-brand-table,
+    .tire-policy-page #tire-brand-category-table {
         display: block !important;
         width: 100% !important;
         min-width: 0 !important;
@@ -672,7 +678,9 @@
         border-spacing: 0;
     }
     .tire-policy-page #tire-policy-table thead,
-    .tire-policy-page #tire-position-table thead {
+    .tire-policy-page #tire-position-table thead,
+    .tire-policy-page #tire-brand-table thead,
+    .tire-policy-page #tire-brand-category-table thead {
         position: absolute !important;
         width: 1px;
         height: 1px;
@@ -684,13 +692,17 @@
         border: 0;
     }
     .tire-policy-page #tire-policy-table tbody,
-    .tire-policy-page #tire-position-table tbody {
+    .tire-policy-page #tire-position-table tbody,
+    .tire-policy-page #tire-brand-table tbody,
+    .tire-policy-page #tire-brand-category-table tbody {
         display: grid;
         width: 100%;
         gap: 0.75rem;
     }
     .tire-policy-page #tire-policy-table tbody tr,
-    .tire-policy-page #tire-position-table tbody tr {
+    .tire-policy-page #tire-position-table tbody tr,
+    .tire-policy-page #tire-brand-table tbody tr,
+    .tire-policy-page #tire-brand-category-table tbody tr {
         display: block;
         width: 100% !important;
         padding: 0.3rem 0.9rem;
@@ -700,7 +712,9 @@
         box-shadow: 0 2px 9px rgba(22, 62, 92, 0.055);
     }
     .tire-policy-page #tire-policy-table tbody td,
-    .tire-policy-page #tire-position-table tbody td {
+    .tire-policy-page #tire-position-table tbody td,
+    .tire-policy-page #tire-brand-table tbody td,
+    .tire-policy-page #tire-brand-category-table tbody td {
         display: flex;
         width: 100% !important;
         min-height: 38px;
@@ -714,9 +728,13 @@
         white-space: normal !important;
     }
     .tire-policy-page #tire-policy-table tbody td:last-child,
-    .tire-policy-page #tire-position-table tbody td:last-child { border-bottom: 0; }
+    .tire-policy-page #tire-position-table tbody td:last-child,
+    .tire-policy-page #tire-brand-table tbody td:last-child,
+    .tire-policy-page #tire-brand-category-table tbody td:last-child { border-bottom: 0; }
     .tire-policy-page #tire-policy-table tbody td::before,
-    .tire-policy-page #tire-position-table tbody td::before {
+    .tire-policy-page #tire-position-table tbody td::before,
+    .tire-policy-page #tire-brand-table tbody td::before,
+    .tire-policy-page #tire-brand-category-table tbody td::before {
         content: attr(data-label);
         flex: 0 0 35%;
         color: #678195;
@@ -728,7 +746,9 @@
         text-transform: uppercase;
     }
     .tire-policy-page #tire-policy-table tbody td > :not(input[type="hidden"]),
-    .tire-policy-page #tire-position-table tbody td > :not(input[type="hidden"]) {
+    .tire-policy-page #tire-position-table tbody td > :not(input[type="hidden"]),
+    .tire-policy-page #tire-brand-table tbody td > :not(input[type="hidden"]),
+    .tire-policy-page #tire-brand-category-table tbody td > :not(input[type="hidden"]) {
         min-width: 0;
         max-width: calc(65% - 0.7rem);
     }
@@ -751,9 +771,13 @@
         text-align: left;
     }
     .tire-policy-page #tire-policy-table .tire-policy-switch,
-    .tire-policy-page #tire-position-table .tire-policy-switch { margin-left: auto; }
+    .tire-policy-page #tire-position-table .tire-policy-switch,
+    .tire-policy-page #tire-brand-table .tire-policy-switch,
+    .tire-policy-page #tire-brand-category-table .tire-policy-switch { margin-left: auto; }
     .tire-policy-page #tire-policy-table .dropdown,
-    .tire-policy-page #tire-position-table .dropdown { margin-left: auto; }
+    .tire-policy-page #tire-position-table .dropdown,
+    .tire-policy-page #tire-brand-table .dropdown,
+    .tire-policy-page #tire-brand-category-table .dropdown { margin-left: auto; }
     .tire-policy-page .dataTables_wrapper > .row { margin-right: 0; margin-left: 0; row-gap: 0.5rem; }
     .tire-policy-page .dataTables_wrapper > .row > [class*="col-"] { padding-right: 0; padding-left: 0; }
     .tire-policy-page .dataTables_wrapper .dataTables_info { white-space: normal; }

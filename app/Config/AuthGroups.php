@@ -612,6 +612,12 @@ class AuthGroups extends BonfireAuthGroups
         "tireposition.view" => "Can view Tire Position settings and positions",
         "tireposition.edit" => "Can create, edit, and activate or deactivate Tire Positions",
         "tireposition.delete" => "Can remove Tire Positions",
+        "tirebrand.view" => "Can view Tire Brand settings and brands",
+        "tirebrand.edit" => "Can create, edit, and activate or deactivate Tire Brands",
+        "tirebrand.delete" => "Can remove Tire Brands",
+        "tirebrandcategory.view" => "Can view Tire Brand Category settings and categories",
+        "tirebrandcategory.edit" => "Can create, edit, and activate or deactivate Tire Brand Categories",
+        "tirebrandcategory.delete" => "Can remove Tire Brand Categories",
         // vehicle identification module related permissions:
         "vehicleidentification.list" =>
             "Can view list of vehicle identification",
@@ -1081,7 +1087,9 @@ class AuthGroups extends BonfireAuthGroups
             "exits.*",
             "workentries.*",
             "tirepolicy.*",
-            "tireposition.*"
+            "tireposition.*",
+            "tirebrand.*",
+            "tirebrandcategory.*"
         ],
        
         "admin" => [
@@ -1141,6 +1149,12 @@ class AuthGroups extends BonfireAuthGroups
             "tireposition.view",
             "tireposition.edit",
             "tireposition.delete",
+            "tirebrand.view",
+            "tirebrand.edit",
+            "tirebrand.delete",
+            "tirebrandcategory.view",
+            "tirebrandcategory.edit",
+            "tirebrandcategory.delete",
         ],
         "developer" => [
             "admin.access",
@@ -1169,7 +1183,13 @@ class AuthGroups extends BonfireAuthGroups
             "tirepolicy.delete",
             "tireposition.view",
             "tireposition.edit",
-            "tireposition.delete"
+            "tireposition.delete",
+            "tirebrand.view",
+            "tirebrand.edit",
+            "tirebrand.delete",
+            "tirebrandcategory.view",
+            "tirebrandcategory.edit",
+            "tirebrandcategory.delete"
         ],
         "user" => [],
         "beta" => ["beta.access"],
