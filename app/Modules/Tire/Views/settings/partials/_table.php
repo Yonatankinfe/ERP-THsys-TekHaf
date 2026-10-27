@@ -56,7 +56,7 @@
                         $toggleLabel   = $active ? lang('Tire.deactivateParameter') : lang('Tire.activateParameter');
                         ?>
                         <tr class="tire-policy-row">
-                            <td class="align-middle">
+                            <td class="align-middle" data-label="<?= esc(lang('Tire.parameterName')) ?>">
                                 <div class="d-flex align-items-start gap-3">
                                     <span class="tire-policy-row__icon flex-shrink-0"><i class="fas fa-sliders-h"></i></span>
                                     <div class="min-w-0">
@@ -65,16 +65,18 @@
                                     </div>
                                 </div>
                             </td>
-                            <td>
-                                <div class="tire-policy-value fw-semibold"><?= esc(implode(' · ', $values)) ?></div>
-                                <?php if ($parameter->description): ?>
-                                    <div class="small text-muted mt-1 text-truncate tire-policy-description"><?= esc($parameter->description) ?></div>
-                                <?php endif; ?>
+                            <td data-label="<?= esc(lang('Tire.value')) ?>">
+                                <div class="tire-policy-value-cell">
+                                    <div class="tire-policy-value fw-semibold"><?= esc(implode(' · ', $values)) ?></div>
+                                    <?php if ($parameter->description): ?>
+                                        <div class="small text-muted mt-1 text-truncate tire-policy-description"><?= esc($parameter->description) ?></div>
+                                    <?php endif; ?>
+                                </div>
                             </td>
-                            <td class="text-nowrap small text-muted" data-order="<?= esc(date('Y-m-d', strtotime((string) $parameter->effective_date))) ?>">
+                            <td class="text-nowrap small text-muted" data-label="<?= esc(lang('Tire.effectiveDate')) ?>" data-order="<?= esc(date('Y-m-d', strtotime((string) $parameter->effective_date))) ?>">
                                 <?= esc(date('M d, Y', strtotime((string) $parameter->effective_date))) ?>
                             </td>
-                            <td class="align-middle">
+                            <td class="align-middle" data-label="<?= esc(lang('Tire.status')) ?>">
                                 <?php if ($canEdit): ?>
                                 <form class="tire-policy-toggle-form" hx-post="<?= url_to('tire-policy-toggle', esc($parameter->hash_id)) ?>"
                                     hx-target="#tire-policy-feedback" hx-swap="innerHTML">
@@ -93,7 +95,7 @@
                                     </span>
                                 <?php endif; ?>
                             </td>
-                            <td class="text-end text-nowrap align-middle">
+                            <td class="text-end text-nowrap align-middle" data-label="<?= esc(lang('Tire.actions')) ?>">
                                 <div class="dropdown">
                                     <button type="button" class="btn btn-default btn-sm dropdown-toggle btn-3-dots"
                                         data-bs-toggle="dropdown" data-bs-strategy="fixed" data-bs-boundary="viewport"

@@ -13,18 +13,18 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Tire\Controllers'], stat
         'as'     => 'tire-policy-store',
         'filter' => 'csrf',
     ]);
-    $routes->get('settings/tire-setting/(:any)/show', 'TirePolicyController::show/$1', ['as' => 'tire-policy-show']);
-    $routes->get('settings/tire-setting/(:any)/edit', 'TirePolicyController::edit/$1', ['as' => 'tire-policy-edit']);
-    $routes->post('settings/tire-setting/(:any)/update', 'TirePolicyController::update/$1', [
+    $routes->get('settings/tire-setting/(:segment)/show', 'TirePolicyController::show/$1', ['as' => 'tire-policy-show']);
+    $routes->get('settings/tire-setting/(:segment)/edit', 'TirePolicyController::edit/$1', ['as' => 'tire-policy-edit']);
+    $routes->post('settings/tire-setting/(:segment)/update', 'TirePolicyController::update/$1', [
         'as'     => 'tire-policy-update',
         'filter' => 'csrf',
     ]);
-    $routes->get('settings/tire-setting/(:any)/delete', 'TirePolicyController::deleteModal/$1', ['as' => 'tire-policy-delete-modal']);
-    $routes->post('settings/tire-setting/(:any)/remove', 'TirePolicyController::remove/$1', [
+    $routes->get('settings/tire-setting/(:segment)/delete', 'TirePolicyController::deleteModal/$1', ['as' => 'tire-policy-delete-modal']);
+    $routes->post('settings/tire-setting/(:segment)/remove', 'TirePolicyController::remove/$1', [
         'as'     => 'tire-policy-remove',
         'filter' => 'csrf',
     ]);
-    $routes->post('settings/tire-setting/(:any)/toggle', 'TirePolicyController::toggleStatus/$1', [
+    $routes->post('settings/tire-setting/(:segment)/toggle', 'TirePolicyController::toggleStatus/$1', [
         'as'     => 'tire-policy-toggle',
         'filter' => 'csrf',
     ]);
@@ -35,18 +35,18 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Tire\Controllers'], stat
         'as'     => 'tire-position-store',
         'filter' => 'csrf',
     ]);
-    $routes->get('settings/tire-setting/positions/(:any)/show', 'TirePositionController::show/$1', ['as' => 'tire-position-show']);
-    $routes->get('settings/tire-setting/positions/(:any)/edit', 'TirePositionController::edit/$1', ['as' => 'tire-position-edit']);
-    $routes->post('settings/tire-setting/positions/(:any)/update', 'TirePositionController::update/$1', [
+    $routes->get('settings/tire-setting/positions/(:segment)/show', 'TirePositionController::show/$1', ['as' => 'tire-position-show']);
+    $routes->get('settings/tire-setting/positions/(:segment)/edit', 'TirePositionController::edit/$1', ['as' => 'tire-position-edit']);
+    $routes->post('settings/tire-setting/positions/(:segment)/update', 'TirePositionController::update/$1', [
         'as'     => 'tire-position-update',
         'filter' => 'csrf',
     ]);
-    $routes->get('settings/tire-setting/positions/(:any)/delete', 'TirePositionController::deleteModal/$1', ['as' => 'tire-position-delete-modal']);
-    $routes->post('settings/tire-setting/positions/(:any)/remove', 'TirePositionController::remove/$1', [
+    $routes->get('settings/tire-setting/positions/(:segment)/delete', 'TirePositionController::deleteModal/$1', ['as' => 'tire-position-delete-modal']);
+    $routes->post('settings/tire-setting/positions/(:segment)/remove', 'TirePositionController::remove/$1', [
         'as'     => 'tire-position-remove',
         'filter' => 'csrf',
     ]);
-    $routes->post('settings/tire-setting/positions/(:any)/toggle', 'TirePositionController::toggleStatus/$1', [
+    $routes->post('settings/tire-setting/positions/(:segment)/toggle', 'TirePositionController::toggleStatus/$1', [
         'as'     => 'tire-position-toggle',
         'filter' => 'csrf',
     ]);

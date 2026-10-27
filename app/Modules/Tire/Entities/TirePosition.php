@@ -11,6 +11,7 @@ class TirePosition extends Entity
 {
     protected $casts = [
         'id'         => 'integer',
+        'hash_id'    => 'string',
         'is_active'  => 'boolean',
         'created_by' => '?integer',
         'updated_by' => '?integer',

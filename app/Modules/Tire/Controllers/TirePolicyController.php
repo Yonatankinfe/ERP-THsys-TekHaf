@@ -28,6 +28,7 @@ class TirePolicyController extends AdminController
     ): void {
         parent::initController($request, $response, $logger);
         helper('form');
+        $this->response->setHeader('X-CSRF-TOKEN', csrf_hash());
         $this->policyService   = service('tirePolicyService');
         $this->positionService = service('tirePositionService');
     }

@@ -71,19 +71,14 @@ $canViewPositions = $canViewPositions ?? false;
         <?php if ($canViewPositions): ?>
             <div class="tab-pane fade <?= $canViewPolicy ? '' : 'show active' ?>" id="tire-positions-pane" role="tabpanel"
                 aria-labelledby="tire-positions-tab" tabindex="0">
-                <div class="tire-policy-heading mb-3">
-                    <h3 class="h6 fw-bold mb-1"><?= lang('Tire.positionHeading') ?></h3>
-                    <p class="small text-muted mb-0"><?= lang('Tire.positionIntro') ?></p>
-                </div>
+               
                 <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
                     <div class="tire-policy-search-wrap">
                         <label class="tire-policy-search-field" for="tire-position-search">
                             <span class="tire-policy-search-icon" aria-hidden="true"><i class="fas fa-search"></i></span>
                             <input type="search" id="tire-position-search" class="form-control"
                                 placeholder="<?= esc(lang('Tire.searchPositions')) ?>" autocomplete="off">
-                            <button type="button" id="tire-position-search-clear" class="tire-policy-search-clear">
-                                <?= lang('Tire.clearSearch') ?>
-                            </button>
+                            
                         </label>
                     </div>
                     <?php if ($canEditPositions): ?>
@@ -114,6 +109,8 @@ $canViewPositions = $canViewPositions ?? false;
 
 <?php $this->section('scripts') ?>
 <script>
+const tireCsrfTokenName = <?= json_encode(csrf_token(), JSON_THROW_ON_ERROR) ?>;
+
 function initTirePolicyTable() {
     const table = $('#tire-policy-table');
     if (!table.length || typeof $.fn.DataTable === 'undefined') return;
@@ -295,6 +292,13 @@ document.body.addEventListener('htmx:beforeRequest', function (event) {
 });
 
 document.body.addEventListener('htmx:afterRequest', function (event) {
+    const refreshedToken = event.detail?.xhr?.getResponseHeader('X-CSRF-TOKEN');
+    if (refreshedToken) {
+        document.getElementsByName(tireCsrfTokenName).forEach(function (tokenField) {
+            tokenField.value = refreshedToken;
+        });
+    }
+
     const status = Number(event.detail?.xhr?.status || 0);
     if (!event.detail?.successful || status === 0 || status >= 400) {
         setTirePolicyModalBusy(tirePolicyRequestForm(event), false);

@@ -43,7 +43,7 @@
         </div>
     <?php else: ?>
         <div class="tire-position-table-wrap table-responsive">
-            <table class="table align-middle mb-0" id="tire-position-table">
+            <table class="table align-middle mb-0" id="tire-position-table" dir="ltr">
                 <thead>
                     <tr>
                         <th scope="col"><?= lang('Tire.positionId') ?></th>
@@ -62,25 +62,27 @@
                         $toggleLabel = $active ? lang('Tire.deactivatePosition') : lang('Tire.activatePosition');
                         ?>
                         <tr>
-                            <td class="text-nowrap small text-muted" data-order="<?= (int) $position->id ?>">
+                            <td class="text-nowrap small text-muted" data-label="<?= esc(lang('Tire.positionId')) ?>" data-order="<?= (int) $position->id ?>">
                                 #<?= esc(str_pad((string) $position->id, 6, '0', STR_PAD_LEFT)) ?>
                             </td>
-                            <td>
+                            <td data-label="<?= esc(lang('Tire.assetType')) ?>">
                                 <span class="badge rounded-pill tire-position-asset tire-position-asset--<?= esc($position->asset_type) ?>">
                                     <?= esc($assetLabels[$position->asset_type] ?? ucfirst((string) $position->asset_type)) ?>
                                 </span>
                             </td>
-                            <td>
-                                <code class="tire-policy-code"><?= esc($position->position_code) ?></code>
-                                <?php if ($position->description): ?>
-                                    <div class="small text-muted text-truncate tire-position-description" title="<?= esc($position->description) ?>">
-                                        <?= esc($position->description) ?>
-                                    </div>
-                                <?php endif; ?>
+                            <td data-label="<?= esc(lang('Tire.positionCode')) ?>">
+                                <div class="tire-position-code-cell">
+                                    <code class="tire-policy-code"><?= esc($position->position_code) ?></code>
+                                    <?php if ($position->description): ?>
+                                        <div class="small text-muted text-truncate tire-position-description" title="<?= esc($position->description) ?>">
+                                            <?= esc($position->description) ?>
+                                        </div>
+                                    <?php endif; ?>
+                                </div>
                             </td>
-                            <td><?= esc($axleLabels[$position->axle_type] ?? ucfirst((string) $position->axle_type)) ?></td>
-                            <td><?= esc($sideLabels[$position->side] ?? lang('Tire.sideNotSpecified')) ?></td>
-                            <td>
+                            <td data-label="<?= esc(lang('Tire.axleType')) ?>"><?= esc($axleLabels[$position->axle_type] ?? ucfirst((string) $position->axle_type)) ?></td>
+                            <td data-label="<?= esc(lang('Tire.side')) ?>"><?= esc($sideLabels[$position->side] ?? lang('Tire.sideNotSpecified')) ?></td>
+                            <td data-label="<?= esc(lang('Tire.status')) ?>">
                                 <?php if ($canEdit): ?>
                                     <form class="tire-position-toggle-form" hx-post="<?= url_to('tire-position-toggle', esc($position->hash_id)) ?>"
                                         hx-target="#tire-position-feedback" hx-swap="innerHTML">
@@ -99,7 +101,7 @@
                                     </span>
                                 <?php endif; ?>
                             </td>
-                            <td class="text-end text-nowrap align-middle">
+                            <td class="text-end text-nowrap align-middle" data-label="<?= esc(lang('Tire.actions')) ?>">
                                 <div class="dropdown">
                                     <button type="button" class="btn btn-default btn-sm dropdown-toggle btn-3-dots"
                                         data-bs-toggle="dropdown" data-bs-strategy="fixed" data-bs-boundary="viewport"
