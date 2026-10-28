@@ -618,6 +618,9 @@ class AuthGroups extends BonfireAuthGroups
         "tirebrandcategory.view" => "Can view Tire Brand Category settings and categories",
         "tirebrandcategory.edit" => "Can create, edit, and activate or deactivate Tire Brand Categories",
         "tirebrandcategory.delete" => "Can remove Tire Brand Categories",
+        "tiretype.view" => "Can view Tire Type specifications",
+        "tiretype.edit" => "Can create, edit, and activate or deactivate Tire Types",
+        "tiretype.delete" => "Can remove Tire Types",
         // vehicle identification module related permissions:
         "vehicleidentification.list" =>
             "Can view list of vehicle identification",
@@ -1089,7 +1092,8 @@ class AuthGroups extends BonfireAuthGroups
             "tirepolicy.*",
             "tireposition.*",
             "tirebrand.*",
-            "tirebrandcategory.*"
+            "tirebrandcategory.*",
+            "tiretype.*"
         ],
        
         "admin" => [
@@ -1155,6 +1159,9 @@ class AuthGroups extends BonfireAuthGroups
             "tirebrandcategory.view",
             "tirebrandcategory.edit",
             "tirebrandcategory.delete",
+            "tiretype.view",
+            "tiretype.edit",
+            "tiretype.delete",
         ],
         "developer" => [
             "admin.access",
@@ -1189,7 +1196,10 @@ class AuthGroups extends BonfireAuthGroups
             "tirebrand.delete",
             "tirebrandcategory.view",
             "tirebrandcategory.edit",
-            "tirebrandcategory.delete"
+            "tirebrandcategory.delete",
+            "tiretype.view",
+            "tiretype.edit",
+            "tiretype.delete"
         ],
         "user" => [],
         "beta" => ["beta.access"],

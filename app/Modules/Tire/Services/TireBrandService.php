@@ -36,6 +36,15 @@ class TireBrandService
         return $brands;
     }
 
+    /** @return list<TireBrand> Active brands plus the selected existing brand when editing. */
+    public function forSelect(?string $includeHashId = null): array
+    {
+        return array_values(array_filter(
+            $this->all(),
+            static fn (TireBrand $brand): bool => $brand->is_active || ($includeHashId !== null && $brand->hash_id === $includeHashId)
+        ));
+    }
+
     public function findByHashId(string $hashId): ?TireBrand
     {
         $brand = $this->model->findByHashId($hashId);

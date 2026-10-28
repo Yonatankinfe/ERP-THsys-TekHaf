@@ -39,7 +39,7 @@ $formatStamp   = static function ($value): string {
                         <h2 class="modal-title h4 fw-bold mb-1" id="showTirePolicyTitle"><?= esc($parameter->parameter_name) ?></h2>
                         <div class="d-flex flex-wrap align-items-center gap-2">
                             <code class="tire-policy-code"><?= esc($parameter->parameter_code) ?></code>
-                            <span class="badge rounded-pill px-3 py-2 <?= $active ? 'bg-success-subtle text-success-emphasis' : 'bg-secondary-subtle text-secondary-emphasis' ?>">
+                            <span class="<?= $active ? 'badge badge-subtle theme-success' : 'badge rounded-pill px-3 py-2 bg-secondary-subtle text-secondary-emphasis' ?>">
                                 <?= $active ? lang('Tire.active') : lang('Tire.inactive') ?>
                             </span>
                         </div>

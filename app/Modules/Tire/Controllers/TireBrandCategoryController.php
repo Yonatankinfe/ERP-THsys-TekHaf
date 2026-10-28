@@ -229,6 +229,16 @@ class TireBrandCategoryController extends AdminController
 
     private function forbidden(): ResponseInterface
     {
-        return $this->response->setStatusCode(403)->setBody('<div class="alert alert-danger mb-0">You do not have permission to perform this Tire Brand Category action.</div>');
+        $message = lang('Bonfire.notAuthorized');
+
+        if ($this->isHtmxRequest()) {
+            session()->setFlashdata('error', $message);
+
+            return $this->response
+                ->setHeader('HX-Redirect', site_url(ADMIN_AREA))
+                ->setStatusCode(200);
+        }
+
+        return redirect()->to(ADMIN_AREA)->with('error', $message);
     }
 }

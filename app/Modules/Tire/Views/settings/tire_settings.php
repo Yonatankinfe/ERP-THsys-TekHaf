@@ -11,6 +11,7 @@ $canViewPolicy    = $canViewPolicy ?? true;
 $canViewPositions = $canViewPositions ?? false;
 $canViewBrandCategories = $canViewBrandCategories ?? false;
 $canViewBrands = $canViewBrands ?? false;
+$canViewTypes = $canViewTypes ?? false;
 $visibleTabs = [];
 if ($canViewPolicy) {
     $visibleTabs[] = 'policy';
@@ -23,6 +24,9 @@ if ($canViewBrandCategories) {
 }
 if ($canViewBrands) {
     $visibleTabs[] = 'brands';
+}
+if ($canViewTypes) {
+    $visibleTabs[] = 'types';
 }
 $activeTab = $visibleTabs[0] ?? '';
 ?>
@@ -70,6 +74,16 @@ $activeTab = $visibleTabs[0] ?? '';
                 aria-controls="tire-brands-pane" aria-selected="<?= $activeTab === 'brands' ? 'true' : 'false' ?>">
                 <i class="fas fa-tag me-2 text-primary"></i>
                 <?= lang('Tire.brandsTab') ?>
+            </button>
+        </li>
+        <?php endif; ?>
+        <?php if ($canViewTypes): ?>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link <?= $activeTab === 'types' ? 'active ' : '' ?>fw-medium text-dark" id="tire-types-tab" data-bs-toggle="tab"
+                data-bs-target="#tire-types-pane" type="button" role="tab"
+                aria-controls="tire-types-pane" aria-selected="<?= $activeTab === 'types' ? 'true' : 'false' ?>">
+                <i class="fas fa-dharmachakra me-2 text-primary"></i>
+                <?= lang('Tire.typesTab') ?>
             </button>
         </li>
         <?php endif; ?>
@@ -189,6 +203,33 @@ $activeTab = $visibleTabs[0] ?? '';
             ]) ?>
         </div>
         <?php endif; ?>
+        <?php if ($canViewTypes): ?>
+        <div class="tab-pane fade <?= $activeTab === 'types' ? 'show active' : '' ?>" id="tire-types-pane" role="tabpanel"
+            aria-labelledby="tire-types-tab" tabindex="0">
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+                <div class="tire-policy-search-wrap">
+                    <label class="tire-policy-search-field" for="tire-type-search">
+                        <span class="tire-policy-search-icon" aria-hidden="true"><i class="fas fa-search"></i></span>
+                        <input type="search" id="tire-type-search" class="form-control"
+                            placeholder="<?= esc(lang('Tire.searchTypes')) ?>" autocomplete="off">
+                    </label>
+                </div>
+                <?php if ($canEditTypes): ?>
+                    <button type="button" class="btn btn-primary rounded-pill d-flex align-items-center px-4 py-2 fw-semibold ms-auto"
+                        hx-get="<?= url_to('tire-type-add') ?>"
+                        hx-target="#modals-container" hx-swap="innerHTML">
+                        <i class="fas fa-plus me-2"></i><?= lang('Tire.addType') ?>
+                    </button>
+                <?php endif; ?>
+            </div>
+            <div id="tire-type-feedback" aria-live="polite"></div>
+            <?= view('App\Modules\Tire\Views\settings\partials\_types_table', [
+                'types'     => $types ?? [],
+                'canEdit'   => $canEditTypes,
+                'canDelete' => $canDeleteTypes,
+            ]) ?>
+        </div>
+        <?php endif; ?>
     </div>
 </x-admin-box>
 
@@ -277,7 +318,7 @@ function initTirePositionTable() {
     }
 }
 
-function initTireMasterDataTable(tableId, searchId, namespace) {
+function initTireMasterDataTable(tableId, searchId, namespace, actionColumns) {
     const table = $('#' + tableId);
     if (!table.length || typeof $.fn.DataTable === 'undefined') return;
     if ($.fn.DataTable.isDataTable(table[0])) return;
@@ -291,7 +332,7 @@ function initTireMasterDataTable(tableId, searchId, namespace) {
         autoWidth: false,
         pageLength: 10,
         lengthMenu: [10, 25, 50, 100],
-        columnDefs: [{ orderable: false, targets: [5, 6] }],
+        columnDefs: [{ orderable: false, targets: actionColumns }],
         drawCallback: function () {
             if (window.htmx) htmx.process(this.api().table().body());
         },
@@ -307,11 +348,15 @@ function initTireMasterDataTable(tableId, searchId, namespace) {
 }
 
 function initTireBrandCategoryTable() {
-    initTireMasterDataTable('tire-brand-category-table', 'tire-brand-category-search', 'tireBrandCategory');
+    initTireMasterDataTable('tire-brand-category-table', 'tire-brand-category-search', 'tireBrandCategory', [4, 5]);
 }
 
 function initTireBrandTable() {
-    initTireMasterDataTable('tire-brand-table', 'tire-brand-search', 'tireBrand');
+    initTireMasterDataTable('tire-brand-table', 'tire-brand-search', 'tireBrand', [4, 5]);
+}
+
+function initTireTypeTable() {
+    initTireMasterDataTable('tire-type-table', 'tire-type-search', 'tireType', [9]);
 }
 
 function initTireBrandCategoryModal(scope) {
@@ -383,6 +428,79 @@ function initTireBrandModal(scope) {
 
     categorySelect.onchange = update;
     update();
+}
+
+function initTireTypeModal(scope) {
+    const root = scope || document;
+    const preview = root.querySelector('.tire-type-live-preview');
+    if (!preview) return;
+
+    const previewName = preview.querySelector('[data-type-preview-name]');
+    const previewDetails = preview.querySelector('[data-type-preview-details]');
+    const brandSelect = root.querySelector('#type_brand_hash_id');
+    const sizeInput = root.querySelector('#type_tire_size');
+    const plyInput = root.querySelector('#type_ply_rating');
+    const patternInput = root.querySelector('#type_pattern');
+    const tubeSelect = root.querySelector('#type_tube_type');
+    const overrideToggle = root.querySelector('#type_policy_override_toggle');
+    const overridePanel = root.querySelector('#type_policy_overrides');
+    const overrideState = root.querySelector('#show_policy_overrides');
+    const emptyText = <?= json_encode(lang('Tire.typePreviewEmpty'), JSON_THROW_ON_ERROR) ?>;
+
+    const updatePreview = function () {
+        const brandOption = brandSelect?.options[brandSelect.selectedIndex];
+        const brandName = brandOption?.dataset.brandName || '';
+        const details = [
+            brandName,
+            sizeInput?.value.trim(),
+            plyInput?.value ? plyInput.value.trim() + ' PR' : '',
+            patternInput?.value.trim(),
+        ].filter(Boolean);
+        previewName.textContent = details.length ? details.join(' ') : emptyText;
+        previewName.classList.toggle('is-empty', details.length === 0);
+
+        const selectedAxles = Array.from(root.querySelectorAll('[name="suitable_axle_types[]"]:checked'))
+            .map(function (checkbox) {
+                return checkbox.closest('.tire-type-axle-choice')?.querySelector('.tire-type-axle-choice__name')?.textContent.trim() || '';
+            })
+            .filter(Boolean);
+        const tubeDescription = tubeSelect?.options[tubeSelect.selectedIndex]?.textContent.trim() || '';
+        previewDetails.textContent = details.length || selectedAxles.length
+            ? [tubeDescription, ...selectedAxles].filter(Boolean).join(' · ')
+            : '';
+    };
+
+    [brandSelect, tubeSelect].forEach(function (field) {
+        if (field) field.onchange = updatePreview;
+    });
+    [sizeInput, plyInput, patternInput].forEach(function (field) {
+        if (field) field.oninput = updatePreview;
+    });
+    root.querySelectorAll('[name="suitable_axle_types[]"]').forEach(function (checkbox) {
+        checkbox.onchange = updatePreview;
+    });
+
+    if (overrideToggle && overridePanel) {
+        const applyOverrideVisibility = function (show) {
+            overridePanel.classList.toggle('d-none', !show);
+            overridePanel.setAttribute('aria-hidden', show ? 'false' : 'true');
+            overrideToggle.setAttribute('aria-expanded', show ? 'true' : 'false');
+            if (overrideState) overrideState.value = show ? '1' : '0';
+            const icon = overrideToggle.querySelector('i');
+            const label = overrideToggle.querySelector('span');
+            if (icon) icon.className = 'fas ' + (show ? 'fa-minus' : 'fa-sliders-h') + ' me-1';
+            if (label) {
+                label.textContent = show
+                    ? overrideToggle.dataset.hideLabel
+                    : overrideToggle.dataset.showLabel;
+            }
+        };
+
+        overrideToggle.onclick = function () {
+            applyOverrideVisibility(overrideToggle.getAttribute('aria-expanded') !== 'true');
+        };
+    }
+    updatePreview();
 }
 
 function initTirePolicyModal(scope) {
@@ -519,7 +637,7 @@ document.body.addEventListener('htmx:beforeSwap', function (event) {
     const target = event.detail.target;
 
     if (event.detail.xhr.status === 422 && target
-        && ['modal-response', 'tire-policy-feedback', 'tire-position-feedback', 'tire-brand-feedback', 'tire-brand-category-feedback'].includes(target.id)) {
+        && ['modal-response', 'tire-policy-feedback', 'tire-position-feedback', 'tire-brand-feedback', 'tire-brand-category-feedback', 'tire-type-feedback'].includes(target.id)) {
         event.detail.shouldSwap = true;
     }
 
@@ -528,6 +646,7 @@ document.body.addEventListener('htmx:beforeSwap', function (event) {
         'tire-position-list': 'tire-position-table',
         'tire-brand-list': 'tire-brand-table',
         'tire-brand-category-list': 'tire-brand-category-table',
+        'tire-type-list': 'tire-type-table',
     };
     const tableId = tableIdByList[target?.id] || null;
     if (tableId && typeof $.fn.DataTable !== 'undefined' && $.fn.DataTable.isDataTable('#' + tableId)) {
@@ -559,6 +678,7 @@ document.body.addEventListener('htmx:afterSwap', function (event) {
         initTirePolicyModal(target);
         initTireBrandCategoryModal(target);
         initTireBrandModal(target);
+        initTireTypeModal(target);
         revealTireSettingsModal();
     }
 });
@@ -568,10 +688,12 @@ document.body.addEventListener('htmx:afterSettle', function (event) {
     if (event.detail.target?.id === 'tire-position-list') initTirePositionTable();
     if (event.detail.target?.id === 'tire-brand-list') initTireBrandTable();
     if (event.detail.target?.id === 'tire-brand-category-list') initTireBrandCategoryTable();
+    if (event.detail.target?.id === 'tire-type-list') initTireTypeTable();
     if (event.detail.target?.id === 'modals-container') {
         initTirePolicyModal(event.detail.target);
         initTireBrandCategoryModal(event.detail.target);
         initTireBrandModal(event.detail.target);
+        initTireTypeModal(event.detail.target);
         revealTireSettingsModal();
     }
 });
@@ -580,12 +702,14 @@ initTirePolicyTable();
 if ($('#tire-position-table').is(':visible')) initTirePositionTable();
 if ($('#tire-brand-category-table').is(':visible')) initTireBrandCategoryTable();
 if ($('#tire-brand-table').is(':visible')) initTireBrandTable();
+if ($('#tire-type-table').is(':visible')) initTireTypeTable();
 document.getElementById('tireSettingsTabs')?.addEventListener('shown.bs.tab', function (event) {
     requestAnimationFrame(function () {
         if (event.target?.id === 'tire-policy-tab') initTirePolicyTable();
         if (event.target?.id === 'tire-positions-tab') initTirePositionTable();
         if (event.target?.id === 'tire-brand-categories-tab') initTireBrandCategoryTable();
         if (event.target?.id === 'tire-brands-tab') initTireBrandTable();
+        if (event.target?.id === 'tire-types-tab') initTireTypeTable();
     });
 });
 </script>

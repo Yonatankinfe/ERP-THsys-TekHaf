@@ -96,7 +96,7 @@
                                         </button>
                                     </form>
                                 <?php else: ?>
-                                    <span class="badge rounded-pill px-3 py-2 <?= $active ? 'bg-success-subtle text-success-emphasis' : 'bg-secondary-subtle text-secondary-emphasis' ?>">
+                                    <span class="<?= $active ? 'badge badge-subtle theme-success' : 'badge rounded-pill px-3 py-2 bg-secondary-subtle text-secondary-emphasis' ?>">
                                         <?= $active ? lang('Tire.active') : lang('Tire.inactive') ?>
                                     </span>
                                 <?php endif; ?>

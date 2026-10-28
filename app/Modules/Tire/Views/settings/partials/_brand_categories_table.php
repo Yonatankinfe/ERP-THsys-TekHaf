@@ -31,7 +31,6 @@
             <table class="table align-middle mb-0" id="tire-brand-category-table" dir="ltr">
                 <thead>
                     <tr>
-                        <th scope="col"><?= lang('Tire.brandCategoryId') ?></th>
                         <th scope="col"><?= lang('Tire.brandCategoryName') ?></th>
                         <th scope="col"><?= lang('Tire.policyBasis') ?></th>
                         <th scope="col"><?= lang('Tire.truckLimitKm') ?></th>
@@ -44,14 +43,10 @@
                     <?php foreach ($categories as $category): ?>
                         <?php
                         $active = (bool) $category->is_active;
-                        $toggleLabel = $active ? lang('Tire.deactivateCategory') : lang('Tire.activateCategory');
                         $truckLimit = $category->effective_truck_limit_km;
                         $totalLife = $category->effective_total_life_km;
                         ?>
                         <tr>
-                            <td class="text-nowrap small text-muted" data-label="<?= esc(lang('Tire.brandCategoryId')) ?>" data-order="<?= (int) $category->id ?>">
-                                #<?= esc(str_pad((string) $category->id, 6, '0', STR_PAD_LEFT)) ?>
-                            </td>
                             <td data-label="<?= esc(lang('Tire.brandCategoryName')) ?>">
                                 <div class="fw-semibold text-dark"><?= esc($category->category_name) ?></div>
                                 <?php if ($category->remarks): ?><div class="small text-muted text-truncate" title="<?= esc($category->remarks) ?>"><?= esc($category->remarks) ?></div><?php endif; ?>
@@ -68,21 +63,9 @@
                                 <?php if ($category->policy_basis !== 'custom'): ?><div class="small text-muted"><?= lang('Tire.policyDefault') ?></div><?php endif; ?>
                             </td>
                             <td data-label="<?= esc(lang('Tire.status')) ?>">
-                                <?php if ($canEdit): ?>
-                                    <form hx-post="<?= url_to('tire-brand-category-toggle', esc($category->hash_id)) ?>" hx-target="#tire-brand-category-feedback" hx-swap="innerHTML">
-                                        <?= csrf_field() ?>
-                                        <input type="hidden" name="is_active" value="<?= $active ? 0 : 1 ?>">
-                                        <button type="submit" class="tire-policy-switch <?= $active ? 'is-active' : 'is-inactive' ?>" role="switch"
-                                            aria-checked="<?= $active ? 'true' : 'false' ?>" aria-label="<?= esc($toggleLabel . ': ' . $category->category_name) ?>">
-                                            <span class="tire-policy-switch__track" aria-hidden="true"><span></span></span>
-                                            <span class="tire-policy-switch__label"><?= $active ? lang('Tire.on') : lang('Tire.off') ?></span>
-                                        </button>
-                                    </form>
-                                <?php else: ?>
-                                    <span class="badge rounded-pill px-3 py-2 <?= $active ? 'bg-success-subtle text-success-emphasis' : 'bg-secondary-subtle text-secondary-emphasis' ?>">
-                                        <?= $active ? lang('Tire.active') : lang('Tire.inactive') ?>
-                                    </span>
-                                <?php endif; ?>
+                                <span class="<?= $active ? 'badge badge-subtle theme-success' : 'badge rounded-pill px-3 py-2 bg-secondary-subtle text-secondary-emphasis' ?>">
+                                    <?= $active ? lang('Tire.active') : lang('Tire.inactive') ?>
+                                </span>
                             </td>
                             <td class="text-end text-nowrap align-middle" data-label="<?= esc(lang('Tire.actions')) ?>">
                                 <div class="dropdown">

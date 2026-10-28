@@ -31,7 +31,6 @@
             <table class="table align-middle mb-0" id="tire-brand-table" dir="ltr">
                 <thead>
                     <tr>
-                        <th scope="col"><?= lang('Tire.brandId') ?></th>
                         <th scope="col"><?= lang('Tire.brandName') ?></th>
                         <th scope="col"><?= lang('Tire.brandCategory') ?></th>
                         <th scope="col"><?= lang('Tire.truckLimitKm') ?></th>
@@ -44,14 +43,10 @@
                     <?php foreach ($brands as $brand): ?>
                         <?php
                         $active = (bool) $brand->is_active;
-                        $toggleLabel = $active ? lang('Tire.deactivateBrand') : lang('Tire.activateBrand');
                         $truckOverridden = $brand->truck_limit_km !== null;
                         $lifeOverridden = $brand->total_life_km !== null;
                         ?>
                         <tr>
-                            <td class="text-nowrap small text-muted" data-label="<?= esc(lang('Tire.brandId')) ?>" data-order="<?= (int) $brand->id ?>">
-                                #<?= esc(str_pad((string) $brand->id, 6, '0', STR_PAD_LEFT)) ?>
-                            </td>
                             <td data-label="<?= esc(lang('Tire.brandName')) ?>">
                                 <div class="fw-semibold text-dark"><?= esc($brand->brand_name) ?></div>
                                 <?php if ($brand->remarks): ?><div class="small text-muted text-truncate" title="<?= esc($brand->remarks) ?>"><?= esc($brand->remarks) ?></div><?php endif; ?>
@@ -71,21 +66,9 @@
                                 <div class="small text-muted"><?= lang($lifeOverridden ? 'Tire.limitOverridden' : 'Tire.limitInherited') ?></div>
                             </td>
                             <td data-label="<?= esc(lang('Tire.status')) ?>">
-                                <?php if ($canEdit): ?>
-                                    <form hx-post="<?= url_to('tire-brand-toggle', esc($brand->hash_id)) ?>" hx-target="#tire-brand-feedback" hx-swap="innerHTML">
-                                        <?= csrf_field() ?>
-                                        <input type="hidden" name="is_active" value="<?= $active ? 0 : 1 ?>">
-                                        <button type="submit" class="tire-policy-switch <?= $active ? 'is-active' : 'is-inactive' ?>" role="switch"
-                                            aria-checked="<?= $active ? 'true' : 'false' ?>" aria-label="<?= esc($toggleLabel . ': ' . $brand->brand_name) ?>">
-                                            <span class="tire-policy-switch__track" aria-hidden="true"><span></span></span>
-                                            <span class="tire-policy-switch__label"><?= $active ? lang('Tire.on') : lang('Tire.off') ?></span>
-                                        </button>
-                                    </form>
-                                <?php else: ?>
-                                    <span class="badge rounded-pill px-3 py-2 <?= $active ? 'bg-success-subtle text-success-emphasis' : 'bg-secondary-subtle text-secondary-emphasis' ?>">
-                                        <?= $active ? lang('Tire.active') : lang('Tire.inactive') ?>
-                                    </span>
-                                <?php endif; ?>
+                                <span class="<?= $active ? 'badge badge-subtle theme-success' : 'badge rounded-pill px-3 py-2 bg-secondary-subtle text-secondary-emphasis' ?>">
+                                    <?= $active ? lang('Tire.active') : lang('Tire.inactive') ?>
+                                </span>
                             </td>
                             <td class="text-end text-nowrap align-middle" data-label="<?= esc(lang('Tire.actions')) ?>">
                                 <div class="dropdown">

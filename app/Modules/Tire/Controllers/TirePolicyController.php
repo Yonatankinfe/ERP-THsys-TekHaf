@@ -8,10 +8,12 @@ use App\Modules\Tire\Constants\TirePolicyPermissions;
 use App\Modules\Tire\Constants\TirePositionPermissions;
 use App\Modules\Tire\Constants\TireBrandPermissions;
 use App\Modules\Tire\Constants\TireBrandCategoryPermissions;
+use App\Modules\Tire\Constants\TireTypePermissions;
 use App\Modules\Tire\Services\TireBrandService;
 use App\Modules\Tire\Services\TireBrandCategoryService;
 use App\Modules\Tire\Services\TirePolicyService;
 use App\Modules\Tire\Services\TirePositionService;
+use App\Modules\Tire\Services\TireTypeService;
 use Bonfire\Core\AdminController;
 use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
@@ -26,6 +28,7 @@ class TirePolicyController extends AdminController
     private TirePositionService $positionService;
     private TireBrandService $brandService;
     private TireBrandCategoryService $brandCategoryService;
+    private TireTypeService $typeService;
 
     public function initController(
         RequestInterface $request,
@@ -39,6 +42,7 @@ class TirePolicyController extends AdminController
         $this->positionService = service('tirePositionService');
         $this->brandService = service('tireBrandService');
         $this->brandCategoryService = service('tireBrandCategoryService');
+        $this->typeService = service('tireTypeService');
     }
 
     public function index()
@@ -47,7 +51,8 @@ class TirePolicyController extends AdminController
         $canViewPositions = $this->canViewPositions();
         $canViewBrands = $this->canViewBrands();
         $canViewBrandCategories = $this->canViewBrandCategories();
-        if (! $canViewPolicy && ! $canViewPositions && ! $canViewBrands && ! $canViewBrandCategories) {
+        $canViewTypes = $this->canViewTypes();
+        if (! $canViewPolicy && ! $canViewPositions && ! $canViewBrands && ! $canViewBrandCategories && ! $canViewTypes) {
             return $this->forbidden();
         }
 
@@ -58,8 +63,10 @@ class TirePolicyController extends AdminController
             'canViewPositions'   => $canViewPositions,
             'brands'             => $canViewBrands ? $this->brandService->all() : [],
             'brandCategories'    => $canViewBrandCategories ? $this->brandCategoryService->all() : [],
+            'types'              => $canViewTypes ? $this->typeService->all() : [],
             'canViewBrands'      => $canViewBrands,
             'canViewBrandCategories' => $canViewBrandCategories,
+            'canViewTypes'       => $canViewTypes,
             'canEdit'            => $this->canEdit(),
             'canDelete'          => $this->canDelete(),
             'canEditPositions'   => $this->canEditPositions(),
@@ -68,6 +75,8 @@ class TirePolicyController extends AdminController
             'canDeleteBrands'   => $this->canDeleteBrands(),
             'canEditBrandCategories' => $this->canEditBrandCategories(),
             'canDeleteBrandCategories' => $this->canDeleteBrandCategories(),
+            'canEditTypes'       => $this->canEditTypes(),
+            'canDeleteTypes'     => $this->canDeleteTypes(),
         ]);
     }
 
@@ -207,6 +216,7 @@ class TirePolicyController extends AdminController
                 'tirePolicyChanged'           => null,
                 'tireBrandCategoriesChanged' => null,
                 'tireBrandsChanged'          => null,
+                'tireTypesChanged'           => null,
             ], JSON_THROW_ON_ERROR));
 
             return $this->response->setBody(alert('success', lang('Tire.statusUpdated')));
@@ -315,6 +325,31 @@ class TirePolicyController extends AdminController
         return $user !== null && $user->can(TireBrandCategoryPermissions::DELETE);
     }
 
+    private function canViewTypes(): bool
+    {
+        $user = auth()->user();
+
+        return $user !== null && $user->can(
+            TireTypePermissions::VIEW,
+            TireTypePermissions::EDIT,
+            TireTypePermissions::DELETE
+        );
+    }
+
+    private function canEditTypes(): bool
+    {
+        $user = auth()->user();
+
+        return $user !== null && $user->can(TireTypePermissions::EDIT);
+    }
+
+    private function canDeleteTypes(): bool
+    {
+        $user = auth()->user();
+
+        return $user !== null && $user->can(TireTypePermissions::DELETE);
+    }
+
     private function currentUserId(): ?int
     {
         $userId = auth()->id();
@@ -324,9 +359,17 @@ class TirePolicyController extends AdminController
 
     private function forbidden(): ResponseInterface
     {
-        return $this->response
-            ->setStatusCode(403)
-            ->setBody('<div class="alert alert-danger mb-0">You do not have permission to perform this Tire Policy action.</div>');
+        $message = lang('Bonfire.notAuthorized');
+
+        if ($this->isHtmxRequest()) {
+            session()->setFlashdata('error', $message);
+
+            return $this->response
+                ->setHeader('HX-Redirect', site_url(ADMIN_AREA))
+                ->setStatusCode(200);
+        }
+
+        return redirect()->to(ADMIN_AREA)->with('error', $message);
     }
 
     private function failure(array $result)
@@ -349,6 +392,7 @@ class TirePolicyController extends AdminController
                 'tirePolicyChanged'           => null,
                 'tireBrandCategoriesChanged' => null,
                 'tireBrandsChanged'          => null,
+                'tireTypesChanged'           => null,
             ], JSON_THROW_ON_ERROR));
 
             return $this->response->setBody(alert('success', $message));

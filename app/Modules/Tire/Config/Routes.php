@@ -94,4 +94,22 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Tire\Controllers'], stat
         'as'     => 'tire-brand-category-toggle',
         'filter' => 'csrf',
     ]);
+
+    $routes->get('settings/tire-setting/types/table', 'TireTypeController::table', ['as' => 'tire-type-table']);
+    $routes->get('settings/tire-setting/types/add', 'TireTypeController::add', ['as' => 'tire-type-add']);
+    $routes->post('settings/tire-setting/types/store', 'TireTypeController::store', [
+        'as'     => 'tire-type-store',
+        'filter' => 'csrf',
+    ]);
+    $routes->get('settings/tire-setting/types/(:segment)/show', 'TireTypeController::show/$1', ['as' => 'tire-type-show']);
+    $routes->get('settings/tire-setting/types/(:segment)/edit', 'TireTypeController::edit/$1', ['as' => 'tire-type-edit']);
+    $routes->post('settings/tire-setting/types/(:segment)/update', 'TireTypeController::update/$1', [
+        'as'     => 'tire-type-update',
+        'filter' => 'csrf',
+    ]);
+    $routes->get('settings/tire-setting/types/(:segment)/delete', 'TireTypeController::deleteModal/$1', ['as' => 'tire-type-delete-modal']);
+    $routes->post('settings/tire-setting/types/(:segment)/remove', 'TireTypeController::remove/$1', [
+        'as'     => 'tire-type-remove',
+        'filter' => 'csrf',
+    ]);
 });

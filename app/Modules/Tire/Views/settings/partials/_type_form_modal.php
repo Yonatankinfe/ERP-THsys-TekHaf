@@ -1,0 +1,191 @@
+<?php
+$editing = $type !== null;
+$action = $editing ? url_to('tire-type-update', esc($type->hash_id)) : url_to('tire-type-store');
+$selectedBrandHash = old('brand_hash_id', $type->brand_hash_id ?? '');
+$selectedAxleTypes = old('suitable_axle_types', $type?->suitable_axle_types ? explode(',', $type->suitable_axle_types) : []);
+if (! is_array($selectedAxleTypes)) {
+    $selectedAxleTypes = [];
+}
+$pressureUnit = $policyDefaults['standard_tire_pressure_unit'] ?? 'bar';
+$truckUnit = $policyDefaults['minimum_truck_tread_unit'] ?? 'mm';
+$trailerUnit = $policyDefaults['minimum_trailer_tread_unit'] ?? 'mm';
+$formatDefault = static fn ($value): string => $value === null ? '— ' : rtrim(rtrim(number_format((float) $value, 2, '.', ','), '0'), '.') . ' ';
+$hasMissingPolicyDefault = $policyDefaults['standard_tire_pressure'] === null
+    || $policyDefaults['minimum_truck_tread_depth'] === null
+    || $policyDefaults['minimum_trailer_tread_depth'] === null;
+$hasSavedOverride = $type !== null && (
+    $type->standard_pressure !== null
+    || $type->minimum_truck_tread_mm !== null
+    || $type->minimum_trailer_tread_mm !== null
+);
+$showPolicyOverrides = $hasMissingPolicyDefault
+    || $hasSavedOverride
+    || (bool) old('show_policy_overrides', false);
+?>
+<div class="modal-backdrop fade" id="modal-backdrop" style="display:block;" aria-hidden="true"></div>
+<div class="modal fade d-block" id="modal" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="tireTypeModalTitle" style="display:block;">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+        <div class="modal-content rounded-4 shadow-lg border-0 tire-policy-form-modal__content tire-type-modal-content">
+            <div class="modal-header border-0 px-4 pt-4 pb-2 position-relative">
+                <div class="d-flex align-items-center gap-3 mt-2">
+                    <div class="tire-policy-modal-icon"><i class="fas <?= $editing ? 'fa-pen' : 'fa-dharmachakra' ?>"></i></div>
+                    <div>
+                        <span class="tire-type-form-eyebrow"><?= lang('Tire.typeFormEyebrow') ?></span>
+                        <h2 class="modal-title h4 fw-bold mb-1" id="tireTypeModalTitle"><?= $editing ? lang('Tire.editType') : lang('Tire.addType') ?></h2>
+                        <p class="text-muted small mb-0"><?= lang('Tire.typeModalIntro') ?></p>
+                    </div>
+                </div>
+                <button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" aria-label="<?= esc(lang('Tire.close')) ?>" onclick="closeModal()"></button>
+            </div>
+            <form class="tire-settings-submit-form tire-type-form" hx-post="<?= $action ?>" hx-target="#modal-response" hx-swap="innerHTML">
+                <div id="modal-response"></div>
+                <?= csrf_field() ?>
+                <input type="hidden" id="show_policy_overrides" name="show_policy_overrides" value="<?= $showPolicyOverrides ? '1' : '0' ?>">
+                <div class="modal-body px-4 pt-3 tire-type-form__body">
+                    <div class="card border-0 shadow-sm rounded-4 bg-white"><div class="card-body p-4">
+                        <?php if (empty($brands)): ?>
+                            <div class="alert alert-warning rounded-3 mb-3"><strong><?= lang('Tire.typeNoActiveBrands') ?></strong> <?= lang('Tire.typeNoActiveBrandsBody') ?></div>
+                        <?php endif; ?>
+                        
+                        <div class="row g-3">
+                            
+                            <div class="col-md-6">
+                                <label class="form-label fw-medium" for="type_brand_hash_id"><?= lang('Tire.brandName') ?> *</label>
+                                <select class="form-select rounded-3" id="type_brand_hash_id" name="brand_hash_id" required <?= empty($brands) ? 'disabled' : '' ?>>
+                                    <option value=""><?= lang('Tire.chooseBrand') ?></option>
+                                    <?php foreach ($brands as $option): ?>
+                                        <option value="<?= esc($option->hash_id) ?>" data-brand-name="<?= esc($option->brand_name) ?>" <?= (string) $option->hash_id === (string) $selectedBrandHash ? 'selected' : '' ?>><?= esc($option->brand_name) ?><?= ! $option->is_active ? ' (' . lang('Tire.inactive') . ')' : '' ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-medium" for="type_tire_size"><?= lang('Tire.tireSize') ?> *</label>
+                                <input class="form-control rounded-3" id="type_tire_size" name="tire_size" type="text" minlength="3" maxlength="50" required autocomplete="off"
+                                    value="<?= esc(old('tire_size', $type->tire_size ?? '')) ?>" placeholder="12.00 x R20">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-medium" for="type_ply_rating"><?= lang('Tire.plyRating') ?> *</label>
+                                <div class="input-group"><input class="form-control rounded-start-3" id="type_ply_rating" name="ply_rating" type="number" min="1" max="999" step="1" required
+                                    value="<?= esc(old('ply_rating', $type->ply_rating ?? '')) ?>" placeholder="20"><span class="input-group-text rounded-end-3">PR</span></div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-medium" for="type_pattern"><?= lang('Tire.pattern') ?> *</label>
+                                <input class="form-control rounded-3" id="type_pattern" name="pattern" type="text" minlength="2" maxlength="100" required autocomplete="off"
+                                    value="<?= esc(old('pattern', $type->pattern ?? '')) ?>" placeholder="Rib, Lug, Complex">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-medium" for="type_tube_type"><?= lang('Tire.tubeType') ?> *</label>
+                                <?php $tubeType = old('tube_type', $type->tube_type ?? 'tubeless'); ?>
+                                <select class="form-select rounded-3" id="type_tube_type" name="tube_type" required>
+                                    <option value="tube" <?= $tubeType === 'tube' ? 'selected' : '' ?>><?= lang('Tire.tube') ?></option>
+                                    <option value="tubeless" <?= $tubeType === 'tubeless' ? 'selected' : '' ?>><?= lang('Tire.tubeless') ?></option>
+                                </select>
+                            </div>
+                            <div class="col-12">
+                                
+                                <fieldset class="tire-type-axle-fieldset">
+                                    <legend class="visually-hidden"><?= lang('Tire.axleSuitability') ?></legend>
+                                    <div class="tire-type-axle-choices">
+                                        <?php foreach (['steering' => 'Tire.axleSteering', 'drive' => 'Tire.axleDrive', 'trailer' => 'Tire.axleTrailer', 'spare' => 'Tire.axleSpare'] as $axleType => $axleLabel): ?>
+                                            <label class="form-check tire-type-axle-choice" for="type_axle_<?= esc($axleType) ?>">
+                                                <input class="form-check-input" id="type_axle_<?= esc($axleType) ?>" name="suitable_axle_types[]" type="checkbox" value="<?= esc($axleType) ?>" <?= in_array($axleType, $selectedAxleTypes, true) ? 'checked' : '' ?>>
+                                                <span class="tire-type-axle-choice__name"><?= lang($axleLabel) ?></span>
+                                                <i class="fas fa-check-circle tire-type-axle-choice__check" aria-hidden="true"></i>
+                                            </label>
+                                        <?php endforeach; ?>
+                                    </div>
+                                </fieldset>
+                            </div>
+                           
+                            <div class="col-md-6">
+                                <label class="form-label fw-medium" for="type_expected_distance"><?= lang('Tire.expectedDistance') ?> *</label>
+                                <div class="input-group"><input class="form-control rounded-start-3" id="type_expected_distance" name="expected_distance_km" type="number" min="0.01" step="0.01" required
+                                    value="<?= esc(old('expected_distance_km', $type->expected_distance_km ?? '')) ?>" placeholder="90000"><span class="input-group-text rounded-end-3">km</span></div>
+                                <div class="form-text"><?= lang('Tire.expectedDistanceHint') ?></div>
+                            </div>
+                            <div class="col-12">
+                                <?php if ($hasMissingPolicyDefault): ?>
+                                    <div class="alert alert-warning rounded-3 py-2 px-3 mb-3 small"><?= lang('Tire.typePolicyMissing') ?></div>
+                                <?php endif; ?>
+                                <div class="tire-type-policy-card">
+                                    <div class="tire-type-policy-card__heading">
+                                        <span class="tire-type-policy-card__icon"><i class="fas fa-sliders-h"></i></span>
+                                        <div><strong><?= lang('Tire.typePolicyDefaultsTitle') ?></strong><span><?= lang('Tire.typePolicyDefaultsIntro') ?></span></div>
+                                    </div>
+                                    <div class="tire-type-policy-values">
+                                        <div class="tire-type-policy-value"><span><i class="fas fa-tachometer-alt"></i><?= lang('Tire.standardPressure') ?></span><strong><?= esc($formatDefault($policyDefaults['standard_tire_pressure'])) ?><?= esc($pressureUnit) ?></strong></div>
+                                        <div class="tire-type-policy-value"><span><i class="fas fa-truck"></i><?= lang('Tire.minimumTruckTread') ?></span><strong><?= esc($formatDefault($policyDefaults['minimum_truck_tread_depth'])) ?><?= esc($truckUnit) ?></strong></div>
+                                        <div class="tire-type-policy-value"><span><i class="fas fa-road"></i><?= lang('Tire.minimumTrailerTread') ?></span><strong><?= esc($formatDefault($policyDefaults['minimum_trailer_tread_depth'])) ?><?= esc($trailerUnit) ?></strong></div>
+                                    </div>
+                                </div>
+                                <?php if (! $hasMissingPolicyDefault): ?>
+                                    <div class="d-flex flex-wrap align-items-center justify-content-end gap-2 mt-3">
+                                        <button type="button" class="btn btn-outline-primary btn-sm rounded-pill px-3 tire-type-override-toggle"
+                                            id="type_policy_override_toggle" aria-controls="type_policy_overrides"
+                                            aria-expanded="<?= $showPolicyOverrides ? 'true' : 'false' ?>"
+                                            data-show-label="<?= esc(lang('Tire.showPolicyOverrides')) ?>"
+                                            data-hide-label="<?= esc(lang('Tire.hidePolicyOverrides')) ?>">
+                                            <i class="fas <?= $showPolicyOverrides ? 'fa-minus' : 'fa-sliders-h' ?> me-1" aria-hidden="true"></i>
+                                            <span><?= lang($showPolicyOverrides ? 'Tire.hidePolicyOverrides' : 'Tire.showPolicyOverrides') ?></span>
+                                        </button>
+                                    </div>
+                                <?php endif; ?>
+                            </div>
+                            <div class="col-12 <?= $showPolicyOverrides ? '' : 'd-none' ?>" id="type_policy_overrides"
+                                aria-hidden="<?= $showPolicyOverrides ? 'false' : 'true' ?>">
+                                <div class="tire-type-override-panel">
+                                    <div class="tire-type-override-panel__heading">
+                                        <strong><?= lang('Tire.policyOverridesTitle') ?></strong>
+                                        <span><?= lang('Tire.typeOverridePanelHint') ?></span>
+                                    </div>
+                                    <div class="row g-3">
+                            <div class="col-md-4">
+                                <label class="form-label fw-medium" for="type_standard_pressure"><?= lang('Tire.standardPressureOverride') ?></label>
+                                <div class="input-group"><input class="form-control rounded-start-3" id="type_standard_pressure" name="standard_pressure" type="number" min="0.01" step="0.01" <?= $policyDefaults['standard_tire_pressure'] === null ? 'required' : '' ?>
+                                    value="<?= esc(old('standard_pressure', $type->standard_pressure ?? '')) ?>" placeholder="<?= $policyDefaults['standard_tire_pressure'] !== null ? esc((string) $policyDefaults['standard_tire_pressure']) : '' ?>"><span class="input-group-text rounded-end-3"><?= esc($pressureUnit) ?></span></div>
+                                <div class="form-text"><?= lang('Tire.typeOverrideHelp') ?></div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-medium" for="type_minimum_truck_tread"><?= lang('Tire.minimumTruckTreadOverride') ?></label>
+                                <div class="input-group"><input class="form-control rounded-start-3" id="type_minimum_truck_tread" name="minimum_truck_tread_mm" type="number" min="0.01" step="0.01" <?= $policyDefaults['minimum_truck_tread_depth'] === null ? 'required' : '' ?>
+                                    value="<?= esc(old('minimum_truck_tread_mm', $type->minimum_truck_tread_mm ?? '')) ?>" placeholder="<?= $policyDefaults['minimum_truck_tread_depth'] !== null ? esc((string) $policyDefaults['minimum_truck_tread_depth']) : '' ?>"><span class="input-group-text rounded-end-3"><?= esc($truckUnit) ?></span></div>
+                                <div class="form-text"><?= lang('Tire.typeOverrideHelp') ?></div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-medium" for="type_minimum_trailer_tread"><?= lang('Tire.minimumTrailerTreadOverride') ?></label>
+                                <div class="input-group"><input class="form-control rounded-start-3" id="type_minimum_trailer_tread" name="minimum_trailer_tread_mm" type="number" min="0.01" step="0.01" <?= $policyDefaults['minimum_trailer_tread_depth'] === null ? 'required' : '' ?>
+                                    value="<?= esc(old('minimum_trailer_tread_mm', $type->minimum_trailer_tread_mm ?? '')) ?>" placeholder="<?= $policyDefaults['minimum_trailer_tread_depth'] !== null ? esc((string) $policyDefaults['minimum_trailer_tread_depth']) : '' ?>"><span class="input-group-text rounded-end-3"><?= esc($trailerUnit) ?></span></div>
+                                <div class="form-text"><?= lang('Tire.typeOverrideHelp') ?></div>
+                            </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <input type="hidden" name="is_active" value="0">
+                                <div class="form-check form-switch tire-policy-active-switch tire-type-active-card">
+                                    <input class="form-check-input" id="type_is_active" name="is_active" type="checkbox" value="1" <?= old('is_active', $type->is_active ?? true) ? 'checked' : '' ?>>
+                                    <div class="tire-policy-active-copy">
+                                        <label class="form-check-label fw-medium" for="type_is_active"><?= lang('Tire.active') ?></label>
+                                        <div class="form-text mt-0"><?= lang('Tire.typeActiveHint') ?></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-medium" for="type_description"><?= lang('Tire.typeDescription') ?> <span class="text-muted fw-normal">(<?= lang('Tire.optional') ?>)</span></label>
+                                <textarea class="form-control rounded-3" id="type_description" name="description" rows="2" maxlength="2000" placeholder="<?= esc(lang('Tire.typeDescriptionPlaceholder')) ?>"><?= esc(old('description', $type->description ?? '')) ?></textarea>
+                            </div>
+                        </div>
+                    </div></div>
+                </div>
+                <div class="modal-footer border-0 px-4 pb-4 pt-2 tire-type-form__footer">
+                    <span class="tire-type-form__footer-note"><span class="text-danger">*</span> <?= lang('Tire.requiredFields') ?></span>
+                    <button type="submit" class="btn btn-primary rounded-pill px-4 py-2 fw-semibold" <?= empty($brands) ? 'disabled' : '' ?>>
+                        <span class="spinner-border spinner-border-sm me-2 d-none tire-settings-submit-spinner" role="status" aria-hidden="true"></span>
+                        <i class="fas fa-check me-2 tire-settings-save-icon" aria-hidden="true"></i><?= lang('Tire.saveType') ?>
+                    </button>
+                    <button type="button" class="btn btn-light rounded-pill px-4 py-2" onclick="closeModal()"><?= lang('Tire.cancel') ?></button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

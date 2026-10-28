@@ -60,14 +60,14 @@
                                 <div class="d-flex align-items-start gap-3">
                                     <span class="tire-policy-row__icon flex-shrink-0"><i class="fas fa-sliders-h"></i></span>
                                     <div class="min-w-0">
-                                        <div class="fw-semibold text-dark"><?= esc($parameter->parameter_name) ?></div>
+                                                <div class="fw-normal text-dark"><?= esc($parameter->parameter_name) ?></div>
                                         <code class="tire-policy-code mt-1"><?= esc($parameter->parameter_code) ?></code>
                                     </div>
                                 </div>
                             </td>
                             <td data-label="<?= esc(lang('Tire.value')) ?>">
                                 <div class="tire-policy-value-cell">
-                                    <div class="tire-policy-value fw-semibold"><?= esc(implode(' · ', $values)) ?></div>
+                                    <div class="tire-policy-value fw-normal"><?= esc(implode(' · ', $values)) ?></div>
                                     <?php if ($parameter->description): ?>
                                         <div class="small text-muted mt-1 text-truncate tire-policy-description"><?= esc($parameter->description) ?></div>
                                     <?php endif; ?>
@@ -90,7 +90,7 @@
                                     </button>
                                 </form>
                                 <?php else: ?>
-                                    <span class="badge rounded-pill px-3 py-2 <?= $active ? 'bg-success-subtle text-success-emphasis' : 'bg-secondary-subtle text-secondary-emphasis' ?>">
+                                    <span class="<?= $active ? 'badge badge-subtle theme-success' : 'badge rounded-pill px-3 py-2 bg-secondary-subtle text-secondary-emphasis' ?>">
                                         <?= $active ? lang('Tire.active') : lang('Tire.inactive') ?>
                                     </span>
                                 <?php endif; ?>
