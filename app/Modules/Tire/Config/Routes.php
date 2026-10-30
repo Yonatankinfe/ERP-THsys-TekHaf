@@ -51,6 +51,24 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Tire\Controllers'], stat
         'filter' => 'csrf',
     ]);
 
+    $routes->get('settings/tire-setting/service-locations/table', 'TireServiceLocationController::table', ['as' => 'tire-service-location-table']);
+    $routes->get('settings/tire-setting/service-locations/add', 'TireServiceLocationController::add', ['as' => 'tire-service-location-add']);
+    $routes->post('settings/tire-setting/service-locations/store', 'TireServiceLocationController::store', [
+        'as'     => 'tire-service-location-store',
+        'filter' => 'csrf',
+    ]);
+    $routes->get('settings/tire-setting/service-locations/(:segment)/show', 'TireServiceLocationController::show/$1', ['as' => 'tire-service-location-show']);
+    $routes->get('settings/tire-setting/service-locations/(:segment)/edit', 'TireServiceLocationController::edit/$1', ['as' => 'tire-service-location-edit']);
+    $routes->post('settings/tire-setting/service-locations/(:segment)/update', 'TireServiceLocationController::update/$1', [
+        'as'     => 'tire-service-location-update',
+        'filter' => 'csrf',
+    ]);
+    $routes->get('settings/tire-setting/service-locations/(:segment)/delete', 'TireServiceLocationController::deleteModal/$1', ['as' => 'tire-service-location-delete-modal']);
+    $routes->post('settings/tire-setting/service-locations/(:segment)/remove', 'TireServiceLocationController::remove/$1', [
+        'as'     => 'tire-service-location-remove',
+        'filter' => 'csrf',
+    ]);
+
     $routes->get('settings/tire-setting/brands/table', 'TireBrandController::table', ['as' => 'tire-brand-table']);
     $routes->get('settings/tire-setting/brands/add', 'TireBrandController::add', ['as' => 'tire-brand-add']);
     $routes->post('settings/tire-setting/brands/store', 'TireBrandController::store', [

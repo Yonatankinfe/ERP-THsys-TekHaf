@@ -1,0 +1,263 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Tire\Database\Seeds;
+
+use CodeIgniter\Database\Seeder;
+use RuntimeException;
+use Throwable;
+
+/** Adds sample tire categories, brands, types, and approved service locations without overwriting existing data. */
+final class TireMasterDataSeeder extends Seeder
+{
+    private const CATEGORIES = [
+        [
+            'name' => 'Premium',
+            'basis' => 'premium',
+            'remarks' => 'Premium brands such as Bridgestone, Michelin, and Pirelli. Limits follow the active Tire Policy.',
+        ],
+        [
+            'name' => 'China',
+            'basis' => 'china',
+            'remarks' => 'China brands such as Westlake, Horizon, and Triangle. Limits follow the active Tire Policy.',
+        ],
+        [
+            'name' => 'Custom',
+            'basis' => 'custom',
+            'remarks' => 'Other or custom brands. Define life limits for each brand as needed.',
+        ],
+    ];
+
+    private const BRANDS = [
+        ['name' => 'Bridgestone', 'category' => 'Premium', 'remarks' => 'Premium truck tire brand. Uses Premium category limits.'],
+        ['name' => 'Michelin', 'category' => 'Premium', 'remarks' => 'Premium truck tire brand. Uses Premium category limits.'],
+        ['name' => 'Pirelli', 'category' => 'Premium', 'remarks' => 'Premium truck tire brand. Uses Premium category limits.'],
+        ['name' => 'Westlake', 'category' => 'China', 'remarks' => 'China truck tire brand. Uses China category limits.'],
+        ['name' => 'Horizon', 'category' => 'China', 'remarks' => 'China truck tire brand. Uses China category limits.'],
+        ['name' => 'Triangle', 'category' => 'China', 'remarks' => 'China truck tire brand. Uses China category limits.'],
+        ['name' => 'Other', 'category' => 'Custom', 'remarks' => 'Other or custom tire brand. Set life limits for this brand as needed.'],
+    ];
+
+    private const SERVICE_LOCATIONS = [
+        [
+            'code' => 'TSL-AA-01',
+            'name' => 'Addis Ababa Central Garage',
+            'location' => 'Addis Ababa',
+            'remarks' => 'Reference TSL-AA-01. Main tire replacement, inspection, and rotation service location.',
+        ],
+        [
+            'code' => 'TSL-DD-01',
+            'name' => 'Dire Dawa Garage',
+            'location' => 'Dire Dawa',
+            'remarks' => 'Reference TSL-DD-01. Tire replacement, inspection, and rotation service location.',
+        ],
+        [
+            'code' => 'TSL-DC-01',
+            'name' => 'Decheto Garage',
+            'location' => 'Decheto',
+            'remarks' => 'Reference TSL-DC-01. Tire replacement, inspection, and rotation service location.',
+        ],
+    ];
+
+    /** @var list<array{code: string, brand: string, ply: int, pattern: string, axles: list<string>, distance: int, details: string}> */
+    private const TYPES = [
+        ['code' => 'BST-1200R20-20PR-RIB', 'brand' => 'Bridgestone', 'ply' => 20, 'pattern' => 'Rib', 'axles' => ['steering'], 'distance' => 100000, 'details' => 'Rib tire for steering axle.'],
+        ['code' => 'BST-1200R20-22PR-LUG', 'brand' => 'Bridgestone', 'ply' => 22, 'pattern' => 'Lug', 'axles' => ['drive'], 'distance' => 110000, 'details' => 'Lug tire for drive axle.'],
+        ['code' => 'BST-1200R20-24PR-CPLX', 'brand' => 'Bridgestone', 'ply' => 24, 'pattern' => 'Complex', 'axles' => ['drive', 'trailer'], 'distance' => 110000, 'details' => 'Complex pattern tire for drive and trailer axles.'],
+        ['code' => 'MCH-1200R20-20PR-RIB', 'brand' => 'Michelin', 'ply' => 20, 'pattern' => 'Rib', 'axles' => ['steering'], 'distance' => 100000, 'details' => 'Rib tire for steering axle.'],
+        ['code' => 'MCH-1200R20-22PR-LUG', 'brand' => 'Michelin', 'ply' => 22, 'pattern' => 'Lug', 'axles' => ['drive'], 'distance' => 110000, 'details' => 'Lug tire for drive axle.'],
+        ['code' => 'PRL-1200R20-18PR-RIB', 'brand' => 'Pirelli', 'ply' => 18, 'pattern' => 'Rib', 'axles' => ['steering'], 'distance' => 90000, 'details' => 'Rib tire for steering axle.'],
+        ['code' => 'PRL-1200R20-20PR-LUG', 'brand' => 'Pirelli', 'ply' => 20, 'pattern' => 'Lug', 'axles' => ['drive'], 'distance' => 100000, 'details' => 'Lug tire for drive axle.'],
+        ['code' => 'WST-1200R20-18PR-RIB', 'brand' => 'Westlake', 'ply' => 18, 'pattern' => 'Rib', 'axles' => ['steering'], 'distance' => 75000, 'details' => 'Rib tire for steering axle.'],
+        ['code' => 'WST-1200R20-20PR-LUG', 'brand' => 'Westlake', 'ply' => 20, 'pattern' => 'Lug', 'axles' => ['drive'], 'distance' => 80000, 'details' => 'Lug tire for drive axle.'],
+        ['code' => 'HRZ-1200R20-20PR-CPLX', 'brand' => 'Horizon', 'ply' => 20, 'pattern' => 'Complex', 'axles' => ['drive', 'trailer'], 'distance' => 80000, 'details' => 'Complex pattern tire for drive and trailer axles.'],
+        ['code' => 'HRZ-1200R20-22PR-LUG', 'brand' => 'Horizon', 'ply' => 22, 'pattern' => 'Lug', 'axles' => ['drive'], 'distance' => 80000, 'details' => 'Lug tire for drive axle.'],
+        ['code' => 'TRG-1200R20-18PR-RIB', 'brand' => 'Triangle', 'ply' => 18, 'pattern' => 'Rib', 'axles' => ['steering'], 'distance' => 75000, 'details' => 'Rib tire for steering axle.'],
+        ['code' => 'TRG-1200R20-20PR-LUG', 'brand' => 'Triangle', 'ply' => 20, 'pattern' => 'Lug', 'axles' => ['drive'], 'distance' => 80000, 'details' => 'Lug tire for drive axle.'],
+        ['code' => 'OTH-1200R20-20PR-CPLX', 'brand' => 'Other', 'ply' => 20, 'pattern' => 'Complex', 'axles' => ['trailer'], 'distance' => 75000, 'details' => 'Complex pattern tire for trailer use.'],
+    ];
+
+    public function run(): void
+    {
+        foreach (['tire_brand_categories', 'tire_brands', 'tire_types', 'tire_service_locations'] as $table) {
+            if (! $this->db->tableExists($table)) {
+                throw new RuntimeException(sprintf('The %s table is missing. Run the Tire migrations before this seeder.', $table));
+            }
+        }
+
+        $now = date('Y-m-d H:i:s');
+        $this->db->transBegin();
+
+        try {
+            $categoryIds = $this->seedCategories($now);
+            $brandIds = $this->seedBrands($categoryIds, $now);
+            $this->seedServiceLocations($now);
+            $this->seedTypes($brandIds, $now);
+
+            if (! $this->db->transStatus()) {
+                throw new RuntimeException('Tire sample master data could not be seeded.');
+            }
+
+            $this->db->transCommit();
+        } catch (Throwable $exception) {
+            $this->db->transRollback();
+            throw $exception;
+        }
+    }
+
+    /** @return array<string, int> */
+    private function seedCategories(string $now): array
+    {
+        $ids = [];
+        foreach (self::CATEGORIES as $category) {
+            $ids[$category['name']] = $this->insertNamedRow(
+                'tire_brand_categories',
+                'category_name',
+                $category['name'],
+                [
+                    'category_name' => $category['name'],
+                    'policy_basis' => $category['basis'],
+                    'truck_limit_km' => null,
+                    'total_life_km' => null,
+                    'remarks' => $category['remarks'],
+                    'is_active' => 1,
+                ],
+                $now
+            );
+        }
+
+        return $ids;
+    }
+
+    /** @param array<string, int> $categoryIds
+     *  @return array<string, int>
+     */
+    private function seedBrands(array $categoryIds, string $now): array
+    {
+        $ids = [];
+        foreach (self::BRANDS as $brand) {
+            if (! isset($categoryIds[$brand['category']])) {
+                throw new RuntimeException(sprintf('Seed category %s is missing.', $brand['category']));
+            }
+
+            $ids[$brand['name']] = $this->insertNamedRow(
+                'tire_brands',
+                'brand_name',
+                $brand['name'],
+                [
+                    'brand_name' => $brand['name'],
+                    'category_id' => $categoryIds[$brand['category']],
+                    'truck_limit_km' => null,
+                    'total_life_km' => null,
+                    'is_active' => 1,
+                    'remarks' => $brand['remarks'],
+                ],
+                $now
+            );
+        }
+
+        return $ids;
+    }
+
+    private function seedServiceLocations(string $now): void
+    {
+        foreach (self::SERVICE_LOCATIONS as $location) {
+            $this->insertNamedRow(
+                'tire_service_locations',
+                'branch_name',
+                $location['name'],
+                [
+                    'branch_name' => $location['name'],
+                    'location' => $location['location'],
+                    'is_tire_service_point' => 1,
+                    'is_active' => 1,
+                    'remarks' => $location['remarks'],
+                ],
+                $now
+            );
+        }
+    }
+
+    /** @param array<string, int> $brandIds */
+    private function seedTypes(array $brandIds, string $now): void
+    {
+        foreach (self::TYPES as $type) {
+            if (! isset($brandIds[$type['brand']])) {
+                throw new RuntimeException(sprintf('Seed brand %s is missing.', $type['brand']));
+            }
+
+            $existing = $this->db->table('tire_types')
+                ->where('brand_id', $brandIds[$type['brand']])
+                ->where('tire_size', '12.00 x R20')
+                ->where('ply_rating', $type['ply'])
+                ->where('pattern', $type['pattern'])
+                ->get()
+                ->getRowArray();
+
+            if ($existing !== null) {
+                continue;
+            }
+
+            $this->db->table('tire_types')->insert([
+                'hash_id' => $this->uniqueHashId('tire_types'),
+                'brand_id' => $brandIds[$type['brand']],
+                'description' => $type['code'] . ' — ' . $type['details'],
+                'tire_size' => '12.00 x R20',
+                'ply_rating' => $type['ply'],
+                'pattern' => $type['pattern'],
+                'suitable_axle_types' => implode(',', $type['axles']),
+                'tube_type' => 'tube',
+                'standard_pressure' => 8.5,
+                'expected_distance_km' => $type['distance'],
+                'minimum_truck_tread_mm' => 3.0,
+                'minimum_trailer_tread_mm' => 1.6,
+                'is_active' => 1,
+                'created_by' => null,
+                'updated_by' => null,
+                'created_at' => $now,
+                'updated_at' => $now,
+                'deleted_at' => null,
+            ]);
+        }
+    }
+
+    /** Inserts a named master row only if it does not already exist. */
+    private function insertNamedRow(string $table, string $uniqueField, string $name, array $data, string $now): int
+    {
+        $existing = $this->db->table($table)
+            ->where($uniqueField, $name)
+            ->get()
+            ->getRowArray();
+
+        if ($existing !== null) {
+            if (! empty($existing['deleted_at'])) {
+                throw new RuntimeException(sprintf('The sample %s "%s" is soft-deleted. Restore it before reseeding.', $table, $name));
+            }
+
+            return (int) $existing['id'];
+        }
+
+        $data += [
+            'hash_id' => $this->uniqueHashId($table),
+            'created_by' => null,
+            'updated_by' => null,
+            'created_at' => $now,
+            'updated_at' => $now,
+            'deleted_at' => null,
+        ];
+
+        $this->db->table($table)->insert($data);
+
+        return (int) $this->db->insertID();
+    }
+
+    private function uniqueHashId(string $table): string
+    {
+        do {
+            $hashId = bin2hex(random_bytes(10));
+        } while ($this->db->table($table)->where('hash_id', $hashId)->countAllResults() > 0);
+
+        return $hashId;
+    }
+}

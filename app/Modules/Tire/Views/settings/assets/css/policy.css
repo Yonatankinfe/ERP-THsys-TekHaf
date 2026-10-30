@@ -1213,4 +1213,113 @@
     .tire-policy-page #modal .tire-type-form__footer > .btn { flex: 1 1 0; }
 }
 
+.tire-policy-page .tire-service-location-table-wrap { overflow-x: auto; overflow-y: visible; }
+.tire-policy-page #tire-service-location-table {
+    min-width: 1080px;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 14px;
+}
+.tire-policy-page #tire-service-location-table thead th {
+    padding: 0.72rem 1rem;
+    border-bottom: 1px solid var(--tire-border);
+    background: #f2f8fc;
+    color: #5f788c;
+    font-size: 11px;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+.tire-policy-page #tire-service-location-table tbody td {
+    padding: 0.78rem 1rem;
+    border-bottom: 1px solid #edf3f7;
+    color: #324e63;
+    vertical-align: middle;
+}
+.tire-policy-page #tire-service-location-table tbody tr:hover { background: #f5faff; }
+.tire-policy-page .tire-service-location-remarks { max-width: 250px; font-size: 12px; }
+.tire-policy-page .badge.badge-subtle.theme-success { border-radius: 50rem; }
+.tire-policy-page #modal .tire-service-location-modal-content,
+.tire-policy-page #modal .tire-service-location-modal-content .card,
+.tire-policy-page #modal .tire-service-location-modal-content .modal-footer {
+    background-color: #fff !important;
+}
+.tire-policy-page #modal .tire-service-location-approval-card {
+    padding: 0.85rem 1rem;
+    border: 1px solid #e1e8ee;
+    border-radius: 12px;
+    background: #fafcfd;
+}
+.tire-policy-page #modal .tire-service-location-approval-card .form-check-input {
+    float: none;
+    margin-top: 0.2rem;
+}
+.tire-policy-page #modal .tire-service-location-form__footer {
+    gap: 0.6rem;
+    border-top: 1px solid #edf1f4 !important;
+    background: #fff;
+}
+@media (max-width: 767.98px) {
+    .tire-policy-page .tire-service-location-table-wrap { overflow: visible; }
+    .tire-policy-page #tire-service-location-table {
+        display: block !important;
+        width: 100% !important;
+        min-width: 0 !important;
+    }
+    .tire-policy-page #tire-service-location-table thead {
+        position: absolute !important;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+    }
+    .tire-policy-page #tire-service-location-table tbody {
+        display: grid;
+        width: 100%;
+        gap: 0.75rem;
+    }
+    .tire-policy-page #tire-service-location-table tbody tr {
+        display: block;
+        width: 100% !important;
+        padding: 0.3rem 0.9rem;
+        border: 1px solid var(--tire-border);
+        border-radius: 14px;
+        background: #fff;
+        box-shadow: 0 2px 9px rgba(22, 62, 92, 0.055);
+    }
+    .tire-policy-page #tire-service-location-table tbody td {
+        display: flex;
+        width: 100% !important;
+        min-height: 38px;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.7rem;
+        padding: 0.58rem 0 !important;
+        border: 0;
+        border-bottom: 1px solid #edf3f7;
+        text-align: right !important;
+        white-space: normal !important;
+    }
+    .tire-policy-page #tire-service-location-table tbody td:last-child { border-bottom: 0; }
+    .tire-policy-page #tire-service-location-table tbody td::before {
+        content: attr(data-label);
+        flex: 0 0 35%;
+        color: #678195;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.045em;
+        line-height: 1.35;
+        text-align: left;
+        text-transform: uppercase;
+    }
+    .tire-policy-page #tire-service-location-table tbody td > :not(input[type="hidden"]) {
+        min-width: 0;
+        max-width: calc(65% - 0.7rem);
+    }
+    .tire-policy-page #tire-service-location-table .dropdown { margin-left: auto; }
+    .tire-policy-page #tire-service-location-table .tire-service-location-remarks { max-width: 100%; white-space: normal; }
+}
+
 

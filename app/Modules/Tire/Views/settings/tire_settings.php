@@ -9,6 +9,9 @@
 <?php
 $canViewPolicy    = $canViewPolicy ?? true;
 $canViewPositions = $canViewPositions ?? false;
+$canViewServiceLocations = $canViewServiceLocations ?? false;
+$canEditServiceLocations = $canEditServiceLocations ?? false;
+$canDeleteServiceLocations = $canDeleteServiceLocations ?? false;
 $canViewBrandCategories = $canViewBrandCategories ?? false;
 $canViewBrands = $canViewBrands ?? false;
 $canViewTypes = $canViewTypes ?? false;
@@ -18,6 +21,9 @@ if ($canViewPolicy) {
 }
 if ($canViewPositions) {
     $visibleTabs[] = 'positions';
+}
+if ($canViewServiceLocations) {
+    $visibleTabs[] = 'service-locations';
 }
 if ($canViewBrandCategories) {
     $visibleTabs[] = 'brand-categories';
@@ -54,6 +60,16 @@ $activeTab = $visibleTabs[0] ?? '';
                     aria-controls="tire-positions-pane" aria-selected="<?= $activeTab === 'positions' ? 'true' : 'false' ?>">
                     <i class="fas fa-grip-lines-vertical me-2 text-primary"></i>
                     <?= lang('Tire.positionsTab') ?>
+                </button>
+            </li>
+        <?php endif; ?>
+        <?php if ($canViewServiceLocations): ?>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link <?= $activeTab === 'service-locations' ? 'active ' : '' ?>fw-medium text-dark" id="tire-service-locations-tab" data-bs-toggle="tab"
+                    data-bs-target="#tire-service-locations-pane" type="button" role="tab"
+                    aria-controls="tire-service-locations-pane" aria-selected="<?= $activeTab === 'service-locations' ? 'true' : 'false' ?>">
+                    <i class="fas fa-map-marker-alt me-2 text-primary"></i>
+                    <?= lang('Tire.serviceLocationsTab') ?>
                 </button>
             </li>
         <?php endif; ?>
@@ -146,6 +162,34 @@ $activeTab = $visibleTabs[0] ?? '';
                     'positions' => $positions ?? [],
                     'canEdit'   => $canEditPositions,
                     'canDelete' => $canDeletePositions,
+                ]) ?>
+            </div>
+        <?php endif; ?>
+        <?php if ($canViewServiceLocations): ?>
+            <div class="tab-pane fade <?= $activeTab === 'service-locations' ? 'show active' : '' ?>" id="tire-service-locations-pane" role="tabpanel"
+                aria-labelledby="tire-service-locations-tab" tabindex="0">
+                <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+                    <div class="tire-policy-search-wrap">
+                        <label class="tire-policy-search-field" for="tire-service-location-search">
+                            <span class="tire-policy-search-icon" aria-hidden="true"><i class="fas fa-search"></i></span>
+                            <input type="search" id="tire-service-location-search" class="form-control"
+                                placeholder="<?= esc(lang('Tire.searchServiceLocations')) ?>" autocomplete="off">
+                        </label>
+                    </div>
+                    <?php if ($canEditServiceLocations): ?>
+                        <button type="button" class="btn btn-primary rounded-pill d-flex align-items-center px-4 py-2 fw-semibold ms-auto"
+                            hx-get="<?= url_to('tire-service-location-add') ?>"
+                            hx-target="#modals-container" hx-swap="innerHTML"
+                            _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                            <i class="fas fa-plus me-2"></i><?= lang('Tire.addServiceLocation') ?>
+                        </button>
+                    <?php endif; ?>
+                </div>
+                <div id="tire-service-location-feedback" aria-live="polite"></div>
+                <?= view('App\\Modules\\Tire\\Views\\settings\\partials\\_service_locations_table', [
+                    'serviceLocations' => $serviceLocations ?? [],
+                    'canEdit' => $canEditServiceLocations,
+                    'canDelete' => $canDeleteServiceLocations,
                 ]) ?>
             </div>
         <?php endif; ?>
@@ -357,6 +401,10 @@ function initTireBrandTable() {
 
 function initTireTypeTable() {
     initTireMasterDataTable('tire-type-table', 'tire-type-search', 'tireType', [9]);
+}
+
+function initTireServiceLocationTable() {
+    initTireMasterDataTable('tire-service-location-table', 'tire-service-location-search', 'tireServiceLocation', [6]);
 }
 
 function initTireBrandCategoryModal(scope) {
@@ -637,13 +685,14 @@ document.body.addEventListener('htmx:beforeSwap', function (event) {
     const target = event.detail.target;
 
     if (event.detail.xhr.status === 422 && target
-        && ['modal-response', 'tire-policy-feedback', 'tire-position-feedback', 'tire-brand-feedback', 'tire-brand-category-feedback', 'tire-type-feedback'].includes(target.id)) {
+        && ['modal-response', 'tire-policy-feedback', 'tire-position-feedback', 'tire-service-location-feedback', 'tire-brand-feedback', 'tire-brand-category-feedback', 'tire-type-feedback'].includes(target.id)) {
         event.detail.shouldSwap = true;
     }
 
     const tableIdByList = {
         'tire-policy-list': 'tire-policy-table',
         'tire-position-list': 'tire-position-table',
+        'tire-service-location-list': 'tire-service-location-table',
         'tire-brand-list': 'tire-brand-table',
         'tire-brand-category-list': 'tire-brand-category-table',
         'tire-type-list': 'tire-type-table',
@@ -686,6 +735,7 @@ document.body.addEventListener('htmx:afterSwap', function (event) {
 document.body.addEventListener('htmx:afterSettle', function (event) {
     if (event.detail.target?.id === 'tire-policy-list') initTirePolicyTable();
     if (event.detail.target?.id === 'tire-position-list') initTirePositionTable();
+    if (event.detail.target?.id === 'tire-service-location-list') initTireServiceLocationTable();
     if (event.detail.target?.id === 'tire-brand-list') initTireBrandTable();
     if (event.detail.target?.id === 'tire-brand-category-list') initTireBrandCategoryTable();
     if (event.detail.target?.id === 'tire-type-list') initTireTypeTable();
@@ -700,6 +750,7 @@ document.body.addEventListener('htmx:afterSettle', function (event) {
 
 initTirePolicyTable();
 if ($('#tire-position-table').is(':visible')) initTirePositionTable();
+if ($('#tire-service-location-table').is(':visible')) initTireServiceLocationTable();
 if ($('#tire-brand-category-table').is(':visible')) initTireBrandCategoryTable();
 if ($('#tire-brand-table').is(':visible')) initTireBrandTable();
 if ($('#tire-type-table').is(':visible')) initTireTypeTable();
@@ -707,6 +758,7 @@ document.getElementById('tireSettingsTabs')?.addEventListener('shown.bs.tab', fu
     requestAnimationFrame(function () {
         if (event.target?.id === 'tire-policy-tab') initTirePolicyTable();
         if (event.target?.id === 'tire-positions-tab') initTirePositionTable();
+        if (event.target?.id === 'tire-service-locations-tab') initTireServiceLocationTable();
         if (event.target?.id === 'tire-brand-categories-tab') initTireBrandCategoryTable();
         if (event.target?.id === 'tire-brands-tab') initTireBrandTable();
         if (event.target?.id === 'tire-types-tab') initTireTypeTable();

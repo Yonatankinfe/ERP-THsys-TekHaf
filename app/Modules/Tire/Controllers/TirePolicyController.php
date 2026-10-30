@@ -6,6 +6,7 @@ namespace App\Modules\Tire\Controllers;
 
 use App\Modules\Tire\Constants\TirePolicyPermissions;
 use App\Modules\Tire\Constants\TirePositionPermissions;
+use App\Modules\Tire\Constants\TireServiceLocationPermissions;
 use App\Modules\Tire\Constants\TireBrandPermissions;
 use App\Modules\Tire\Constants\TireBrandCategoryPermissions;
 use App\Modules\Tire\Constants\TireTypePermissions;
@@ -13,6 +14,7 @@ use App\Modules\Tire\Services\TireBrandService;
 use App\Modules\Tire\Services\TireBrandCategoryService;
 use App\Modules\Tire\Services\TirePolicyService;
 use App\Modules\Tire\Services\TirePositionService;
+use App\Modules\Tire\Services\TireServiceLocationService;
 use App\Modules\Tire\Services\TireTypeService;
 use Bonfire\Core\AdminController;
 use CodeIgniter\HTTP\RequestInterface;
@@ -26,6 +28,7 @@ class TirePolicyController extends AdminController
 
     private TirePolicyService $policyService;
     private TirePositionService $positionService;
+    private TireServiceLocationService $serviceLocationService;
     private TireBrandService $brandService;
     private TireBrandCategoryService $brandCategoryService;
     private TireTypeService $typeService;
@@ -40,6 +43,7 @@ class TirePolicyController extends AdminController
         $this->response->setHeader('X-CSRF-TOKEN', csrf_hash());
         $this->policyService   = service('tirePolicyService');
         $this->positionService = service('tirePositionService');
+        $this->serviceLocationService = service('tireServiceLocationService');
         $this->brandService = service('tireBrandService');
         $this->brandCategoryService = service('tireBrandCategoryService');
         $this->typeService = service('tireTypeService');
@@ -49,18 +53,21 @@ class TirePolicyController extends AdminController
     {
         $canViewPolicy    = $this->canView();
         $canViewPositions = $this->canViewPositions();
+        $canViewServiceLocations = $this->canViewServiceLocations();
         $canViewBrands = $this->canViewBrands();
         $canViewBrandCategories = $this->canViewBrandCategories();
         $canViewTypes = $this->canViewTypes();
-        if (! $canViewPolicy && ! $canViewPositions && ! $canViewBrands && ! $canViewBrandCategories && ! $canViewTypes) {
+        if (! $canViewPolicy && ! $canViewPositions && ! $canViewServiceLocations && ! $canViewBrands && ! $canViewBrandCategories && ! $canViewTypes) {
             return $this->forbidden();
         }
 
         return $this->render('App\Modules\Tire\Views\settings\tire_settings', [
             'parameters'         => $canViewPolicy ? $this->policyService->all() : [],
             'positions'          => $canViewPositions ? $this->positionService->all() : [],
+            'serviceLocations'   => $canViewServiceLocations ? $this->serviceLocationService->all() : [],
             'canViewPolicy'      => $canViewPolicy,
             'canViewPositions'   => $canViewPositions,
+            'canViewServiceLocations' => $canViewServiceLocations,
             'brands'             => $canViewBrands ? $this->brandService->all() : [],
             'brandCategories'    => $canViewBrandCategories ? $this->brandCategoryService->all() : [],
             'types'              => $canViewTypes ? $this->typeService->all() : [],
@@ -71,6 +78,8 @@ class TirePolicyController extends AdminController
             'canDelete'          => $this->canDelete(),
             'canEditPositions'   => $this->canEditPositions(),
             'canDeletePositions' => $this->canDeletePositions(),
+            'canEditServiceLocations' => $this->canEditServiceLocations(),
+            'canDeleteServiceLocations' => $this->canDeleteServiceLocations(),
             'canEditBrands'      => $this->canEditBrands(),
             'canDeleteBrands'   => $this->canDeleteBrands(),
             'canEditBrandCategories' => $this->canEditBrandCategories(),
@@ -273,6 +282,31 @@ class TirePolicyController extends AdminController
         $user = auth()->user();
 
         return $user !== null && $user->can(TirePositionPermissions::DELETE);
+    }
+
+    private function canViewServiceLocations(): bool
+    {
+        $user = auth()->user();
+
+        return $user !== null && $user->can(
+            TireServiceLocationPermissions::VIEW,
+            TireServiceLocationPermissions::EDIT,
+            TireServiceLocationPermissions::DELETE
+        );
+    }
+
+    private function canEditServiceLocations(): bool
+    {
+        $user = auth()->user();
+
+        return $user !== null && $user->can(TireServiceLocationPermissions::EDIT);
+    }
+
+    private function canDeleteServiceLocations(): bool
+    {
+        $user = auth()->user();
+
+        return $user !== null && $user->can(TireServiceLocationPermissions::DELETE);
     }
 
     private function canViewBrands(): bool
