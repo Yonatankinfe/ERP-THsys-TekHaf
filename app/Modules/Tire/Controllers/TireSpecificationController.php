@@ -4,18 +4,18 @@ declare(strict_types=1);
 
 namespace App\Modules\Tire\Controllers;
 
-use App\Modules\Tire\Constants\TireTypePermissions;
+use App\Modules\Tire\Constants\TireSpecificationPermissions;
 use Bonfire\Core\AdminController;
 use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
 use Psr\Log\LoggerInterface;
 
-/** HTTP boundary for reusable Tire Type specification CRUD. */
-class TireTypeController extends AdminController
+/** HTTP boundary for reusable Tire Specification CRUD. */
+class TireSpecificationController extends AdminController
 {
     protected $theme = 'Admin';
 
-    private \App\Modules\Tire\Services\TireTypeService $typeService;
+    private \App\Modules\Tire\Services\TireSpecificationService $specificationService;
     private \App\Modules\Tire\Services\TireBrandService $brandService;
 
     public function initController(RequestInterface $request, ResponseInterface $response, LoggerInterface $logger): void
@@ -23,7 +23,7 @@ class TireTypeController extends AdminController
         parent::initController($request, $response, $logger);
         helper('form');
         $this->response->setHeader('X-CSRF-TOKEN', csrf_hash());
-        $this->typeService = service('tireTypeService');
+        $this->specificationService = service('tireSpecificationService');
         $this->brandService = service('tireBrandService');
     }
 
@@ -33,8 +33,8 @@ class TireTypeController extends AdminController
             return $this->forbidden();
         }
 
-        return $this->render('App\\Modules\\Tire\\Views\\settings\\partials\\_types_table', [
-            'types'     => $this->typeService->all(),
+        return $this->render('App\\Modules\\Tire\\Views\\settings\\partials\\_specifications_table', [
+            'specifications' => $this->specificationService->all(),
             'canEdit'   => $this->canEdit(),
             'canDelete' => $this->canDelete(),
         ]);
@@ -46,10 +46,11 @@ class TireTypeController extends AdminController
             return $this->forbidden();
         }
 
-        return $this->render('App\\Modules\\Tire\\Views\\settings\\partials\\_type_form_modal', [
-            'type'          => null,
-            'brands'        => $this->brandService->forSelect(),
-            'policyDefaults' => $this->typeService->policyDefaults(),
+        return $this->render('App\\Modules\\Tire\\Views\\settings\\partials\\_specification_form_modal', [
+            'specification'  => null,
+            'brands'         => $this->brandService->forSelect(),
+            'items'          => $this->specificationService->itemOptions(),
+            'policyDefaults' => $this->specificationService->policyDefaults(),
         ]);
     }
 
@@ -59,9 +60,9 @@ class TireTypeController extends AdminController
             return $this->forbidden();
         }
 
-        $result = $this->typeService->create($this->request->getPost(), $this->currentUserId());
+        $result = $this->specificationService->create($this->request->getPost(), $this->currentUserId());
 
-        return $result['success'] ? $this->success(lang('Tire.typeCreated')) : $this->failure($result);
+        return $result['success'] ? $this->success(lang('Tire.specificationCreated')) : $this->failure($result);
     }
 
     public function show(string $hashId)
@@ -70,12 +71,12 @@ class TireTypeController extends AdminController
             return $this->forbidden();
         }
 
-        $type = $this->typeService->findByHashId($hashId);
-        if ($type === null) {
-            return $this->response->setStatusCode(404)->setBody('Tire type not found.');
+        $specification = $this->specificationService->findByHashId($hashId);
+        if ($specification === null) {
+            return $this->response->setStatusCode(404)->setBody('Tire specification not found.');
         }
 
-        return $this->render('App\\Modules\\Tire\\Views\\settings\\partials\\_type_show_modal', ['type' => $type]);
+        return $this->render('App\\Modules\\Tire\\Views\\settings\\partials\\_specification_show_modal', ['specification' => $specification]);
     }
 
     public function edit(string $hashId)
@@ -84,15 +85,16 @@ class TireTypeController extends AdminController
             return $this->forbidden();
         }
 
-        $type = $this->typeService->findByHashId($hashId);
-        if ($type === null) {
-            return $this->response->setStatusCode(404)->setBody('Tire type not found.');
+        $specification = $this->specificationService->findByHashId($hashId);
+        if ($specification === null) {
+            return $this->response->setStatusCode(404)->setBody('Tire specification not found.');
         }
 
-        return $this->render('App\\Modules\\Tire\\Views\\settings\\partials\\_type_form_modal', [
-            'type'           => $type,
-            'brands'         => $this->brandService->forSelect($type->brand_hash_id),
-            'policyDefaults' => $this->typeService->policyDefaults(),
+        return $this->render('App\\Modules\\Tire\\Views\\settings\\partials\\_specification_form_modal', [
+            'specification'  => $specification,
+            'brands'         => $this->brandService->forSelect($specification->brand_hash_id),
+            'items'          => $this->specificationService->itemOptions(),
+            'policyDefaults' => $this->specificationService->policyDefaults(),
         ]);
     }
 
@@ -102,9 +104,9 @@ class TireTypeController extends AdminController
             return $this->forbidden();
         }
 
-        $result = $this->typeService->update($hashId, $this->request->getPost(), $this->currentUserId());
+        $result = $this->specificationService->update($hashId, $this->request->getPost(), $this->currentUserId());
 
-        return $result['success'] ? $this->success(lang('Tire.typeUpdated')) : $this->failure($result);
+        return $result['success'] ? $this->success(lang('Tire.specificationUpdated')) : $this->failure($result);
     }
 
     public function deleteModal(string $hashId)
@@ -113,12 +115,12 @@ class TireTypeController extends AdminController
             return $this->forbidden();
         }
 
-        $type = $this->typeService->findByHashId($hashId);
-        if ($type === null) {
-            return $this->response->setStatusCode(404)->setBody('Tire type not found.');
+        $specification = $this->specificationService->findByHashId($hashId);
+        if ($specification === null) {
+            return $this->response->setStatusCode(404)->setBody('Tire specification not found.');
         }
 
-        return $this->render('App\\Modules\\Tire\\Views\\settings\\partials\\_type_delete_modal', ['type' => $type]);
+        return $this->render('App\\Modules\\Tire\\Views\\settings\\partials\\_specification_delete_modal', ['specification' => $specification]);
     }
 
     public function remove(string $hashId)
@@ -127,9 +129,9 @@ class TireTypeController extends AdminController
             return $this->forbidden();
         }
 
-        return $this->typeService->delete($hashId)
-            ? $this->success(lang('Tire.typeRemoved'))
-            : $this->failure(['message' => lang('Tire.typeRemoveFailed')]);
+        return $this->specificationService->delete($hashId)
+            ? $this->success(lang('Tire.specificationRemoved'))
+            : $this->failure(['message' => lang('Tire.specificationRemoveFailed')]);
     }
 
     private function canView(): bool
@@ -137,20 +139,20 @@ class TireTypeController extends AdminController
         $user = auth()->user();
 
         return $user !== null && $user->can(
-            TireTypePermissions::VIEW,
-            TireTypePermissions::EDIT,
-            TireTypePermissions::DELETE
+            TireSpecificationPermissions::VIEW,
+            TireSpecificationPermissions::EDIT,
+            TireSpecificationPermissions::DELETE
         );
     }
 
     private function canEdit(): bool
     {
-        return auth()->user()?->can(TireTypePermissions::EDIT) ?? false;
+        return auth()->user()?->can(TireSpecificationPermissions::EDIT) ?? false;
     }
 
     private function canDelete(): bool
     {
-        return auth()->user()?->can(TireTypePermissions::DELETE) ?? false;
+        return auth()->user()?->can(TireSpecificationPermissions::DELETE) ?? false;
     }
 
     private function currentUserId(): ?int
@@ -162,7 +164,7 @@ class TireTypeController extends AdminController
 
     private function failure(array $result)
     {
-        $messages = $result['errors'] ?? [$result['message'] ?? lang('Tire.typeOperationFailed')];
+        $messages = $result['errors'] ?? [$result['message'] ?? lang('Tire.specificationOperationFailed')];
         $message = implode(' ', array_map(static fn ($error): string => (string) $error, $messages));
 
         if ($this->isHtmxRequest()) {
@@ -177,7 +179,7 @@ class TireTypeController extends AdminController
         if ($this->isHtmxRequest()) {
             $this->response->setHeader('HX-Trigger', json_encode([
                 'closeModal'       => null,
-                'tireTypesChanged' => null,
+                'tireSpecificationsChanged' => null,
             ], JSON_THROW_ON_ERROR));
 
             return $this->response->setBody(alert('success', $message));

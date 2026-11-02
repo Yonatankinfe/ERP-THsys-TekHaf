@@ -7,12 +7,13 @@ namespace App\Modules\Tire\Entities;
 use CodeIgniter\Entity\Entity;
 
 /** Technical specification for a tire model, not an individual serialized tire. */
-class TireType extends Entity
+class TireSpecification extends Entity
 {
     protected $casts = [
         'id'                         => 'integer',
         'hash_id'                    => 'string',
         'brand_id'                   => 'integer',
+        'item_id'                    => '?integer',
         'ply_rating'                 => 'integer',
         'standard_pressure'          => '?float',
         'effective_standard_pressure' => '?float',

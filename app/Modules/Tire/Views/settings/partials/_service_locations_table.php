@@ -34,21 +34,16 @@
             <table class="table align-middle mb-0" id="tire-service-location-table" dir="ltr">
                 <thead>
                     <tr>
-                        <th scope="col"><?= lang('Tire.serviceLocationId') ?></th>
                         <th scope="col"><?= lang('Tire.branchName') ?></th>
                         <th scope="col"><?= lang('Tire.location') ?></th>
                         <th scope="col"><?= lang('Tire.tireServicePoint') ?></th>
                         <th scope="col"><?= lang('Tire.status') ?></th>
-                        <th scope="col"><?= lang('Tire.remarks') ?></th>
                         <th scope="col" class="text-end" style="width:90px;"><?= lang('Tire.actions') ?></th>
                     </tr>
                 </thead>
                 <tbody>
                     <?php foreach ($serviceLocations as $serviceLocation): ?>
                         <tr>
-                            <td class="text-nowrap small text-muted" data-label="<?= esc(lang('Tire.serviceLocationId')) ?>" data-order="<?= (int) $serviceLocation->id ?>">
-                                #<?= esc(str_pad((string) $serviceLocation->id, 6, '0', STR_PAD_LEFT)) ?>
-                            </td>
                             <td data-label="<?= esc(lang('Tire.branchName')) ?>">
                                 <span class="fw-medium"><?= esc($serviceLocation->branch_name) ?></span>
                             </td>
@@ -57,20 +52,15 @@
                                 <?php if ($serviceLocation->is_tire_service_point): ?>
                                     <span class="badge badge-subtle theme-success"><?= lang('Tire.approved') ?></span>
                                 <?php else: ?>
-                                    <span class="badge rounded-pill px-3 py-2 bg-secondary-subtle text-secondary-emphasis"><?= lang('Tire.notApproved') ?></span>
+                                    <span class="badge badge-subtle theme-secondary"><?= lang('Tire.notApproved') ?></span>
                                 <?php endif; ?>
                             </td>
                             <td data-label="<?= esc(lang('Tire.status')) ?>">
                                 <?php if ($serviceLocation->is_active): ?>
                                     <span class="badge badge-subtle theme-success"><?= lang('Tire.active') ?></span>
                                 <?php else: ?>
-                                    <span class="badge rounded-pill px-3 py-2 bg-secondary-subtle text-secondary-emphasis"><?= lang('Tire.inactive') ?></span>
+                                    <span class="badge badge-subtle theme-secondary"><?= lang('Tire.inactive') ?></span>
                                 <?php endif; ?>
-                            </td>
-                            <td data-label="<?= esc(lang('Tire.remarks')) ?>">
-                                <span class="d-inline-block text-truncate tire-service-location-remarks" title="<?= esc($serviceLocation->remarks ?? '') ?>">
-                                    <?= esc($serviceLocation->remarks ?: '—') ?>
-                                </span>
                             </td>
                             <td class="text-end text-nowrap align-middle" data-label="<?= esc(lang('Tire.actions')) ?>">
                                 <div class="dropdown">

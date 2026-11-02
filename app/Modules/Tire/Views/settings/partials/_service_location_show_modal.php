@@ -1,7 +1,7 @@
 <div class="modal-backdrop fade" id="modal-backdrop" style="display:block;" aria-hidden="true"></div>
-<div class="modal fade d-block" id="modal" tabindex="-1" role="dialog" aria-modal="true"
+<div class="modal fade d-block tire-policy-show-modal" id="modal" tabindex="-1" role="dialog" aria-modal="true"
     aria-labelledby="tireServiceLocationShowTitle" style="display:block;">
-    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content rounded-4 shadow-lg border-0 tire-policy-form-modal__content tire-service-location-modal-content">
             <div class="modal-header border-0 px-4 pt-4 pb-2 position-relative">
                 <div class="d-flex align-items-center gap-3 mt-2">
@@ -31,7 +31,7 @@
                                 <?php if ($serviceLocation->is_tire_service_point): ?>
                                     <span class="badge badge-subtle theme-success"><?= lang('Tire.approved') ?></span>
                                 <?php else: ?>
-                                    <span class="badge rounded-pill px-3 py-2 bg-secondary-subtle text-secondary-emphasis"><?= lang('Tire.notApproved') ?></span>
+                                    <span class="badge badge-subtle theme-secondary"><?= lang('Tire.notApproved') ?></span>
                                 <?php endif; ?>
                             </div>
                             <div class="col-sm-6">
@@ -39,7 +39,7 @@
                                 <?php if ($serviceLocation->is_active): ?>
                                     <span class="badge badge-subtle theme-success"><?= lang('Tire.active') ?></span>
                                 <?php else: ?>
-                                    <span class="badge rounded-pill px-3 py-2 bg-secondary-subtle text-secondary-emphasis"><?= lang('Tire.inactive') ?></span>
+                                    <span class="badge badge-subtle theme-secondary"><?= lang('Tire.inactive') ?></span>
                                 <?php endif; ?>
                             </div>
                             <div class="col-12">

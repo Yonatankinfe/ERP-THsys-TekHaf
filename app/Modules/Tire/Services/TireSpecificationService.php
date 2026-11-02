@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Modules\Tire\Services;
 
-use App\Modules\Tire\Entities\TireType;
-use App\Modules\Tire\Models\TireTypesModel;
+use App\Modules\Tire\Entities\TireSpecification;
+use App\Modules\Tire\Models\TireSpecificationsModel;
 use Throwable;
 
 /** Validation and policy-default behavior for reusable tire specifications. */
-class TireTypeService
+class TireSpecificationService
 {
     private const TUBE_TYPES = ['tube', 'tubeless'];
     private const AXLE_TYPES = ['steering', 'drive', 'trailer', 'spare'];
@@ -20,19 +20,19 @@ class TireTypeService
     ];
 
     public function __construct(
-        private TireTypesModel $model,
+        private TireSpecificationsModel $model,
         private TireBrandService $brandService,
         private TirePolicyService $policyService
     ) {
     }
 
-    /** @return list<TireType> */
+    /** @return list<TireSpecification> */
     public function all(): array
     {
         return $this->applyPolicyDefaults($this->model->getAllOrdered());
     }
 
-    /** Only active tire types on active brands are offered for new tire registration. */
+    /** Only active tire specifications on active brands are offered for new tire registration. */
     public function forSelect(): array
     {
         return $this->applyPolicyDefaults($this->model->getActiveForSelect());
@@ -71,11 +71,24 @@ class TireTypeService
         return $defaults;
     }
 
-    public function findByHashId(string $hashId): ?TireType
+    /**
+     * Inventory items offered in the specification item dropdown.
+     *
+     * @return list<\App\Modules\Items\Entities\Item>
+     */
+    public function itemOptions(): array
     {
-        $type = $this->model->findByHashId($hashId);
+        return model(\App\Modules\Items\Models\ItemModel::class)
+            ->select('id, code, title')
+            ->orderBy('title', 'ASC')
+            ->findAll();
+    }
 
-        return $type === null ? null : $this->applyPolicyDefaults([$type])[0];
+    public function findByHashId(string $hashId): ?TireSpecification
+    {
+        $specification = $this->model->findByHashId($hashId);
+
+        return $specification === null ? null : $this->applyPolicyDefaults([$specification])[0];
     }
 
     /** @return array{success: bool, errors?: list<string>, message?: string} */
@@ -87,44 +100,44 @@ class TireTypeService
     /** @return array{success: bool, errors?: list<string>, message?: string} */
     public function update(string $hashId, array $input, ?int $userId): array
     {
-        $type = $this->model->findByHashId($hashId);
-        if ($type === null) {
-            return ['success' => false, 'message' => 'Tire type not found.'];
+        $specification = $this->model->findByHashId($hashId);
+        if ($specification === null) {
+            return ['success' => false, 'message' => 'Tire specification not found.'];
         }
 
-        return $this->save((int) $type->id, $input, $userId, (int) $type->brand_id);
+        return $this->save((int) $specification->id, $input, $userId, (int) $specification->brand_id);
     }
 
     public function delete(string $hashId): bool
     {
-        $type = $this->model->findByHashId($hashId);
+        $specification = $this->model->findByHashId($hashId);
 
-        return $type !== null && $this->model->delete((int) $type->id);
+        return $specification !== null && $this->model->delete((int) $specification->id);
     }
 
-    /** @param list<TireType> $types
-     *  @return list<TireType>
+    /** @param list<TireSpecification> $specifications
+     *  @return list<TireSpecification>
      */
-    private function applyPolicyDefaults(array $types): array
+    private function applyPolicyDefaults(array $specifications): array
     {
         $defaults = $this->policyDefaults();
-        foreach ($types as $type) {
-            $type->effective_standard_pressure = $type->standard_pressure ?? $defaults['standard_tire_pressure'];
-            $type->standard_pressure_unit = $defaults['standard_tire_pressure_unit'];
-            $type->effective_minimum_truck_tread_mm = $type->minimum_truck_tread_mm ?? $defaults['minimum_truck_tread_depth'];
-            $type->minimum_truck_tread_unit = $defaults['minimum_truck_tread_unit'];
-            $type->effective_minimum_trailer_tread_mm = $type->minimum_trailer_tread_mm ?? $defaults['minimum_trailer_tread_depth'];
-            $type->minimum_trailer_tread_unit = $defaults['minimum_trailer_tread_unit'];
+        foreach ($specifications as $specification) {
+            $specification->effective_standard_pressure = $specification->standard_pressure ?? $defaults['standard_tire_pressure'];
+            $specification->standard_pressure_unit = $defaults['standard_tire_pressure_unit'];
+            $specification->effective_minimum_truck_tread_mm = $specification->minimum_truck_tread_mm ?? $defaults['minimum_truck_tread_depth'];
+            $specification->minimum_truck_tread_unit = $defaults['minimum_truck_tread_unit'];
+            $specification->effective_minimum_trailer_tread_mm = $specification->minimum_trailer_tread_mm ?? $defaults['minimum_trailer_tread_depth'];
+            $specification->minimum_trailer_tread_unit = $defaults['minimum_trailer_tread_unit'];
         }
 
-        return $types;
+        return $specifications;
     }
 
     /** @return array{success: bool, errors?: list<string>, message?: string} */
     private function save(?int $id, array $input, ?int $userId, ?int $existingBrandId = null): array
     {
         foreach ([
-            'brand_hash_id', 'description', 'tire_size', 'pattern', 'tube_type', 'standard_pressure',
+            'brand_hash_id', 'item_id', 'description', 'tire_size', 'pattern', 'tube_type', 'standard_pressure',
             'expected_distance_km', 'minimum_truck_tread_mm', 'minimum_trailer_tread_mm', 'is_active',
         ] as $field) {
             $input[$field] = trim((string) ($input[$field] ?? ''));
@@ -136,6 +149,7 @@ class TireTypeService
         $validation = \Config\Services::validation();
         $validation->setRules([
             'brand_hash_id'          => ['label' => 'Brand', 'rules' => 'required|max_length[40]'],
+            'item_id'                => ['label' => 'Item', 'rules' => 'permit_empty|is_natural_no_zero|is_not_unique[items.id]'],
             'description'            => ['label' => 'Description', 'rules' => 'permit_empty|max_length[2000]'],
             'tire_size'              => ['label' => 'Tire size', 'rules' => 'required|min_length[3]|max_length[50]'],
             'ply_rating'             => ['label' => 'Ply rating', 'rules' => 'required|integer|greater_than[0]|max_length[3]'],
@@ -198,6 +212,7 @@ class TireTypeService
 
         $data = [
             'brand_id'                 => (int) $brand->id,
+            'item_id'                  => $input['item_id'] !== '' ? (int) $input['item_id'] : null,
             'description'              => $input['description'] !== '' ? $input['description'] : null,
             'tire_size'                => $input['tire_size'],
             'ply_rating'               => $plyRating,
@@ -222,11 +237,11 @@ class TireTypeService
 
             return $saved
                 ? ['success' => true]
-                : ['success' => false, 'message' => 'Tire type could not be saved.'];
+                : ['success' => false, 'message' => 'Tire specification could not be saved.'];
         } catch (Throwable $exception) {
-            log_message('error', 'Tire type save failed: {message}', ['message' => $exception->getMessage()]);
+            log_message('error', 'Tire specification save failed: {message}', ['message' => $exception->getMessage()]);
 
-            return ['success' => false, 'message' => 'Tire type could not be saved.'];
+            return ['success' => false, 'message' => 'Tire specification could not be saved.'];
         }
     }
 }

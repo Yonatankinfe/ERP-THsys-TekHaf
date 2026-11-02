@@ -621,9 +621,9 @@ class AuthGroups extends BonfireAuthGroups
         "tirebrandcategory.view" => "Can view Tire Brand Category settings and categories",
         "tirebrandcategory.edit" => "Can create, edit, and activate or deactivate Tire Brand Categories",
         "tirebrandcategory.delete" => "Can remove Tire Brand Categories",
-        "tiretype.view" => "Can view Tire Type specifications",
-        "tiretype.edit" => "Can create, edit, and activate or deactivate Tire Types",
-        "tiretype.delete" => "Can remove Tire Types",
+        "tirespecification.view" => "Can view Tire Specifications",
+        "tirespecification.edit" => "Can create, edit, and activate or deactivate Tire Specifications",
+        "tirespecification.delete" => "Can remove Tire Specifications",
         // vehicle identification module related permissions:
         "vehicleidentification.list" =>
             "Can view list of vehicle identification",
@@ -1097,7 +1097,7 @@ class AuthGroups extends BonfireAuthGroups
             "tireservicelocation.*",
             "tirebrand.*",
             "tirebrandcategory.*",
-            "tiretype.*"
+            "tirespecification.*"
         ],
        
         "admin" => [
@@ -1166,9 +1166,9 @@ class AuthGroups extends BonfireAuthGroups
             "tirebrandcategory.view",
             "tirebrandcategory.edit",
             "tirebrandcategory.delete",
-            "tiretype.view",
-            "tiretype.edit",
-            "tiretype.delete",
+            "tirespecification.view",
+            "tirespecification.edit",
+            "tirespecification.delete",
         ],
         "developer" => [
             "admin.access",
@@ -1207,9 +1207,9 @@ class AuthGroups extends BonfireAuthGroups
             "tirebrandcategory.view",
             "tirebrandcategory.edit",
             "tirebrandcategory.delete",
-            "tiretype.view",
-            "tiretype.edit",
-            "tiretype.delete"
+            "tirespecification.view",
+            "tirespecification.edit",
+            "tirespecification.delete"
         ],
         "user" => [],
         "beta" => ["beta.access"],

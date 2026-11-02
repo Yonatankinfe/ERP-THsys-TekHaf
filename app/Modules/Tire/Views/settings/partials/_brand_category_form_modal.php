@@ -37,7 +37,6 @@ $selectedDefaults = $defaults[$basis] ?? ['truck_limit_km' => null, 'total_life_
                                     <label class="form-label fw-medium" for="brand_category_name"><?= lang('Tire.brandCategoryName') ?> *</label>
                                     <input class="form-control rounded-3" id="brand_category_name" name="category_name" type="text" maxlength="100" required autocomplete="off"
                                         value="<?= esc(old('category_name', $category->category_name ?? '')) ?>" placeholder="<?= esc(lang('Tire.brandCategoryName')) ?>">
-                                    <div class="form-text"><?= lang('Tire.categoryExamples') ?></div>
                                 </div>
                                 <div class="col-md-6">
                                     <label class="form-label fw-medium" for="brand_category_basis"><?= lang('Tire.policyBasis') ?> *</label>
@@ -46,7 +45,6 @@ $selectedDefaults = $defaults[$basis] ?? ['truck_limit_km' => null, 'total_life_
                                         <option value="china" <?= $basis === 'china' ? 'selected' : '' ?>><?= lang('Tire.chinaPolicy') ?></option>
                                         <option value="custom" <?= $basis === 'custom' ? 'selected' : '' ?>><?= lang('Tire.customLimits') ?></option>
                                     </select>
-                                    <div class="form-text"><?= lang('Tire.policyBasisHint') ?></div>
                                 </div>
                                 <div class="col-12" id="brand-category-policy-defaults" data-category-policy-defaults="<?= esc(json_encode($defaults, JSON_THROW_ON_ERROR), 'attr') ?>">
                                     <div class="rounded-3 border bg-light-subtle p-3">

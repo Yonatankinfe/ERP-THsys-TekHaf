@@ -9,13 +9,13 @@ use App\Modules\Tire\Constants\TirePositionPermissions;
 use App\Modules\Tire\Constants\TireServiceLocationPermissions;
 use App\Modules\Tire\Constants\TireBrandPermissions;
 use App\Modules\Tire\Constants\TireBrandCategoryPermissions;
-use App\Modules\Tire\Constants\TireTypePermissions;
+use App\Modules\Tire\Constants\TireSpecificationPermissions;
 use App\Modules\Tire\Services\TireBrandService;
 use App\Modules\Tire\Services\TireBrandCategoryService;
 use App\Modules\Tire\Services\TirePolicyService;
 use App\Modules\Tire\Services\TirePositionService;
 use App\Modules\Tire\Services\TireServiceLocationService;
-use App\Modules\Tire\Services\TireTypeService;
+use App\Modules\Tire\Services\TireSpecificationService;
 use Bonfire\Core\AdminController;
 use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
@@ -31,7 +31,7 @@ class TirePolicyController extends AdminController
     private TireServiceLocationService $serviceLocationService;
     private TireBrandService $brandService;
     private TireBrandCategoryService $brandCategoryService;
-    private TireTypeService $typeService;
+    private TireSpecificationService $specificationService;
 
     public function initController(
         RequestInterface $request,
@@ -46,7 +46,7 @@ class TirePolicyController extends AdminController
         $this->serviceLocationService = service('tireServiceLocationService');
         $this->brandService = service('tireBrandService');
         $this->brandCategoryService = service('tireBrandCategoryService');
-        $this->typeService = service('tireTypeService');
+        $this->specificationService = service('tireSpecificationService');
     }
 
     public function index()
@@ -56,8 +56,8 @@ class TirePolicyController extends AdminController
         $canViewServiceLocations = $this->canViewServiceLocations();
         $canViewBrands = $this->canViewBrands();
         $canViewBrandCategories = $this->canViewBrandCategories();
-        $canViewTypes = $this->canViewTypes();
-        if (! $canViewPolicy && ! $canViewPositions && ! $canViewServiceLocations && ! $canViewBrands && ! $canViewBrandCategories && ! $canViewTypes) {
+        $canViewSpecifications = $this->canViewSpecifications();
+        if (! $canViewPolicy && ! $canViewPositions && ! $canViewServiceLocations && ! $canViewBrands && ! $canViewBrandCategories && ! $canViewSpecifications) {
             return $this->forbidden();
         }
 
@@ -70,10 +70,10 @@ class TirePolicyController extends AdminController
             'canViewServiceLocations' => $canViewServiceLocations,
             'brands'             => $canViewBrands ? $this->brandService->all() : [],
             'brandCategories'    => $canViewBrandCategories ? $this->brandCategoryService->all() : [],
-            'types'              => $canViewTypes ? $this->typeService->all() : [],
+            'specifications'        => $canViewSpecifications ? $this->specificationService->all() : [],
             'canViewBrands'      => $canViewBrands,
             'canViewBrandCategories' => $canViewBrandCategories,
-            'canViewTypes'       => $canViewTypes,
+            'canViewSpecifications' => $canViewSpecifications,
             'canEdit'            => $this->canEdit(),
             'canDelete'          => $this->canDelete(),
             'canEditPositions'   => $this->canEditPositions(),
@@ -84,8 +84,8 @@ class TirePolicyController extends AdminController
             'canDeleteBrands'   => $this->canDeleteBrands(),
             'canEditBrandCategories' => $this->canEditBrandCategories(),
             'canDeleteBrandCategories' => $this->canDeleteBrandCategories(),
-            'canEditTypes'       => $this->canEditTypes(),
-            'canDeleteTypes'     => $this->canDeleteTypes(),
+            'canEditSpecifications' => $this->canEditSpecifications(),
+            'canDeleteSpecifications' => $this->canDeleteSpecifications(),
         ]);
     }
 
@@ -225,7 +225,7 @@ class TirePolicyController extends AdminController
                 'tirePolicyChanged'           => null,
                 'tireBrandCategoriesChanged' => null,
                 'tireBrandsChanged'          => null,
-                'tireTypesChanged'           => null,
+                'tireSpecificationsChanged' => null,
             ], JSON_THROW_ON_ERROR));
 
             return $this->response->setBody(alert('success', lang('Tire.statusUpdated')));
@@ -359,29 +359,29 @@ class TirePolicyController extends AdminController
         return $user !== null && $user->can(TireBrandCategoryPermissions::DELETE);
     }
 
-    private function canViewTypes(): bool
+    private function canViewSpecifications(): bool
     {
         $user = auth()->user();
 
         return $user !== null && $user->can(
-            TireTypePermissions::VIEW,
-            TireTypePermissions::EDIT,
-            TireTypePermissions::DELETE
+            TireSpecificationPermissions::VIEW,
+            TireSpecificationPermissions::EDIT,
+            TireSpecificationPermissions::DELETE
         );
     }
 
-    private function canEditTypes(): bool
+    private function canEditSpecifications(): bool
     {
         $user = auth()->user();
 
-        return $user !== null && $user->can(TireTypePermissions::EDIT);
+        return $user !== null && $user->can(TireSpecificationPermissions::EDIT);
     }
 
-    private function canDeleteTypes(): bool
+    private function canDeleteSpecifications(): bool
     {
         $user = auth()->user();
 
-        return $user !== null && $user->can(TireTypePermissions::DELETE);
+        return $user !== null && $user->can(TireSpecificationPermissions::DELETE);
     }
 
     private function currentUserId(): ?int
@@ -426,7 +426,7 @@ class TirePolicyController extends AdminController
                 'tirePolicyChanged'           => null,
                 'tireBrandCategoriesChanged' => null,
                 'tireBrandsChanged'          => null,
-                'tireTypesChanged'           => null,
+                'tireSpecificationsChanged' => null,
             ], JSON_THROW_ON_ERROR));
 
             return $this->response->setBody(alert('success', $message));

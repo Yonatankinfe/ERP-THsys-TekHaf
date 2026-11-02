@@ -9,7 +9,7 @@ use App\Modules\Tire\Constants\TireBrandPermissions;
 use App\Modules\Tire\Constants\TirePolicyPermissions;
 use App\Modules\Tire\Constants\TirePositionPermissions;
 use App\Modules\Tire\Constants\TireServiceLocationPermissions;
-use App\Modules\Tire\Constants\TireTypePermissions;
+use App\Modules\Tire\Constants\TireSpecificationPermissions;
 use Bonfire\Core\BaseModule;
 use Bonfire\Menus\MenuItem;
 
@@ -35,9 +35,9 @@ final class Module extends BaseModule
             TireBrandCategoryPermissions::VIEW,
             TireBrandCategoryPermissions::EDIT,
             TireBrandCategoryPermissions::DELETE,
-            TireTypePermissions::VIEW,
-            TireTypePermissions::EDIT,
-            TireTypePermissions::DELETE
+            TireSpecificationPermissions::VIEW,
+            TireSpecificationPermissions::EDIT,
+            TireSpecificationPermissions::DELETE
         )) {
             return;
         }

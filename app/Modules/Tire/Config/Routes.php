@@ -113,21 +113,21 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Tire\Controllers'], stat
         'filter' => 'csrf',
     ]);
 
-    $routes->get('settings/tire-setting/types/table', 'TireTypeController::table', ['as' => 'tire-type-table']);
-    $routes->get('settings/tire-setting/types/add', 'TireTypeController::add', ['as' => 'tire-type-add']);
-    $routes->post('settings/tire-setting/types/store', 'TireTypeController::store', [
-        'as'     => 'tire-type-store',
+    $routes->get('settings/tire-setting/specifications/table', 'TireSpecificationController::table', ['as' => 'tire-specification-table']);
+    $routes->get('settings/tire-setting/specifications/add', 'TireSpecificationController::add', ['as' => 'tire-specification-add']);
+    $routes->post('settings/tire-setting/specifications/store', 'TireSpecificationController::store', [
+        'as'     => 'tire-specification-store',
         'filter' => 'csrf',
     ]);
-    $routes->get('settings/tire-setting/types/(:segment)/show', 'TireTypeController::show/$1', ['as' => 'tire-type-show']);
-    $routes->get('settings/tire-setting/types/(:segment)/edit', 'TireTypeController::edit/$1', ['as' => 'tire-type-edit']);
-    $routes->post('settings/tire-setting/types/(:segment)/update', 'TireTypeController::update/$1', [
-        'as'     => 'tire-type-update',
+    $routes->get('settings/tire-setting/specifications/(:segment)/show', 'TireSpecificationController::show/$1', ['as' => 'tire-specification-show']);
+    $routes->get('settings/tire-setting/specifications/(:segment)/edit', 'TireSpecificationController::edit/$1', ['as' => 'tire-specification-edit']);
+    $routes->post('settings/tire-setting/specifications/(:segment)/update', 'TireSpecificationController::update/$1', [
+        'as'     => 'tire-specification-update',
         'filter' => 'csrf',
     ]);
-    $routes->get('settings/tire-setting/types/(:segment)/delete', 'TireTypeController::deleteModal/$1', ['as' => 'tire-type-delete-modal']);
-    $routes->post('settings/tire-setting/types/(:segment)/remove', 'TireTypeController::remove/$1', [
-        'as'     => 'tire-type-remove',
+    $routes->get('settings/tire-setting/specifications/(:segment)/delete', 'TireSpecificationController::deleteModal/$1', ['as' => 'tire-specification-delete-modal']);
+    $routes->post('settings/tire-setting/specifications/(:segment)/remove', 'TireSpecificationController::remove/$1', [
+        'as'     => 'tire-specification-remove',
         'filter' => 'csrf',
     ]);
 });

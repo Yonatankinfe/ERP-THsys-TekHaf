@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace App\Modules\Tire\Models;
 
-use App\Modules\Tire\Entities\TireType;
+use App\Modules\Tire\Entities\TireSpecification;
 use CodeIgniter\Model;
 
 /** Data access for tire model specifications. */
-class TireTypesModel extends Model
+class TireSpecificationsModel extends Model
 {
-    protected $table          = 'tire_types';
+    protected $table          = 'tire_specifications';
     protected $primaryKey     = 'id';
-    protected $returnType     = TireType::class;
+    protected $returnType     = TireSpecification::class;
     protected $useSoftDeletes = true;
     protected $useTimestamps  = true;
     protected $createdField   = 'created_at';
@@ -21,6 +21,7 @@ class TireTypesModel extends Model
     protected $allowedFields  = [
         'hash_id',
         'brand_id',
+        'item_id',
         'description',
         'tire_size',
         'ply_rating',
@@ -36,19 +37,20 @@ class TireTypesModel extends Model
         'updated_by',
     ];
 
-    public function findByHashId(string $hashId): ?TireType
+    public function findByHashId(string $hashId): ?TireSpecification
     {
         if ($hashId === '') {
             return null;
         }
 
-        $row = $this->select('tire_types.*, tire_brands.brand_name, tire_brands.hash_id AS brand_hash_id, tire_brands.is_active AS brand_is_active')
-            ->join('tire_brands', 'tire_brands.id = tire_types.brand_id', 'left')
-            ->where('tire_types.hash_id', $hashId)
-            ->where('tire_types.deleted_at', null)
+        $row = $this->select('tire_specifications.*, tire_brands.brand_name, tire_brands.hash_id AS brand_hash_id, tire_brands.is_active AS brand_is_active, items.code AS item_code, items.title AS item_title')
+            ->join('tire_brands', 'tire_brands.id = tire_specifications.brand_id', 'left')
+            ->join('items', 'items.id = tire_specifications.item_id', 'left')
+            ->where('tire_specifications.hash_id', $hashId)
+            ->where('tire_specifications.deleted_at', null)
             ->first();
 
-        return $row instanceof TireType ? $row : null;
+        return $row instanceof TireSpecification ? $row : null;
     }
 
     public function generateUniqueHashId(): string
@@ -60,35 +62,37 @@ class TireTypesModel extends Model
         return $hashId;
     }
 
-    /** @return list<TireType> */
+    /** @return list<TireSpecification> */
     public function getAllOrdered(): array
     {
         return $this->builder()
-            ->select('tire_types.*, tire_brands.brand_name, tire_brands.hash_id AS brand_hash_id, tire_brands.is_active AS brand_is_active')
-            ->join('tire_brands', 'tire_brands.id = tire_types.brand_id', 'left')
-            ->where('tire_types.deleted_at', null)
+            ->select('tire_specifications.*, tire_brands.brand_name, tire_brands.hash_id AS brand_hash_id, tire_brands.is_active AS brand_is_active, items.code AS item_code, items.title AS item_title')
+            ->join('tire_brands', 'tire_brands.id = tire_specifications.brand_id', 'left')
+            ->join('items', 'items.id = tire_specifications.item_id', 'left')
+            ->where('tire_specifications.deleted_at', null)
             ->orderBy('tire_brands.brand_name', 'ASC')
-            ->orderBy('tire_types.tire_size', 'ASC')
-            ->orderBy('tire_types.ply_rating', 'ASC')
-            ->orderBy('tire_types.pattern', 'ASC')
+            ->orderBy('tire_specifications.tire_size', 'ASC')
+            ->orderBy('tire_specifications.ply_rating', 'ASC')
+            ->orderBy('tire_specifications.pattern', 'ASC')
             ->get()
             ->getResult($this->returnType);
     }
 
-    /** @return list<TireType> Active types on active brands only. */
+    /** @return list<TireSpecification> Active types on active brands only. */
     public function getActiveForSelect(): array
     {
         return $this->builder()
-            ->select('tire_types.*, tire_brands.brand_name, tire_brands.hash_id AS brand_hash_id, tire_brands.is_active AS brand_is_active')
-            ->join('tire_brands', 'tire_brands.id = tire_types.brand_id', 'inner')
-            ->where('tire_types.deleted_at', null)
-            ->where('tire_types.is_active', 1)
+            ->select('tire_specifications.*, tire_brands.brand_name, tire_brands.hash_id AS brand_hash_id, tire_brands.is_active AS brand_is_active, items.code AS item_code, items.title AS item_title')
+            ->join('tire_brands', 'tire_brands.id = tire_specifications.brand_id', 'inner')
+            ->join('items', 'items.id = tire_specifications.item_id', 'left')
+            ->where('tire_specifications.deleted_at', null)
+            ->where('tire_specifications.is_active', 1)
             ->where('tire_brands.deleted_at', null)
             ->where('tire_brands.is_active', 1)
             ->orderBy('tire_brands.brand_name', 'ASC')
-            ->orderBy('tire_types.tire_size', 'ASC')
-            ->orderBy('tire_types.ply_rating', 'ASC')
-            ->orderBy('tire_types.pattern', 'ASC')
+            ->orderBy('tire_specifications.tire_size', 'ASC')
+            ->orderBy('tire_specifications.ply_rating', 'ASC')
+            ->orderBy('tire_specifications.pattern', 'ASC')
             ->get()
             ->getResult($this->returnType);
     }

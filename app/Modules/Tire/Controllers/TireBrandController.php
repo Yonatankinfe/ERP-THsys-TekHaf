@@ -153,7 +153,7 @@ class TireBrandController extends AdminController
         if ($this->isHtmxRequest()) {
             $this->response->setHeader('HX-Trigger', json_encode([
                 'tireBrandsChanged' => null,
-                'tireTypesChanged'  => null,
+                'tireSpecificationsChanged'  => null,
             ], JSON_THROW_ON_ERROR));
 
             return $this->response->setBody(alert('success', lang('Tire.brandStatusUpdated')));
@@ -204,7 +204,7 @@ class TireBrandController extends AdminController
             $this->response->setHeader('HX-Trigger', json_encode([
                 'closeModal'       => null,
                 'tireBrandsChanged' => null,
-                'tireTypesChanged' => null,
+                'tireSpecificationsChanged' => null,
             ], JSON_THROW_ON_ERROR));
 
             return $this->response->setBody(alert('success', $message));

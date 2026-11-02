@@ -52,7 +52,7 @@ $sideLabels = [
                             </div>
                             <div class="col-sm-6">
                                 <div class="small text-muted mb-1"><?= lang('Tire.status') ?></div>
-                                <span class="<?= $position->is_active ? 'badge badge-subtle theme-success' : 'badge rounded-pill px-3 py-2 bg-secondary-subtle text-secondary-emphasis' ?>">
+                                <span class="<?= $position->is_active ? 'badge badge-subtle theme-success' : 'badge badge-subtle theme-secondary' ?>">
                                     <?= $position->is_active ? lang('Tire.active') : lang('Tire.inactive') ?>
                                 </span>
                             </div>

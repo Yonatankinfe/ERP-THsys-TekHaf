@@ -48,22 +48,28 @@
                         ?>
                         <tr>
                             <td data-label="<?= esc(lang('Tire.brandCategoryName')) ?>">
-                                <div class="fw-semibold text-dark"><?= esc($category->category_name) ?></div>
-                                <?php if ($category->remarks): ?><div class="small text-muted text-truncate" title="<?= esc($category->remarks) ?>"><?= esc($category->remarks) ?></div><?php endif; ?>
+                                <div class="tire-card-cell">
+                                    <div class="fw-semibold text-dark"><?= esc($category->category_name) ?></div>
+                                    <?php if ($category->remarks): ?><div class="small text-muted text-truncate" title="<?= esc($category->remarks) ?>"><?= esc($category->remarks) ?></div><?php endif; ?>
+                                </div>
                             </td>
                             <td data-label="<?= esc(lang('Tire.policyBasis')) ?>">
-                                <span class="badge rounded-pill bg-primary-subtle text-primary-emphasis px-3 py-2"><?= esc($basisLabels[$category->policy_basis] ?? ucfirst((string) $category->policy_basis)) ?></span>
+                                <span class="badge badge-subtle theme-primary"><?= esc($basisLabels[$category->policy_basis] ?? ucfirst((string) $category->policy_basis)) ?></span>
                             </td>
                             <td class="text-nowrap" data-label="<?= esc(lang('Tire.truckLimitKm')) ?>">
-                                <?= $truckLimit !== null ? number_format((int) $truckLimit) . ' km' : '—' ?>
-                                <?php if ($category->policy_basis !== 'custom'): ?><div class="small text-muted"><?= lang('Tire.policyDefault') ?></div><?php endif; ?>
+                                <div class="tire-card-cell">
+                                    <div><?= $truckLimit !== null ? number_format((int) $truckLimit) . ' km' : '—' ?></div>
+                                    <?php if ($category->policy_basis !== 'custom'): ?><div class="small text-muted"><?= lang('Tire.policyDefault') ?></div><?php endif; ?>
+                                </div>
                             </td>
                             <td class="text-nowrap" data-label="<?= esc(lang('Tire.totalLifeKm')) ?>">
-                                <?= $totalLife !== null ? number_format((int) $totalLife) . ' km' : '—' ?>
-                                <?php if ($category->policy_basis !== 'custom'): ?><div class="small text-muted"><?= lang('Tire.policyDefault') ?></div><?php endif; ?>
+                                <div class="tire-card-cell">
+                                    <div><?= $totalLife !== null ? number_format((int) $totalLife) . ' km' : '—' ?></div>
+                                    <?php if ($category->policy_basis !== 'custom'): ?><div class="small text-muted"><?= lang('Tire.policyDefault') ?></div><?php endif; ?>
+                                </div>
                             </td>
                             <td data-label="<?= esc(lang('Tire.status')) ?>">
-                                <span class="<?= $active ? 'badge badge-subtle theme-success' : 'badge rounded-pill px-3 py-2 bg-secondary-subtle text-secondary-emphasis' ?>">
+                                <span class="<?= $active ? 'badge badge-subtle theme-success' : 'badge badge-subtle theme-secondary' ?>">
                                     <?= $active ? lang('Tire.active') : lang('Tire.inactive') ?>
                                 </span>
                             </td>

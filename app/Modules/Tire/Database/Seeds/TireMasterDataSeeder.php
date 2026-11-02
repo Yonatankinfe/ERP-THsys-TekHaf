@@ -8,7 +8,7 @@ use CodeIgniter\Database\Seeder;
 use RuntimeException;
 use Throwable;
 
-/** Adds sample tire categories, brands, types, and approved service locations without overwriting existing data. */
+/** Adds sample tire categories, brands, specifications, and approved service locations without overwriting existing data. */
 final class TireMasterDataSeeder extends Seeder
 {
     private const CATEGORIES = [
@@ -61,7 +61,7 @@ final class TireMasterDataSeeder extends Seeder
     ];
 
     /** @var list<array{code: string, brand: string, ply: int, pattern: string, axles: list<string>, distance: int, details: string}> */
-    private const TYPES = [
+    private const SPECIFICATIONS = [
         ['code' => 'BST-1200R20-20PR-RIB', 'brand' => 'Bridgestone', 'ply' => 20, 'pattern' => 'Rib', 'axles' => ['steering'], 'distance' => 100000, 'details' => 'Rib tire for steering axle.'],
         ['code' => 'BST-1200R20-22PR-LUG', 'brand' => 'Bridgestone', 'ply' => 22, 'pattern' => 'Lug', 'axles' => ['drive'], 'distance' => 110000, 'details' => 'Lug tire for drive axle.'],
         ['code' => 'BST-1200R20-24PR-CPLX', 'brand' => 'Bridgestone', 'ply' => 24, 'pattern' => 'Complex', 'axles' => ['drive', 'trailer'], 'distance' => 110000, 'details' => 'Complex pattern tire for drive and trailer axles.'],
@@ -80,7 +80,7 @@ final class TireMasterDataSeeder extends Seeder
 
     public function run(): void
     {
-        foreach (['tire_brand_categories', 'tire_brands', 'tire_types', 'tire_service_locations'] as $table) {
+        foreach (['tire_brand_categories', 'tire_brands', 'tire_specifications', 'tire_service_locations'] as $table) {
             if (! $this->db->tableExists($table)) {
                 throw new RuntimeException(sprintf('The %s table is missing. Run the Tire migrations before this seeder.', $table));
             }
@@ -93,7 +93,7 @@ final class TireMasterDataSeeder extends Seeder
             $categoryIds = $this->seedCategories($now);
             $brandIds = $this->seedBrands($categoryIds, $now);
             $this->seedServiceLocations($now);
-            $this->seedTypes($brandIds, $now);
+            $this->seedSpecifications($brandIds, $now);
 
             if (! $this->db->transStatus()) {
                 throw new RuntimeException('Tire sample master data could not be seeded.');
@@ -180,18 +180,18 @@ final class TireMasterDataSeeder extends Seeder
     }
 
     /** @param array<string, int> $brandIds */
-    private function seedTypes(array $brandIds, string $now): void
+    private function seedSpecifications(array $brandIds, string $now): void
     {
-        foreach (self::TYPES as $type) {
-            if (! isset($brandIds[$type['brand']])) {
-                throw new RuntimeException(sprintf('Seed brand %s is missing.', $type['brand']));
+        foreach (self::SPECIFICATIONS as $specification) {
+            if (! isset($brandIds[$specification['brand']])) {
+                throw new RuntimeException(sprintf('Seed brand %s is missing.', $specification['brand']));
             }
 
-            $existing = $this->db->table('tire_types')
-                ->where('brand_id', $brandIds[$type['brand']])
+            $existing = $this->db->table('tire_specifications')
+                ->where('brand_id', $brandIds[$specification['brand']])
                 ->where('tire_size', '12.00 x R20')
-                ->where('ply_rating', $type['ply'])
-                ->where('pattern', $type['pattern'])
+                ->where('ply_rating', $specification['ply'])
+                ->where('pattern', $specification['pattern'])
                 ->get()
                 ->getRowArray();
 
@@ -199,17 +199,17 @@ final class TireMasterDataSeeder extends Seeder
                 continue;
             }
 
-            $this->db->table('tire_types')->insert([
-                'hash_id' => $this->uniqueHashId('tire_types'),
-                'brand_id' => $brandIds[$type['brand']],
-                'description' => $type['code'] . ' — ' . $type['details'],
+            $this->db->table('tire_specifications')->insert([
+                'hash_id' => $this->uniqueHashId('tire_specifications'),
+                'brand_id' => $brandIds[$specification['brand']],
+                'description' => $specification['code'] . ' — ' . $specification['details'],
                 'tire_size' => '12.00 x R20',
-                'ply_rating' => $type['ply'],
-                'pattern' => $type['pattern'],
-                'suitable_axle_types' => implode(',', $type['axles']),
+                'ply_rating' => $specification['ply'],
+                'pattern' => $specification['pattern'],
+                'suitable_axle_types' => implode(',', $specification['axles']),
                 'tube_type' => 'tube',
                 'standard_pressure' => 8.5,
-                'expected_distance_km' => $type['distance'],
+                'expected_distance_km' => $specification['distance'],
                 'minimum_truck_tread_mm' => 3.0,
                 'minimum_trailer_tread_mm' => 1.6,
                 'is_active' => 1,

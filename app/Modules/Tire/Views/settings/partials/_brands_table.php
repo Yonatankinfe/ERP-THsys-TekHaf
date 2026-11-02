@@ -48,25 +48,33 @@
                         ?>
                         <tr>
                             <td data-label="<?= esc(lang('Tire.brandName')) ?>">
-                                <div class="fw-semibold text-dark"><?= esc($brand->brand_name) ?></div>
-                                <?php if ($brand->remarks): ?><div class="small text-muted text-truncate" title="<?= esc($brand->remarks) ?>"><?= esc($brand->remarks) ?></div><?php endif; ?>
+                                <div class="tire-card-cell">
+                                    <div class="fw-semibold text-dark"><?= esc($brand->brand_name) ?></div>
+                                    <?php if ($brand->remarks): ?><div class="small text-muted text-truncate" title="<?= esc($brand->remarks) ?>"><?= esc($brand->remarks) ?></div><?php endif; ?>
+                                </div>
                             </td>
                             <td data-label="<?= esc(lang('Tire.brandCategory')) ?>">
-                                <div class="fw-medium"><?= esc($brand->category_name ?? '—') ?></div>
-                                <?php if (isset($basisLabels[$brand->category_policy_basis])): ?>
-                                    <span class="small text-muted"><?= esc($basisLabels[$brand->category_policy_basis]) ?></span>
-                                <?php endif; ?>
+                                <div class="tire-card-cell">
+                                    <div class="fw-medium"><?= esc($brand->category_name ?? '—') ?></div>
+                                    <?php if (isset($basisLabels[$brand->category_policy_basis])): ?>
+                                        <span class="badge badge-subtle theme-primary mt-1"><?= esc($basisLabels[$brand->category_policy_basis]) ?></span>
+                                    <?php endif; ?>
+                                </div>
                             </td>
                             <td class="text-nowrap" data-label="<?= esc(lang('Tire.truckLimitKm')) ?>">
-                                <?= $brand->effective_truck_limit_km !== null ? number_format((int) $brand->effective_truck_limit_km) . ' km' : '—' ?>
-                                <div class="small text-muted"><?= lang($truckOverridden ? 'Tire.limitOverridden' : 'Tire.limitInherited') ?></div>
+                                <div class="tire-card-cell">
+                                    <div><?= $brand->effective_truck_limit_km !== null ? number_format((int) $brand->effective_truck_limit_km) . ' km' : '—' ?></div>
+                                    <div class="small text-muted"><?= lang($truckOverridden ? 'Tire.limitOverridden' : 'Tire.limitInherited') ?></div>
+                                </div>
                             </td>
                             <td class="text-nowrap" data-label="<?= esc(lang('Tire.totalLifeKm')) ?>">
-                                <?= $brand->effective_total_life_km !== null ? number_format((int) $brand->effective_total_life_km) . ' km' : '—' ?>
-                                <div class="small text-muted"><?= lang($lifeOverridden ? 'Tire.limitOverridden' : 'Tire.limitInherited') ?></div>
+                                <div class="tire-card-cell">
+                                    <div><?= $brand->effective_total_life_km !== null ? number_format((int) $brand->effective_total_life_km) . ' km' : '—' ?></div>
+                                    <div class="small text-muted"><?= lang($lifeOverridden ? 'Tire.limitOverridden' : 'Tire.limitInherited') ?></div>
+                                </div>
                             </td>
                             <td data-label="<?= esc(lang('Tire.status')) ?>">
-                                <span class="<?= $active ? 'badge badge-subtle theme-success' : 'badge rounded-pill px-3 py-2 bg-secondary-subtle text-secondary-emphasis' ?>">
+                                <span class="<?= $active ? 'badge badge-subtle theme-success' : 'badge badge-subtle theme-secondary' ?>">
                                     <?= $active ? lang('Tire.active') : lang('Tire.inactive') ?>
                                 </span>
                             </td>

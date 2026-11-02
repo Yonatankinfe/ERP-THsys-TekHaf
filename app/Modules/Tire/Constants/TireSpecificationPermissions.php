@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Modules\Tire\Constants;
 
-/** Permission names for Tire Type specifications. */
-final class TireTypePermissions
+/** Permission names for Tire Specifications. */
+final class TireSpecificationPermissions
 {
-    public const VIEW   = 'tiretype.view';
-    public const EDIT   = 'tiretype.edit';
-    public const DELETE = 'tiretype.delete';
+    public const VIEW   = 'tirespecification.view';
+    public const EDIT   = 'tirespecification.edit';
+    public const DELETE = 'tirespecification.delete';
 }
