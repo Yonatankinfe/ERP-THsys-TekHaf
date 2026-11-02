@@ -27,8 +27,8 @@ class Bonfire extends BonfireBonfire
      */
     public $appModules = [
             'App\Modules' => APPPATH . 'Modules',              // ← umbrella (causes {})
-            'App\Modules\Bsc'      => APPPATH . 'Modules/Bsc'      // ← explicit
-            
+            'App\Modules\Bsc'      => APPPATH . 'Modules/Bsc',      // ← explicit
+            'App\Modules\Tire'      => APPPATH . 'Modules/Tire'      // ← explicit
         ];
 
     /**

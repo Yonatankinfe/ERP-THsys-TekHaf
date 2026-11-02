@@ -219,6 +219,63 @@ Load order: bootstrap.css → admin.css → erp.css → module CSS
     color: var(--erp-text-muted);
 }
 
+/* Tinted, pill-shaped status badges: <span class="badge badge-subtle theme-success">
+   Sizing and padding stay at the Bootstrap default — only the tint and the
+   curved (pill) shape are applied. */
+
+.badge.badge-subtle {
+    border: 1px solid transparent;
+    border-radius: var(--erp-radius-pill);
+}
+
+.badge.badge-subtle.theme-primary {
+    background-color: var(--erp-primary-tint);
+    border-color: var(--erp-primary-border);
+    color: var(--erp-primary);
+}
+
+.badge.badge-subtle.theme-accent {
+    background-color: #f3e8ff;
+    border-color: #e5d4fb;
+    color: #6d28d9;
+}
+
+.badge.badge-subtle.theme-success {
+    background-color: var(--erp-success-tint);
+    border-color: #c9e6d3;
+    color: var(--erp-success);
+}
+
+.badge.badge-subtle.theme-danger {
+    background-color: var(--erp-danger-tint);
+    border-color: #f5cfcb;
+    color: var(--erp-danger);
+}
+
+.badge.badge-subtle.theme-warning {
+    background-color: var(--erp-warning-tint);
+    border-color: #f2e2b6;
+    color: var(--erp-warning);
+}
+
+.badge.badge-subtle.theme-info {
+    background-color: var(--erp-info-tint);
+    border-color: #cddffa;
+    color: var(--erp-info);
+}
+
+.badge.badge-subtle.theme-inverse {
+    background-color: #e8eaed;
+    border-color: #d7dade;
+    color: #202124;
+}
+
+.badge.badge-subtle.theme-secondary {
+    background-color: #f1f3f4;
+    border-color: #e2e5e8;
+    color: var(--erp-text-muted);
+}
+
 
 /* ==========================================================================
 03e — PAGE HEADER

@@ -276,5 +276,76 @@ class Services extends BaseService
         );
     }    
 
+    public static function tirePolicyService($getShared = true)
+    {
+        if ($getShared) {
+            return static::getSharedInstance('tirePolicyService');
+        }
+
+        return new \App\Modules\Tire\Services\TirePolicyService(
+            model('App\Modules\Tire\Models\TirePolicyParametersModel'),
+            service('unitService')
+        );
+    }
+
+    public static function tirePositionService($getShared = true)
+    {
+        if ($getShared) {
+            return static::getSharedInstance('tirePositionService');
+        }
+
+        return new \App\Modules\Tire\Services\TirePositionService(
+            model('App\Modules\Tire\Models\TirePositionsModel')
+        );
+    }
+
+    public static function tireServiceLocationService($getShared = true)
+    {
+        if ($getShared) {
+            return static::getSharedInstance('tireServiceLocationService');
+        }
+
+        return new \App\Modules\Tire\Services\TireServiceLocationService(
+            model('App\Modules\Tire\Models\TireServiceLocationsModel')
+        );
+    }
+
+    public static function tireBrandCategoryService($getShared = true)
+    {
+        if ($getShared) {
+            return static::getSharedInstance('tireBrandCategoryService');
+        }
+
+        return new \App\Modules\Tire\Services\TireBrandCategoryService(
+            model('App\Modules\Tire\Models\TireBrandCategoriesModel'),
+            service('tirePolicyService')
+        );
+    }
+
+    public static function tireBrandService($getShared = true)
+    {
+        if ($getShared) {
+            return static::getSharedInstance('tireBrandService');
+        }
+
+        return new \App\Modules\Tire\Services\TireBrandService(
+            model('App\Modules\Tire\Models\TireBrandsModel'),
+            service('tireBrandCategoryService')
+        );
+    }
+
+    public static function tireSpecificationService($getShared = true)
+    {
+        if ($getShared) {
+            return static::getSharedInstance('tireSpecificationService');
+        }
+
+        return new \App\Modules\Tire\Services\TireSpecificationService(
+            model('App\Modules\Tire\Models\TireSpecificationsModel'),
+            service('tireBrandService'),
+            service('tirePolicyService')
+        );
+    }
+
 
 }

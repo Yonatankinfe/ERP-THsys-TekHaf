@@ -1,0 +1,133 @@
+<?php
+
+declare(strict_types=1);
+
+use CodeIgniter\Router\RouteCollection;
+
+/** @var RouteCollection $routes */
+$routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Tire\Controllers'], static function ($routes): void {
+    $routes->get('settings/tire-setting', 'TirePolicyController::index', ['as' => 'tire-policy-settings']);
+    $routes->get('settings/tire-setting/table', 'TirePolicyController::table', ['as' => 'tire-policy-table']);
+    $routes->get('settings/tire-setting/add', 'TirePolicyController::add', ['as' => 'tire-policy-add']);
+    $routes->post('settings/tire-setting/store', 'TirePolicyController::store', [
+        'as'     => 'tire-policy-store',
+        'filter' => 'csrf',
+    ]);
+    $routes->get('settings/tire-setting/(:segment)/show', 'TirePolicyController::show/$1', ['as' => 'tire-policy-show']);
+    $routes->get('settings/tire-setting/(:segment)/edit', 'TirePolicyController::edit/$1', ['as' => 'tire-policy-edit']);
+    $routes->post('settings/tire-setting/(:segment)/update', 'TirePolicyController::update/$1', [
+        'as'     => 'tire-policy-update',
+        'filter' => 'csrf',
+    ]);
+    $routes->get('settings/tire-setting/(:segment)/delete', 'TirePolicyController::deleteModal/$1', ['as' => 'tire-policy-delete-modal']);
+    $routes->post('settings/tire-setting/(:segment)/remove', 'TirePolicyController::remove/$1', [
+        'as'     => 'tire-policy-remove',
+        'filter' => 'csrf',
+    ]);
+    $routes->post('settings/tire-setting/(:segment)/toggle', 'TirePolicyController::toggleStatus/$1', [
+        'as'     => 'tire-policy-toggle',
+        'filter' => 'csrf',
+    ]);
+
+    $routes->get('settings/tire-setting/positions/table', 'TirePositionController::table', ['as' => 'tire-position-table']);
+    $routes->get('settings/tire-setting/positions/add', 'TirePositionController::add', ['as' => 'tire-position-add']);
+    $routes->post('settings/tire-setting/positions/store', 'TirePositionController::store', [
+        'as'     => 'tire-position-store',
+        'filter' => 'csrf',
+    ]);
+    $routes->get('settings/tire-setting/positions/(:segment)/show', 'TirePositionController::show/$1', ['as' => 'tire-position-show']);
+    $routes->get('settings/tire-setting/positions/(:segment)/edit', 'TirePositionController::edit/$1', ['as' => 'tire-position-edit']);
+    $routes->post('settings/tire-setting/positions/(:segment)/update', 'TirePositionController::update/$1', [
+        'as'     => 'tire-position-update',
+        'filter' => 'csrf',
+    ]);
+    $routes->get('settings/tire-setting/positions/(:segment)/delete', 'TirePositionController::deleteModal/$1', ['as' => 'tire-position-delete-modal']);
+    $routes->post('settings/tire-setting/positions/(:segment)/remove', 'TirePositionController::remove/$1', [
+        'as'     => 'tire-position-remove',
+        'filter' => 'csrf',
+    ]);
+    $routes->post('settings/tire-setting/positions/(:segment)/toggle', 'TirePositionController::toggleStatus/$1', [
+        'as'     => 'tire-position-toggle',
+        'filter' => 'csrf',
+    ]);
+
+    $routes->get('settings/tire-setting/service-locations/table', 'TireServiceLocationController::table', ['as' => 'tire-service-location-table']);
+    $routes->get('settings/tire-setting/service-locations/add', 'TireServiceLocationController::add', ['as' => 'tire-service-location-add']);
+    $routes->post('settings/tire-setting/service-locations/store', 'TireServiceLocationController::store', [
+        'as'     => 'tire-service-location-store',
+        'filter' => 'csrf',
+    ]);
+    $routes->get('settings/tire-setting/service-locations/(:segment)/show', 'TireServiceLocationController::show/$1', ['as' => 'tire-service-location-show']);
+    $routes->get('settings/tire-setting/service-locations/(:segment)/edit', 'TireServiceLocationController::edit/$1', ['as' => 'tire-service-location-edit']);
+    $routes->post('settings/tire-setting/service-locations/(:segment)/update', 'TireServiceLocationController::update/$1', [
+        'as'     => 'tire-service-location-update',
+        'filter' => 'csrf',
+    ]);
+    $routes->get('settings/tire-setting/service-locations/(:segment)/delete', 'TireServiceLocationController::deleteModal/$1', ['as' => 'tire-service-location-delete-modal']);
+    $routes->post('settings/tire-setting/service-locations/(:segment)/remove', 'TireServiceLocationController::remove/$1', [
+        'as'     => 'tire-service-location-remove',
+        'filter' => 'csrf',
+    ]);
+
+    $routes->get('settings/tire-setting/brands/table', 'TireBrandController::table', ['as' => 'tire-brand-table']);
+    $routes->get('settings/tire-setting/brands/add', 'TireBrandController::add', ['as' => 'tire-brand-add']);
+    $routes->post('settings/tire-setting/brands/store', 'TireBrandController::store', [
+        'as'     => 'tire-brand-store',
+        'filter' => 'csrf',
+    ]);
+    $routes->get('settings/tire-setting/brands/(:segment)/show', 'TireBrandController::show/$1', ['as' => 'tire-brand-show']);
+    $routes->get('settings/tire-setting/brands/(:segment)/edit', 'TireBrandController::edit/$1', ['as' => 'tire-brand-edit']);
+    $routes->post('settings/tire-setting/brands/(:segment)/update', 'TireBrandController::update/$1', [
+        'as'     => 'tire-brand-update',
+        'filter' => 'csrf',
+    ]);
+    $routes->get('settings/tire-setting/brands/(:segment)/delete', 'TireBrandController::deleteModal/$1', ['as' => 'tire-brand-delete-modal']);
+    $routes->post('settings/tire-setting/brands/(:segment)/remove', 'TireBrandController::remove/$1', [
+        'as'     => 'tire-brand-remove',
+        'filter' => 'csrf',
+    ]);
+    $routes->post('settings/tire-setting/brands/(:segment)/toggle', 'TireBrandController::toggleStatus/$1', [
+        'as'     => 'tire-brand-toggle',
+        'filter' => 'csrf',
+    ]);
+
+    $routes->get('settings/tire-setting/brand-categories/table', 'TireBrandCategoryController::table', ['as' => 'tire-brand-category-table']);
+    $routes->get('settings/tire-setting/brand-categories/add', 'TireBrandCategoryController::add', ['as' => 'tire-brand-category-add']);
+    $routes->post('settings/tire-setting/brand-categories/store', 'TireBrandCategoryController::store', [
+        'as'     => 'tire-brand-category-store',
+        'filter' => 'csrf',
+    ]);
+    $routes->get('settings/tire-setting/brand-categories/(:segment)/show', 'TireBrandCategoryController::show/$1', ['as' => 'tire-brand-category-show']);
+    $routes->get('settings/tire-setting/brand-categories/(:segment)/edit', 'TireBrandCategoryController::edit/$1', ['as' => 'tire-brand-category-edit']);
+    $routes->post('settings/tire-setting/brand-categories/(:segment)/update', 'TireBrandCategoryController::update/$1', [
+        'as'     => 'tire-brand-category-update',
+        'filter' => 'csrf',
+    ]);
+    $routes->get('settings/tire-setting/brand-categories/(:segment)/delete', 'TireBrandCategoryController::deleteModal/$1', ['as' => 'tire-brand-category-delete-modal']);
+    $routes->post('settings/tire-setting/brand-categories/(:segment)/remove', 'TireBrandCategoryController::remove/$1', [
+        'as'     => 'tire-brand-category-remove',
+        'filter' => 'csrf',
+    ]);
+    $routes->post('settings/tire-setting/brand-categories/(:segment)/toggle', 'TireBrandCategoryController::toggleStatus/$1', [
+        'as'     => 'tire-brand-category-toggle',
+        'filter' => 'csrf',
+    ]);
+
+    $routes->get('settings/tire-setting/specifications/table', 'TireSpecificationController::table', ['as' => 'tire-specification-table']);
+    $routes->get('settings/tire-setting/specifications/add', 'TireSpecificationController::add', ['as' => 'tire-specification-add']);
+    $routes->post('settings/tire-setting/specifications/store', 'TireSpecificationController::store', [
+        'as'     => 'tire-specification-store',
+        'filter' => 'csrf',
+    ]);
+    $routes->get('settings/tire-setting/specifications/(:segment)/show', 'TireSpecificationController::show/$1', ['as' => 'tire-specification-show']);
+    $routes->get('settings/tire-setting/specifications/(:segment)/edit', 'TireSpecificationController::edit/$1', ['as' => 'tire-specification-edit']);
+    $routes->post('settings/tire-setting/specifications/(:segment)/update', 'TireSpecificationController::update/$1', [
+        'as'     => 'tire-specification-update',
+        'filter' => 'csrf',
+    ]);
+    $routes->get('settings/tire-setting/specifications/(:segment)/delete', 'TireSpecificationController::deleteModal/$1', ['as' => 'tire-specification-delete-modal']);
+    $routes->post('settings/tire-setting/specifications/(:segment)/remove', 'TireSpecificationController::remove/$1', [
+        'as'     => 'tire-specification-remove',
+        'filter' => 'csrf',
+    ]);
+});
