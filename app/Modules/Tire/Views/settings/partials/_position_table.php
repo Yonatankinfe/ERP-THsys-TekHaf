@@ -1,24 +1,14 @@
 <div id="tire-position-list" hx-get="<?= url_to('tire-position-table') ?>"
     hx-trigger="tirePositionsChanged from:body" hx-swap="outerHTML">
     <?php
+    use App\Modules\Tire\Constants\TireAxleTypes;
+    use App\Modules\Tire\Constants\TirePositionTypes;
+
     $activeCount   = count(array_filter($positions, static fn ($position): bool => (bool) $position->is_active));
     $inactiveCount = count($positions) - $activeCount;
-    $assetLabels = [
-        'truck'   => lang('Tire.assetTruck'),
-        'trailer' => lang('Tire.assetTrailer'),
-        'spare'   => lang('Tire.assetSpare'),
-    ];
-    $axleLabels = [
-        'steering' => lang('Tire.axleSteering'),
-        'drive'    => lang('Tire.axleDrive'),
-        'trailer'  => lang('Tire.axleTrailer'),
-        'spare'    => lang('Tire.axleSpare'),
-    ];
-    $sideLabels = [
-        'left'   => lang('Tire.sideLeft'),
-        'right'  => lang('Tire.sideRight'),
-        'center' => lang('Tire.sideCenter'),
-    ];
+    $assetLabels   = array_map(static fn (string $key): string => lang($key), TirePositionTypes::ASSET_LABELS);
+    $axleLabels    = array_map(static fn (string $key): string => lang($key), TireAxleTypes::LABELS);
+    $sideLabels    = array_map(static fn (string $key): string => lang($key), TirePositionTypes::SIDE_LABELS);
     ?>
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 tire-policy-summary">
         <span class="small text-muted">

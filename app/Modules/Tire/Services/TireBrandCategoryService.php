@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Tire\Services;
 
+use App\Modules\Tire\Constants\TirePolicyBases;
 use App\Modules\Tire\Entities\TireBrandCategory;
 use App\Modules\Tire\Models\TireBrandCategoriesModel;
 use Throwable;
@@ -11,8 +12,6 @@ use Throwable;
 /** Validation and business rules for tire brand categories. */
 class TireBrandCategoryService
 {
-    private const POLICY_BASES = ['premium', 'china', 'custom'];
-
     public function __construct(
         private TireBrandCategoriesModel $model,
         private TirePolicyService $policyService
@@ -133,11 +132,11 @@ class TireBrandCategoryService
         }
 
         return [
-            'premium' => [
+            TirePolicyBases::PREMIUM => [
                 'truck_limit_km' => $values['premium_brand_truck_limit'] ?? null,
                 'total_life_km'  => $values['premium_brand_total_life'] ?? null,
             ],
-            'china' => [
+            TirePolicyBases::CHINA => [
                 'truck_limit_km' => $values['china_brand_truck_limit'] ?? null,
                 'total_life_km'  => $values['china_brand_total_life'] ?? null,
             ],
@@ -151,7 +150,7 @@ class TireBrandCategoryService
     {
         $policyDefaults = $this->policyDefaults();
         foreach ($categories as $category) {
-            $defaults = $category->policy_basis === 'custom'
+            $defaults = $category->policy_basis === TirePolicyBases::CUSTOM
                 ? [
                     'truck_limit_km' => $category->truck_limit_km,
                     'total_life_km'  => $category->total_life_km,
@@ -178,7 +177,7 @@ class TireBrandCategoryService
         $validation = \Config\Services::validation();
         $validation->setRules([
             'category_name' => ['label' => 'Category name', 'rules' => 'required|min_length[2]|max_length[100]'],
-            'policy_basis'  => ['label' => 'Policy basis', 'rules' => 'required|in_list[' . implode(',', self::POLICY_BASES) . ']'],
+            'policy_basis'  => ['label' => 'Policy basis', 'rules' => 'required|in_list[' . implode(',', TirePolicyBases::BASES) . ']'],
             'truck_limit_km' => ['label' => 'Truck limit', 'rules' => 'permit_empty|integer|greater_than[0]|max_length[10]'],
             'total_life_km'  => ['label' => 'Total life', 'rules' => 'permit_empty|integer|greater_than[0]|max_length[10]'],
             'remarks'        => ['label' => 'Remarks', 'rules' => 'permit_empty|max_length[2000]'],
@@ -193,20 +192,20 @@ class TireBrandCategoryService
             return ['success' => false, 'errors' => ['Category name must be unique.']];
         }
 
-        if ($input['policy_basis'] === 'custom'
+        if ($input['policy_basis'] === TirePolicyBases::CUSTOM
             && ($input['truck_limit_km'] === '' || $input['total_life_km'] === '')) {
             return ['success' => false, 'errors' => ['Enter both category limits for a custom policy basis.']];
         }
 
-        if ($input['policy_basis'] === 'custom' && (int) $input['truck_limit_km'] > (int) $input['total_life_km']) {
+        if ($input['policy_basis'] === TirePolicyBases::CUSTOM && (int) $input['truck_limit_km'] > (int) $input['total_life_km']) {
             return ['success' => false, 'errors' => ['Truck limit cannot exceed total tire life.']];
         }
 
         $data = [
             'category_name' => $input['category_name'],
             'policy_basis'  => $input['policy_basis'],
-            'truck_limit_km' => $input['policy_basis'] === 'custom' ? (int) $input['truck_limit_km'] : null,
-            'total_life_km'  => $input['policy_basis'] === 'custom' ? (int) $input['total_life_km'] : null,
+            'truck_limit_km' => $input['policy_basis'] === TirePolicyBases::CUSTOM ? (int) $input['truck_limit_km'] : null,
+            'total_life_km'  => $input['policy_basis'] === TirePolicyBases::CUSTOM ? (int) $input['total_life_km'] : null,
             'remarks'        => $input['remarks'] !== '' ? $input['remarks'] : null,
             'is_active'      => (int) $input['is_active'],
             'updated_by'     => $userId,

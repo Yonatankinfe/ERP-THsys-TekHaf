@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Tire\Services;
 
+use App\Modules\Tire\Constants\TireAxleTypes;
+use App\Modules\Tire\Constants\TireSpecificationTypes;
 use App\Modules\Tire\Entities\TireSpecification;
 use App\Modules\Tire\Models\TireSpecificationsModel;
 use Throwable;
@@ -11,14 +13,6 @@ use Throwable;
 /** Validation and policy-default behavior for reusable tire specifications. */
 class TireSpecificationService
 {
-    private const TUBE_TYPES = ['tube', 'tubeless'];
-    private const AXLE_TYPES = ['steering', 'drive', 'trailer', 'spare'];
-    private const POLICY_CODES = [
-        'standard_tire_pressure',
-        'minimum_truck_tread_depth',
-        'minimum_trailer_tread_depth',
-    ];
-
     public function __construct(
         private TireSpecificationsModel $model,
         private TireBrandService $brandService,
@@ -41,30 +35,26 @@ class TireSpecificationService
     /** @return array<string, float|string|null> */
     public function policyDefaults(): array
     {
-        $defaults = [
-            'standard_tire_pressure'        => null,
-            'standard_tire_pressure_unit'   => 'bar',
-            'minimum_truck_tread_depth'     => null,
-            'minimum_truck_tread_unit'      => 'mm',
-            'minimum_trailer_tread_depth'   => null,
-            'minimum_trailer_tread_unit'    => 'mm',
-        ];
+        $defaults = [];
+        foreach (TireSpecificationTypes::POLICY_CODES as $code) {
+            $defaults[$code] = null;
+            $defaults[TireSpecificationTypes::POLICY_UNIT_KEYS[$code]] = TireSpecificationTypes::POLICY_UNITS[$code];
+        }
+
         $today = date('Y-m-d');
 
         foreach ($this->policyService->all() as $parameter) {
+            $code = (string) $parameter->parameter_code;
+
             if (! $parameter->is_active || $parameter->value_number === null
                 || (string) $parameter->effective_date > $today
-                || ! in_array($parameter->parameter_code, self::POLICY_CODES, true)) {
+                || ! in_array($code, TireSpecificationTypes::POLICY_CODES, true)) {
                 continue;
             }
 
-            $defaults[$parameter->parameter_code] = (float) $parameter->value_number;
-            $unitKey = match ($parameter->parameter_code) {
-                'standard_tire_pressure' => 'standard_tire_pressure_unit',
-                'minimum_truck_tread_depth' => 'minimum_truck_tread_unit',
-                'minimum_trailer_tread_depth' => 'minimum_trailer_tread_unit',
-            };
-            $defaultUnit = str_contains($parameter->parameter_code, 'pressure') ? 'bar' : 'mm';
+            $defaults[$code]    = (float) $parameter->value_number;
+            $unitKey            = TireSpecificationTypes::POLICY_UNIT_KEYS[$code];
+            $defaultUnit        = TireSpecificationTypes::POLICY_UNITS[$code];
             $defaults[$unitKey] = (string) (($parameter->current_unit_symbol ?? $parameter->unit_symbol) ?: $defaultUnit);
         }
 
@@ -154,7 +144,7 @@ class TireSpecificationService
             'tire_size'              => ['label' => 'Tire size', 'rules' => 'required|min_length[3]|max_length[50]'],
             'ply_rating'             => ['label' => 'Ply rating', 'rules' => 'required|integer|greater_than[0]|max_length[3]'],
             'pattern'                => ['label' => 'Pattern', 'rules' => 'required|min_length[2]|max_length[100]'],
-            'tube_type'              => ['label' => 'Tube or tubeless', 'rules' => 'required|in_list[' . implode(',', self::TUBE_TYPES) . ']'],
+            'tube_type'              => ['label' => 'Tube or tubeless', 'rules' => 'required|in_list[' . implode(',', TireSpecificationTypes::TUBE_TYPES) . ']'],
             'standard_pressure'      => ['label' => 'Standard pressure override', 'rules' => 'permit_empty|numeric|greater_than[0]|max_length[10]'],
             'expected_distance_km'   => ['label' => 'Expected distance coverage', 'rules' => 'required|numeric|greater_than[0]|max_length[12]'],
             'minimum_truck_tread_mm' => ['label' => 'Minimum truck tread override', 'rules' => 'permit_empty|numeric|greater_than[0]|max_length[8]'],
@@ -178,7 +168,7 @@ class TireSpecificationService
             static fn ($axleType): string => strtolower(trim((string) $axleType)),
             $suitableAxleTypes
         )));
-        if ($suitableAxleTypes === [] || array_diff($suitableAxleTypes, self::AXLE_TYPES) !== []) {
+        if ($suitableAxleTypes === [] || array_diff($suitableAxleTypes, TireAxleTypes::AXLE_TYPES) !== []) {
             return ['success' => false, 'errors' => ['Choose one or more suitable axle types.']];
         }
 

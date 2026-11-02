@@ -1,4 +1,7 @@
 <?php
+use App\Modules\Tire\Constants\TireAxleTypes;
+use App\Modules\Tire\Constants\TirePositionTypes;
+
 $editing = $position !== null;
 $action  = $editing
     ? url_to('tire-position-update', esc($position->hash_id))
@@ -42,9 +45,9 @@ $side      = old('side', $position->side ?? '');
                                     <label class="form-label fw-medium" for="position_asset_type"><?= lang('Tire.assetType') ?> *</label>
                                     <select class="form-select rounded-3" id="position_asset_type" name="asset_type" required>
                                         <option value=""><?= lang('Tire.chooseAssetType') ?></option>
-                                        <option value="truck" <?= $assetType === 'truck' ? 'selected' : '' ?>><?= lang('Tire.assetTruck') ?></option>
-                                        <option value="trailer" <?= $assetType === 'trailer' ? 'selected' : '' ?>><?= lang('Tire.assetTrailer') ?></option>
-                                        <option value="spare" <?= $assetType === 'spare' ? 'selected' : '' ?>><?= lang('Tire.assetSpare') ?></option>
+                                        <?php foreach (TirePositionTypes::ASSET_TYPES as $assetOption): ?>
+                                            <option value="<?= esc($assetOption) ?>" <?= $assetType === $assetOption ? 'selected' : '' ?>><?= lang(TirePositionTypes::ASSET_LABELS[$assetOption]) ?></option>
+                                        <?php endforeach; ?>
                                     </select>
                                 </div>
                                 <div class="col-md-6">
@@ -57,19 +60,18 @@ $side      = old('side', $position->side ?? '');
                                     <label class="form-label fw-medium" for="position_axle_type"><?= lang('Tire.axleType') ?> *</label>
                                     <select class="form-select rounded-3" id="position_axle_type" name="axle_type" required>
                                         <option value=""><?= lang('Tire.chooseAxleType') ?></option>
-                                        <option value="steering" <?= $axleType === 'steering' ? 'selected' : '' ?>><?= lang('Tire.axleSteering') ?></option>
-                                        <option value="drive" <?= $axleType === 'drive' ? 'selected' : '' ?>><?= lang('Tire.axleDrive') ?></option>
-                                        <option value="trailer" <?= $axleType === 'trailer' ? 'selected' : '' ?>><?= lang('Tire.axleTrailer') ?></option>
-                                        <option value="spare" <?= $axleType === 'spare' ? 'selected' : '' ?>><?= lang('Tire.axleSpare') ?></option>
+                                        <?php foreach (TireAxleTypes::AXLE_TYPES as $axleOption): ?>
+                                            <option value="<?= esc($axleOption) ?>" <?= $axleType === $axleOption ? 'selected' : '' ?>><?= lang(TireAxleTypes::LABELS[$axleOption]) ?></option>
+                                        <?php endforeach; ?>
                                     </select>
                                 </div>
                                 <div class="col-md-6">
                                     <label class="form-label fw-medium" for="position_side"><?= lang('Tire.side') ?></label>
                                     <select class="form-select rounded-3" id="position_side" name="side">
                                         <option value=""><?= lang('Tire.sideNotSpecified') ?></option>
-                                        <option value="left" <?= $side === 'left' ? 'selected' : '' ?>><?= lang('Tire.sideLeft') ?></option>
-                                        <option value="right" <?= $side === 'right' ? 'selected' : '' ?>><?= lang('Tire.sideRight') ?></option>
-                                        <option value="center" <?= $side === 'center' ? 'selected' : '' ?>><?= lang('Tire.sideCenter') ?></option>
+                                        <?php foreach (TirePositionTypes::SIDES as $sideOption): ?>
+                                            <option value="<?= esc($sideOption) ?>" <?= $side === $sideOption ? 'selected' : '' ?>><?= lang(TirePositionTypes::SIDE_LABELS[$sideOption]) ?></option>
+                                        <?php endforeach; ?>
                                     </select>
                                 </div>
                                 <div class="col-12">

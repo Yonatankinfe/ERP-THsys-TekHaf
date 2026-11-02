@@ -1,13 +1,11 @@
 <div id="tire-brand-category-list" hx-get="<?= url_to('tire-brand-category-table') ?>"
     hx-trigger="tireBrandCategoriesChanged from:body" hx-swap="outerHTML">
     <?php
+    use App\Modules\Tire\Constants\TirePolicyBases;
+
     $activeCount   = count(array_filter($categories, static fn ($category): bool => (bool) $category->is_active));
     $inactiveCount = count($categories) - $activeCount;
-    $basisLabels = [
-        'premium' => lang('Tire.premiumPolicy'),
-        'china'   => lang('Tire.chinaPolicy'),
-        'custom'  => lang('Tire.customLimits'),
-    ];
+    $basisLabels   = array_map(static fn (string $key): string => lang($key), TirePolicyBases::LABELS);
     ?>
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 tire-policy-summary">
         <span class="small text-muted">

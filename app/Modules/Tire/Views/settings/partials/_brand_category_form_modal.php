@@ -1,10 +1,13 @@
 <?php
+
+use App\Modules\Tire\Constants\TirePolicyBases;
+
 $editing = $category !== null;
-$action = $editing
+$action  = $editing
     ? url_to('tire-brand-category-update', esc($category->hash_id))
     : url_to('tire-brand-category-store');
-$basis = old('policy_basis', $category->policy_basis ?? 'premium');
-$defaults = $policyDefaults ?? ['premium' => ['truck_limit_km' => null, 'total_life_km' => null], 'china' => ['truck_limit_km' => null, 'total_life_km' => null]];
+$basis   = old('policy_basis', $category->policy_basis ?? TirePolicyBases::DEFAULT_BASIS);
+$defaults = $policyDefaults ?? [];
 $selectedDefaults = $defaults[$basis] ?? ['truck_limit_km' => null, 'total_life_km' => null];
 ?>
 <div class="modal-backdrop fade" id="modal-backdrop" style="display:block;" aria-hidden="true"></div>
@@ -41,9 +44,9 @@ $selectedDefaults = $defaults[$basis] ?? ['truck_limit_km' => null, 'total_life_
                                 <div class="col-md-6">
                                     <label class="form-label fw-medium" for="brand_category_basis"><?= lang('Tire.policyBasis') ?> *</label>
                                     <select class="form-select rounded-3" id="brand_category_basis" name="policy_basis" required>
-                                        <option value="premium" <?= $basis === 'premium' ? 'selected' : '' ?>><?= lang('Tire.premiumPolicy') ?></option>
-                                        <option value="china" <?= $basis === 'china' ? 'selected' : '' ?>><?= lang('Tire.chinaPolicy') ?></option>
-                                        <option value="custom" <?= $basis === 'custom' ? 'selected' : '' ?>><?= lang('Tire.customLimits') ?></option>
+                                        <?php foreach (TirePolicyBases::BASES as $basisOption): ?>
+                                            <option value="<?= esc($basisOption) ?>" <?= $basis === $basisOption ? 'selected' : '' ?>><?= lang(TirePolicyBases::LABELS[$basisOption]) ?></option>
+                                        <?php endforeach; ?>
                                     </select>
                                 </div>
                                 <div class="col-12" id="brand-category-policy-defaults" data-category-policy-defaults="<?= esc(json_encode($defaults, JSON_THROW_ON_ERROR), 'attr') ?>">

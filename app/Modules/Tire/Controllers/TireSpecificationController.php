@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Tire\Controllers;
 
 use App\Modules\Tire\Constants\TireSpecificationPermissions;
+use App\Modules\Tire\Constants\TireViews;
 use Bonfire\Core\AdminController;
 use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
@@ -33,7 +34,7 @@ class TireSpecificationController extends AdminController
             return $this->forbidden();
         }
 
-        return $this->render('App\\Modules\\Tire\\Views\\settings\\partials\\_specifications_table', [
+        return $this->render(TireViews::PARTIALS . '_specifications_table', [
             'specifications' => $this->specificationService->all(),
             'canEdit'   => $this->canEdit(),
             'canDelete' => $this->canDelete(),
@@ -46,7 +47,7 @@ class TireSpecificationController extends AdminController
             return $this->forbidden();
         }
 
-        return $this->render('App\\Modules\\Tire\\Views\\settings\\partials\\_specification_form_modal', [
+        return $this->render(TireViews::PARTIALS . '_specification_form_modal', [
             'specification'  => null,
             'brands'         => $this->brandService->forSelect(),
             'items'          => $this->specificationService->itemOptions(),
@@ -76,7 +77,7 @@ class TireSpecificationController extends AdminController
             return $this->response->setStatusCode(404)->setBody('Tire specification not found.');
         }
 
-        return $this->render('App\\Modules\\Tire\\Views\\settings\\partials\\_specification_show_modal', ['specification' => $specification]);
+        return $this->render(TireViews::PARTIALS . '_specification_show_modal', ['specification' => $specification]);
     }
 
     public function edit(string $hashId)
@@ -90,7 +91,7 @@ class TireSpecificationController extends AdminController
             return $this->response->setStatusCode(404)->setBody('Tire specification not found.');
         }
 
-        return $this->render('App\\Modules\\Tire\\Views\\settings\\partials\\_specification_form_modal', [
+        return $this->render(TireViews::PARTIALS . '_specification_form_modal', [
             'specification'  => $specification,
             'brands'         => $this->brandService->forSelect($specification->brand_hash_id),
             'items'          => $this->specificationService->itemOptions(),
@@ -120,7 +121,7 @@ class TireSpecificationController extends AdminController
             return $this->response->setStatusCode(404)->setBody('Tire specification not found.');
         }
 
-        return $this->render('App\\Modules\\Tire\\Views\\settings\\partials\\_specification_delete_modal', ['specification' => $specification]);
+        return $this->render(TireViews::PARTIALS . '_specification_delete_modal', ['specification' => $specification]);
     }
 
     public function remove(string $hashId)

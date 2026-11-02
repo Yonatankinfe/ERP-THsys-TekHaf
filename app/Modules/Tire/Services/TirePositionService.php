@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Tire\Services;
 
+use App\Modules\Tire\Constants\TireAxleTypes;
+use App\Modules\Tire\Constants\TirePositionTypes;
 use App\Modules\Tire\Entities\TirePosition;
 use App\Modules\Tire\Models\TirePositionsModel;
 use Throwable;
@@ -11,10 +13,6 @@ use Throwable;
 /** Validation and business rules for Tire Position CRUD. */
 class TirePositionService
 {
-    private const ASSET_TYPES = ['truck', 'trailer', 'spare'];
-    private const AXLE_TYPES  = ['steering', 'drive', 'trailer', 'spare'];
-    private const SIDES       = ['left', 'right', 'center'];
-
     public function __construct(private TirePositionsModel $model)
     {
     }
@@ -29,7 +27,7 @@ class TirePositionService
     public function forAssetSelect(string $assetType): array
     {
         $assetType = strtolower(trim($assetType));
-        if (! in_array($assetType, self::ASSET_TYPES, true)) {
+        if (! in_array($assetType, TirePositionTypes::ASSET_TYPES, true)) {
             return [];
         }
 
@@ -105,7 +103,7 @@ class TirePositionService
         $validation->setRules([
             'asset_type' => [
                 'label' => 'Asset type',
-                'rules' => 'required|in_list[' . implode(',', self::ASSET_TYPES) . ']',
+                'rules' => 'required|in_list[' . implode(',', TirePositionTypes::ASSET_TYPES) . ']',
             ],
             'position_code' => [
                 'label' => 'Position code',
@@ -113,11 +111,11 @@ class TirePositionService
             ],
             'axle_type' => [
                 'label' => 'Axle type',
-                'rules' => 'required|in_list[' . implode(',', self::AXLE_TYPES) . ']',
+                'rules' => 'required|in_list[' . implode(',', TireAxleTypes::AXLE_TYPES) . ']',
             ],
             'side' => [
                 'label' => 'Side',
-                'rules' => 'permit_empty|in_list[' . implode(',', self::SIDES) . ']',
+                'rules' => 'permit_empty|in_list[' . implode(',', TirePositionTypes::SIDES) . ']',
             ],
             'description' => [
                 'label' => 'Description',

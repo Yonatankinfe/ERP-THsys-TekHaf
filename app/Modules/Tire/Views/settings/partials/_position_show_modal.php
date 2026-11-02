@@ -1,20 +1,10 @@
 <?php
-$assetLabels = [
-    'truck'   => lang('Tire.assetTruck'),
-    'trailer' => lang('Tire.assetTrailer'),
-    'spare'   => lang('Tire.assetSpare'),
-];
-$axleLabels = [
-    'steering' => lang('Tire.axleSteering'),
-    'drive'    => lang('Tire.axleDrive'),
-    'trailer'  => lang('Tire.axleTrailer'),
-    'spare'    => lang('Tire.axleSpare'),
-];
-$sideLabels = [
-    'left'   => lang('Tire.sideLeft'),
-    'right'  => lang('Tire.sideRight'),
-    'center' => lang('Tire.sideCenter'),
-];
+use App\Modules\Tire\Constants\TireAxleTypes;
+use App\Modules\Tire\Constants\TirePositionTypes;
+
+$assetLabels = array_map(static fn (string $key): string => lang($key), TirePositionTypes::ASSET_LABELS);
+$axleLabels  = array_map(static fn (string $key): string => lang($key), TireAxleTypes::LABELS);
+$sideLabels  = array_map(static fn (string $key): string => lang($key), TirePositionTypes::SIDE_LABELS);
 ?>
 <div class="modal-backdrop fade" id="modal-backdrop" style="display:block;" aria-hidden="true"></div>
 <div class="modal fade d-block tire-policy-show-modal" id="modal" tabindex="-1" role="dialog"

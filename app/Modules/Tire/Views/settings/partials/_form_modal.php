@@ -1,14 +1,18 @@
 <?php
+use App\Modules\Tire\Constants\TirePolicyValueTypes;
+
 $editing = $parameter !== null;
 $action  = $editing
     ? url_to('tire-policy-update', esc($parameter->hash_id))
     : url_to('tire-policy-store');
 $valueType = old(
     'value_type',
-    $editing ? ($parameter->value_number !== null ? 'number' : 'text') : 'number'
+    $editing
+        ? ($parameter->value_number !== null ? TirePolicyValueTypes::NUMBER : TirePolicyValueTypes::TEXT)
+        : TirePolicyValueTypes::NUMBER
 );
-$valueType = in_array($valueType, ['number', 'text'], true) ? $valueType : 'number';
-$isNumeric = $valueType === 'number';
+$valueType = in_array($valueType, TirePolicyValueTypes::TYPES, true) ? $valueType : TirePolicyValueTypes::NUMBER;
+$isNumeric = $valueType === TirePolicyValueTypes::NUMBER;
 $selectedUnitId = (string) old('unit_id', $parameter->unit_id ?? '');
 ?>
 <div class="modal-backdrop fade show" id="modal-backdrop" style="display:block;" aria-hidden="true"></div>
@@ -55,7 +59,7 @@ $selectedUnitId = (string) old('unit_id', $parameter->unit_id ?? '');
                                     <div class="row g-2">
                                         <div class="col-sm-6">
                                             <input class="btn-check" type="radio" name="value_type" id="value-type-number"
-                                                value="number" <?= $isNumeric ? 'checked' : '' ?>>
+                                                value="<?= esc(TirePolicyValueTypes::NUMBER) ?>" <?= $isNumeric ? 'checked' : '' ?>>
                                             <label class="tire-value-option" for="value-type-number">
                                                 <span class="tire-value-option__icon"><i class="fas fa-hashtag"></i></span>
                                                 <span class="flex-grow-1">
@@ -67,7 +71,7 @@ $selectedUnitId = (string) old('unit_id', $parameter->unit_id ?? '');
                                         </div>
                                         <div class="col-sm-6">
                                             <input class="btn-check" type="radio" name="value_type" id="value-type-text"
-                                                value="text" <?= ! $isNumeric ? 'checked' : '' ?>>
+                                                value="<?= esc(TirePolicyValueTypes::TEXT) ?>" <?= ! $isNumeric ? 'checked' : '' ?>>
                                             <label class="tire-value-option" for="value-type-text">
                                                 <span class="tire-value-option__icon"><i class="fas fa-align-left"></i></span>
                                                 <span class="flex-grow-1">

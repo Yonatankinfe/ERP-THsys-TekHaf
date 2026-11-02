@@ -10,6 +10,7 @@ use App\Modules\Tire\Constants\TireServiceLocationPermissions;
 use App\Modules\Tire\Constants\TireBrandPermissions;
 use App\Modules\Tire\Constants\TireBrandCategoryPermissions;
 use App\Modules\Tire\Constants\TireSpecificationPermissions;
+use App\Modules\Tire\Constants\TireViews;
 use App\Modules\Tire\Services\TireBrandService;
 use App\Modules\Tire\Services\TireBrandCategoryService;
 use App\Modules\Tire\Services\TirePolicyService;
@@ -61,7 +62,12 @@ class TirePolicyController extends AdminController
             return $this->forbidden();
         }
 
-        return $this->render('App\Modules\Tire\Views\settings\tire_settings', [
+        $activeTab = (string) $this->request->getGet('tab') === 'brands' && $canViewBrands
+            ? 'brands'
+            : null;
+
+        return $this->render(TireViews::SETTINGS, [
+            'activeTab'          => $activeTab,
             'parameters'         => $canViewPolicy ? $this->policyService->all() : [],
             'positions'          => $canViewPositions ? $this->positionService->all() : [],
             'serviceLocations'   => $canViewServiceLocations ? $this->serviceLocationService->all() : [],
@@ -95,7 +101,7 @@ class TirePolicyController extends AdminController
             return $this->forbidden();
         }
 
-        return $this->render('App\Modules\Tire\Views\settings\partials\_table', [
+        return $this->render(TireViews::PARTIALS . '_table', [
             'parameters' => $this->policyService->all(),
             'canEdit'   => $this->canEdit(),
             'canDelete' => $this->canDelete(),
@@ -108,7 +114,7 @@ class TirePolicyController extends AdminController
             return $this->forbidden();
         }
 
-        return $this->render('App\Modules\Tire\Views\settings\partials\_form_modal', [
+        return $this->render(TireViews::PARTIALS . '_form_modal', [
             'parameter' => null,
             'units'     => $this->policyService->unitsForSelect(),
         ]);
@@ -125,7 +131,7 @@ class TirePolicyController extends AdminController
             return $this->response->setStatusCode(404)->setBody('Tire policy parameter not found.');
         }
 
-        return $this->render('App\\Modules\\Tire\\Views\\settings\\partials\\_show_modal', [
+        return $this->render(TireViews::PARTIALS . '_show_modal', [
             'parameter' => $parameter,
         ]);
     }
@@ -155,7 +161,7 @@ class TirePolicyController extends AdminController
             return $this->response->setStatusCode(404)->setBody('Tire policy parameter not found.');
         }
 
-        return $this->render('App\Modules\Tire\Views\settings\partials\_form_modal', [
+        return $this->render(TireViews::PARTIALS . '_form_modal', [
             'parameter' => $parameter,
             'units'     => $this->policyService->unitsForSelect((int) ($parameter->unit_id ?? 0) ?: null),
         ]);
@@ -186,7 +192,7 @@ class TirePolicyController extends AdminController
             return $this->response->setStatusCode(404)->setBody('Tire policy parameter not found.');
         }
 
-        return $this->render('App\Modules\Tire\Views\settings\partials\_delete_modal', [
+        return $this->render(TireViews::PARTIALS . '_delete_modal', [
             'parameter' => $parameter,
         ]);
     }

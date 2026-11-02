@@ -1,9 +1,8 @@
 <?php
-$basisLabels = [
-    'premium' => lang('Tire.premiumPolicy'),
-    'china'   => lang('Tire.chinaPolicy'),
-    'custom'  => lang('Tire.customLimits'),
-];
+
+use App\Modules\Tire\Constants\TirePolicyBases;
+
+$basisLabels = array_map(static fn (string $key): string => lang($key), TirePolicyBases::LABELS);
 ?>
 <div class="modal-backdrop fade" id="modal-backdrop" style="display:block;" aria-hidden="true"></div>
 <div class="modal fade d-block tire-policy-show-modal" id="modal" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="showTireBrandTitle" style="display:block;">
@@ -25,7 +24,7 @@ $basisLabels = [
                     <div class="col-sm-6"><div class="small text-muted mb-1"><?= lang('Tire.status') ?></div><span class="<?= $brand->is_active ? 'badge badge-subtle theme-success' : 'badge badge-subtle theme-secondary' ?>"><?= $brand->is_active ? lang('Tire.active') : lang('Tire.inactive') ?></span></div>
                     <div class="col-sm-6"><div class="small text-muted mb-1"><?= lang('Tire.truckLimitKm') ?></div><div class="fw-semibold"><?= $brand->effective_truck_limit_km !== null ? number_format((int) $brand->effective_truck_limit_km) . ' km' : '—' ?></div><span class="small text-muted"><?= lang($brand->truck_limit_km !== null ? 'Tire.limitOverridden' : 'Tire.limitInherited') ?></span></div>
                     <div class="col-sm-6"><div class="small text-muted mb-1"><?= lang('Tire.totalLifeKm') ?></div><div class="fw-semibold"><?= $brand->effective_total_life_km !== null ? number_format((int) $brand->effective_total_life_km) . ' km' : '—' ?></div><span class="small text-muted"><?= lang($brand->total_life_km !== null ? 'Tire.limitOverridden' : 'Tire.limitInherited') ?></span></div>
-                    <div class="col-12"><div class="small text-muted mb-1"><?= lang('Tire.remarks') ?></div><div><?= $brand->remarks ? nl2br(esc($brand->remarks)) : lang('Tire.remarksNotProvided') ?></div></div>
+                    <div class="col-12"><div class="small text-muted mb-1"><?= lang('Tire.description') ?></div><div><?= ($brand->description ?: $brand->remarks) ? nl2br(esc($brand->description ?: $brand->remarks)) : lang('Tire.noDescription') ?></div></div>
                     <div class="col-sm-6"><div class="small text-muted mb-1"><?= lang('Tire.created') ?></div><div class="small"><?= $brand->created_at ? esc(date('M d, Y H:i', strtotime((string) $brand->created_at))) : '—' ?></div></div>
                     <div class="col-sm-6"><div class="small text-muted mb-1"><?= lang('Tire.lastUpdated') ?></div><div class="small"><?= $brand->updated_at ? esc(date('M d, Y H:i', strtotime((string) $brand->updated_at))) : '—' ?></div></div>
                 </div></div></div>

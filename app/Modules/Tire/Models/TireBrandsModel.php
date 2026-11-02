@@ -21,6 +21,7 @@ class TireBrandsModel extends Model
     protected $allowedFields  = [
         'hash_id',
         'brand_name',
+        'description',
         'category_id',
         'truck_limit_km',
         'total_life_km',

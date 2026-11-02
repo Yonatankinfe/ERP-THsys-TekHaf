@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Tire\Controllers;
 
 use App\Modules\Tire\Constants\TirePositionPermissions;
+use App\Modules\Tire\Constants\TireViews;
 use App\Modules\Tire\Services\TirePositionService;
 use Bonfire\Core\AdminController;
 use CodeIgniter\HTTP\RequestInterface;
@@ -35,7 +36,7 @@ class TirePositionController extends AdminController
             return $this->forbidden();
         }
 
-        return $this->render('App\Modules\Tire\Views\settings\partials\_position_table', [
+        return $this->render(TireViews::PARTIALS . '_position_table', [
             'positions' => $this->positionService->all(),
             'canEdit'   => $this->canEdit(),
             'canDelete' => $this->canDelete(),
@@ -48,7 +49,7 @@ class TirePositionController extends AdminController
             return $this->forbidden();
         }
 
-        return $this->render('App\Modules\Tire\Views\settings\partials\_position_form_modal', [
+        return $this->render(TireViews::PARTIALS . '_position_form_modal', [
             'position' => null,
         ]);
     }
@@ -78,7 +79,7 @@ class TirePositionController extends AdminController
             return $this->response->setStatusCode(404)->setBody('Tire position not found.');
         }
 
-        return $this->render('App\Modules\Tire\Views\settings\partials\_position_show_modal', [
+        return $this->render(TireViews::PARTIALS . '_position_show_modal', [
             'position' => $position,
         ]);
     }
@@ -94,7 +95,7 @@ class TirePositionController extends AdminController
             return $this->response->setStatusCode(404)->setBody('Tire position not found.');
         }
 
-        return $this->render('App\Modules\Tire\Views\settings\partials\_position_form_modal', [
+        return $this->render(TireViews::PARTIALS . '_position_form_modal', [
             'position' => $position,
         ]);
     }
@@ -124,7 +125,7 @@ class TirePositionController extends AdminController
             return $this->response->setStatusCode(404)->setBody('Tire position not found.');
         }
 
-        return $this->render('App\Modules\Tire\Views\settings\partials\_position_delete_modal', [
+        return $this->render(TireViews::PARTIALS . '_position_delete_modal', [
             'position' => $position,
         ]);
     }

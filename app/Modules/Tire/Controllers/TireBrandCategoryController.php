@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Tire\Controllers;
 
 use App\Modules\Tire\Constants\TireBrandCategoryPermissions;
+use App\Modules\Tire\Constants\TirePolicyBases;
+use App\Modules\Tire\Constants\TireViews;
 use App\Modules\Tire\Services\TireBrandCategoryService;
 use Bonfire\Core\AdminController;
 use CodeIgniter\HTTP\RequestInterface;
@@ -32,7 +34,7 @@ class TireBrandCategoryController extends AdminController
             return $this->forbidden();
         }
 
-        return $this->render('App\Modules\Tire\Views\settings\partials\_brand_categories_table', [
+        return $this->render(TireViews::PARTIALS . '_brand_categories_table', [
             'categories' => $this->categoryService->all(),
             'canEdit'    => $this->canEdit(),
             'canDelete'  => $this->canDelete(),
@@ -45,11 +47,11 @@ class TireBrandCategoryController extends AdminController
             return $this->forbidden();
         }
 
-        return $this->render('App\Modules\Tire\Views\settings\partials\_brand_category_form_modal', [
+        return $this->render(TireViews::PARTIALS . '_brand_category_form_modal', [
             'category'       => null,
             'policyDefaults' => [
-                'premium' => $this->categoryService->policyDefaultsForBasis('premium'),
-                'china'   => $this->categoryService->policyDefaultsForBasis('china'),
+                TirePolicyBases::PREMIUM => $this->categoryService->policyDefaultsForBasis(TirePolicyBases::PREMIUM),
+                TirePolicyBases::CHINA   => $this->categoryService->policyDefaultsForBasis(TirePolicyBases::CHINA),
             ],
         ]);
     }
@@ -76,7 +78,7 @@ class TireBrandCategoryController extends AdminController
             return $this->response->setStatusCode(404)->setBody('Tire brand category not found.');
         }
 
-        return $this->render('App\Modules\Tire\Views\settings\partials\_brand_category_show_modal', [
+        return $this->render(TireViews::PARTIALS . '_brand_category_show_modal', [
             'category' => $category,
         ]);
     }
@@ -92,11 +94,11 @@ class TireBrandCategoryController extends AdminController
             return $this->response->setStatusCode(404)->setBody('Tire brand category not found.');
         }
 
-        return $this->render('App\Modules\Tire\Views\settings\partials\_brand_category_form_modal', [
+        return $this->render(TireViews::PARTIALS . '_brand_category_form_modal', [
             'category'       => $category,
             'policyDefaults' => [
-                'premium' => $this->categoryService->policyDefaultsForBasis('premium'),
-                'china'   => $this->categoryService->policyDefaultsForBasis('china'),
+                TirePolicyBases::PREMIUM => $this->categoryService->policyDefaultsForBasis(TirePolicyBases::PREMIUM),
+                TirePolicyBases::CHINA   => $this->categoryService->policyDefaultsForBasis(TirePolicyBases::CHINA),
             ],
         ]);
     }
@@ -123,7 +125,7 @@ class TireBrandCategoryController extends AdminController
             return $this->response->setStatusCode(404)->setBody('Tire brand category not found.');
         }
 
-        return $this->render('App\Modules\Tire\Views\settings\partials\_brand_category_delete_modal', [
+        return $this->render(TireViews::PARTIALS . '_brand_category_delete_modal', [
             'category' => $category,
         ]);
     }

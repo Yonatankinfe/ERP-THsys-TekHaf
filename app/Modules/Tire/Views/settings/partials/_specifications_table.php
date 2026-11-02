@@ -1,6 +1,8 @@
 <div id="tire-specification-list" hx-get="<?= url_to('tire-specification-table') ?>"
     hx-trigger="tireSpecificationsChanged from:body" hx-swap="outerHTML">
     <?php
+    use App\Modules\Tire\Constants\TireAxleTypes;
+
     $activeCount = count(array_filter($specifications, static fn ($specification): bool => (bool) $specification->is_active));
     $inactiveCount = count($specifications) - $activeCount;
     ?>
@@ -43,7 +45,7 @@
                             </td>
                             <td data-label="<?= esc(lang('Tire.axleSuitability')) ?>">
                                 <?php
-                                $axleLabels = ['steering' => lang('Tire.axleSteering'), 'drive' => lang('Tire.axleDrive'), 'trailer' => lang('Tire.axleTrailer'), 'spare' => lang('Tire.axleSpare')];
+                                $axleLabels = array_map(static fn (string $key): string => lang($key), TireAxleTypes::LABELS);
                                 $typeAxles = array_filter(explode(',', (string) $specification->suitable_axle_types), static fn (string $axle): bool => isset($axleLabels[$axle]));
                                 ?>
                                 <?= esc(implode(', ', array_map(static fn (string $axle): string => $axleLabels[$axle], $typeAxles))) ?: '—' ?>

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Tire\Controllers;
 
 use App\Modules\Tire\Constants\TireBrandPermissions;
+use App\Modules\Tire\Constants\TireViews;
+use App\Modules\Tire\Entities\TireBrand;
 use App\Modules\Tire\Services\TireBrandCategoryService;
 use App\Modules\Tire\Services\TireBrandService;
 use Bonfire\Core\AdminController;
@@ -35,7 +37,7 @@ class TireBrandController extends AdminController
             return $this->forbidden();
         }
 
-        return $this->render('App\Modules\Tire\Views\settings\partials\_brands_table', [
+        return $this->render(TireViews::PARTIALS . '_brands_table', [
             'brands'    => $this->brandService->all(),
             'canEdit'   => $this->canEdit(),
             'canDelete' => $this->canDelete(),
@@ -48,10 +50,7 @@ class TireBrandController extends AdminController
             return $this->forbidden();
         }
 
-        return $this->render('App\Modules\Tire\Views\settings\partials\_brand_form_modal', [
-            'brand'      => null,
-            'categories' => $this->categoryService->forSelect(),
-        ]);
+        return $this->renderBrandForm(null);
     }
 
     public function store()
@@ -62,7 +61,9 @@ class TireBrandController extends AdminController
 
         $result = $this->brandService->create($this->request->getPost(), $this->currentUserId());
 
-        return $result['success'] ? $this->success(lang('Tire.brandCreated')) : $this->failure($result);
+        return $result['success']
+            ? $this->success(lang('Tire.brandCreated'))
+            : $this->failure($result, url_to('tire-policy-settings') . '?tab=brands');
     }
 
     public function show(string $hashId)
@@ -76,7 +77,7 @@ class TireBrandController extends AdminController
             return $this->response->setStatusCode(404)->setBody('Tire brand not found.');
         }
 
-        return $this->render('App\Modules\Tire\Views\settings\partials\_brand_show_modal', ['brand' => $brand]);
+        return $this->render(TireViews::PARTIALS . '_brand_show_modal', ['brand' => $brand]);
     }
 
     public function edit(string $hashId)
@@ -92,10 +93,7 @@ class TireBrandController extends AdminController
 
         $category = $this->categoryService->findById((int) $brand->category_id);
 
-        return $this->render('App\Modules\Tire\Views\settings\partials\_brand_form_modal', [
-            'brand'      => $brand,
-            'categories' => $this->categoryService->forSelect($category?->hash_id),
-        ]);
+        return $this->renderBrandForm($brand, $category?->hash_id);
     }
 
     public function update(string $hashId)
@@ -106,7 +104,9 @@ class TireBrandController extends AdminController
 
         $result = $this->brandService->update($hashId, $this->request->getPost(), $this->currentUserId());
 
-        return $result['success'] ? $this->success(lang('Tire.brandUpdated')) : $this->failure($result);
+        return $result['success']
+            ? $this->success(lang('Tire.brandUpdated'))
+            : $this->failure($result, url_to('tire-policy-settings') . '?tab=brands');
     }
 
     public function deleteModal(string $hashId)
@@ -120,7 +120,7 @@ class TireBrandController extends AdminController
             return $this->response->setStatusCode(404)->setBody('Tire brand not found.');
         }
 
-        return $this->render('App\Modules\Tire\Views\settings\partials\_brand_delete_modal', ['brand' => $brand]);
+        return $this->render(TireViews::PARTIALS . '_brand_delete_modal', ['brand' => $brand]);
     }
 
     public function remove(string $hashId)
@@ -159,7 +159,7 @@ class TireBrandController extends AdminController
             return $this->response->setBody(alert('success', lang('Tire.brandStatusUpdated')));
         }
 
-        return redirect()->to(url_to('tire-policy-settings'))->with('message', lang('Tire.brandStatusUpdated'));
+        return redirect()->to(url_to('tire-policy-settings') . '?tab=brands')->with('message', lang('Tire.brandStatusUpdated'));
     }
 
     private function canView(): bool
@@ -186,7 +186,7 @@ class TireBrandController extends AdminController
         return $userId === null ? null : (int) $userId;
     }
 
-    private function failure(array $result)
+    private function failure(array $result, ?string $redirectUrl = null)
     {
         $messages = $result['errors'] ?? [$result['message'] ?? lang('Tire.brandOperationFailed')];
         $message  = implode(' ', array_map(static fn ($error): string => (string) $error, $messages));
@@ -195,7 +195,7 @@ class TireBrandController extends AdminController
             return $this->response->setStatusCode(422)->setBody(alert('danger', $message));
         }
 
-        return redirect()->back()->withInput()->with('errors', $messages);
+        return redirect()->to($redirectUrl ?? previous_url())->withInput()->with('errors', $messages);
     }
 
     private function success(string $message)
@@ -210,7 +210,18 @@ class TireBrandController extends AdminController
             return $this->response->setBody(alert('success', $message));
         }
 
-        return redirect()->to(url_to('tire-policy-settings'))->with('message', $message);
+        return redirect()->to(url_to('tire-policy-settings') . '?tab=brands')->with('message', $message);
+    }
+
+    private function renderBrandForm(?TireBrand $brand, ?string $selectedCategoryHash = null)
+    {
+        $view = TireViews::BRAND_FORM_MODAL;
+
+        return $this->render($view, [
+            'brand'                => $brand,
+            'categories'           => $this->categoryService->forSelect($selectedCategoryHash),
+            'selectedCategoryHash' => $selectedCategoryHash,
+        ]);
     }
 
     private function isHtmxRequest(): bool

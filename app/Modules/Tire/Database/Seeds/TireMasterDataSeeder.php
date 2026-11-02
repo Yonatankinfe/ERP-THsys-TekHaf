@@ -30,13 +30,13 @@ final class TireMasterDataSeeder extends Seeder
     ];
 
     private const BRANDS = [
-        ['name' => 'Bridgestone', 'category' => 'Premium', 'remarks' => 'Premium truck tire brand. Uses Premium category limits.'],
-        ['name' => 'Michelin', 'category' => 'Premium', 'remarks' => 'Premium truck tire brand. Uses Premium category limits.'],
-        ['name' => 'Pirelli', 'category' => 'Premium', 'remarks' => 'Premium truck tire brand. Uses Premium category limits.'],
-        ['name' => 'Westlake', 'category' => 'China', 'remarks' => 'China truck tire brand. Uses China category limits.'],
-        ['name' => 'Horizon', 'category' => 'China', 'remarks' => 'China truck tire brand. Uses China category limits.'],
-        ['name' => 'Triangle', 'category' => 'China', 'remarks' => 'China truck tire brand. Uses China category limits.'],
-        ['name' => 'Other', 'category' => 'Custom', 'remarks' => 'Other or custom tire brand. Set life limits for this brand as needed.'],
+        ['name' => 'Bridgestone', 'category' => 'Premium', 'description' => 'Premium truck tire brand. Uses Premium category limits.'],
+        ['name' => 'Michelin', 'category' => 'Premium', 'description' => 'Premium truck tire brand. Uses Premium category limits.'],
+        ['name' => 'Pirelli', 'category' => 'Premium', 'description' => 'Premium truck tire brand. Uses Premium category limits.'],
+        ['name' => 'Westlake', 'category' => 'China', 'description' => 'China truck tire brand. Uses China category limits.'],
+        ['name' => 'Horizon', 'category' => 'China', 'description' => 'China truck tire brand. Uses China category limits.'],
+        ['name' => 'Triangle', 'category' => 'China', 'description' => 'China truck tire brand. Uses China category limits.'],
+        ['name' => 'Other', 'category' => 'Custom', 'description' => 'Other or custom tire brand. Set life limits for this brand as needed.'],
     ];
 
     private const SERVICE_LOCATIONS = [
@@ -151,7 +151,7 @@ final class TireMasterDataSeeder extends Seeder
                     'truck_limit_km' => null,
                     'total_life_km' => null,
                     'is_active' => 1,
-                    'remarks' => $brand['remarks'],
+                    'description' => $brand['description'],
                 ],
                 $now
             );

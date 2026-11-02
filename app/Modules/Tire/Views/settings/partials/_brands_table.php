@@ -1,13 +1,11 @@
 <div id="tire-brand-list" hx-get="<?= url_to('tire-brand-table') ?>"
     hx-trigger="tireBrandsChanged from:body" hx-swap="outerHTML">
     <?php
+    use App\Modules\Tire\Constants\TirePolicyBases;
+
     $activeCount   = count(array_filter($brands, static fn ($brand): bool => (bool) $brand->is_active));
     $inactiveCount = count($brands) - $activeCount;
-    $basisLabels = [
-        'premium' => lang('Tire.premiumPolicy'),
-        'china'   => lang('Tire.chinaPolicy'),
-        'custom'  => lang('Tire.customLimits'),
-    ];
+    $basisLabels   = array_map(static fn (string $key): string => lang($key), TirePolicyBases::LABELS);
     ?>
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 tire-policy-summary">
         <span class="small text-muted">
@@ -50,7 +48,8 @@
                             <td data-label="<?= esc(lang('Tire.brandName')) ?>">
                                 <div class="tire-card-cell">
                                     <div class="fw-semibold text-dark"><?= esc($brand->brand_name) ?></div>
-                                    <?php if ($brand->remarks): ?><div class="small text-muted text-truncate" title="<?= esc($brand->remarks) ?>"><?= esc($brand->remarks) ?></div><?php endif; ?>
+                                    <?php $brandDescription = $brand->description ?: $brand->remarks; ?>
+                                    <?php if ($brandDescription): ?><div class="small text-muted text-truncate" title="<?= esc($brandDescription) ?>"><?= esc($brandDescription) ?></div><?php endif; ?>
                                 </div>
                             </td>
                             <td data-label="<?= esc(lang('Tire.brandCategory')) ?>">
@@ -87,7 +86,9 @@
                                         <li><a class="dropdown-item" href="#" hx-get="<?= url_to('tire-brand-show', esc($brand->hash_id)) ?>" hx-target="#modals-container" hx-swap="innerHTML"><?= lang('Tire.show') ?></a></li>
                                         <?php if ($canEdit): ?>
                                             <li><hr class="dropdown-divider mx-2"></li>
-                                            <li><a class="dropdown-item" href="#" hx-get="<?= url_to('tire-brand-edit', esc($brand->hash_id)) ?>" hx-target="#modals-container" hx-swap="innerHTML"><?= lang('Tire.edit') ?></a></li>
+                                            <li><a class="dropdown-item" href="#"
+                                                hx-get="<?= url_to('tire-brand-edit', esc($brand->hash_id)) ?>"
+                                                hx-target="#modals-container" hx-swap="innerHTML"><?= lang('Tire.edit') ?></a></li>
                                         <?php endif; ?>
                                         <?php if ($canDelete): ?>
                                             <li><hr class="dropdown-divider mx-2"></li>

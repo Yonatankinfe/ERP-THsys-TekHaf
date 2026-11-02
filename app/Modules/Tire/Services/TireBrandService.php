@@ -115,19 +115,19 @@ class TireBrandService
     private function save(?int $id, array $input, ?int $userId, ?int $existingCategoryId = null): array
     {
         $input['brand_name']      = trim((string) ($input['brand_name'] ?? ''));
+        $input['description']     = trim((string) ($input['description'] ?? ''));
         $input['category_hash_id'] = trim((string) ($input['category_hash_id'] ?? ''));
         $input['truck_limit_km']  = trim((string) ($input['truck_limit_km'] ?? ''));
         $input['total_life_km']   = trim((string) ($input['total_life_km'] ?? ''));
-        $input['remarks']         = trim((string) ($input['remarks'] ?? ''));
         $input['is_active']       = trim((string) ($input['is_active'] ?? ''));
 
         $validation = \Config\Services::validation();
         $validation->setRules([
             'brand_name'      => ['label' => 'Brand name', 'rules' => 'required|min_length[2]|max_length[120]'],
+            'description'     => ['label' => 'Description', 'rules' => 'permit_empty|max_length[2000]'],
             'category_hash_id' => ['label' => 'Brand category', 'rules' => 'required|max_length[40]'],
             'truck_limit_km'  => ['label' => 'Truck limit override', 'rules' => 'permit_empty|integer|greater_than[0]|max_length[10]'],
             'total_life_km'   => ['label' => 'Total life override', 'rules' => 'permit_empty|integer|greater_than[0]|max_length[10]'],
-            'remarks'         => ['label' => 'Remarks', 'rules' => 'permit_empty|max_length[2000]'],
             'is_active'       => ['label' => 'Status', 'rules' => 'required|in_list[0,1]'],
         ]);
 
@@ -152,11 +152,11 @@ class TireBrandService
 
         $data = [
             'brand_name'     => $input['brand_name'],
+            'description'    => $input['description'] !== '' ? $input['description'] : null,
             'category_id'    => (int) $category->id,
             'truck_limit_km' => $input['truck_limit_km'] !== '' ? (int) $input['truck_limit_km'] : null,
             'total_life_km'  => $input['total_life_km'] !== '' ? (int) $input['total_life_km'] : null,
             'is_active'      => (int) $input['is_active'],
-            'remarks'        => $input['remarks'] !== '' ? $input['remarks'] : null,
             'updated_by'     => $userId,
         ];
 

@@ -1,4 +1,7 @@
 <?php
+use App\Modules\Tire\Constants\TireAxleTypes;
+use App\Modules\Tire\Constants\TireSpecificationTypes;
+
 $editing = $specification !== null;
 $action = $editing ? url_to('tire-specification-update', esc($specification->hash_id)) : url_to('tire-specification-store');
 $selectedBrandHash = old('brand_hash_id', $specification->brand_hash_id ?? '');
@@ -76,10 +79,11 @@ $showPolicyOverrides = $hasMissingPolicyDefault
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label fw-medium" for="specification_tube_type"><?= lang('Tire.tubeType') ?> *</label>
-                                <?php $tubeType = old('tube_type', $specification->tube_type ?? 'tubeless'); ?>
+                                <?php $tubeType = old('tube_type', $specification->tube_type ?? TireSpecificationTypes::DEFAULT_TUBE_TYPE); ?>
                                 <select class="form-select rounded-3" id="specification_tube_type" name="tube_type" required>
-                                    <option value="tube" <?= $tubeType === 'tube' ? 'selected' : '' ?>><?= lang('Tire.tube') ?></option>
-                                    <option value="tubeless" <?= $tubeType === 'tubeless' ? 'selected' : '' ?>><?= lang('Tire.tubeless') ?></option>
+                                    <?php foreach (TireSpecificationTypes::TUBE_LABELS as $tubeOption => $tubeLabel): ?>
+                                        <option value="<?= esc($tubeOption) ?>" <?= $tubeType === $tubeOption ? 'selected' : '' ?>><?= lang($tubeLabel) ?></option>
+                                    <?php endforeach; ?>
                                 </select>
                             </div>
                             <div class="col-md-4">
@@ -103,7 +107,7 @@ $showPolicyOverrides = $hasMissingPolicyDefault
                                 <fieldset class="tire-specification-axle-fieldset">
                                     <legend class="visually-hidden"><?= lang('Tire.axleSuitability') ?></legend>
                                     <div class="tire-specification-axle-choices">
-                                        <?php foreach (['steering' => 'Tire.axleSteering', 'drive' => 'Tire.axleDrive', 'trailer' => 'Tire.axleTrailer', 'spare' => 'Tire.axleSpare'] as $axleType => $axleLabel): ?>
+                                        <?php foreach (TireAxleTypes::LABELS as $axleType => $axleLabel): ?>
                                             <label class="form-check tire-specification-axle-choice" for="specification_axle_<?= esc($axleType) ?>">
                                                 <input class="form-check-input" id="specification_axle_<?= esc($axleType) ?>" name="suitable_axle_types[]" type="checkbox" value="<?= esc($axleType) ?>" <?= in_array($axleType, $selectedAxleTypes, true) ? 'checked' : '' ?>>
                                                 <span class="tire-specification-axle-choice__name"><?= lang($axleLabel) ?></span>

@@ -1,9 +1,8 @@
 <?php
-$basisLabels = [
-    'premium' => lang('Tire.premiumPolicy'),
-    'china'   => lang('Tire.chinaPolicy'),
-    'custom'  => lang('Tire.customLimits'),
-];
+
+use App\Modules\Tire\Constants\TirePolicyBases;
+
+$basisLabels = array_map(static fn (string $key): string => lang($key), TirePolicyBases::LABELS);
 ?>
 <div class="modal-backdrop fade" id="modal-backdrop" style="display:block;" aria-hidden="true"></div>
 <div class="modal fade d-block tire-policy-show-modal" id="modal" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="showTireBrandCategoryTitle" style="display:block;">

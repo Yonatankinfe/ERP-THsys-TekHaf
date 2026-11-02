@@ -1,9 +1,24 @@
-<?php $this->extend('master') ?>
+<?php
+
+use App\Modules\Tire\Constants\TirePolicyBases;
+use App\Modules\Tire\Constants\TireViews;
+
+$this->extend('master') ?>
 
 <?php $this->section('main') ?>
 
+<?php
+$tireStyleSheets = [
+    'policy.css',
+    'policy-components.css',
+    'policy-specifications.css',
+];
+$tirePartialViews = TireViews::PARTIALS;
+?>
 <style>
-<?= file_get_contents(APPPATH . 'Modules/Tire/Views/settings/assets/css/policy.css') ?>
+<?php foreach ($tireStyleSheets as $styleSheet): ?>
+<?= file_get_contents(APPPATH . 'Modules/Tire/Views/settings/assets/css/' . $styleSheet) ?>
+<?php endforeach; ?>
 </style>
 
 <?php
@@ -34,7 +49,9 @@ if ($canViewBrands) {
 if ($canViewSpecifications) {
     $visibleTabs[] = 'specifications';
 }
-$activeTab = $visibleTabs[0] ?? '';
+$activeTab = isset($activeTab) && in_array($activeTab, $visibleTabs, true)
+    ? $activeTab
+    : ($visibleTabs[0] ?? '');
 ?>
 <div class="tire-policy-page">
 <x-page-head>
@@ -127,7 +144,7 @@ $activeTab = $visibleTabs[0] ?? '';
             </div>
 
             <div id="tire-policy-feedback" aria-live="polite"></div>
-            <?= view('App\Modules\Tire\Views\settings\partials\_table', [
+            <?= view($tirePartialViews . '_table', [
                 'parameters' => $parameters,
                 'canEdit'    => $canEdit,
                 'canDelete'  => $canDelete,
@@ -158,7 +175,7 @@ $activeTab = $visibleTabs[0] ?? '';
                 </div>
 
                 <div id="tire-position-feedback" aria-live="polite"></div>
-                <?= view('App\Modules\Tire\Views\settings\partials\_position_table', [
+                <?= view($tirePartialViews . '_position_table', [
                     'positions' => $positions ?? [],
                     'canEdit'   => $canEditPositions,
                     'canDelete' => $canDeletePositions,
@@ -186,7 +203,7 @@ $activeTab = $visibleTabs[0] ?? '';
                     <?php endif; ?>
                 </div>
                 <div id="tire-service-location-feedback" aria-live="polite"></div>
-                <?= view('App\\Modules\\Tire\\Views\\settings\\partials\\_service_locations_table', [
+                <?= view($tirePartialViews . '_service_locations_table', [
                     'serviceLocations' => $serviceLocations ?? [],
                     'canEdit' => $canEditServiceLocations,
                     'canDelete' => $canDeleteServiceLocations,
@@ -213,7 +230,7 @@ $activeTab = $visibleTabs[0] ?? '';
                 <?php endif; ?>
             </div>
             <div id="tire-brand-category-feedback" aria-live="polite"></div>
-            <?= view('App\Modules\Tire\Views\settings\partials\_brand_categories_table', [
+            <?= view($tirePartialViews . '_brand_categories_table', [
                 'categories' => $brandCategories ?? [],
                 'canEdit'    => $canEditBrandCategories,
                 'canDelete'  => $canDeleteBrandCategories,
@@ -240,7 +257,7 @@ $activeTab = $visibleTabs[0] ?? '';
                 <?php endif; ?>
             </div>
             <div id="tire-brand-feedback" aria-live="polite"></div>
-            <?= view('App\Modules\Tire\Views\settings\partials\_brands_table', [
+            <?= view($tirePartialViews . '_brands_table', [
                 'brands'    => $brands ?? [],
                 'canEdit'   => $canEditBrands,
                 'canDelete' => $canDeleteBrands,
@@ -267,7 +284,7 @@ $activeTab = $visibleTabs[0] ?? '';
                 <?php endif; ?>
             </div>
             <div id="tire-specification-feedback" aria-live="polite"></div>
-            <?= view('App\Modules\Tire\Views\settings\partials\_specifications_table', [
+                <?= view($tirePartialViews . '_specifications_table', [
                 'specifications' => $specifications ?? [],
                 'canEdit'   => $canEditSpecifications,
                 'canDelete' => $canDeleteSpecifications,
@@ -285,6 +302,7 @@ $activeTab = $visibleTabs[0] ?? '';
 <?php $this->section('scripts') ?>
 <script>
 const tireCsrfTokenName = <?= json_encode(csrf_token(), JSON_THROW_ON_ERROR) ?>;
+const tireCustomPolicyBasis = <?= json_encode(TirePolicyBases::CUSTOM, JSON_THROW_ON_ERROR) ?>;
 
 function initTirePolicyTable() {
     const table = $('#tire-policy-table');
@@ -431,7 +449,7 @@ function initTireBrandCategoryModal(scope) {
 
     const update = function () {
         const basis = basisSelect.value;
-        const isCustom = basis === 'custom';
+        const isCustom = basis === tireCustomPolicyBasis;
         defaultsPanel.classList.toggle('d-none', isCustom);
         customPanel.classList.toggle('d-none', !isCustom);
         customPanel.querySelectorAll('input').forEach(function (input) {
@@ -473,27 +491,16 @@ function initTireBrandModal(scope) {
         });
     }
 
-    const preview = root.querySelector('#brand-category-limits-preview');
     const truckInput = root.querySelector('#brand_truck_limit');
     const totalInput = root.querySelector('#brand_total_life');
-    const update = function () {
+    const updateLimits = function () {
         const option = categorySelect.options[categorySelect.selectedIndex];
-        const truck = option?.dataset.truckLimit || '';
-        const total = option?.dataset.totalLife || '';
-        if (preview) {
-            preview.querySelector('[data-brand-category-source]').textContent = option?.dataset.policyBasis === 'custom'
-                ? preview.dataset.categoryDefaultLabel
-                : preview.dataset.policyDefaultLabel;
-            preview.querySelector('[data-brand-category-name]').textContent = option?.value ? option.textContent.trim() : '—';
-            preview.querySelector('[data-brand-category-truck]').textContent = truck ? Number(truck).toLocaleString() + ' km' : '—';
-            preview.querySelector('[data-brand-category-total]').textContent = total ? Number(total).toLocaleString() + ' km' : '—';
-        }
-        if (truckInput) truckInput.placeholder = truck;
-        if (totalInput) totalInput.placeholder = total;
+        if (truckInput) truckInput.placeholder = option?.dataset.truckLimit || '';
+        if (totalInput) totalInput.placeholder = option?.dataset.totalLife || '';
     };
 
-    categorySelect.onchange = update;
-    update();
+    categorySelect.onchange = updateLimits;
+    updateLimits();
 }
 
 function initTireSpecificationModal(scope) {

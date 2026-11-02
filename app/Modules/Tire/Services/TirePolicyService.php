@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Tire\Services;
 
+use App\Modules\Tire\Constants\TirePolicyValueTypes;
 use App\Modules\Bsc\Entities\Unit;
 use App\Modules\Bsc\Services\UnitService;
 use App\Modules\Tire\Entities\TirePolicyParameter;
@@ -147,9 +148,9 @@ class TirePolicyService
         $input['effective_date'] = trim((string) ($input['effective_date'] ?? ''));
         $input['description']    = trim((string) ($input['description'] ?? ''));
 
-        if ($input['value_type'] === 'number') {
+        if ($input['value_type'] === TirePolicyValueTypes::NUMBER) {
             $input['value_text'] = '';
-        } elseif ($input['value_type'] === 'text') {
+        } elseif ($input['value_type'] === TirePolicyValueTypes::TEXT) {
             $input['value_number'] = '';
             $input['unit_id']      = '';
         }
@@ -166,7 +167,7 @@ class TirePolicyService
             ],
             'value_type' => [
                 'label' => 'Value type',
-                'rules' => 'required|in_list[number,text]',
+                'rules' => 'required|in_list[' . implode(',', TirePolicyValueTypes::TYPES) . ']',
             ],
             'unit_id' => [
                 'label' => 'Unit',
@@ -202,16 +203,16 @@ class TirePolicyService
         $number = $input['value_number'];
         $text   = $input['value_text'];
 
-        if ($input['value_type'] === 'number' && $number === '') {
+        if ($input['value_type'] === TirePolicyValueTypes::NUMBER && $number === '') {
             return ['success' => false, 'errors' => ['Enter a numeric value.']];
         }
 
-        if ($input['value_type'] === 'text' && $text === '') {
+        if ($input['value_type'] === TirePolicyValueTypes::TEXT && $text === '') {
             return ['success' => false, 'errors' => ['Enter a text value.']];
         }
 
         $unit = null;
-        if ($input['value_type'] === 'number') {
+        if ($input['value_type'] === TirePolicyValueTypes::NUMBER) {
             if ($input['unit_id'] === '') {
                 return ['success' => false, 'errors' => ['Choose a unit from BSC Units.']];
             }
@@ -247,8 +248,8 @@ class TirePolicyService
         $data = [
             'parameter_code' => $code,
             'parameter_name' => $input['parameter_name'],
-            'value_number'   => $input['value_type'] === 'number' ? (float) $number : null,
-            'value_text'     => $input['value_type'] === 'text' ? $text : null,
+            'value_number'   => $input['value_type'] === TirePolicyValueTypes::NUMBER ? (float) $number : null,
+            'value_text'     => $input['value_type'] === TirePolicyValueTypes::TEXT ? $text : null,
             'unit_id'        => $unit?->id,
             'unit_name'      => $unit?->name,
             'unit_symbol'    => $unit?->symbol,

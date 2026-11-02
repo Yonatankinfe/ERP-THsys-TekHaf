@@ -1,4 +1,8 @@
 <?php
+
+use App\Modules\Tire\Constants\TireAxleTypes;
+use App\Modules\Tire\Constants\TireSpecificationTypes;
+
 $specificationTitle = trim(($specification->brand_name ?? lang('Tire.unknownBrand')) . ' ' . $specification->tire_size . ' ' . $specification->ply_rating . ' PR ' . $specification->pattern);
 $formatNumber = static fn ($value): string => $value === null ? '—' : rtrim(rtrim(number_format((float) $value, 2, '.', ','), '0'), '.');
 ?>
@@ -23,13 +27,13 @@ $formatNumber = static fn ($value): string => $value === null ? '—' : rtrim(rt
                     <div class="col-sm-6"><div class="small text-muted mb-1"><?= lang('Tire.status') ?></div><span class="<?= $specification->is_active ? 'badge badge-subtle theme-success' : 'badge badge-subtle theme-secondary' ?>"><?= $specification->is_active ? lang('Tire.active') : lang('Tire.inactive') ?></span></div>
                     <div class="col-sm-6"><div class="small text-muted mb-1"><?= lang('Tire.tireSize') ?></div><div class="fw-semibold"><?= esc($specification->tire_size) ?></div></div>
                     <?php
-                    $axleLabels = ['steering' => lang('Tire.axleSteering'), 'drive' => lang('Tire.axleDrive'), 'trailer' => lang('Tire.axleTrailer'), 'spare' => lang('Tire.axleSpare')];
+                    $axleLabels = array_map(static fn (string $key): string => lang($key), TireAxleTypes::LABELS);
                     $typeAxles = array_filter(explode(',', (string) $specification->suitable_axle_types), static fn (string $axle): bool => isset($axleLabels[$axle]));
                     ?>
                     <div class="col-sm-6"><div class="small text-muted mb-1"><?= lang('Tire.axleSuitability') ?></div><div class="fw-semibold"><?= esc(implode(', ', array_map(static fn (string $axle): string => $axleLabels[$axle], $typeAxles))) ?: '—' ?></div></div>
                     <div class="col-sm-6"><div class="small text-muted mb-1"><?= lang('Tire.plyRating') ?></div><div class="fw-semibold"><?= esc($specification->ply_rating) ?> PR</div></div>
                     <div class="col-sm-6"><div class="small text-muted mb-1"><?= lang('Tire.pattern') ?></div><div class="fw-semibold"><?= esc($specification->pattern) ?></div></div>
-                    <div class="col-sm-6"><div class="small text-muted mb-1"><?= lang('Tire.tubeType') ?></div><div class="fw-semibold"><?= lang($specification->tube_type === 'tube' ? 'Tire.tube' : 'Tire.tubeless') ?></div></div>
+                    <div class="col-sm-6"><div class="small text-muted mb-1"><?= lang('Tire.tubeType') ?></div><div class="fw-semibold"><?= lang(TireSpecificationTypes::TUBE_LABELS[$specification->tube_type] ?? 'Tire.tubeless') ?></div></div>
                     <div class="col-sm-6"><div class="small text-muted mb-1"><?= lang('Tire.expectedDistance') ?></div><div class="fw-semibold"><?= esc($formatNumber($specification->expected_distance_km)) ?> km</div></div>
                     <div class="col-sm-6"><div class="small text-muted mb-1"><?= lang('Tire.standardPressure') ?></div><div class="fw-semibold"><?= esc($formatNumber($specification->effective_standard_pressure)) ?> <?= esc($specification->standard_pressure_unit) ?></div><span class="small text-muted"><?= lang($specification->standard_pressure !== null ? 'Tire.specificationOverride' : 'Tire.policyDefault') ?></span></div>
                     <div class="col-sm-6"><div class="small text-muted mb-1"><?= lang('Tire.minimumTruckTread') ?></div><div class="fw-semibold"><?= esc($formatNumber($specification->effective_minimum_truck_tread_mm)) ?> <?= esc($specification->minimum_truck_tread_unit) ?></div><span class="small text-muted"><?= lang($specification->minimum_truck_tread_mm !== null ? 'Tire.specificationOverride' : 'Tire.policyDefault') ?></span></div>

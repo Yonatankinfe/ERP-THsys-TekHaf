@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Tire\Controllers;
 
 use App\Modules\Tire\Constants\TireServiceLocationPermissions;
+use App\Modules\Tire\Constants\TireViews;
 use App\Modules\Tire\Services\TireServiceLocationService;
 use Bonfire\Core\AdminController;
 use CodeIgniter\HTTP\RequestInterface;
@@ -35,7 +36,7 @@ class TireServiceLocationController extends AdminController
             return $this->forbidden();
         }
 
-        return $this->render('App\\Modules\\Tire\\Views\\settings\\partials\\_service_locations_table', [
+        return $this->render(TireViews::PARTIALS . '_service_locations_table', [
             'serviceLocations' => $this->locationService->all(),
             'canEdit'           => $this->canEdit(),
             'canDelete'         => $this->canDelete(),
@@ -48,7 +49,7 @@ class TireServiceLocationController extends AdminController
             return $this->forbidden();
         }
 
-        return $this->render('App\\Modules\\Tire\\Views\\settings\\partials\\_service_location_form_modal', [
+        return $this->render(TireViews::PARTIALS . '_service_location_form_modal', [
             'serviceLocation' => null,
         ]);
     }
@@ -78,7 +79,7 @@ class TireServiceLocationController extends AdminController
             return $this->response->setStatusCode(404)->setBody('Tire service location not found.');
         }
 
-        return $this->render('App\\Modules\\Tire\\Views\\settings\\partials\\_service_location_show_modal', [
+        return $this->render(TireViews::PARTIALS . '_service_location_show_modal', [
             'serviceLocation' => $serviceLocation,
         ]);
     }
@@ -94,7 +95,7 @@ class TireServiceLocationController extends AdminController
             return $this->response->setStatusCode(404)->setBody('Tire service location not found.');
         }
 
-        return $this->render('App\\Modules\\Tire\\Views\\settings\\partials\\_service_location_form_modal', [
+        return $this->render(TireViews::PARTIALS . '_service_location_form_modal', [
             'serviceLocation' => $serviceLocation,
         ]);
     }
@@ -124,7 +125,7 @@ class TireServiceLocationController extends AdminController
             return $this->response->setStatusCode(404)->setBody('Tire service location not found.');
         }
 
-        return $this->render('App\\Modules\\Tire\\Views\\settings\\partials\\_service_location_delete_modal', [
+        return $this->render(TireViews::PARTIALS . '_service_location_delete_modal', [
             'serviceLocation' => $serviceLocation,
         ]);
     }
