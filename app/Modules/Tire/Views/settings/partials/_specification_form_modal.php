@@ -7,6 +7,8 @@ $action = $editing ? url_to('tire-specification-update', esc($specification->has
 $selectedBrandHash = old('brand_hash_id', $specification->brand_hash_id ?? '');
 $selectedItemId = old('item_id', $specification->item_id ?? '');
 $items = $items ?? [];
+$activeItemCount = count(array_filter($items, static fn ($item): bool => (bool) $item->is_in_active));
+$inactiveItems = array_values(array_filter($items, static fn ($item): bool => ! (bool) $item->is_in_active));
 $selectedAxleTypes = old('suitable_axle_types', $specification?->suitable_axle_types ? explode(',', $specification->suitable_axle_types) : []);
 if (! is_array($selectedAxleTypes)) {
     $selectedAxleTypes = [];
@@ -51,6 +53,19 @@ $showPolicyOverrides = $hasMissingPolicyDefault
                         <?php if (empty($brands)): ?>
                             <div class="alert alert-warning rounded-3 mb-3"><strong><?= lang('Tire.specificationNoActiveBrands') ?></strong> <?= lang('Tire.specificationNoActiveBrandsBody') ?></div>
                         <?php endif; ?>
+                        <?php if (empty($items)): ?>
+                            <div class="alert alert-warning rounded-3 mb-3">
+                                <div class="fw-semibold">No Tire or Tyre inventory items found.</div>
+                                <div class="small mt-1">Create an item in Item Master and assign it to the Tire category.</div>
+                                <a class="btn btn-sm btn-outline-primary rounded-pill mt-3" href="<?= site_url(ADMIN_AREA . '/items') ?>" target="_blank" rel="noopener">Open Item Master</a>
+                            </div>
+                        <?php elseif ($activeItemCount === 0): ?>
+                            <div class="alert alert-warning rounded-3 mb-3">
+                                <div class="fw-semibold">Tire items found, but none are active.</div>
+                                <div class="small mt-1">Set an item status to Active, then reopen this form.</div>
+                                <div class="d-flex flex-wrap gap-2 mt-3"><?php foreach ($inactiveItems as $inactiveItem): ?><a class="btn btn-sm btn-outline-primary rounded-pill" href="<?= url_to('item-edit', (int) $inactiveItem->id) ?>" target="_blank" rel="noopener">Activate <?= esc($inactiveItem->code ?: $inactiveItem->title) ?></a><?php endforeach; ?></div>
+                            </div>
+                        <?php endif; ?>
                         
                         <div class="row g-3">
                             
@@ -64,13 +79,15 @@ $showPolicyOverrides = $hasMissingPolicyDefault
                                 </select>
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label fw-medium" for="specification_item_id"><?= lang('Tire.item') ?></label>
-                                <select class="form-select rounded-3" id="specification_item_id" name="item_id">
-                                    <option value=""><?= lang('Tire.chooseItem') ?></option>
+                                <label class="form-label fw-medium" for="specification_item_id">Tire inventory item <span class="text-danger">*</span></label>
+                                <select class="form-select rounded-3" id="specification_item_id" name="item_id" required <?= empty($items) ? 'disabled' : '' ?>>
+                                    <option value="">Choose a tire item</option>
                                     <?php foreach ($items as $item): ?>
-                                        <option value="<?= (int) $item->id ?>" <?= (string) $item->id === (string) $selectedItemId ? 'selected' : '' ?>><?= esc(trim(($item->code ? $item->code . ' — ' : '') . ($item->title ?? ''))) ?></option>
+                                        <?php $itemActive = (bool) $item->is_in_active; ?>
+                                        <option value="<?= (int) $item->id ?>" <?= (string) $item->id === (string) $selectedItemId ? 'selected' : '' ?> <?= ! $itemActive && (string) $item->id !== (string) $selectedItemId ? 'disabled' : '' ?>><?= esc(trim(($item->code ? $item->code . ' — ' : '') . ($item->title ?? ''))) ?><?= $itemActive ? '' : ' — Inactive' ?></option>
                                     <?php endforeach; ?>
                                 </select>
+                                <div class="form-text">This link fills the item automatically when you register a physical tire.</div>
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label fw-medium" for="specification_tire_size"><?= lang('Tire.tireSize') ?> *</label>
@@ -194,7 +211,7 @@ $showPolicyOverrides = $hasMissingPolicyDefault
                 </div>
                 <div class="modal-footer border-0 px-4 pb-4 pt-2 tire-specification-form__footer">
                     <span class="tire-specification-form__footer-note"><span class="text-danger">*</span> <?= lang('Tire.requiredFields') ?></span>
-                    <button type="submit" class="btn btn-primary rounded-pill px-4 py-2 fw-semibold" <?= empty($brands) ? 'disabled' : '' ?>>
+                    <button type="submit" class="btn btn-primary rounded-pill px-4 py-2 fw-semibold" <?= empty($brands) || empty($items) ? 'disabled' : '' ?>>
                         <span class="spinner-border spinner-border-sm me-2 d-none tire-settings-submit-spinner" role="status" aria-hidden="true"></span>
                         <i class="fas fa-check me-2 tire-settings-save-icon" aria-hidden="true"></i><?= lang('Tire.saveSpecification') ?>
                     </button>

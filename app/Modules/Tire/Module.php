@@ -13,13 +13,17 @@ use App\Modules\Tire\Constants\TireSpecificationPermissions;
 use Bonfire\Core\BaseModule;
 use Bonfire\Menus\MenuItem;
 
-/** Registers Tire module settings in the shared admin sidebar. */
+/** Registers tire settings in the shared admin sidebar. */
 final class Module extends BaseModule
 {
     public function initAdmin(): void
     {
         $user = auth()->user();
-        if ($user === null || ! $user->can(
+        if ($user === null) {
+            return;
+        }
+
+        $canViewSettings = $user->can(
             TirePolicyPermissions::VIEW,
             TirePolicyPermissions::EDIT,
             TirePolicyPermissions::DELETE,
@@ -38,15 +42,17 @@ final class Module extends BaseModule
             TireSpecificationPermissions::VIEW,
             TireSpecificationPermissions::EDIT,
             TireSpecificationPermissions::DELETE
-        )) {
+        );
+
+        if (! $canViewSettings) {
             return;
         }
 
         $item = new MenuItem([
-            'title'           => lang('Tire.tireTitle'),
-            'namedRoute'      => 'tire-policy-settings',
+            'title' => 'Tire Settings',
+            'namedRoute' => 'tire-policy-settings',
             'fontAwesomeIcon' => 'fas fa-tire',
-            'permission'      => '',
+            'permission' => '',
         ]);
 
         service('menus')->menu('sidebar')->collection('settings')->addItem($item);

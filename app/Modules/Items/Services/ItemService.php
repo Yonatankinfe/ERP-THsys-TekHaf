@@ -140,6 +140,10 @@ class ItemService
                 "rules" => "required",
                 "errors" => ["required" => "Please select an Item type."]
             ],
+            "is_in_active" => [
+                "label" => "Item status",
+                "rules" => "permit_empty|in_list[0,1]"
+            ],
             "stocking_unit_measurement" => [
                 "label" => "Unit of measure",
                 "rules" => "required",
@@ -195,6 +199,9 @@ class ItemService
             }
 
             $item->fill($data);
+            if (! array_key_exists('is_in_active', $data) || $data['is_in_active'] === '') {
+                $item->is_in_active = $itemId === null ? 1 : ($item->is_in_active ?? 1);
+            }
             $item->excerpt =
                 mb_substr(strip_tags($item->description ?? ""), 0, 100) . "...";
 

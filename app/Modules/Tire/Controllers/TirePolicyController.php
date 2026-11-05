@@ -62,8 +62,17 @@ class TirePolicyController extends AdminController
             return $this->forbidden();
         }
 
-        $activeTab = (string) $this->request->getGet('tab') === 'brands' && $canViewBrands
-            ? 'brands'
+        $requestedTab = (string) $this->request->getGet('tab');
+        $tabPermissions = [
+            'policy' => $canViewPolicy,
+            'positions' => $canViewPositions,
+            'service-locations' => $canViewServiceLocations,
+            'brand-categories' => $canViewBrandCategories,
+            'brands' => $canViewBrands,
+            'specifications' => $canViewSpecifications,
+        ];
+        $activeTab = isset($tabPermissions[$requestedTab]) && $tabPermissions[$requestedTab]
+            ? $requestedTab
             : null;
 
         return $this->render(TireViews::SETTINGS, [

@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace App\Modules\Tire\Database\Seeds;
 
+use App\Modules\Items\Models\ItemModel;
 use CodeIgniter\Database\Seeder;
 use RuntimeException;
 use Throwable;
 
-/** Adds sample tire categories, brands, specifications, and approved service locations without overwriting existing data. */
+/** Adds sample tire masters, linked inventory items, specifications, and approved service locations. */
 final class TireMasterDataSeeder extends Seeder
 {
     private const CATEGORIES = [
@@ -84,6 +85,12 @@ final class TireMasterDataSeeder extends Seeder
             if (! $this->db->tableExists($table)) {
                 throw new RuntimeException(sprintf('The %s table is missing. Run the Tire migrations before this seeder.', $table));
             }
+        }
+        if (! $this->db->tableExists('items')) {
+            throw new RuntimeException('The inventory items table is missing. Initialize the Items module before seeding Tire Master data.');
+        }
+        if (! $this->db->fieldExists('item_id', 'tire_specifications')) {
+            throw new RuntimeException('Tire specifications are missing the item link. Run the Tire specification item migration before this seeder.');
         }
 
         $now = date('Y-m-d H:i:s');
@@ -188,6 +195,7 @@ final class TireMasterDataSeeder extends Seeder
             }
 
             $existing = $this->db->table('tire_specifications')
+                ->select('id, item_id')
                 ->where('brand_id', $brandIds[$specification['brand']])
                 ->where('tire_size', '12.00 x R20')
                 ->where('ply_rating', $specification['ply'])
@@ -196,12 +204,23 @@ final class TireMasterDataSeeder extends Seeder
                 ->getRowArray();
 
             if ($existing !== null) {
+                if ((int) ($existing['item_id'] ?? 0) <= 0) {
+                    $itemId = $this->ensureInventoryItem($specification, $now);
+                    $this->db->table('tire_specifications')->where('id', $existing['id'])->update([
+                        'item_id' => $itemId,
+                        'updated_at' => $now,
+                    ]);
+                }
+
                 continue;
             }
+
+            $itemId = $this->ensureInventoryItem($specification, $now);
 
             $this->db->table('tire_specifications')->insert([
                 'hash_id' => $this->uniqueHashId('tire_specifications'),
                 'brand_id' => $brandIds[$specification['brand']],
+                'item_id' => $itemId,
                 'description' => $specification['code'] . ' — ' . $specification['details'],
                 'tire_size' => '12.00 x R20',
                 'ply_rating' => $specification['ply'],
@@ -220,6 +239,58 @@ final class TireMasterDataSeeder extends Seeder
                 'deleted_at' => null,
             ]);
         }
+    }
+
+    /** Creates a zero-stock tire catalog item for each seeded specification. */
+    private function ensureInventoryItem(array $specification, string $now): int
+    {
+        $code = 'TIRE-' . strtoupper($specification['code']);
+        $existing = $this->db->table('items')->where('code', $code)->get()->getRowArray();
+        if ($existing !== null) {
+            if (strtolower((string) ($existing['category_type'] ?? '')) !== 'tyre'
+                || (int) ($existing['is_in_active'] ?? 0) !== 1
+                || ! empty($existing['deleted_at'])) {
+                throw new RuntimeException(sprintf('Inventory item %s exists but is not an active tire item.', $code));
+            }
+
+            return (int) $existing['id'];
+        }
+
+        $itemModel = model(ItemModel::class);
+        $hashId = $itemModel->generateUniqueHashId();
+        $title = sprintf('%s 12.00 x R20 %d PR %s', $specification['brand'], $specification['ply'], $specification['pattern']);
+        $inserted = $itemModel->insert([
+            'hash_id' => $hashId,
+            'slug' => $hashId,
+            'code' => $code,
+            'title' => $title,
+            'description' => 'Inventory catalog item for the linked tire specification.',
+            'category_id' => 0,
+            'category_type' => 'tyre',
+            'type' => 'stock_item',
+            'price' => 0,
+            'selling_price' => 0,
+            'opening_balance' => 0,
+            'current_quantity' => 0,
+            'quantity' => 0,
+            'weighted_average_cost' => 0,
+            'stocking_unit_measurement' => 'PCS',
+            'default_tax_rate_id' => 2,
+            'is_in_active' => 1,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        $itemId = is_numeric($inserted) ? (int) $inserted : (int) $itemModel->getInsertID();
+        if (! $inserted || $itemId <= 0) {
+            throw new RuntimeException(sprintf(
+                'Could not create the inventory item for %s: %s',
+                $title,
+                implode(' ', $itemModel->errors())
+            ));
+        }
+
+        return $itemId;
     }
 
     /** Inserts a named master row only if it does not already exist. */
