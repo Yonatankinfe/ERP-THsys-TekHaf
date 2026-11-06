@@ -232,10 +232,10 @@ $availableTypeCount = count(array_filter($tireTypes, static fn ($type): bool => 
                         </div>
                         <div class="col-md-6 <?= $currentSource === 'PURCHASE' ? '' : 'd-none' ?>" id="goods-receiving-group">
                             <div class="tmf-label-row">
-                                <label class="form-label" for="gr-item"><?= esc(lang('Tire.goodsReceivingReference')) ?> <span class="tm-required-mark <?= $currentSource === 'PURCHASE' ? '' : 'd-none' ?>" id="goods-receiving-required-mark" aria-hidden="true">*</span></label>
+                                <label class="form-label" for="gr-item"><?= esc(lang('Tire.goodsReceivingReference')) ?></label>
                                 <button type="button" class="tmf-info" data-bs-toggle="tooltip" data-bs-title="<?= esc(lang('Tire.receivingItemHelp')) ?>"><i class="fas fa-circle-info" aria-hidden="true"></i><span class="visually-hidden"><?= esc(lang('Tire.receivingItemId')) ?></span></button>
                             </div>
-                            <input class="form-control" type="number" min="1" step="1" id="gr-item" name="goods_receiving_item_id" value="<?= esc(old('goods_receiving_item_id', $tire->goods_receiving_item_id ?? '')) ?>" placeholder="<?= esc(lang('Tire.optional')) ?>" aria-required="<?= $currentSource === 'PURCHASE' ? 'true' : 'false' ?>" data-required="<?= esc(lang('Tire.goodsReceivingReference')) ?>">
+                            <input class="form-control" type="number" min="1" step="1" id="gr-item" name="goods_receiving_item_id" value="<?= esc(old('goods_receiving_item_id', $tire->goods_receiving_item_id ?? '')) ?>" placeholder="<?= esc(lang('Tire.optional')) ?>" aria-required="false">
                         </div>
                     </div>
                     <div class="row g-3 mt-1" id="long-storage-row" data-long-storage-days="<?= (int) $longStorageDays ?>">
@@ -386,6 +386,9 @@ $availableTypeCount = count(array_filter($tireTypes, static fn ($type): bool => 
             </section>
         </aside>
     </div>
+    <?php if ($editing): ?>
+        <?= view('App\\Modules\\Tire\\Views\\tire_master\\_activity_log', ['activityHistory' => $activityHistory ?? []]) ?>
+    <?php endif; ?>
     <?= form_close() ?>
 
     <div class="tm-form-bottom-bar tmf-action-bar">
@@ -580,7 +583,7 @@ $availableTypeCount = count(array_filter($tireTypes, static fn ($type): bool => 
         setRequired(status, true);
         setRequired(supplier, isPurchase, 'supplier-required-mark');
         setVisible($('goods-receiving-group'), isPurchase);
-        setRequired(goodsReceivingItem, isPurchase, 'goods-receiving-required-mark');
+        setRequired(goodsReceivingItem, false);
         if (!isPurchase && goodsReceivingItem?.value) goodsReceivingItem.value = '';
         setVisible($('purchase-cost-group'), costApplicable);
         if (!costApplicable && purchaseCost) purchaseCost.value = '';
@@ -626,7 +629,7 @@ $availableTypeCount = count(array_filter($tireTypes, static fn ($type): bool => 
     updateConditionalFields();
 
     /* --------------------------------------------------------------- *
-     * Toast (shared with the server-driven tireFormToast event)
+     * Toast for transport errors. Validation feedback uses the shared alert helper.
      * --------------------------------------------------------------- */
     const showToast = (message, type = 'error') => {
         const toastElement = $('successToast');
@@ -641,6 +644,11 @@ $availableTypeCount = count(array_filter($tireTypes, static fn ($type): bool => 
     form.addEventListener('htmx:configRequest', (event) => {
         const tokenField = form.querySelector(`input[name="${csrfTokenName}"]`);
         if (tokenField) event.detail.headers[csrfHeaderName] = tokenField.value;
+    });
+    document.body.addEventListener('htmx:beforeSwap', (event) => {
+        if (event.detail.xhr.status === 422 && event.detail.target?.id === 'tire-form-feedback') {
+            event.detail.shouldSwap = true;
+        }
     });
     form.addEventListener('htmx:afterRequest', (event) => {
         const refreshedToken = event.detail?.xhr?.getResponseHeader(csrfHeaderName);
@@ -885,7 +893,6 @@ $availableTypeCount = count(array_filter($tireTypes, static fn ($type): bool => 
         if (!suppressed) {
             el.classList.add('is-missing');
             setTimeout(() => el.classList.remove('is-missing'), 2400);
-            showToast(`${el.dataset.required || L.checkTireDetails}${L.requiredFieldSuffix}`, 'error');
             const panel = el.closest('.tm-panel');
             const collapse = el.closest('.collapse:not(.show)');
             if (collapse && window.bootstrap?.Collapse) {
@@ -900,7 +907,8 @@ $availableTypeCount = count(array_filter($tireTypes, static fn ($type): bool => 
             const focusTarget = el.tomselect?.control_input || el.tomselect?.control || el;
             setTimeout(() => focusTarget?.focus?.(), collapse ? 450 : 350);
         }
-        return false;
+        // Let backend validation return the standard alerts_helper message.
+        return true;
     };
     form.addEventListener('submit', (event) => {
         if (!markFirstProblem()) event.preventDefault();
@@ -967,13 +975,6 @@ $availableTypeCount = count(array_filter($tireTypes, static fn ($type): bool => 
     $('supplier-cta')?.addEventListener('click', () => focusSelectFromCard(supplier, 'tire-sourcing'));
     $('location-cta')?.addEventListener('click', () => focusSelectFromCard(location_, 'tire-condition'));
 
-    /* --------------------------------------------------------------- *
-     * Server-driven toast (validation errors etc.)
-     * --------------------------------------------------------------- */
-    document.body.addEventListener('tireFormToast', (event) => {
-        const detail = event.detail || {};
-        showToast(detail.message || L.checkTireDetails, detail.type || 'error');
-    });
 })();
 </script>
 <?php $this->endSection() ?>

@@ -77,6 +77,7 @@ $labels = [
     'tabMeasure'    => $t('tabMeasure', 'Measurements'),
     'tabHistory'    => $t('tabHistory', 'Status history'),
     'tabAudit'      => $t('tabAudit', 'Audit log'),
+    'tabActivity'   => $t('tabActivity', 'Activity'),
     'identityTitle' => $t('identityTitle', 'Identity and status'),
     'locationTitle' => $t('locationTitle', 'Where it is kept'),
     'storageTitle'  => $t('storageTitle', 'Storage and record'),
@@ -204,6 +205,7 @@ $systemUser = static fn (mixed $name, mixed $id): string => ($name !== null && $
                     <li class="nav-item" role="presentation"><button class="nav-link" id="<?= esc($tabId('receipt')) ?>-tab" data-bs-toggle="tab" data-bs-target="#<?= esc($tabId('receipt')) ?>" type="button" role="tab"><?= esc($labels['tabSupplier']) ?></button></li>
                     <li class="nav-item" role="presentation"><button class="nav-link" id="<?= esc($tabId('measurement')) ?>-tab" data-bs-toggle="tab" data-bs-target="#<?= esc($tabId('measurement')) ?>" type="button" role="tab"><?= esc($labels['tabMeasure']) ?></button></li>
                     <li class="nav-item" role="presentation"><button class="nav-link" id="<?= esc($tabId('history')) ?>-tab" data-bs-toggle="tab" data-bs-target="#<?= esc($tabId('history')) ?>" type="button" role="tab"><?= esc($labels['tabHistory']) ?></button></li>
+                    <li class="nav-item" role="presentation"><button class="nav-link" id="<?= esc($tabId('activity')) ?>-tab" data-bs-toggle="tab" data-bs-target="#<?= esc($tabId('activity')) ?>" type="button" role="tab"><?= esc($labels['tabActivity']) ?></button></li>
                     <li class="nav-item" role="presentation"><button class="nav-link" id="<?= esc($tabId('audit')) ?>-tab" data-bs-toggle="tab" data-bs-target="#<?= esc($tabId('audit')) ?>" type="button" role="tab"><?= esc($labels['tabAudit']) ?></button></li>
                     </ul>
                 </div>
@@ -370,6 +372,11 @@ $systemUser = static fn (mixed $name, mixed $id): string => ($name !== null && $
                                 <?php endforeach; ?>
                             </ul>
                         <?php endif; ?>
+                    </div>
+
+                    <?php /* ----- Tire activity log ----------------------------- */ ?>
+                    <div class="tab-pane fade" id="<?= esc($tabId('activity')) ?>" role="tabpanel">
+                        <?= view('App\\Modules\\Tire\\Views\\tire_master\\_activity_log', ['activityHistory' => $activityHistory]) ?>
                     </div>
 
                     <?php /* ----- Audit log --------------------------------------- */ ?>

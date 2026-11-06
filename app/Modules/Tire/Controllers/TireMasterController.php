@@ -75,7 +75,7 @@ class TireMasterController extends AdminController
         $result = $this->tireService->createTire($this->tireFormInput(), $this->currentUserId());
         if (! $result['success']) {
             if ($this->isHtmxRequest()) {
-                return $this->validationToast($result);
+                return $this->validationAlert($result);
             }
 
             return redirect()->back()->withInput()->with('errors', $result['errors'] ?? [$result['message'] ?? 'The tire could not be saved.']);
@@ -105,6 +105,7 @@ class TireMasterController extends AdminController
         return $this->render(TireViews::TIRE_MASTER_SHOW, [
             'tire' => $tire,
             'statusHistory' => $this->tireService->statusHistory((int) $tire->id),
+            'activityHistory' => $this->tireService->activityHistory((int) $tire->id),
             'auditHistory' => $this->tireService->auditHistory((int) $tire->id),
             'canEdit' => $this->canEdit(),
             'canDelete' => $this->canDelete(),
@@ -135,7 +136,7 @@ class TireMasterController extends AdminController
         $result = $this->tireService->updateTire($hashId, $this->tireFormInput(), $this->currentUserId(), $this->canCorrectSerial());
         if (! $result['success']) {
             if ($this->isHtmxRequest()) {
-                return $this->validationToast($result);
+                return $this->validationAlert($result);
             }
 
             return redirect()->back()->withInput()->with('errors', $result['errors'] ?? [$result['message'] ?? 'The tire could not be updated.']);
@@ -186,6 +187,7 @@ class TireMasterController extends AdminController
 
         return $this->render(TireViews::TIRE_MASTER_FORM, [
             'tire' => $tire,
+            'activityHistory' => $tire === null ? [] : $this->tireService->activityHistory((int) $tire->id),
             'tireTypes' => $options['tireTypes'],
             'suppliers' => $options['suppliers'],
             'locations' => $options['locations'],
@@ -214,21 +216,14 @@ class TireMasterController extends AdminController
         return is_array($input) ? $input : [];
     }
 
-    private function validationToast(array $result)
+    private function validationAlert(array $result)
     {
         $messages = array_values(array_filter(array_map(
             static fn ($message): string => trim((string) $message),
             (array) ($result['errors'] ?? [$result['message'] ?? 'The tire could not be saved.'])
         )));
 
-        return $this->response
-            ->setHeader('HX-Trigger', json_encode([
-                'tireFormToast' => [
-                    'message' => implode(' ', $messages),
-                    'type' => 'error',
-                ],
-            ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES))
-            ->setBody('');
+        return $this->response->setStatusCode(422)->setBody(alert('danger', implode(' ', $messages)));
     }
 
     private function canView(): bool

@@ -296,7 +296,9 @@ class TireMasterService
                 'updated_by' => $userId,
                 'updated_at' => date('Y-m-d H:i:s'),
             ]);
-            if (! $saved || ! $this->writeAudit((int) $tire->id, 'update', $oldValues, ['is_active' => 0], $userId)) {
+            if (! $saved
+                || ! $this->writeAudit((int) $tire->id, 'update', $oldValues, ['is_active' => 0], $userId)
+                || ! $this->writeActivity((int) $tire->id, 'tire_deactivated', 'is_active', '1', '0', null, $userId)) {
                 return false;
             }
 
@@ -321,7 +323,9 @@ class TireMasterService
                 'updated_by' => $userId,
                 'updated_at' => $now,
             ]);
-            if (! $saved || ! $this->writeAudit((int) $tire->id, 'delete', $oldValues, ['is_active' => 0, 'deleted_at' => $now], $userId)) {
+            if (! $saved
+                || ! $this->writeAudit((int) $tire->id, 'delete', $oldValues, ['is_active' => 0, 'deleted_at' => $now], $userId)
+                || ! $this->writeActivity((int) $tire->id, 'tire_removed', 'deleted_at', null, $now, null, $userId)) {
                 return false;
             }
 
@@ -345,6 +349,22 @@ class TireMasterService
         }
 
         return $builder->where('h.tire_id', $tireId)->orderBy('h.changed_at', 'DESC')->get()->getResult();
+    }
+
+    /** @return list<object> */
+    public function activityHistory(int $tireId): array
+    {
+        if (! $this->db->tableExists('tire_activity_logs')) {
+            return [];
+        }
+
+        $builder = $this->db->table('tire_activity_logs a')->select('a.*');
+        if ($this->db->tableExists('users') && $this->db->fieldExists('username', 'users')) {
+            $builder->select('users.username AS changed_by_name')
+                ->join('users', 'users.id = a.changed_by', 'left');
+        }
+
+        return $builder->where('a.tire_id', $tireId)->orderBy('a.changed_at', 'DESC')->orderBy('a.id', 'DESC')->get()->getResult();
     }
 
     /** @return list<object> */
@@ -520,9 +540,8 @@ class TireMasterService
         $goodsReceivingItemId = $isPurchaseSource
             ? $this->nullablePositiveInt($input['goods_receiving_item_id'] ?? ($existing->goods_receiving_item_id ?? null))
             : null;
-        if ($isPurchaseSource && trim((string) ($input['goods_receiving_item_id'] ?? ($existing->goods_receiving_item_id ?? ''))) === '') {
-            $errors[] = 'Goods receiving reference is required when source is Purchase / Goods Receiving.';
-        } elseif ($isPurchaseSource && $goodsReceivingItemId === null) {
+        $goodsReceivingItemInput = trim((string) ($input['goods_receiving_item_id'] ?? ($existing->goods_receiving_item_id ?? '')));
+        if ($isPurchaseSource && $goodsReceivingItemInput !== '' && $goodsReceivingItemId === null) {
             $errors[] = 'Goods receiving item ID must be a positive whole number.';
         }
 
@@ -734,10 +753,12 @@ class TireMasterService
                     return false;
                 }
 
-                return $this->writeAudit($newTireId, 'create', null, $data, $userId);
+                return $this->writeAudit($newTireId, 'create', null, $data, $userId)
+                    && $this->writeActivity($newTireId, 'tire_created', 'serial_no', null, $data['serial_no'], $data['remarks'] ?? null, $userId);
             }
 
             $oldValues = $this->auditValues($existing);
+            $activityEvents = $this->buildActivityEvents($existing, $data, $statusReason);
             if (! $this->tiresModel->update($id, $data)) {
                 return false;
             }
@@ -755,7 +776,25 @@ class TireMasterService
                 return false;
             }
 
-            return $this->writeAudit($id, 'update', $oldValues, $data, $userId);
+            if (! $this->writeAudit($id, 'update', $oldValues, $data, $userId)) {
+                return false;
+            }
+
+            foreach ($activityEvents as $event) {
+                if (! $this->writeActivity(
+                    $id,
+                    $event['action_type'],
+                    $event['field_changed'],
+                    $event['old_value'],
+                    $event['new_value'],
+                    $event['comment'],
+                    $userId
+                )) {
+                    return false;
+                }
+            }
+
+            return true;
         });
 
         if (! $success) {
@@ -1052,6 +1091,143 @@ class TireMasterService
             return $this->db->table('audit_logs')->insert($data);
         } catch (Throwable $exception) {
             log_message('error', 'Tire audit log insert failed: {message}', ['message' => $exception->getMessage()]);
+
+            return false;
+        }
+    }
+
+    /** @return list<array{action_type: string, field_changed: string, old_value: ?string, new_value: ?string, comment: ?string}> */
+    private function buildActivityEvents(object $existing, array $newValues, string $statusReason): array
+    {
+        $ignoredFields = ['updated_by', 'storage_days', 'long_storage_flag'];
+        $events = [];
+
+        foreach ($newValues as $field => $newValue) {
+            if (in_array($field, $ignoredFields, true)) {
+                continue;
+            }
+
+            $oldValue = $existing->{$field} ?? null;
+            if ($this->activityValue($oldValue) === $this->activityValue($newValue)) {
+                continue;
+            }
+            $oldText = $this->activityDisplayValue($field, $oldValue);
+            $newText = $this->activityDisplayValue($field, $newValue);
+
+            $action = match ($field) {
+                'lifecycle_status' => $newValue === 'SCRAP' ? 'tire_scrapped' : 'status_changed',
+                'warehouse_location_id' => 'store_location_changed',
+                'condition_status' => 'condition_changed',
+                'current_vehicle_id' => $oldValue === null && $newValue !== null
+                    ? 'tire_assigned_to_vehicle'
+                    : ($newValue === null ? 'tire_removed_from_vehicle' : 'tire_vehicle_changed'),
+                'current_position_id' => 'tire_position_changed',
+                'remarks' => $newValue === null ? 'comment_removed' : ($oldValue === null ? 'comment_added' : 'comment_updated'),
+                default => 'tire_edited',
+            };
+
+            $comment = match ($field) {
+                'lifecycle_status' => $statusReason !== '' ? $statusReason : null,
+                'remarks' => $newText,
+                default => null,
+            };
+            $events[] = [
+                'action_type' => $action,
+                'field_changed' => $field,
+                'old_value' => $oldText,
+                'new_value' => $newText,
+                'comment' => $comment,
+            ];
+        }
+
+        return $events;
+    }
+
+    private function activityValue(mixed $value): ?string
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        if (is_bool($value)) {
+            return $value ? '1' : '0';
+        }
+
+        return is_scalar($value) ? (string) $value : json_encode($value, JSON_THROW_ON_ERROR);
+    }
+
+    private function activityDisplayValue(string $field, mixed $value): ?string
+    {
+        $valueText = $this->activityValue($value);
+        if ($valueText === null) {
+            return null;
+        }
+
+        $reference = match ($field) {
+            'supplier_id' => ['suppliers', ['name']],
+            'warehouse_location_id' => ['warehouse_locations', ['name']],
+            'tire_type_id' => ['tire_specifications', ['description']],
+            'tire_brand_id' => ['tire_brands', ['brand_name']],
+            'current_position_id' => ['tire_positions', ['position_code']],
+            'current_vehicle_id' => ['vehicles', ['plate_number', 'plate_no', 'vehicle_number', 'registration_number', 'name', 'code']],
+            'item_id' => ['items', ['code', 'title']],
+            default => null,
+        };
+
+        if ($reference !== null && ctype_digit($valueText)) {
+            [$table, $candidateFields] = $reference;
+            if ($this->db->tableExists($table)) {
+                $row = $this->db->table($table)->where('id', (int) $valueText)->get()->getRowArray();
+                if ($row !== null) {
+                    $parts = [];
+                    foreach ($candidateFields as $candidateField) {
+                        if (isset($row[$candidateField]) && trim((string) $row[$candidateField]) !== '') {
+                            $parts[] = trim((string) $row[$candidateField]);
+                            if ($table !== 'items') {
+                                break;
+                            }
+                        }
+                    }
+                    if ($parts !== []) {
+                        return implode(' · ', $parts);
+                    }
+                }
+            }
+        }
+
+        return match ($field) {
+            'lifecycle_status', 'condition_status', 'source_type' => ucwords(strtolower(str_replace('_', ' ', $valueText))),
+            'is_active' => $valueText === '1' ? 'Active' : 'Inactive',
+            default => $valueText,
+        };
+    }
+
+    private function writeActivity(
+        int $tireId,
+        string $actionType,
+        ?string $fieldChanged,
+        mixed $oldValue,
+        mixed $newValue,
+        ?string $comment,
+        ?int $userId
+    ): bool {
+        if (! $this->db->tableExists('tire_activity_logs')) {
+            return true;
+        }
+
+        try {
+            return $this->db->table('tire_activity_logs')->insert([
+                'tire_id' => $tireId,
+                'action_type' => $actionType,
+                'field_changed' => $fieldChanged,
+                'old_value' => $this->activityValue($oldValue),
+                'new_value' => $this->activityValue($newValue),
+                'comment' => $comment === '' ? null : $comment,
+                'changed_by' => $userId,
+                'changed_at' => date('Y-m-d H:i:s'),
+            ]);
+        } catch (Throwable $exception) {
+            log_message('error', 'Tire activity log insert failed: {message}', ['message' => $exception->getMessage()]);
 
             return false;
         }
