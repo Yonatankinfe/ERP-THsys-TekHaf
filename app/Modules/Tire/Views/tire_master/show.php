@@ -31,10 +31,6 @@ $statusToneOf = static fn (string $status): string => match ($status) {
 $conditionToneOf = static fn (string $condition): string => match ($condition) {
     'NEW' => 'green', 'USED_USABLE' => 'blue', 'REPAIRABLE' => 'amber', 'SCRAP' => 'red', default => 'gray',
 };
-$actionToneOf = static fn (string $action): string => match (strtolower($action)) {
-    'create' => 'green', 'update' => 'blue', 'delete' => 'red', default => 'gray',
-};
-
 $statusTone = $statusToneOf($tire->lifecycle_status);
 $specificationLine = trim(($tire->brand_name ?? '') . ' · ' . ($tire->tire_size ?? '') . ' · ' . ($tire->ply_rating ?? '') . ' PR' . (($tire->pattern ?? '') !== '' ? ' · ' . $tire->pattern : ''), ' ·');
 
@@ -76,7 +72,6 @@ $labels = [
     'tabSupplier'   => $t('tabSupplier', 'Supplier and receipt'),
     'tabMeasure'    => $t('tabMeasure', 'Measurements'),
     'tabHistory'    => $t('tabHistory', 'Status history'),
-    'tabAudit'      => $t('tabAudit', 'Audit log'),
     'tabActivity'   => $t('tabActivity', 'Activity'),
     'identityTitle' => $t('identityTitle', 'Identity and status'),
     'locationTitle' => $t('locationTitle', 'Where it is kept'),
@@ -138,15 +133,7 @@ $labels = [
     'historyTitle'  => $t('timelineTitle', 'Recent status changes'),
     'viewAll'       => $t('viewAllHistory', 'View all'),
     'noHistoryShort' => $t('noStatusChangesShort', 'No status changes recorded yet.'),
-    'colDate'       => $t('historyDateLabel', 'Date'),
-    'colAction'     => $t('auditActionLabel', 'Action'),
-    'colUser'       => $t('auditUserLabel', 'User'),
-    'colChanges'    => $t('auditChangesLabel', 'Changes'),
-    'viewRecord'    => $t('viewAuditRecord', 'View record'),
-    'beforeLabel'   => $t('auditBeforeLabel', 'Before'),
-    'afterLabel'    => $t('auditAfterLabel', 'After'),
     'noHistory'     => $t('noStatusChanges', 'No status changes recorded.'),
-    'noAudit'       => $t('noAuditRecords', 'No audit records are available for this tire.'),
     'systemLabel'   => $t('systemLabel', 'System'),
     'copy'          => $t('copyLabel', 'Copy'),
     'copied'        => $t('copiedLabel', 'Copied!'),
@@ -159,49 +146,6 @@ $labels = [
 ];
 
 $systemUser = static fn (mixed $name, mixed $id): string => ($name !== null && $name !== '') ? (string) $name : (($id !== null && (int) $id !== 0) ? 'User #' . (int) $id : $labels['systemLabel']);
-
-/* Audit "View record" helpers: decode the stored JSON snapshots into
-   labeled field rows, falling back to the raw string when the payload
-   is not a field map. */
-$auditValuesOf = static function (mixed $raw): array {
-    $text = trim((string) ($raw ?? ''));
-    if ($text === '' || $text === '—') {
-        return [];
-    }
-    $decoded = json_decode($text, true);
-    return is_array($decoded) && ! array_is_list($decoded) ? $decoded : [];
-};
-$auditFieldLabelOf = static fn (string $field): string => match ($field) {
-    'serial_no' => lang('Tire.serialNumber'),
-    'barcode' => lang('Tire.barcode'),
-    'lifecycle_status' => lang('Tire.status'),
-    'condition_status' => lang('Tire.condition'),
-    'warehouse_location_id' => lang('Tire.storeLocation'),
-    'current_vehicle_id' => lang('Tire.currentVehicleTrailer'),
-    'current_position_id' => lang('Tire.currentPosition'),
-    'tire_type_id' => lang('Tire.tireType'),
-    'tire_brand_id' => lang('Tire.brand'),
-    'item_id' => lang('Tire.inventoryItem'),
-    'supplier_id' => lang('Tire.supplier'),
-    'remarks' => lang('Tire.remark'),
-    'purchase_cost' => lang('Tire.purchaseCost'),
-    'manufacture_date' => lang('Tire.manufactureDate'),
-    'purchase_date' => lang('Tire.purchaseDate'),
-    'received_date' => lang('Tire.receivedDate'),
-    'initial_tread_depth' => lang('Tire.initialTreadDepth'),
-    'latest_tread_depth' => lang('Tire.latestTreadDepth'),
-    'latest_pressure_bar' => lang('Tire.latestPressure'),
-    default => $field === '' ? '—' : ucwords(str_replace('_', ' ', $field)),
-};
-$auditValueOf = static function (mixed $value): string {
-    if ($value === null || $value === '') {
-        return '—';
-    }
-    if (is_array($value)) {
-        $value = implode(', ', array_map(static fn ($item): string => (string) $item, $value));
-    }
-    return (string) $value;
-};
 
 /* Mini activity-feed helpers for the aside card (icons and relative times). */
 $activityToneForMini = static fn (string $action): string => match ($action) {
@@ -287,7 +231,6 @@ $relTimeForMini = static function (string $ts) use ($t): string {
                     <li class="nav-item" role="presentation"><button class="nav-link" id="<?= esc($tabId('measurement')) ?>-tab" data-bs-toggle="tab" data-bs-target="#<?= esc($tabId('measurement')) ?>" type="button" role="tab"><?= esc($labels['tabMeasure']) ?></button></li>
                     <li class="nav-item" role="presentation"><button class="nav-link" id="<?= esc($tabId('history')) ?>-tab" data-bs-toggle="tab" data-bs-target="#<?= esc($tabId('history')) ?>" type="button" role="tab"><?= esc($labels['tabHistory']) ?></button></li>
                     <li class="nav-item" role="presentation"><button class="nav-link" id="<?= esc($tabId('activity')) ?>-tab" data-bs-toggle="tab" data-bs-target="#<?= esc($tabId('activity')) ?>" type="button" role="tab"><?= esc($labels['tabActivity']) ?></button></li>
-                    <li class="nav-item" role="presentation"><button class="nav-link" id="<?= esc($tabId('audit')) ?>-tab" data-bs-toggle="tab" data-bs-target="#<?= esc($tabId('audit')) ?>" type="button" role="tab"><?= esc($labels['tabAudit']) ?></button></li>
                     </ul>
                 </div>
                 <div class="tab-content tmd-tab-content">
@@ -464,68 +407,6 @@ $relTimeForMini = static function (string $ts) use ($t): string {
                         ]) ?>
                     </div>
 
-                    <?php /* ----- Audit log --------------------------------------- */ ?>
-                    <div class="tab-pane fade" id="<?= esc($tabId('audit')) ?>" role="tabpanel">
-                        <?php if ($auditHistory === []): ?>
-                            <div class="tmd-empty"><i class="fas fa-clipboard-list" aria-hidden="true"></i><?= esc($labels['noAudit']) ?></div>
-                        <?php else: ?>
-                            <div class="table-responsive tmd-audit-wrap">
-                                <table class="table table-hover align-middle tm-table tmd-audit-table">
-                                    <thead><tr><th class="text-start"><?= esc($labels['colDate']) ?></th><th class="text-start"><?= esc($labels['colAction']) ?></th><th class="text-start"><?= esc($labels['colUser']) ?></th><th class="text-start"><?= esc($labels['colChanges']) ?></th></tr></thead>
-                                    <tbody>
-                                    <?php foreach ($auditHistory as $audit): ?>
-                                        <?php
-                                        $auditOldValues = $auditValuesOf($audit->old_values);
-                                        $auditNewValues = $auditValuesOf($audit->new_values);
-                                        $auditChangedKeys = [];
-                                        foreach ($auditNewValues as $changedKey => $changedValue) {
-                                            if (($auditOldValues[$changedKey] ?? null) !== $changedValue) {
-                                                $auditChangedKeys[] = $changedKey;
-                                            }
-                                        }
-                                        $auditChangedCount = count($auditChangedKeys);
-                                        ?>
-                                        <tr>
-                                            <td class="text-nowrap tmd-audit-date"><?= esc($audit->created_at) ?></td>
-                                            <td><span class="tm-status-badge <?= esc($actionToneOf($audit->action)) ?>"><?= esc(ucfirst($audit->action)) ?></span></td>
-                                            <td><?= esc($systemUser($audit->audit_user_name ?? null, $audit->user_id ?? null)) ?></td>
-                                            <td>
-                                                <?php if ($auditOldValues !== [] || $auditNewValues !== []): ?>
-                                                    <details class="tmd-audit-details">
-                                                        <summary><i class="fas fa-chevron-down tmd-audit-chev" aria-hidden="true"></i><?= esc($labels['viewRecord']) ?></summary>
-                                                        <div class="tmd-audit-open">
-                                                            <div class="tmd-audit-grid">
-                                                                <div class="tmd-audit-pane tmd-audit-pane--before">
-                                                                    <div class="tmd-audit-pane-hd"><span class="tmd-audit-tag tmd-audit-tag--before"><?= esc($labels['beforeLabel']) ?></span><span class="tmd-audit-pane-count"><?= number_format(count($auditOldValues)) ?></span></div>
-                                                                    <?php if ($auditOldValues === []): ?><p class="tmd-audit-none"><?= esc($t('auditNoBefore', 'No previous value — first record.')) ?></p><?php else: ?>
-                                                                        <ul class="tmd-audit-fields"><?php foreach ($auditOldValues as $auditFieldKey => $auditValue): ?><li class="tmd-audit-field<?= in_array($auditFieldKey, $auditChangedKeys, true) ? ' is-changed' : '' ?>"><span class="tmd-audit-flabel"><?= esc($auditFieldLabelOf((string) $auditFieldKey)) ?></span><span class="tmd-audit-fvalue"><?= esc($auditValueOf($auditValue)) ?></span></li><?php endforeach; ?></ul>
-                                                                    <?php endif; ?>
-                                                                </div>
-                                                                <span class="tmd-audit-sep" aria-hidden="true"><i class="fas fa-arrow-right-long"></i></span>
-                                                                <div class="tmd-audit-pane tmd-audit-pane--after">
-                                                                    <div class="tmd-audit-pane-hd"><span class="tmd-audit-tag tmd-audit-tag--after"><?= esc($labels['afterLabel']) ?></span><?php if ($auditChangedCount > 0): ?><span class="tmd-audit-pane-count is-hot"><?= number_format($auditChangedCount) ?> <?= esc($t('auditChangedSuffix', 'changed')) ?></span><?php else: ?><span class="tmd-audit-pane-count"><?= number_format(count($auditNewValues)) ?></span><?php endif; ?></div>
-                                                                    <?php if ($auditNewValues === []): ?><p class="tmd-audit-none"><?= esc($t('auditNoAfter', 'Value removed — no current record.')) ?></p><?php else: ?>
-                                                                        <ul class="tmd-audit-fields"><?php foreach ($auditNewValues as $auditFieldKey => $auditValue): ?><li class="tmd-audit-field<?= in_array($auditFieldKey, $auditChangedKeys, true) ? ' is-changed' : '' ?>"><span class="tmd-audit-flabel"><?= esc($auditFieldLabelOf((string) $auditFieldKey)) ?></span><span class="tmd-audit-fvalue"><?= esc($auditValueOf($auditValue)) ?></span></li><?php endforeach; ?></ul>
-                                                                    <?php endif; ?>
-                                                                </div>
-                                                            </div>
-                                                        </div>
-                                                    </details>
-                                                <?php else: ?>
-                                                    <details class="tmd-audit-details">
-                                                        <summary><i class="fas fa-chevron-down tmd-audit-chev" aria-hidden="true"></i><?= esc($labels['viewRecord']) ?></summary>
-                                                        <div class="tmd-audit-open"><div class="tmd-audit-grid" style="grid-template-columns: minmax(0, 1fr);"><div class="tmd-audit-pane"><small><?= esc($labels['beforeLabel']) ?></small><pre><?= esc($audit->old_values ?: '—') ?></pre></div><div class="tmd-audit-pane"><small><?= esc($labels['afterLabel']) ?></small><pre><?= esc($audit->new_values ?: '—') ?></pre></div></div></div>
-                                                    </details>
-                                                <?php endif; ?>
-                                            </td>
-                                        </tr>
-                                    <?php endforeach; ?>
-                                    </tbody>
-                                </table>
-                            </div>
-                        <?php endif; ?>
-                    </div>
-
                 </div>
             </div>
         </div>
@@ -654,7 +535,7 @@ $relTimeForMini = static function (string $ts) use ($t): string {
         });
     }
 
-    /* Deep-linkable tabs (#tire-history, #tire-audit, ...) -------------------- */
+    /* Deep-linkable detail tabs. */
     const tablist = document.getElementById('tire-detail-tabs');
     if (tablist && window.bootstrap?.Tab) {
         const showFromHash = () => {

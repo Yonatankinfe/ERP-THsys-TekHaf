@@ -389,22 +389,6 @@ class TireMasterService
             : ['success' => false, 'message' => lang('Tire.activityCommentFailed')];
     }
 
-    /** @return list<object> */
-    public function auditHistory(int $tireId): array
-    {
-        if (! $this->db->tableExists('audit_logs')) {
-            return [];
-        }
-
-        $builder = $this->db->table('audit_logs')->where('entity_type', 'Tire')->where('entity_id', $tireId);
-        if ($this->db->fieldExists('user_id', 'audit_logs') && $this->db->tableExists('users') && $this->db->fieldExists('username', 'users')) {
-            $builder->select('audit_logs.*, users.username AS audit_user_name')
-                ->join('users', 'users.id = audit_logs.user_id', 'left');
-        }
-
-        return $builder->orderBy('audit_logs.created_at', 'DESC')->get()->getResult();
-    }
-
     /** Number of days since receipt, or manufacture when receipt is not recorded. */
     public function calculateStorageDays(object|array $tire): ?int
     {

@@ -108,7 +108,6 @@ class TireMasterController extends AdminController
             'activityHistory' => $this->tireService->activityHistory((int) $tire->id),
             'activityTireHashId' => $tire->hash_id,
             'canCommentActivity' => $this->canEdit(),
-            'auditHistory' => $this->tireService->auditHistory((int) $tire->id),
             'canEdit' => $this->canEdit(),
             'canDelete' => $this->canDelete(),
             'longStorageDays' => $this->tireService->longStorageDays(),
