@@ -188,19 +188,18 @@ $relTimeForMini = static function (string $ts) use ($t): string {
 <main class="tm-master tm-detail-page">
     <?php /* ------- Tire identity and actions ------------------------------ */ ?>
     <header class="tmd-hero tm-surface mb-3">
-        <span class="tmd-hero-icon" aria-hidden="true"><i class="fas fa-record-vinyl"></i></span>
         <div class="tmd-hero-main">
             <a class="tmd-back-link" href="<?= url_to('tire-master-list') ?>"><i class="fas fa-arrow-left" aria-hidden="true"></i> <?= esc($labels['backToList']) ?></a>
             <div class="d-flex align-items-center flex-wrap gap-2">
                 <h2 class="tmd-serial" id="tire-detail-title"><?= esc($tire->serial_no) ?></h2>
                 <button type="button" class="tmd-copy" data-copy="<?= esc($tire->serial_no) ?>" data-bs-toggle="tooltip" data-bs-title="<?= esc($labels['copy']) ?>"><i class="fas fa-copy" aria-hidden="true"></i><span class="visually-hidden"><?= esc($labels['copy']) ?></span></button>
+            </div>
+            <p class="tmd-spec-line"><?= esc($specificationLine !== '' ? $specificationLine : '—') ?></p>
+            <div class="tmd-hero-meta">
                 <span class="tm-status-badge <?= esc($statusTone) ?>"><?= esc($statusLabel($tire->lifecycle_status)) ?></span>
                 <span class="tm-status-badge <?= esc($conditionToneOf($tire->condition_status)) ?>"><?= esc($conditionLabel($tire->condition_status)) ?></span>
                 <?php if ($tire->long_storage_flag): ?><span class="tm-status-badge amber"><i class="fas fa-hourglass-half" aria-hidden="true"></i> <?= esc(lang('Tire.longStored')) ?></span><?php endif; ?>
                 <?php if (! $tire->is_active): ?><span class="tm-status-badge gray"><?= esc($labels['inactiveLabel']) ?></span><?php endif; ?>
-            </div>
-            <p class="tmd-spec-line"><?= esc($specificationLine !== '' ? $specificationLine : '—') ?></p>
-            <div class="tmd-hero-meta">
                 <?php if ($tire->barcode): ?>
                     <span class="tmd-chip tmd-chip--mono"><i class="fas fa-barcode" aria-hidden="true"></i> <?= esc($tire->barcode) ?>
                         <button type="button" class="tmd-copy tmd-copy--inline" data-copy="<?= esc($tire->barcode) ?>" data-bs-toggle="tooltip" data-bs-title="<?= esc($labels['copy']) ?>"><i class="fas fa-copy" aria-hidden="true"></i><span class="visually-hidden"><?= esc($labels['copy']) ?></span></button>
