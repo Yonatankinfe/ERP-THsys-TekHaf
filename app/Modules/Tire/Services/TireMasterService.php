@@ -367,6 +367,28 @@ class TireMasterService
         return $builder->where('a.tire_id', $tireId)->orderBy('a.changed_at', 'DESC')->orderBy('a.id', 'DESC')->get()->getResult();
     }
 
+    /** @return array{success: bool, message?: string} */
+    public function addActivityComment(string $hashId, string $comment, ?int $userId): array
+    {
+        $tire = $this->findTireByHashId($hashId);
+        $comment = trim($comment);
+        if ($tire === null) {
+            return ['success' => false, 'message' => 'Tire record not found.'];
+        }
+        if ($comment === '') {
+            return ['success' => false, 'message' => lang('Tire.activityCommentRequired')];
+        }
+        if (mb_strlen($comment) > 2000) {
+            return ['success' => false, 'message' => lang('Tire.activityCommentTooLong')];
+        }
+
+        $saved = $this->writeActivity((int) $tire->id, 'comment_added', 'comment', null, null, $comment, $userId);
+
+        return $saved
+            ? ['success' => true]
+            : ['success' => false, 'message' => lang('Tire.activityCommentFailed')];
+    }
+
     /** @return list<object> */
     public function auditHistory(int $tireId): array
     {

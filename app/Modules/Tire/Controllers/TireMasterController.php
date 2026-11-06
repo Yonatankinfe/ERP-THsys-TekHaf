@@ -106,6 +106,8 @@ class TireMasterController extends AdminController
             'tire' => $tire,
             'statusHistory' => $this->tireService->statusHistory((int) $tire->id),
             'activityHistory' => $this->tireService->activityHistory((int) $tire->id),
+            'activityTireHashId' => $tire->hash_id,
+            'canCommentActivity' => $this->canEdit(),
             'auditHistory' => $this->tireService->auditHistory((int) $tire->id),
             'canEdit' => $this->canEdit(),
             'canDelete' => $this->canDelete(),
@@ -152,6 +154,43 @@ class TireMasterController extends AdminController
         return redirect()->to($redirectUrl)->with('message', 'Tire updated successfully.');
     }
 
+    public function addActivityComment(string $hashId)
+    {
+        if (! $this->canEdit()) {
+            return $this->forbidden();
+        }
+
+        $result = $this->tireService->addActivityComment(
+            $hashId,
+            (string) $this->request->getPost('comment'),
+            $this->currentUserId()
+        );
+        $tire = $this->tireService->findTireByHashId($hashId);
+        if ($tire === null) {
+            return $this->response->setStatusCode(404)->setBody('Tire record not found.');
+        }
+
+        $fragment = view('App\\Modules\\Tire\\Views\\tire_master\\_activity_log', [
+            'activityHistory' => $this->tireService->activityHistory((int) $tire->id),
+            'activityTireHashId' => $tire->hash_id,
+            'canCommentActivity' => true,
+        ]);
+
+        if (! $result['success']) {
+            if ($this->isHtmxRequest()) {
+                return $this->response->setStatusCode(422)->setBody($fragment . alert('danger', $result['message'] ?? lang('Tire.activityCommentFailed')));
+            }
+
+            return redirect()->back()->withInput()->with('error', $result['message'] ?? lang('Tire.activityCommentFailed'));
+        }
+
+        if ($this->isHtmxRequest()) {
+            return $this->response->setBody($fragment . alert('success', lang('Tire.activityCommentSaved')));
+        }
+
+        return redirect()->back()->with('message', lang('Tire.activityCommentSaved'));
+    }
+
     public function deactivate(string $hashId)
     {
         if (! $this->canEdit()) {
@@ -188,6 +227,8 @@ class TireMasterController extends AdminController
         return $this->render(TireViews::TIRE_MASTER_FORM, [
             'tire' => $tire,
             'activityHistory' => $tire === null ? [] : $this->tireService->activityHistory((int) $tire->id),
+            'activityTireHashId' => $tire?->hash_id,
+            'canCommentActivity' => $tire !== null && $this->canEdit(),
             'tireTypes' => $options['tireTypes'],
             'suppliers' => $options['suppliers'],
             'locations' => $options['locations'],

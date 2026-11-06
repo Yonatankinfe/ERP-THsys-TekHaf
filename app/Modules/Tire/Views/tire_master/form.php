@@ -386,10 +386,14 @@ $availableTypeCount = count(array_filter($tireTypes, static fn ($type): bool => 
             </section>
         </aside>
     </div>
-    <?php if ($editing): ?>
-        <?= view('App\\Modules\\Tire\\Views\\tire_master\\_activity_log', ['activityHistory' => $activityHistory ?? []]) ?>
-    <?php endif; ?>
     <?= form_close() ?>
+    <?php if ($editing): ?>
+        <?= view('App\\Modules\\Tire\\Views\\tire_master\\_activity_log', [
+            'activityHistory' => $activityHistory ?? [],
+            'activityTireHashId' => $activityTireHashId ?? $tire->hash_id,
+            'canCommentActivity' => $canCommentActivity ?? true,
+        ]) ?>
+    <?php endif; ?>
 
     <div class="tm-form-bottom-bar tmf-action-bar">
         <div class="tm-form-actions">

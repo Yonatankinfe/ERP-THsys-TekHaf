@@ -15,6 +15,10 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Tire\Controllers'], stat
         'filter' => 'csrf',
     ]);
     $routes->get('tires/(:segment)/edit', 'TireMasterController::edit/$1', ['as' => 'tire-master-edit']);
+    $routes->post('tires/(:segment)/activity/comment', 'TireMasterController::addActivityComment/$1', [
+        'as' => 'tire-master-activity-comment',
+        'filter' => 'csrf',
+    ]);
     $routes->post('tires/(:segment)', 'TireMasterController::update/$1', [
         'as' => 'tire-master-update',
         'filter' => 'csrf',

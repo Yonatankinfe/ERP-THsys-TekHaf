@@ -159,11 +159,92 @@ $labels = [
 ];
 
 $systemUser = static fn (mixed $name, mixed $id): string => ($name !== null && $name !== '') ? (string) $name : (($id !== null && (int) $id !== 0) ? 'User #' . (int) $id : $labels['systemLabel']);
+
+/* Audit "View record" helpers: decode the stored JSON snapshots into
+   labeled field rows, falling back to the raw string when the payload
+   is not a field map. */
+$auditValuesOf = static function (mixed $raw): array {
+    $text = trim((string) ($raw ?? ''));
+    if ($text === '' || $text === '—') {
+        return [];
+    }
+    $decoded = json_decode($text, true);
+    return is_array($decoded) && ! array_is_list($decoded) ? $decoded : [];
+};
+$auditFieldLabelOf = static fn (string $field): string => match ($field) {
+    'serial_no' => lang('Tire.serialNumber'),
+    'barcode' => lang('Tire.barcode'),
+    'lifecycle_status' => lang('Tire.status'),
+    'condition_status' => lang('Tire.condition'),
+    'warehouse_location_id' => lang('Tire.storeLocation'),
+    'current_vehicle_id' => lang('Tire.currentVehicleTrailer'),
+    'current_position_id' => lang('Tire.currentPosition'),
+    'tire_type_id' => lang('Tire.tireType'),
+    'tire_brand_id' => lang('Tire.brand'),
+    'item_id' => lang('Tire.inventoryItem'),
+    'supplier_id' => lang('Tire.supplier'),
+    'remarks' => lang('Tire.remark'),
+    'purchase_cost' => lang('Tire.purchaseCost'),
+    'manufacture_date' => lang('Tire.manufactureDate'),
+    'purchase_date' => lang('Tire.purchaseDate'),
+    'received_date' => lang('Tire.receivedDate'),
+    'initial_tread_depth' => lang('Tire.initialTreadDepth'),
+    'latest_tread_depth' => lang('Tire.latestTreadDepth'),
+    'latest_pressure_bar' => lang('Tire.latestPressure'),
+    default => $field === '' ? '—' : ucwords(str_replace('_', ' ', $field)),
+};
+$auditValueOf = static function (mixed $value): string {
+    if ($value === null || $value === '') {
+        return '—';
+    }
+    if (is_array($value)) {
+        $value = implode(', ', array_map(static fn ($item): string => (string) $item, $value));
+    }
+    return (string) $value;
+};
+
+/* Mini activity-feed helpers for the aside card (icons and relative times). */
+$activityToneForMini = static fn (string $action): string => match ($action) {
+    'tire_created' => 'success',
+    'comment_added', 'comment_updated', 'comment_removed' => 'purple',
+    'status_changed', 'condition_changed' => 'warning',
+    'store_location_changed', 'tire_assigned_to_vehicle', 'tire_removed_from_vehicle', 'tire_vehicle_changed' => 'primary',
+    'tire_scrapped', 'tire_removed' => 'danger',
+    default => 'secondary',
+};
+$activityIconForMini = static fn (string $action): string => match ($action) {
+    'tire_created' => 'fa-circle-plus',
+    'status_changed', 'tire_scrapped' => 'fa-arrows-rotate',
+    'store_location_changed' => 'fa-location-dot',
+    'condition_changed' => 'fa-circle-check',
+    'tire_assigned_to_vehicle', 'tire_removed_from_vehicle', 'tire_vehicle_changed' => 'fa-truck-moving',
+    'comment_added', 'comment_updated', 'comment_removed' => 'fa-comment-dots',
+    'tire_deactivated', 'tire_removed' => 'fa-box-archive',
+    default => 'fa-pen',
+};
+$relTimeForMini = static function (string $ts) use ($t): string {
+    $time = strtotime($ts);
+    if ($time === false) {
+        return (string) $ts;
+    }
+    $diff = max(0, time() - $time);
+    if ($diff < 90) {
+        return $t('activityJustNow', 'Just now');
+    }
+    if ($diff < 3600) {
+        return sprintf($t('activityMinutesAgo', '%d min ago'), max(1, (int) floor($diff / 60)));
+    }
+    if ($diff < 86400) {
+        return sprintf($t('activityHoursAgo', '%d h ago'), max(1, (int) floor($diff / 3600)));
+    }
+    return sprintf($t('activityDaysAgo', '%d d ago'), max(1, (int) floor($diff / 86400)));
+};
 ?>
 
 <main class="tm-master tm-detail-page">
     <?php /* ------- Tire identity and actions ------------------------------ */ ?>
     <header class="tmd-hero tm-surface mb-3">
+        <span class="tmd-hero-icon" aria-hidden="true"><i class="fas fa-record-vinyl"></i></span>
         <div class="tmd-hero-main">
             <a class="tmd-back-link" href="<?= url_to('tire-master-list') ?>"><i class="fas fa-arrow-left" aria-hidden="true"></i> <?= esc($labels['backToList']) ?></a>
             <div class="d-flex align-items-center flex-wrap gap-2">
@@ -376,7 +457,11 @@ $systemUser = static fn (mixed $name, mixed $id): string => ($name !== null && $
 
                     <?php /* ----- Tire activity log ----------------------------- */ ?>
                     <div class="tab-pane fade" id="<?= esc($tabId('activity')) ?>" role="tabpanel">
-                        <?= view('App\\Modules\\Tire\\Views\\tire_master\\_activity_log', ['activityHistory' => $activityHistory]) ?>
+                        <?= view('App\\Modules\\Tire\\Views\\tire_master\\_activity_log', [
+                            'activityHistory' => $activityHistory,
+                            'activityTireHashId' => $activityTireHashId,
+                            'canCommentActivity' => $canCommentActivity,
+                        ]) ?>
                     </div>
 
                     <?php /* ----- Audit log --------------------------------------- */ ?>
@@ -384,16 +469,55 @@ $systemUser = static fn (mixed $name, mixed $id): string => ($name !== null && $
                         <?php if ($auditHistory === []): ?>
                             <div class="tmd-empty"><i class="fas fa-clipboard-list" aria-hidden="true"></i><?= esc($labels['noAudit']) ?></div>
                         <?php else: ?>
-                            <div class="table-responsive">
+                            <div class="table-responsive tmd-audit-wrap">
                                 <table class="table table-hover align-middle tm-table tmd-audit-table">
                                     <thead><tr><th class="text-start"><?= esc($labels['colDate']) ?></th><th class="text-start"><?= esc($labels['colAction']) ?></th><th class="text-start"><?= esc($labels['colUser']) ?></th><th class="text-start"><?= esc($labels['colChanges']) ?></th></tr></thead>
                                     <tbody>
                                     <?php foreach ($auditHistory as $audit): ?>
+                                        <?php
+                                        $auditOldValues = $auditValuesOf($audit->old_values);
+                                        $auditNewValues = $auditValuesOf($audit->new_values);
+                                        $auditChangedKeys = [];
+                                        foreach ($auditNewValues as $changedKey => $changedValue) {
+                                            if (($auditOldValues[$changedKey] ?? null) !== $changedValue) {
+                                                $auditChangedKeys[] = $changedKey;
+                                            }
+                                        }
+                                        $auditChangedCount = count($auditChangedKeys);
+                                        ?>
                                         <tr>
-                                            <td class="text-nowrap"><?= esc($audit->created_at) ?></td>
+                                            <td class="text-nowrap tmd-audit-date"><?= esc($audit->created_at) ?></td>
                                             <td><span class="tm-status-badge <?= esc($actionToneOf($audit->action)) ?>"><?= esc(ucfirst($audit->action)) ?></span></td>
                                             <td><?= esc($systemUser($audit->audit_user_name ?? null, $audit->user_id ?? null)) ?></td>
-                                            <td><details class="tmd-audit-details"><summary><?= esc($labels['viewRecord']) ?></summary><div class="row g-2 mt-1"><div class="col-md-6"><div class="tmd-audit-pane"><small><?= esc($labels['beforeLabel']) ?></small><pre><?= esc($audit->old_values ?: '—') ?></pre></div></div><div class="col-md-6"><div class="tmd-audit-pane"><small><?= esc($labels['afterLabel']) ?></small><pre><?= esc($audit->new_values ?: '—') ?></pre></div></div></div></details></td>
+                                            <td>
+                                                <?php if ($auditOldValues !== [] || $auditNewValues !== []): ?>
+                                                    <details class="tmd-audit-details">
+                                                        <summary><i class="fas fa-chevron-down tmd-audit-chev" aria-hidden="true"></i><?= esc($labels['viewRecord']) ?></summary>
+                                                        <div class="tmd-audit-open">
+                                                            <div class="tmd-audit-grid">
+                                                                <div class="tmd-audit-pane tmd-audit-pane--before">
+                                                                    <div class="tmd-audit-pane-hd"><span class="tmd-audit-tag tmd-audit-tag--before"><?= esc($labels['beforeLabel']) ?></span><span class="tmd-audit-pane-count"><?= number_format(count($auditOldValues)) ?></span></div>
+                                                                    <?php if ($auditOldValues === []): ?><p class="tmd-audit-none"><?= esc($t('auditNoBefore', 'No previous value — first record.')) ?></p><?php else: ?>
+                                                                        <ul class="tmd-audit-fields"><?php foreach ($auditOldValues as $auditFieldKey => $auditValue): ?><li class="tmd-audit-field<?= in_array($auditFieldKey, $auditChangedKeys, true) ? ' is-changed' : '' ?>"><span class="tmd-audit-flabel"><?= esc($auditFieldLabelOf((string) $auditFieldKey)) ?></span><span class="tmd-audit-fvalue"><?= esc($auditValueOf($auditValue)) ?></span></li><?php endforeach; ?></ul>
+                                                                    <?php endif; ?>
+                                                                </div>
+                                                                <span class="tmd-audit-sep" aria-hidden="true"><i class="fas fa-arrow-right-long"></i></span>
+                                                                <div class="tmd-audit-pane tmd-audit-pane--after">
+                                                                    <div class="tmd-audit-pane-hd"><span class="tmd-audit-tag tmd-audit-tag--after"><?= esc($labels['afterLabel']) ?></span><?php if ($auditChangedCount > 0): ?><span class="tmd-audit-pane-count is-hot"><?= number_format($auditChangedCount) ?> <?= esc($t('auditChangedSuffix', 'changed')) ?></span><?php else: ?><span class="tmd-audit-pane-count"><?= number_format(count($auditNewValues)) ?></span><?php endif; ?></div>
+                                                                    <?php if ($auditNewValues === []): ?><p class="tmd-audit-none"><?= esc($t('auditNoAfter', 'Value removed — no current record.')) ?></p><?php else: ?>
+                                                                        <ul class="tmd-audit-fields"><?php foreach ($auditNewValues as $auditFieldKey => $auditValue): ?><li class="tmd-audit-field<?= in_array($auditFieldKey, $auditChangedKeys, true) ? ' is-changed' : '' ?>"><span class="tmd-audit-flabel"><?= esc($auditFieldLabelOf((string) $auditFieldKey)) ?></span><span class="tmd-audit-fvalue"><?= esc($auditValueOf($auditValue)) ?></span></li><?php endforeach; ?></ul>
+                                                                    <?php endif; ?>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </details>
+                                                <?php else: ?>
+                                                    <details class="tmd-audit-details">
+                                                        <summary><i class="fas fa-chevron-down tmd-audit-chev" aria-hidden="true"></i><?= esc($labels['viewRecord']) ?></summary>
+                                                        <div class="tmd-audit-open"><div class="tmd-audit-grid" style="grid-template-columns: minmax(0, 1fr);"><div class="tmd-audit-pane"><small><?= esc($labels['beforeLabel']) ?></small><pre><?= esc($audit->old_values ?: '—') ?></pre></div><div class="tmd-audit-pane"><small><?= esc($labels['afterLabel']) ?></small><pre><?= esc($audit->new_values ?: '—') ?></pre></div></div></div>
+                                                    </details>
+                                                <?php endif; ?>
+                                            </td>
                                         </tr>
                                     <?php endforeach; ?>
                                     </tbody>
@@ -418,11 +542,12 @@ $systemUser = static fn (mixed $name, mixed $id): string => ($name !== null && $
                         <div class="tmd-overview-stat"><small><?= esc($labels['latestTreadLabel']) ?></small><strong><?= $tire->latest_tread_depth === null ? '—' : esc($tire->latest_tread_depth . ' mm') ?></strong></div>
                         <div class="tmd-overview-stat"><small><?= esc($labels['latestPressureLabel']) ?></small><strong><?= $tire->latest_pressure_bar === null ? '—' : esc($tire->latest_pressure_bar . ' bar') ?></strong></div>
                     </div>
-                    <div class="tmd-overview-place">
+                    <div class="tmd-overview-place" role="button" tabindex="0" data-target-tab="#<?= esc($tabId('general')) ?>" data-bs-toggle="tooltip" data-bs-title="<?= esc($t('locationOpensHint', 'Opens the General information tab')) ?>">
                         <span class="tmd-overview-place-icon"><i class="fas <?= $isInstalled ? 'fa-truck-moving' : 'fa-location-dot' ?>" aria-hidden="true"></i></span>
                         <div><small><?= esc($isInstalled ? $labels['installTitle'] : $labels['storeLocationLabel']) ?></small>
                             <strong><?php if ($isInstalled): ?><?= esc(trim(implode(' · ', array_filter([$tire->current_vehicle_plate_number ?? '', $tire->current_position_position_code ?? ''])), ' ·') ?: '—') ?><?php else: ?><?= esc(trim(($tire->warehouse_name ?? '') . ($tire->warehouse_location_name ? ' · ' . $tire->warehouse_location_name : ''), ' ·') ?: $labels['noLocation']) ?><?php endif; ?></strong>
                         </div>
+                        <i class="fas fa-arrow-right-long tmd-place-arrow" aria-hidden="true"></i>
                     </div>
                     <?php if ($storagePct !== null): ?>
                         <div class="tmd-storage-summary">
@@ -443,7 +568,7 @@ $systemUser = static fn (mixed $name, mixed $id): string => ($name !== null && $
                     <?php if ($statusHistory === []): ?><p class="tmd-empty-line"><?= esc($labels['noHistoryShort']) ?></p><?php else: ?>
                         <ul class="tmd-timeline tmd-timeline--compact">
                             <?php foreach (array_slice($statusHistory, 0, 4) as $change): ?>
-                                <li class="tmd-timeline-item">
+                                <li class="tmd-timeline-item" role="button" tabindex="0" data-target-tab="#<?= esc($tabId('history')) ?>">
                                     <span class="tmd-timeline-dot is-<?= esc($statusToneOf($change->new_status)) ?>" aria-hidden="true"></span>
                                     <div class="tmd-timeline-head">
                                         <span class="tm-status-badge <?= esc($statusToneOf($change->new_status)) ?>"><?= esc($statusLabel($change->new_status)) ?></span>
@@ -453,6 +578,30 @@ $systemUser = static fn (mixed $name, mixed $id): string => ($name !== null && $
                                 </li>
                             <?php endforeach; ?>
                         </ul>
+                    <?php endif; ?>
+                </div>
+            </section>
+            <section class="tm-spec-card" aria-labelledby="tmd-activity-title">
+                <div class="tm-spec-card-head">
+                    <span class="tm-panel-icon"><i class="fas fa-clock-rotate-left" aria-hidden="true"></i></span>
+                    <div class="tm-spec-card-title"><h2 class="bsc-headline mb-0" id="tmd-activity-title"><?= esc(lang('Tire.tireActivity')) ?></h2></div>
+                    <button type="button" class="tmd-link-btn" data-target-tab="#<?= esc($tabId('activity')) ?>"><?= esc($labels['viewAll']) ?></button>
+                </div>
+                <div class="tmd-card-body">
+                    <?php if ($activityHistory === []): ?>
+                        <p class="tmd-empty-line"><?= esc($t('noActivityShort', 'No activity has been recorded for this tire yet.')) ?></p>
+                    <?php else: ?>
+                        <div class="tma-mini">
+                            <?php foreach (array_slice($activityHistory, 0, 3) as $activityMini): ?>
+                                <div class="tma-mini-item" role="button" tabindex="0" data-target-tab="#<?= esc($tabId('activity')) ?>">
+                                    <span class="tma-mini-icon is-<?= esc($activityToneForMini((string) $activityMini->action_type)) ?>"><i class="fas <?= esc($activityIconForMini((string) $activityMini->action_type)) ?>" aria-hidden="true"></i></span>
+                                    <div>
+                                        <strong><?= esc(ucwords(str_replace('_', ' ', (string) $activityMini->action_type))) ?></strong>
+                                        <time datetime="<?= esc(date(DATE_ATOM, strtotime((string) $activityMini->changed_at))) ?>" title="<?= esc($activityMini->changed_at) ?>"><?= esc($relTimeForMini((string) $activityMini->changed_at)) ?></time>
+                                    </div>
+                                </div>
+                            <?php endforeach; ?>
+                        </div>
                     <?php endif; ?>
                 </div>
             </section>
@@ -524,15 +673,60 @@ $systemUser = static fn (mixed $name, mixed $id): string => ($name !== null && $
         showFromHash();
     }
 
-    /* Aside "View all" opens a tab through the real tablist trigger,
-       because Bootstrap's Tab API requires the trigger to sit inside a
-       .nav / [role="tablist"] container. */
-    document.querySelectorAll('.tmd-link-btn').forEach((button) => {
-        button.addEventListener('click', () => {
-            const target = tablist?.querySelector(`[data-bs-target="${button.dataset.targetTab}"]`);
-            if (target && window.bootstrap?.Tab) window.bootstrap.Tab.getOrCreateInstance(target).show();
+    /* Interactive aside rows: any [data-target-tab] (View all, place card,
+       timeline items, activity mini rows) opens a tab through the real
+       tablist trigger — Bootstrap's Tab API requires the trigger to sit
+       inside a .nav / [role="tablist"] container. */
+    const openTargetTab = (targetSel) => {
+        const target = tablist?.querySelector(`[data-bs-target="${targetSel}"]`);
+        if (target && window.bootstrap?.Tab) {
+            window.bootstrap.Tab.getOrCreateInstance(target).show();
+            document.querySelector('.tmd-tabs-surface')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    };
+    document.querySelectorAll('[data-target-tab]').forEach((el) => {
+        if (el.dataset.tmdLinkBound === '1') return;
+        el.dataset.tmdLinkBound = '1';
+        el.addEventListener('click', () => openTargetTab(el.dataset.targetTab));
+        el.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                openTargetTab(el.dataset.targetTab);
+            }
         });
     });
+
+    /* Scroll-reveal + meter fill animation (JS-only, reduced-motion safe) */
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!prefersReduced && window.IntersectionObserver) {
+        document.documentElement.classList.add('tmd-fx');
+        const revealables = document.querySelectorAll('.tmd-hero, .tmd-tabs-surface, .tmd-block, .aside .tm-spec-card, .tmd-aside .tm-spec-card');
+        const meterObserver = new IntersectionObserver((meterEntries) => {
+            meterEntries.forEach((meterEntry) => {
+                if (!meterEntry.isIntersecting) return;
+                meterObserver.unobserve(meterEntry.target);
+                const fill = meterEntry.target.querySelector('.tmd-meter-fill');
+                if (!fill || fill.dataset.live === '1') return;
+                fill.dataset.live = '1';
+                const width = fill.style.width;
+                fill.style.transition = 'none';
+                fill.style.width = '0%';
+                void fill.offsetWidth;
+                fill.style.transition = '';
+                window.requestAnimationFrame(() => { fill.style.width = width; });
+            });
+        }, { threshold: .4 });
+        const revealObserver = new IntersectionObserver((entries) => {
+            entries.forEach((entry, i) => {
+                if (!entry.isIntersecting) return;
+                revealObserver.unobserve(entry.target);
+                entry.target.style.transitionDelay = `${Math.min(i * 55, 220)}ms`;
+                entry.target.classList.add('is-inview');
+            });
+        }, { threshold: .08 });
+        revealables.forEach((el) => revealObserver.observe(el));
+        document.querySelectorAll('.tmd-meter').forEach((meter) => meterObserver.observe(meter));
+    }
 })();
 </script>
 <?php $this->endSection() ?>
