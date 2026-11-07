@@ -51,11 +51,11 @@
                                 <?= esc(implode(', ', array_map(static fn (string $axle): string => $axleLabels[$axle], $typeAxles))) ?: '—' ?>
                             </td>
                             <td data-label="<?= esc(lang('Tire.item')) ?>">
-                                <?php if (! empty($specification->item_title)): ?>
-                                    <div class="fw-medium text-dark"><?= esc($specification->item_title) ?></div>
+                                <?php if (! empty($specification->item_id)): ?>
+                                    <div class="fw-medium text-dark"><?= esc($specification->item_title ?: 'Inventory item #' . (int) $specification->item_id) ?></div>
                                     <?php if (! empty($specification->item_code)): ?><div class="small text-muted"><?= esc($specification->item_code) ?></div><?php endif; ?>
                                 <?php else: ?>
-                                    <span class="text-muted">—</span>
+                                    <span class="text-muted">Not linked</span>
                                 <?php endif; ?>
                             </td>
                             <td class="text-nowrap" data-label="<?= esc(lang('Tire.expectedDistance')) ?>"><?= esc(rtrim(rtrim(number_format((float) $specification->expected_distance_km, 2, '.', ','), '0'), '.')) ?> km</td>

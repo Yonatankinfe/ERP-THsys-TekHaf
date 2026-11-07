@@ -70,6 +70,7 @@ class TireSpecificationsModel extends Model
             ->join('tire_brands', 'tire_brands.id = tire_specifications.brand_id', 'left')
             ->join('items', 'items.id = tire_specifications.item_id', 'left')
             ->where('tire_specifications.deleted_at', null)
+            ->orderBy('tire_specifications.item_id', 'DESC')
             ->orderBy('tire_brands.brand_name', 'ASC')
             ->orderBy('tire_specifications.tire_size', 'ASC')
             ->orderBy('tire_specifications.ply_rating', 'ASC')

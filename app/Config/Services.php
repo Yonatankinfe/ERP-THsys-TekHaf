@@ -347,5 +347,16 @@ class Services extends BaseService
         );
     }
 
+    public static function tireMasterService($getShared = true)
+    {
+        if ($getShared) {
+            return static::getSharedInstance('tireMasterService');
+        }
 
+        return new \App\Modules\Tire\Services\TireMasterService(
+            model('App\Modules\Tire\Models\TiresModel'),
+            model('App\Modules\Tire\Models\TireStatusHistoryModel'),
+            service('tireSpecificationService')
+        );
+    }
 }

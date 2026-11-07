@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Tire\Services;
 
 use App\Modules\Tire\Constants\TireAxleTypes;
+use App\Modules\Tire\Constants\TireMasterValues;
 use App\Modules\Tire\Constants\TireSpecificationTypes;
 use App\Modules\Tire\Entities\TireSpecification;
 use App\Modules\Tire\Models\TireSpecificationsModel;
@@ -61,17 +62,19 @@ class TireSpecificationService
         return $defaults;
     }
 
-    /**
-     * Inventory items offered in the specification item dropdown.
-     *
-     * @return list<\App\Modules\Items\Entities\Item>
-     */
+    /** @return list<object> Inventory items categorized as tires, including inactive rows for clear UI feedback. */
     public function itemOptions(): array
     {
-        return model(\App\Modules\Items\Models\ItemModel::class)
-            ->select('id, code, title')
-            ->orderBy('title', 'ASC')
-            ->findAll();
+        return db_connect()->table('items')
+            ->select('items.id, items.code, items.title, items.is_in_active')
+            ->join('item_categories ic', 'ic.id = items.category_id', 'left')
+            ->where('items.deleted_at', null)
+            ->groupStart()
+                ->whereIn('ic.name', TireMasterValues::TIRE_CATEGORY_NAMES)
+                ->orWhereIn('items.category_type', TireMasterValues::TIRE_CATEGORY_TYPES)
+            ->groupEnd()
+            ->orderBy('items.title', 'ASC')
+            ->get()->getResult();
     }
 
     public function findByHashId(string $hashId): ?TireSpecification
@@ -139,7 +142,7 @@ class TireSpecificationService
         $validation = \Config\Services::validation();
         $validation->setRules([
             'brand_hash_id'          => ['label' => 'Brand', 'rules' => 'required|max_length[40]'],
-            'item_id'                => ['label' => 'Item', 'rules' => 'permit_empty|is_natural_no_zero|is_not_unique[items.id]'],
+            'item_id'                => ['label' => 'Tire inventory item', 'rules' => 'required|is_natural_no_zero|is_not_unique[items.id]'],
             'description'            => ['label' => 'Description', 'rules' => 'permit_empty|max_length[2000]'],
             'tire_size'              => ['label' => 'Tire size', 'rules' => 'required|min_length[3]|max_length[50]'],
             'ply_rating'             => ['label' => 'Ply rating', 'rules' => 'required|integer|greater_than[0]|max_length[3]'],
@@ -154,6 +157,21 @@ class TireSpecificationService
 
         if (! $validation->run($input)) {
             return ['success' => false, 'errors' => array_values($validation->getErrors())];
+        }
+
+        $item = db_connect()->table('items')
+            ->select('items.id')
+            ->join('item_categories ic', 'ic.id = items.category_id', 'left')
+            ->where('items.id', (int) $input['item_id'])
+            ->where('items.is_in_active', 1)
+            ->where('items.deleted_at', null)
+            ->groupStart()
+                ->whereIn('ic.name', TireMasterValues::TIRE_CATEGORY_NAMES)
+                ->orWhereIn('items.category_type', TireMasterValues::TIRE_CATEGORY_TYPES)
+            ->groupEnd()
+            ->get()->getRow();
+        if ($item === null) {
+            return ['success' => false, 'errors' => ['Choose an active inventory item categorized as a tire.']];
         }
 
         $suitableAxleTypes = $input['suitable_axle_types'] ?? [];
@@ -202,7 +220,7 @@ class TireSpecificationService
 
         $data = [
             'brand_id'                 => (int) $brand->id,
-            'item_id'                  => $input['item_id'] !== '' ? (int) $input['item_id'] : null,
+            'item_id'                  => (int) $input['item_id'],
             'description'              => $input['description'] !== '' ? $input['description'] : null,
             'tire_size'                => $input['tire_size'],
             'ply_rating'               => $plyRating,

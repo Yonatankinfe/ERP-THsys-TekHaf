@@ -1,0 +1,308 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Tire\Controllers;
+
+use App\Modules\Tire\Constants\TireMasterPermissions;
+use App\Modules\Tire\Constants\TireMasterValues;
+use App\Modules\Tire\Constants\TireViews;
+use App\Modules\Tire\Services\TireMasterService;
+use Bonfire\Core\AdminController;
+use CodeIgniter\HTTP\RequestInterface;
+use CodeIgniter\HTTP\ResponseInterface;
+use Psr\Log\LoggerInterface;
+
+/** Web screens and authorization boundary for individual tire records. */
+class TireMasterController extends AdminController
+{
+    protected $theme = 'Admin';
+
+    private TireMasterService $tireService;
+
+    public function initController(RequestInterface $request, ResponseInterface $response, LoggerInterface $logger): void
+    {
+        parent::initController($request, $response, $logger);
+        helper('form');
+        $this->response->setHeader(config('Security')->headerName, csrf_hash());
+        $this->tireService = service('tireMasterService');
+    }
+
+    public function listing()
+    {
+        if (! $this->canView()) {
+            return $this->forbidden();
+        }
+
+        $filters = $this->request->getGet();
+        $result  = $this->tireService->listTires($filters);
+        $options = $this->tireService->listFilterOptions();
+
+        return $this->render(TireViews::TIRE_MASTER_LIST, [
+            'records' => $result['records'],
+            'total' => $result['total'],
+            'filters' => $filters,
+            'brands' => $options['brands'],
+            'tireTypes' => $options['tireTypes'],
+            'suppliers' => $options['suppliers'],
+            'locations' => $options['locations'],
+            'items' => $options['items'],
+            'statuses' => TireMasterValues::LIFECYCLE_STATUSES,
+            'conditions' => TireMasterValues::CONDITION_STATUSES,
+            'summary' => $this->tireService->dashboardSummary(),
+            'canCreate' => $this->canCreate(),
+            'canEdit' => $this->canEdit(),
+            'canDelete' => $this->canDelete(),
+            'longStorageDays' => $this->tireService->longStorageDays(),
+        ]);
+    }
+
+    public function create()
+    {
+        if (! $this->canCreate()) {
+            return $this->forbidden();
+        }
+
+        return $this->renderForm(null);
+    }
+
+    public function store()
+    {
+        if (! $this->canCreate()) {
+            return $this->forbidden();
+        }
+
+        $result = $this->tireService->createTire($this->tireFormInput(), $this->currentUserId());
+        if (! $result['success']) {
+            if ($this->isHtmxRequest()) {
+                return $this->validationAlert($result);
+            }
+
+            return redirect()->back()->withInput()->with('errors', $result['errors'] ?? [$result['message'] ?? 'The tire could not be saved.']);
+        }
+
+        $redirectUrl = url_to('tire-master-show', $result['hash_id']);
+        if ($this->isHtmxRequest()) {
+            session()->setFlashdata('message', 'Tire registered successfully.');
+
+            return $this->response->setHeader('HX-Redirect', $redirectUrl)->setBody('');
+        }
+
+        return redirect()->to($redirectUrl)->with('message', 'Tire registered successfully.');
+    }
+
+    public function show(string $hashId)
+    {
+        if (! $this->canView()) {
+            return $this->forbidden();
+        }
+
+        $tire = $this->tireService->findTireByHashId($hashId);
+        if ($tire === null) {
+            return $this->response->setStatusCode(404)->setBody('Tire record not found.');
+        }
+
+        return $this->render(TireViews::TIRE_MASTER_SHOW, [
+            'tire' => $tire,
+            'statusHistory' => $this->tireService->statusHistory((int) $tire->id),
+            'activityHistory' => $this->tireService->activityHistory((int) $tire->id),
+            'activityTireHashId' => $tire->hash_id,
+            'canCommentActivity' => $this->canEdit(),
+            'canEdit' => $this->canEdit(),
+            'canDelete' => $this->canDelete(),
+            'longStorageDays' => $this->tireService->longStorageDays(),
+        ]);
+    }
+
+    public function edit(string $hashId)
+    {
+        if (! $this->canEdit()) {
+            return $this->forbidden();
+        }
+
+        $tire = $this->tireService->findTireByHashId($hashId);
+        if ($tire === null) {
+            return $this->response->setStatusCode(404)->setBody('Tire record not found.');
+        }
+
+        return $this->renderForm($tire);
+    }
+
+    public function update(string $hashId)
+    {
+        if (! $this->canEdit()) {
+            return $this->forbidden();
+        }
+
+        $result = $this->tireService->updateTire($hashId, $this->tireFormInput(), $this->currentUserId(), $this->canCorrectSerial());
+        if (! $result['success']) {
+            if ($this->isHtmxRequest()) {
+                return $this->validationAlert($result);
+            }
+
+            return redirect()->back()->withInput()->with('errors', $result['errors'] ?? [$result['message'] ?? 'The tire could not be updated.']);
+        }
+
+        $redirectUrl = url_to('tire-master-show', $hashId);
+        if ($this->isHtmxRequest()) {
+            session()->setFlashdata('message', 'Tire updated successfully.');
+
+            return $this->response->setHeader('HX-Redirect', $redirectUrl)->setBody('');
+        }
+
+        return redirect()->to($redirectUrl)->with('message', 'Tire updated successfully.');
+    }
+
+    public function addActivityComment(string $hashId)
+    {
+        if (! $this->canEdit()) {
+            return $this->forbidden();
+        }
+
+        $result = $this->tireService->addActivityComment(
+            $hashId,
+            (string) $this->request->getPost('comment'),
+            $this->currentUserId()
+        );
+        $tire = $this->tireService->findTireByHashId($hashId);
+        if ($tire === null) {
+            return $this->response->setStatusCode(404)->setBody('Tire record not found.');
+        }
+
+        $fragment = view('App\\Modules\\Tire\\Views\\tire_master\\_activity_log', [
+            'activityHistory' => $this->tireService->activityHistory((int) $tire->id),
+            'activityTireHashId' => $tire->hash_id,
+            'canCommentActivity' => true,
+        ]);
+
+        if (! $result['success']) {
+            if ($this->isHtmxRequest()) {
+                return $this->response->setStatusCode(422)->setBody($fragment . alert('danger', $result['message'] ?? lang('Tire.activityCommentFailed')));
+            }
+
+            return redirect()->back()->withInput()->with('error', $result['message'] ?? lang('Tire.activityCommentFailed'));
+        }
+
+        if ($this->isHtmxRequest()) {
+            return $this->response->setBody($fragment . alert('success', lang('Tire.activityCommentSaved')));
+        }
+
+        return redirect()->back()->with('message', lang('Tire.activityCommentSaved'));
+    }
+
+    public function deactivate(string $hashId)
+    {
+        if (! $this->canEdit()) {
+            return $this->forbidden();
+        }
+
+        return $this->tireService->deactivateTire($hashId, $this->currentUserId())
+            ? redirect()->to(url_to('tire-master-list'))->with('message', 'Tire deactivated successfully.')
+            : redirect()->back()->with('error', 'Tire could not be deactivated.');
+    }
+
+    public function delete(string $hashId)
+    {
+        if (! $this->canDelete()) {
+            return $this->forbidden();
+        }
+
+        return $this->tireService->deleteTire($hashId, $this->currentUserId())
+            ? redirect()->to(url_to('tire-master-list'))->with('message', 'Tire was removed from active records.')
+            : redirect()->back()->with('error', 'Tire could not be removed.');
+    }
+
+    private function renderForm(?object $tire)
+    {
+        $options = $this->tireService->formOptions($tire);
+        $selectedType = null;
+        foreach ($options['tireTypes'] as $type) {
+            if ($tire !== null && (int) $type->id === (int) $tire->tire_type_id) {
+                $selectedType = $type;
+                break;
+            }
+        }
+
+        return $this->render(TireViews::TIRE_MASTER_FORM, [
+            'tire' => $tire,
+            'activityHistory' => $tire === null ? [] : $this->tireService->activityHistory((int) $tire->id),
+            'activityTireHashId' => $tire?->hash_id,
+            'canCommentActivity' => $tire !== null && $this->canEdit(),
+            'tireTypes' => $options['tireTypes'],
+            'suppliers' => $options['suppliers'],
+            'locations' => $options['locations'],
+            'vehicles' => $options['vehicles'],
+            'positions' => $options['positions'],
+            'selectedType' => $selectedType,
+            'statuses' => TireMasterValues::LIFECYCLE_STATUSES,
+            'conditions' => TireMasterValues::CONDITION_STATUSES,
+            'sourceTypes' => TireMasterValues::SOURCE_TYPES,
+            'isLocked' => $tire !== null && $this->tireService->isLocked((int) $tire->id),
+            'canCorrectSerial' => $this->canCorrectSerial(),
+            'longStorageDays' => $this->tireService->longStorageDays(),
+        ]);
+    }
+
+    private function isHtmxRequest(): bool
+    {
+        return strtolower($this->request->getHeaderLine('HX-Request')) === 'true';
+    }
+
+    /** @return array<string, mixed> */
+    private function tireFormInput(): array
+    {
+        $input = $this->request->getPost();
+
+        return is_array($input) ? $input : [];
+    }
+
+    private function validationAlert(array $result)
+    {
+        $messages = array_values(array_filter(array_map(
+            static fn ($message): string => trim((string) $message),
+            (array) ($result['errors'] ?? [$result['message'] ?? 'The tire could not be saved.'])
+        )));
+
+        return $this->response->setStatusCode(422)->setBody(alert('danger', implode(' ', $messages)));
+    }
+
+    private function canView(): bool
+    {
+        return auth()->user()?->can(TireMasterPermissions::VIEW) ?? false;
+    }
+
+    private function canCreate(): bool
+    {
+        return auth()->user()?->can(TireMasterPermissions::CREATE) ?? false;
+    }
+
+    private function canEdit(): bool
+    {
+        return auth()->user()?->can(TireMasterPermissions::EDIT) ?? false;
+    }
+
+    private function canDelete(): bool
+    {
+        return auth()->user()?->can(TireMasterPermissions::DELETE) ?? false;
+    }
+
+    private function canCorrectSerial(): bool
+    {
+        return auth()->user()?->inGroup('admin', 'superadmin') ?? false;
+    }
+
+    private function currentUserId(): ?int
+    {
+        $userId = auth()->id();
+
+        return $userId === null ? null : (int) $userId;
+    }
+
+    private function forbidden(): ResponseInterface
+    {
+        $message = lang('Bonfire.notAuthorized');
+        session()->setFlashdata('error', $message);
+
+        return redirect()->to(ADMIN_AREA)->with('error', $message);
+    }
+}

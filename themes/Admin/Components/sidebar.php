@@ -145,6 +145,7 @@ $canSee = static function (string ...$permissions) use ($authUser): bool {
 // Module Visibility Conditions
 $canSeeAdminSettings = $canSee('admin.settings');
 $canSeeTirePolicy    = $canSee('tirepolicy.view', 'tirepolicy.edit', 'tirepolicy.delete');
+$canSeeTireMaster    = $canSee('tiremaster.view');
 $canSeeCrm           = $canSee('clients.list');
 $canSeeHr            = $canSee('employees.list', 'leaves.list', 'jobs.view');
 $canSeePayroll       = $canSee('payroll.view', 'payroll.list', 'loans.view');
@@ -191,6 +192,25 @@ $canSeeReports       = $canSee(
             </a>
         </li>
     </ul>
+
+    <?php if ($canSeeTireMaster): ?>
+    <ul class="nav flex-column px-0">
+        <li class="nav-item">
+            <a class="nav-link <?= is_active_url(['tires']) ? 'active' : '' ?>" data-bs-toggle="collapse" href="#tiresGroup" role="button" aria-expanded="<?= is_active_collapse(['tires']) ? 'true' : 'false' ?>" aria-controls="tiresGroup">
+                <i class="fas fa-truck" aria-hidden="true"></i> <span>Tires <i class="fas fa-angle-down float-end"></i></span>
+            </a>
+            <div class="collapse <?= is_active_collapse(['tires']) ? 'show' : '' ?>" id="tiresGroup">
+                <ul class="nav flex-column px-0">
+                    <li class="nav-item">
+                        <a class="nav-link <?= is_active_url(['tires']) ? 'active' : '' ?>" href="<?= url_to('tire-master-list') ?>">
+                            <span>Tire Master</span>
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </li>
+    </ul>
+    <?php endif; ?>
 
     <?php if (isset($menu)): ?>
         <?php foreach ($menu->collections() as $collection): ?>

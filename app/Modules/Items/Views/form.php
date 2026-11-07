@@ -155,6 +155,16 @@ Notes
 </select>
 </div>  
 
+<div class="form-group mb-3">
+<label for="is_in_active">Item status</label>
+<select class="form-select" id="is_in_active" name="is_in_active" required>
+    <?php $itemActive = (string) old('is_in_active', $item->is_in_active ?? '1'); ?>
+    <option value="1" <?= $itemActive === '1' ? 'selected' : '' ?>>Active</option>
+    <option value="0" <?= $itemActive === '0' ? 'selected' : '' ?>>Inactive</option>
+</select>
+<div class="form-text">Inactive items are hidden from tire specification choices.</div>
+</div>
+
 
 <div class="form-group mb-3">
 <label for="description"><?= lang('Items.itemDescription') ?></label>

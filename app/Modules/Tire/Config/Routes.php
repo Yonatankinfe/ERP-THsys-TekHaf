@@ -6,6 +6,33 @@ use CodeIgniter\Router\RouteCollection;
 
 /** @var RouteCollection $routes */
 $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Tire\Controllers'], static function ($routes): void {
+    $routes->get('tires/list', 'TireMasterController::listing', ['as' => 'tire-master-list']);
+    $routes->get('tires/new', 'TireMasterController::create', ['as' => 'tire-master-new']);
+    $routes->get('tires', 'TireMasterController::listing');
+    $routes->get('tires/create', 'TireMasterController::create');
+    $routes->post('tires', 'TireMasterController::store', [
+        'as' => 'tire-master-store',
+        'filter' => 'csrf',
+    ]);
+    $routes->get('tires/(:segment)/edit', 'TireMasterController::edit/$1', ['as' => 'tire-master-edit']);
+    $routes->post('tires/(:segment)/activity/comment', 'TireMasterController::addActivityComment/$1', [
+        'as' => 'tire-master-activity-comment',
+        'filter' => 'csrf',
+    ]);
+    $routes->post('tires/(:segment)', 'TireMasterController::update/$1', [
+        'as' => 'tire-master-update',
+        'filter' => 'csrf',
+    ]);
+    $routes->post('tires/(:segment)/deactivate', 'TireMasterController::deactivate/$1', [
+        'as' => 'tire-master-deactivate',
+        'filter' => 'csrf',
+    ]);
+    $routes->post('tires/(:segment)/delete', 'TireMasterController::delete/$1', [
+        'as' => 'tire-master-delete',
+        'filter' => 'csrf',
+    ]);
+    $routes->get('tires/(:segment)', 'TireMasterController::show/$1', ['as' => 'tire-master-show']);
+
     $routes->get('settings/tire-setting', 'TirePolicyController::index', ['as' => 'tire-policy-settings']);
     $routes->get('settings/tire-setting/table', 'TirePolicyController::table', ['as' => 'tire-policy-table']);
     $routes->get('settings/tire-setting/add', 'TirePolicyController::add', ['as' => 'tire-policy-add']);
