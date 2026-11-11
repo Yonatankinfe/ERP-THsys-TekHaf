@@ -146,6 +146,8 @@ $canSee = static function (string ...$permissions) use ($authUser): bool {
 $canSeeAdminSettings = $canSee('admin.settings');
 $canSeeTirePolicy    = $canSee('tirepolicy.view', 'tirepolicy.edit', 'tirepolicy.delete');
 $canSeeTireMaster    = $canSee('tiremaster.view');
+$canSeeTireAssignments = $canSee('tireassignment.view', 'tireassignment.create', 'tireassignment.remove', 'tireassignment.reassign');
+$canSeeTireVehicleCard = $canSee('tirevehiclecard.view');
 $canSeeCrm           = $canSee('clients.list');
 $canSeeHr            = $canSee('employees.list', 'leaves.list', 'jobs.view');
 $canSeePayroll       = $canSee('payroll.view', 'payroll.list', 'loans.view');
@@ -193,7 +195,7 @@ $canSeeReports       = $canSee(
         </li>
     </ul>
 
-    <?php if ($canSeeTireMaster): ?>
+    <?php if ($canSeeTireMaster || $canSeeTireAssignments || $canSeeTireVehicleCard): ?>
     <ul class="nav flex-column px-0">
         <li class="nav-item">
             <a class="nav-link <?= is_active_url(['tires']) ? 'active' : '' ?>" data-bs-toggle="collapse" href="#tiresGroup" role="button" aria-expanded="<?= is_active_collapse(['tires']) ? 'true' : 'false' ?>" aria-controls="tiresGroup">
@@ -201,11 +203,13 @@ $canSeeReports       = $canSee(
             </a>
             <div class="collapse <?= is_active_collapse(['tires']) ? 'show' : '' ?>" id="tiresGroup">
                 <ul class="nav flex-column px-0">
-                    <li class="nav-item">
+                    <?php if ($canSeeTireMaster): ?><li class="nav-item">
                         <a class="nav-link <?= is_active_url(['tires']) ? 'active' : '' ?>" href="<?= url_to('tire-master-list') ?>">
                             <span>Tire Master</span>
                         </a>
-                    </li>
+                    </li><?php endif; ?>
+                    <?php if ($canSeeTireAssignments): ?><li class="nav-item"><a class="nav-link <?= is_active_url(['tires/assignments']) ? 'active' : '' ?>" href="<?= url_to('tire-assignment-list') ?>"><span>Tire Assignments</span></a></li><?php endif; ?>
+                    <?php if ($canSeeTireVehicleCard): ?><li class="nav-item"><a class="nav-link <?= is_active_url(['tires/vehicle-card', 'vehicles']) ? 'active' : '' ?>" href="<?= url_to('tire-vehicle-card') ?>"><span>Vehicle Tire Card</span></a></li><?php endif; ?>
                 </ul>
             </div>
         </li>

@@ -17,6 +17,15 @@ final class TireViews
     public const TIRE_MASTER_LIST  = 'App\\Modules\\Tire\\Views\\tire_master\\list';
     public const TIRE_MASTER_FORM  = 'App\\Modules\\Tire\\Views\\tire_master\\form';
     public const TIRE_MASTER_SHOW  = 'App\\Modules\\Tire\\Views\\tire_master\\show';
+    public const TIRE_MASTER_QUICK_VIEW = 'App\\Modules\\Tire\\Views\\tire_master\\_quick_view';
+
+    /** Tire assignment and vehicle card pages. */
+    public const TIRE_ASSIGNMENT_LIST = 'App\\Modules\\Tire\\Views\\tire_assignment\\list';
+    public const TIRE_ASSIGNMENT_SHOW = 'App\\Modules\\Tire\\Views\\tire_assignment\\show';
+    public const TIRE_ASSIGNMENT_MODAL = 'App\\Modules\\Tire\\Views\\tire_assignment\\_assign_modal';
+    public const TIRE_ASSIGNMENT_REMOVE_MODAL = 'App\\Modules\\Tire\\Views\\tire_assignment\\_remove_modal';
+    public const TIRE_VEHICLE_CARD = 'App\\Modules\\Tire\\Views\\vehicle_tire_card\\show';
+    public const TIRE_ACTIVITY_LIST = 'App\\Modules\\Tire\\Views\\tire_activity\\list';
 
     /** Base path of the settings partial views. */
     public const PARTIALS = 'App\\Modules\\Tire\\Views\\settings\\partials\\';

@@ -2,6 +2,7 @@
 
 <?php $this->section('styles') ?>
 <style><?= file_get_contents(APPPATH . 'Modules/Tire/Views/assets/tire-master.css') ?></style>
+<style><?= file_get_contents(APPPATH . 'Modules/Tire/Views/assets/tire-assignment.css') ?></style>
 <?php $this->endSection() ?>
 <?php $this->section('main') ?>
 <?php
@@ -22,8 +23,8 @@ $formatValue = static fn (mixed $value, string $suffix = ''): string => $value =
 $statusLabel = static fn (?string $status): string => $status === null || $status === '' ? '—' : ucwords(str_replace('_', ' ', $status));
 $conditionLabel = static fn (string $condition): string => $condition === 'USED_USABLE' ? lang('Tire.conditionUsed') : ucwords(str_replace('_', ' ', $condition));
 $statusToneOf = static fn (string $status): string => match ($status) {
-    'IN_STOCK', 'USABLE_STORE' => 'green',
-    'ISSUED', 'INSTALLED' => 'blue',
+    'AVAILABLE', 'IN_STOCK', 'USABLE_STORE' => 'green',
+    'IN_USE', 'ISSUED', 'INSTALLED' => 'blue',
     'UNDER_REPAIR', 'DRAFT' => 'amber',
     'SCRAP', 'LOST' => 'red',
     default => 'gray',
@@ -62,7 +63,11 @@ $supplierAddress = trim(implode(', ', array_filter([
     trim((string) ($tire->supplier_address ?? '')),
     trim((string) ($tire->supplier_city ?? '')),
 ])));
-$isInstalled = $tire->lifecycle_status === 'INSTALLED';
+$isInstalled = in_array($tire->lifecycle_status, ['IN_USE', 'INSTALLED'], true);
+$canViewAssignments = (bool) ($canViewAssignments ?? false);
+$canViewTireActivity = (bool) ($canViewTireActivity ?? false);
+$currentAssignment = $currentAssignment ?? null;
+$assignmentHistory = $assignmentHistory ?? [];
 
 $tabId = static fn (string $name): string => 'tire-' . $name;
 
@@ -72,6 +77,8 @@ $labels = [
     'tabSupplier'   => $t('tabSupplier', 'Supplier and receipt'),
     'tabMeasure'    => $t('tabMeasure', 'Measurements'),
     'tabHistory'    => $t('tabHistory', 'Status history'),
+    'tabCurrentAssignment' => $t('tabCurrentAssignment', 'Current assignment'),
+    'tabAssignmentHistory' => $t('tabAssignmentHistory', 'Assignment history'),
     'tabActivity'   => $t('tabActivity', 'Activity'),
     'identityTitle' => $t('identityTitle', 'Identity and status'),
     'locationTitle' => $t('locationTitle', 'Where it is kept'),
@@ -148,20 +155,20 @@ $labels = [
 $systemUser = static fn (mixed $name, mixed $id): string => ($name !== null && $name !== '') ? (string) $name : (($id !== null && (int) $id !== 0) ? 'User #' . (int) $id : $labels['systemLabel']);
 
 /* Mini activity-feed helpers for the aside card (icons and relative times). */
-$activityToneForMini = static fn (string $action): string => match ($action) {
+$activityToneForMini = static fn (string $action): string => match (strtolower($action)) {
     'tire_created' => 'success',
     'comment_added', 'comment_updated', 'comment_removed' => 'purple',
-    'status_changed', 'condition_changed' => 'warning',
-    'store_location_changed', 'tire_assigned_to_vehicle', 'tire_removed_from_vehicle', 'tire_vehicle_changed' => 'primary',
+    'status_changed', 'condition_changed', 'long_storage_flagged' => 'warning',
+    'tire_assigned', 'tire_removed', 'assignment_updated', 'store_location_changed', 'tire_assigned_to_vehicle', 'tire_removed_from_vehicle', 'tire_vehicle_changed' => 'primary',
     'tire_scrapped', 'tire_removed' => 'danger',
     default => 'secondary',
 };
-$activityIconForMini = static fn (string $action): string => match ($action) {
+$activityIconForMini = static fn (string $action): string => match (strtolower($action)) {
     'tire_created' => 'fa-circle-plus',
-    'status_changed', 'tire_scrapped' => 'fa-arrows-rotate',
+    'status_changed', 'tire_scrapped', 'long_storage_flagged' => 'fa-arrows-rotate',
     'store_location_changed' => 'fa-location-dot',
     'condition_changed' => 'fa-circle-check',
-    'tire_assigned_to_vehicle', 'tire_removed_from_vehicle', 'tire_vehicle_changed' => 'fa-truck-moving',
+    'tire_assigned', 'tire_removed', 'assignment_updated', 'tire_assigned_to_vehicle', 'tire_removed_from_vehicle', 'tire_vehicle_changed' => 'fa-truck-moving',
     'comment_added', 'comment_updated', 'comment_removed' => 'fa-comment-dots',
     'tire_deactivated', 'tire_removed' => 'fa-box-archive',
     default => 'fa-pen',
@@ -228,8 +235,10 @@ $relTimeForMini = static function (string $ts) use ($t): string {
                     <li class="nav-item" role="presentation"><button class="nav-link" id="<?= esc($tabId('specification')) ?>-tab" data-bs-toggle="tab" data-bs-target="#<?= esc($tabId('specification')) ?>" type="button" role="tab"><?= esc($labels['tabSpecification']) ?></button></li>
                     <li class="nav-item" role="presentation"><button class="nav-link" id="<?= esc($tabId('receipt')) ?>-tab" data-bs-toggle="tab" data-bs-target="#<?= esc($tabId('receipt')) ?>" type="button" role="tab"><?= esc($labels['tabSupplier']) ?></button></li>
                     <li class="nav-item" role="presentation"><button class="nav-link" id="<?= esc($tabId('measurement')) ?>-tab" data-bs-toggle="tab" data-bs-target="#<?= esc($tabId('measurement')) ?>" type="button" role="tab"><?= esc($labels['tabMeasure']) ?></button></li>
+                    <?php if ($canViewAssignments): ?><li class="nav-item" role="presentation"><button class="nav-link" id="<?= esc($tabId('current-assignment')) ?>-tab" data-bs-toggle="tab" data-bs-target="#<?= esc($tabId('current-assignment')) ?>" type="button" role="tab"><?= esc($labels['tabCurrentAssignment']) ?></button></li>
+                    <li class="nav-item" role="presentation"><button class="nav-link" id="<?= esc($tabId('assignment-history')) ?>-tab" data-bs-toggle="tab" data-bs-target="#<?= esc($tabId('assignment-history')) ?>" type="button" role="tab"><?= esc($labels['tabAssignmentHistory']) ?></button></li><?php endif; ?>
                     <li class="nav-item" role="presentation"><button class="nav-link" id="<?= esc($tabId('history')) ?>-tab" data-bs-toggle="tab" data-bs-target="#<?= esc($tabId('history')) ?>" type="button" role="tab"><?= esc($labels['tabHistory']) ?></button></li>
-                    <li class="nav-item" role="presentation"><button class="nav-link" id="<?= esc($tabId('activity')) ?>-tab" data-bs-toggle="tab" data-bs-target="#<?= esc($tabId('activity')) ?>" type="button" role="tab"><?= esc($labels['tabActivity']) ?></button></li>
+                    <?php if ($canViewTireActivity): ?><li class="nav-item" role="presentation"><button class="nav-link" id="<?= esc($tabId('activity')) ?>-tab" data-bs-toggle="tab" data-bs-target="#<?= esc($tabId('activity')) ?>" type="button" role="tab"><?= esc($labels['tabActivity']) ?></button></li><?php endif; ?>
                     </ul>
                 </div>
                 <div class="tab-content tmd-tab-content">
@@ -376,6 +385,37 @@ $relTimeForMini = static function (string $ts) use ($t): string {
                     </div>
 
                     <?php /* ----- Status history ---------------------------------- */ ?>
+                    <?php if ($canViewAssignments): ?><div class="tab-pane fade" id="<?= esc($tabId('current-assignment')) ?>" role="tabpanel">
+                        <?php if ($currentAssignment === null): ?>
+                            <div class="tmd-empty"><i class="fas fa-circle-info" aria-hidden="true"></i><?= esc($t('notCurrentlyAssigned', 'This tire is not currently assigned to a vehicle position.')) ?>
+                                <?php if (! empty($canAssignTire)): ?><button class="btn btn-sm btn-outline-primary rounded-pill mt-2" type="button" hx-get="<?= url_to('tire-assignment-new') ?>?return=<?= rawurlencode(current_url()) ?>" hx-target="#modals-container" hx-swap="innerHTML"><?= esc(lang('Tire.assignTire')) ?></button><?php endif; ?>
+                            </div>
+                        <?php else: ?>
+                            <section class="tmd-block">
+                                <div class="tmd-block-head"><span class="tm-panel-icon"><i class="fas fa-truck-moving" aria-hidden="true"></i></span><h3><?= esc($labels['installTitle']) ?></h3><span class="tm-status-badge green ms-auto"><?= esc(lang('Tire.active')) ?></span></div>
+                                <div class="row g-2">
+                                    <div class="col-md-4"><div class="tm-detail-item"><small class="tmd-info-label"><?= esc(lang('Tire.vehicle')) ?></small><div class="tmd-value"><?= esc($currentAssignment->plate_number ?? lang('Tire.sparePosition')) ?></div></div></div>
+                                    <div class="col-md-4"><div class="tm-detail-item"><small class="tmd-info-label"><?= esc(lang('Tire.position')) ?></small><div class="tmd-value"><?= esc($currentAssignment->position_code . ' · ' . ucfirst($currentAssignment->axle_type ?? '')) ?></div></div></div>
+                                    <div class="col-md-4"><div class="tm-detail-item"><small class="tmd-info-label"><?= esc(lang('Tire.installedDate')) ?></small><div class="tmd-value"><?= esc($currentAssignment->installed_date) ?></div></div></div>
+                                    <div class="col-md-4"><div class="tm-detail-item"><small class="tmd-info-label"><?= esc(lang('Tire.installedOdometer')) ?></small><div class="tmd-value"><?= $currentAssignment->installed_odometer === null ? '—' : esc(number_format((float) $currentAssignment->installed_odometer, 2) . ' km') ?></div></div></div>
+                                    <div class="col-md-4"><div class="tm-detail-item"><small class="tmd-info-label"><?= esc(lang('Tire.currentOdometer')) ?></small><div class="tmd-value"><?= $currentAssignment->current_odometer === null ? '—' : esc(number_format((float) $currentAssignment->current_odometer, 2) . ' km') ?></div></div></div>
+                                    <div class="col-md-4"><div class="tm-detail-item"><small class="tmd-info-label"><?= esc(lang('Tire.segmentKm')) ?></small><div class="tmd-value"><?= esc(number_format((float) $currentAssignment->active_segment_km, 2) . ' km') ?></div></div></div>
+                                    <div class="col-md-4"><div class="tm-detail-item"><small class="tmd-info-label"><?= esc(lang('Tire.totalLife')) ?></small><div class="tmd-value"><?= esc(number_format((float) $currentAssignment->display_total_life_km, 2) . ' km') ?></div></div></div>
+                                    <div class="col-md-4"><div class="tm-detail-item"><small class="tmd-info-label"><?= esc(lang('Tire.pressureAtInstallation')) ?></small><div class="tmd-value"><?= $currentAssignment->pressure_at_install === null ? '—' : esc($currentAssignment->pressure_at_install . ' bar') ?></div></div></div>
+                                    <div class="col-md-4"><div class="tm-detail-item"><small class="tmd-info-label"><?= esc(lang('Tire.treadAtInstallation')) ?></small><div class="tmd-value"><?= $currentAssignment->tread_at_install === null ? '—' : esc($currentAssignment->tread_at_install . ' mm') ?></div></div></div>
+                                </div>
+                                <div class="d-flex flex-wrap gap-2 mt-3"><?php if ($canViewAssignments): ?><a class="btn btn-sm btn-light rounded-pill" href="<?= url_to('tire-assignment-show', $currentAssignment->hash_id) ?>"><?= esc(lang('Tire.viewAssignment')) ?></a><?php endif; ?><?php if (! empty($canRemoveAssignment)): ?><button class="btn btn-sm btn-outline-warning rounded-pill" type="button" hx-get="<?= url_to('tire-assignment-remove-modal', $currentAssignment->hash_id) ?>" hx-target="#modals-container" hx-swap="innerHTML"><?= esc(lang('Tire.removeTire')) ?></button><?php endif; ?><?php if (! empty($canReassignTire)): ?><button class="btn btn-sm btn-primary rounded-pill" type="button" hx-get="<?= url_to('tire-assignment-reassign-modal', $currentAssignment->hash_id) ?>" hx-target="#modals-container" hx-swap="innerHTML"><?= esc(lang('Tire.reassignTire')) ?></button><?php endif; ?></div>
+                            </section>
+                        <?php endif; ?>
+                    </div><?php endif; ?>
+
+                    <?php if ($canViewAssignments): ?><div class="tab-pane fade" id="<?= esc($tabId('assignment-history')) ?>" role="tabpanel">
+                        <?php if ($assignmentHistory === []): ?><div class="tmd-empty"><i class="fas fa-clock-rotate-left" aria-hidden="true"></i><?= esc($t('noAssignmentHistory', 'No assignment history has been recorded.')) ?></div><?php else: ?>
+                        <div class="table-responsive"><table class="table align-middle"><thead><tr><th><?= esc(lang('Tire.assignmentNumber')) ?></th><th><?= esc(lang('Tire.vehicle')) ?></th><th><?= esc(lang('Tire.position')) ?></th><th><?= esc(lang('Tire.installedDate')) ?></th><th><?= esc(lang('Tire.removedDate')) ?></th><th><?= esc(lang('Tire.segmentKm')) ?></th><th><?= esc(lang('Tire.status')) ?></th></tr></thead><tbody>
+                        <?php foreach ($assignmentHistory as $history): ?><tr><td><a href="<?= url_to('tire-assignment-show', $history->hash_id) ?>"><?= esc($history->assignment_number ?: 'TA-' . $history->id) ?></a></td><td><?= esc($history->plate_number ?? lang('Tire.sparePosition')) ?></td><td><?= esc($history->position_code) ?></td><td><?= esc($history->installed_date) ?></td><td><?= esc($history->removed_date ?: '—') ?></td><td><?= $history->segment_km === null ? '—' : esc(number_format((float) $history->segment_km, 2) . ' km') ?></td><td><span class="tm-status-badge <?= $history->status === 'ACTIVE' ? 'green' : 'gray' ?>"><?= esc($history->status) ?></span></td></tr><?php endforeach; ?>
+                        </tbody></table></div><?php endif; ?>
+                    </div><?php endif; ?>
+
                     <div class="tab-pane fade" id="<?= esc($tabId('history')) ?>" role="tabpanel">
                         <?php if ($statusHistory === []): ?>
                             <div class="tmd-empty"><i class="fas fa-diagram-project" aria-hidden="true"></i><?= esc($labels['noHistory']) ?></div>
@@ -398,13 +438,13 @@ $relTimeForMini = static function (string $ts) use ($t): string {
                     </div>
 
                     <?php /* ----- Tire activity log ----------------------------- */ ?>
-                    <div class="tab-pane fade" id="<?= esc($tabId('activity')) ?>" role="tabpanel">
+                    <?php if ($canViewTireActivity): ?><div class="tab-pane fade" id="<?= esc($tabId('activity')) ?>" role="tabpanel">
                         <?= view('App\\Modules\\Tire\\Views\\tire_master\\_activity_log', [
                             'activityHistory' => $activityHistory,
                             'activityTireHashId' => $activityTireHashId,
                             'canCommentActivity' => $canCommentActivity,
                         ]) ?>
-                    </div>
+                    </div><?php endif; ?>
 
                 </div>
             </div>
@@ -461,7 +501,7 @@ $relTimeForMini = static function (string $ts) use ($t): string {
                     <?php endif; ?>
                 </div>
             </section>
-            <section class="tm-spec-card" aria-labelledby="tmd-activity-title">
+            <?php if ($canViewTireActivity): ?><section class="tm-spec-card" aria-labelledby="tmd-activity-title">
                 <div class="tm-spec-card-head">
                     <span class="tm-panel-icon"><i class="fas fa-clock-rotate-left" aria-hidden="true"></i></span>
                     <div class="tm-spec-card-title"><h2 class="bsc-headline mb-0" id="tmd-activity-title"><?= esc(lang('Tire.tireActivity')) ?></h2></div>
@@ -476,7 +516,7 @@ $relTimeForMini = static function (string $ts) use ($t): string {
                                 <div class="tma-mini-item" role="button" tabindex="0" data-target-tab="#<?= esc($tabId('activity')) ?>">
                                     <span class="tma-mini-icon is-<?= esc($activityToneForMini((string) $activityMini->action_type)) ?>"><i class="fas <?= esc($activityIconForMini((string) $activityMini->action_type)) ?>" aria-hidden="true"></i></span>
                                     <div>
-                                        <strong><?= esc(ucwords(str_replace('_', ' ', (string) $activityMini->action_type))) ?></strong>
+                                        <strong><?= esc(ucwords(strtolower(str_replace('_', ' ', (string) $activityMini->action_type)))) ?></strong>
                                         <time datetime="<?= esc(date(DATE_ATOM, strtotime((string) $activityMini->changed_at))) ?>" title="<?= esc($activityMini->changed_at) ?>"><?= esc($relTimeForMini((string) $activityMini->changed_at)) ?></time>
                                     </div>
                                 </div>
@@ -484,9 +524,10 @@ $relTimeForMini = static function (string $ts) use ($t): string {
                         </div>
                     <?php endif; ?>
                 </div>
-            </section>
+            </section><?php endif; ?>
         </aside>
     </div>
+    <div id="modals-container"></div>
 </main>
 
 <?php $this->section('scripts') ?>
@@ -576,6 +617,24 @@ $relTimeForMini = static function (string $ts) use ($t): string {
         });
     });
 
+    document.body.addEventListener('htmx:afterSwap', (event) => {
+        if (event.detail?.target?.id !== 'modals-container') return;
+        const modal = document.querySelector('#modals-container #modal');
+        if (!modal) return;
+        requestAnimationFrame(() => {
+            modal.classList.add('show');
+            modal.setAttribute('aria-hidden', 'false');
+            document.querySelector('#modal-backdrop')?.classList.add('show');
+        });
+    });
+    document.body.addEventListener('htmx:beforeSwap', (event) => {
+        if (event.detail.xhr.status === 422 && event.detail.target?.id === 'modal-response') event.detail.shouldSwap = true;
+    });
+    document.body.addEventListener('htmx:afterRequest', (event) => {
+        const token = event.detail?.xhr?.getResponseHeader('X-CSRF-TOKEN');
+        if (token) document.querySelectorAll('input[name="<?= csrf_token() ?>"]').forEach((input) => { input.value = token; });
+    });
+
     /* Scroll-reveal + meter fill animation (JS-only, reduced-motion safe) */
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (!prefersReduced && window.IntersectionObserver) {
@@ -608,6 +667,7 @@ $relTimeForMini = static function (string $ts) use ($t): string {
         document.querySelectorAll('.tmd-meter').forEach((meter) => meterObserver.observe(meter));
     }
 })();
+function closeTireAssignmentModal(){document.querySelector('#modals-container #modal')?.classList.remove('show');document.querySelector('#modal-backdrop')?.classList.remove('show');setTimeout(()=>{document.getElementById('modals-container').innerHTML='';},150);}
 </script>
 <?php $this->endSection() ?>
 <?php $this->endSection() ?>

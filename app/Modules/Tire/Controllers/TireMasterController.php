@@ -6,6 +6,7 @@ namespace App\Modules\Tire\Controllers;
 
 use App\Modules\Tire\Constants\TireMasterPermissions;
 use App\Modules\Tire\Constants\TireMasterValues;
+use App\Modules\Tire\Constants\TireAssignmentPermissions;
 use App\Modules\Tire\Constants\TireViews;
 use App\Modules\Tire\Services\TireMasterService;
 use Bonfire\Core\AdminController;
@@ -47,12 +48,13 @@ class TireMasterController extends AdminController
             'suppliers' => $options['suppliers'],
             'locations' => $options['locations'],
             'items' => $options['items'],
-            'statuses' => TireMasterValues::LIFECYCLE_STATUSES,
+            'vehicles' => $options['vehicles'],
+            'positions' => $options['positions'],
+            'statuses' => [...TireMasterValues::LIFECYCLE_STATUSES, ...TireMasterValues::LEGACY_LIFECYCLE_STATUSES],
             'conditions' => TireMasterValues::CONDITION_STATUSES,
             'summary' => $this->tireService->dashboardSummary(),
             'canCreate' => $this->canCreate(),
             'canEdit' => $this->canEdit(),
-            'canDelete' => $this->canDelete(),
             'longStorageDays' => $this->tireService->longStorageDays(),
         ]);
     }
@@ -104,13 +106,37 @@ class TireMasterController extends AdminController
 
         return $this->render(TireViews::TIRE_MASTER_SHOW, [
             'tire' => $tire,
+            'currentAssignment' => service('tireAssignmentService')->currentAssignment((int) $tire->id),
+            'assignmentHistory' => service('tireAssignmentService')->assignmentHistory((int) $tire->id),
             'statusHistory' => $this->tireService->statusHistory((int) $tire->id),
             'activityHistory' => $this->tireService->activityHistory((int) $tire->id),
             'activityTireHashId' => $tire->hash_id,
-            'canCommentActivity' => $this->canEdit(),
+            'canViewAssignments' => auth()->user()?->can(TireAssignmentPermissions::VIEW) ?? false,
+            'canViewTireActivity' => auth()->user()?->can(TireAssignmentPermissions::ACTIVITY_VIEW) ?? false,
+            'canCommentActivity' => auth()->user()?->can(TireAssignmentPermissions::ACTIVITY_COMMENT) ?? false,
+            'canAssignTire' => auth()->user()?->can(TireAssignmentPermissions::CREATE) ?? false,
+            'canRemoveAssignment' => auth()->user()?->can(TireAssignmentPermissions::REMOVE) ?? false,
+            'canReassignTire' => auth()->user()?->can(TireAssignmentPermissions::REASSIGN) ?? false,
             'canEdit' => $this->canEdit(),
             'canDelete' => $this->canDelete(),
             'longStorageDays' => $this->tireService->longStorageDays(),
+        ]);
+    }
+
+    public function quickView(string $hashId)
+    {
+        if (! $this->canView()) {
+            return $this->forbidden();
+        }
+
+        $tire = $this->tireService->findTireByHashId($hashId);
+        if ($tire === null || $tire->deleted_at !== null) {
+            return $this->response->setStatusCode(404)->setBody('Tire record not found.');
+        }
+
+        return $this->render(TireViews::TIRE_MASTER_QUICK_VIEW, [
+            'tire' => $tire,
+            'canEdit' => $this->canEdit(),
         ]);
     }
 
@@ -155,7 +181,7 @@ class TireMasterController extends AdminController
 
     public function addActivityComment(string $hashId)
     {
-        if (! $this->canEdit()) {
+        if (! (auth()->user()?->can(TireAssignmentPermissions::ACTIVITY_COMMENT) ?? false)) {
             return $this->forbidden();
         }
 
@@ -196,9 +222,27 @@ class TireMasterController extends AdminController
             return $this->forbidden();
         }
 
-        return $this->tireService->deactivateTire($hashId, $this->currentUserId())
-            ? redirect()->to(url_to('tire-master-list'))->with('message', 'Tire deactivated successfully.')
-            : redirect()->back()->with('error', 'Tire could not be deactivated.');
+        $success = $this->tireService->deactivateTire($hashId, $this->currentUserId());
+        if ($this->isHtmxRequest()) {
+            $tire = $this->tireService->findTireByHashId($hashId);
+            $event = $success ? 'tireDeactivated' : 'tireDeactivationFailed';
+            $payload = [
+                $event => [
+                    'hashId' => $hashId,
+                    'lifecycleStatus' => $tire->lifecycle_status ?? '',
+                    'message' => lang($success ? 'Tire.tireDeactivated' : 'Tire.tireDeactivationFailed'),
+                ],
+            ];
+
+            return $this->response
+                ->setHeader('HX-Trigger', json_encode($payload, JSON_THROW_ON_ERROR))
+                ->setStatusCode(204)
+                ->setBody('');
+        }
+
+        return $success
+            ? redirect()->to(url_to('tire-master-list'))->with('message', lang('Tire.tireDeactivated'))
+            : redirect()->back()->with('error', lang('Tire.tireDeactivationFailed'));
     }
 
     public function delete(string $hashId)
@@ -227,13 +271,15 @@ class TireMasterController extends AdminController
             'tire' => $tire,
             'activityHistory' => $tire === null ? [] : $this->tireService->activityHistory((int) $tire->id),
             'activityTireHashId' => $tire?->hash_id,
-            'canCommentActivity' => $tire !== null && $this->canEdit(),
+            'canCommentActivity' => $tire !== null && (auth()->user()?->can(TireAssignmentPermissions::ACTIVITY_COMMENT) ?? false),
+            'currentAssignment' => $tire === null ? null : service('tireAssignmentService')->currentAssignment((int) $tire->id),
             'tireTypes' => $options['tireTypes'],
             'suppliers' => $options['suppliers'],
             'locations' => $options['locations'],
             'vehicles' => $options['vehicles'],
             'positions' => $options['positions'],
             'selectedType' => $selectedType,
+            'selectedTireId' => (string) $this->request->getGet('tire_id'),
             'statuses' => TireMasterValues::LIFECYCLE_STATUSES,
             'conditions' => TireMasterValues::CONDITION_STATUSES,
             'sourceTypes' => TireMasterValues::SOURCE_TYPES,

@@ -24,6 +24,7 @@ $activityFieldLabelForLog = static fn (?string $field): string => match ($field)
     'current_vehicle_id' => lang('Tire.currentVehicleTrailer'),
     'current_position_id' => lang('Tire.currentPosition'),
     'tire_type_id' => lang('Tire.tireType'),
+    'tire_specification_id' => lang('Tire.tireType'),
     'tire_brand_id' => lang('Tire.brand'),
     'item_id' => lang('Tire.inventoryItem'),
     'supplier_id' => lang('Tire.supplier'),
@@ -38,32 +39,32 @@ $activityFieldLabelForLog = static fn (?string $field): string => match ($field)
     default => $field === null || $field === '' ? '—' : ucwords(str_replace('_', ' ', $field)),
 };
 
-$activityCategoryForLog = static fn (string $action): string => match ($action) {
-    'status_changed', 'tire_scrapped', 'tire_deactivated' => 'status',
-    'condition_changed' => 'condition',
-    'store_location_changed' => 'location',
-    'tire_assigned_to_vehicle', 'tire_removed_from_vehicle', 'tire_vehicle_changed' => 'vehicle',
-    'comment_added', 'comment_updated', 'comment_removed' => 'comment',
+$activityCategoryForLog = static fn (string $action): string => match (strtoupper($action)) {
+    'STATUS_CHANGED', 'TIRE_DEACTIVATED' => 'status',
+    'CONDITION_CHANGED' => 'condition',
+    'STORE_LOCATION_CHANGED' => 'location',
+    'TIRE_ASSIGNED', 'TIRE_REMOVED', 'ASSIGNMENT_UPDATED', 'TIRE_ASSIGNED_TO_VEHICLE', 'TIRE_REMOVED_FROM_VEHICLE', 'TIRE_VEHICLE_CHANGED' => 'vehicle',
+    'COMMENT_ADDED', 'COMMENT_UPDATED', 'COMMENT_REMOVED' => 'comment',
     default => 'update',
 };
 
-$activityToneForLog = static fn (string $action): string => match ($action) {
-    'tire_created' => 'success',
-    'comment_added', 'comment_updated', 'comment_removed' => 'purple',
-    'store_location_changed', 'tire_assigned_to_vehicle', 'tire_removed_from_vehicle', 'tire_vehicle_changed' => 'info',
-    'status_changed', 'condition_changed' => 'warning',
-    'tire_scrapped', 'tire_removed' => 'danger',
+$activityToneForLog = static fn (string $action): string => match (strtoupper($action)) {
+    'TIRE_CREATED' => 'success',
+    'COMMENT_ADDED', 'COMMENT_UPDATED', 'COMMENT_REMOVED' => 'purple',
+    'TIRE_ASSIGNED', 'TIRE_REMOVED', 'ASSIGNMENT_UPDATED', 'TIRE_ASSIGNED_TO_VEHICLE', 'TIRE_REMOVED_FROM_VEHICLE', 'TIRE_VEHICLE_CHANGED' => 'info',
+    'STATUS_CHANGED', 'CONDITION_CHANGED', 'LONG_STORAGE_FLAGGED' => 'warning',
+    'TIRE_SCRAPPED' => 'danger',
     default => 'secondary',
 };
 
-$activityIconForLog = static fn (string $action): string => match ($action) {
-    'tire_created' => 'fa-circle-plus',
-    'status_changed', 'tire_scrapped' => 'fa-arrows-rotate',
-    'store_location_changed' => 'fa-location-dot',
-    'condition_changed' => 'fa-circle-check',
-    'tire_assigned_to_vehicle', 'tire_removed_from_vehicle', 'tire_vehicle_changed' => 'fa-truck-moving',
-    'comment_added', 'comment_updated', 'comment_removed' => 'fa-comment-dots',
-    'tire_deactivated', 'tire_removed' => 'fa-box-archive',
+$activityIconForLog = static fn (string $action): string => match (strtoupper($action)) {
+    'TIRE_CREATED' => 'fa-circle-plus',
+    'STATUS_CHANGED', 'TIRE_SCRAPPED' => 'fa-arrows-rotate',
+    'STORE_LOCATION_CHANGED' => 'fa-location-dot',
+    'CONDITION_CHANGED' => 'fa-circle-check',
+    'TIRE_ASSIGNED', 'TIRE_REMOVED', 'ASSIGNMENT_UPDATED', 'TIRE_ASSIGNED_TO_VEHICLE', 'TIRE_REMOVED_FROM_VEHICLE', 'TIRE_VEHICLE_CHANGED' => 'fa-truck-moving',
+    'COMMENT_ADDED', 'COMMENT_UPDATED', 'COMMENT_REMOVED' => 'fa-comment-dots',
+    'TIRE_DEACTIVATED' => 'fa-box-archive',
     default => 'fa-pen',
 };
 

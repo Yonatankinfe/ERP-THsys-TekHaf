@@ -14,11 +14,29 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Tire\Controllers'], stat
         'as' => 'tire-master-store',
         'filter' => 'csrf',
     ]);
+    $routes->get('tires/(:segment)/quick-view', 'TireMasterController::quickView/$1', ['as' => 'tire-master-quick-view']);
     $routes->get('tires/(:segment)/edit', 'TireMasterController::edit/$1', ['as' => 'tire-master-edit']);
     $routes->post('tires/(:segment)/activity/comment', 'TireMasterController::addActivityComment/$1', [
         'as' => 'tire-master-activity-comment',
         'filter' => 'csrf',
     ]);
+    $routes->get('tires/assignments', 'TireAssignmentController::listing', ['as' => 'tire-assignment-list']);
+    $routes->get('tires/assignments/new', 'TireAssignmentController::assignModal', ['as' => 'tire-assignment-new']);
+    $routes->post('tires/assignments', 'TireAssignmentController::store', ['as' => 'tire-assignment-store', 'filter' => 'csrf']);
+    $routes->get('tires/assignments/(:segment)', 'TireAssignmentController::show/$1', ['as' => 'tire-assignment-show']);
+    $routes->get('tires/assignments/(:segment)/remove', 'TireAssignmentController::removeModal/$1', ['as' => 'tire-assignment-remove-modal']);
+    $routes->post('tires/assignments/(:segment)/remove', 'TireAssignmentController::remove/$1', ['as' => 'tire-assignment-remove', 'filter' => 'csrf']);
+    $routes->get('tires/assignments/(:segment)/reassign', 'TireAssignmentController::reassignModal/$1', ['as' => 'tire-assignment-reassign-modal']);
+    $routes->post('tires/assignments/(:segment)/reassign', 'TireAssignmentController::reassign/$1', ['as' => 'tire-assignment-reassign', 'filter' => 'csrf']);
+    $routes->get('tires/vehicle-card', 'TireAssignmentController::vehicleCard', ['as' => 'tire-vehicle-card']);
+    $routes->get('vehicles/(:segment)/tire-card', 'TireAssignmentController::vehicleCardByHash/$1', ['as' => 'tire-vehicle-card-show']);
+    $routes->post('vehicles/(:segment)/tire-card/odometer', 'TireAssignmentController::updateOdometer/$1', ['as' => 'tire-vehicle-card-odometer', 'filter' => 'csrf']);
+    $routes->get('tires/activity', 'TireAssignmentController::activity', ['as' => 'tire-activity-list']);
+    $routes->get('tires/api/vehicles/(:num)/positions', 'TireAssignmentController::vehiclePositions/$1', ['as' => 'tire-vehicle-positions']);
+    $routes->get('tires/api/assignable', 'TireAssignmentController::assignableTires', ['as' => 'tire-assignable-tires']);
+    $routes->get('tires/api/assignment-validate', 'TireAssignmentController::validateAssignment', ['as' => 'tire-assignment-validate']);
+    $routes->get('tires/(:segment)/assignments', 'TireAssignmentController::tireAssignments/$1', ['as' => 'tire-assignments-for-tire']);
+    $routes->get('tires/(:segment)/activity', 'TireAssignmentController::tireActivity/$1', ['as' => 'tire-activity-for-tire']);
     $routes->post('tires/(:segment)', 'TireMasterController::update/$1', [
         'as' => 'tire-master-update',
         'filter' => 'csrf',
