@@ -9,15 +9,13 @@
 <?php
 $filters = $filters ?? [];
 $summary = $summary ?? ['total' => 0, 'in_stock' => 0, 'installed' => 0, 'under_repair' => 0];
-$conditionTone = static fn (string $condition): string => match ($condition) {
-    'NEW' => 'green', 'USED_USABLE' => 'blue', 'REPAIRABLE' => 'amber', 'SCRAP' => 'red', default => 'gray',
-};
 $conditionLabels = [
     'NEW' => lang('Tire.conditionNew'),
     'USED_USABLE' => lang('Tire.conditionUsed'),
     'REPAIRABLE' => lang('Tire.conditionRepairable'),
     'SCRAP' => lang('Tire.conditionScrap'),
 ];
+$conditionLabel = static fn (string $condition): string => $conditionLabels[$condition] ?? ucwords(strtolower(str_replace('_', ' ', $condition)));
 $statusLabels = [
     'DRAFT' => lang('Tire.statusDraft'),
     'AVAILABLE' => lang('Tire.statusAvailable'),
@@ -30,7 +28,6 @@ $statusLabels = [
     'SCRAP' => lang('Tire.statusScrap'),
     'LOST' => lang('Tire.statusLost'),
 ];
-$conditionLabel = static fn (string $condition): string => $conditionLabels[$condition] ?? ucwords(strtolower(str_replace('_', ' ', $condition)));
 $statusLabel = static fn (string $status): string => $statusLabels[$status] ?? ucwords(strtolower(str_replace('_', ' ', $status)));
 $advancedKeys = ['brand_id', 'tire_type_id', 'item_id', 'warehouse_id', 'supplier_id', 'current_vehicle_id', 'current_position_id', 'received_from', 'received_to', 'created_from', 'created_to', 'long_storage_only', 'show_archived'];
 $advancedOpen = count(array_filter($advancedKeys, static fn (string $key): bool => (string) ($filters[$key] ?? '') !== '')) > 0;
@@ -90,58 +87,16 @@ $advancedOpen = count(array_filter($advancedKeys, static fn (string $key): bool 
                     </div>
                     <div class="tm-toolbar-actions">
                         <label class="form-check-label me-auto"><input class="form-check-input me-1" type="checkbox" value="1" name="show_archived" <?= ($filters['show_archived'] ?? '') === '1' ? 'checked' : '' ?>> <?= esc(lang('Tire.includeInactiveDeleted')) ?></label>
-                        <a class="btn btn-light" href="<?= url_to('tire-master-list') ?>"><?= esc(lang('Tire.clearSearch')) ?></a>
+                        <a class="btn btn-light" href="<?= url_to('tire-master-list') ?>" data-tire-master-clear><?= esc(lang('Tire.clearSearch')) ?></a>
                         <button class="btn btn-primary" type="submit"><?= esc(lang('Tire.applyAdvancedFilters')) ?></button>
                     </div>
                 </details>
             </form>
 
-            <?php if ($records === []): ?>
-                <div class="tm-surface-empty"><i class="fas fa-search" aria-hidden="true"></i><?= esc(lang('Tire.noTiresFound')) ?></div>
-            <?php else: ?>
-                <div class="tm-table-wrap">
-                    <table class="table align-middle tm-table" id="tire-master-table" dir="ltr">
-                        <thead><tr><th><?= esc(lang('Tire.serialNumberColumn')) ?></th><th><?= esc(lang('Tire.specification')) ?></th><th><?= esc(lang('Tire.tireCondition')) ?></th><th><?= esc(lang('Tire.currentAssignment')) ?></th><th><?= esc(lang('Tire.totalLife')) ?></th><th><?= esc(lang('Tire.storeLocation')) ?></th><th><?= esc(lang('Tire.received')) ?></th><th class="text-end"><?= esc(lang('Tire.actions')) ?></th></tr></thead>
-                        <tbody>
-                        <?php foreach ($records as $tire): ?>
-                            <?php
-                            $isDeleted = $tire->deleted_at !== null;
-                            $condition = $conditionLabel($tire->condition_status);
-                            $specification = trim(($tire->tire_size ?? '—') . ' · ' . ($tire->ply_rating ?? '—') . ' PR · ' . ($tire->pattern ?? ''), ' ·');
-                            $storeLocation = trim(($tire->warehouse_name ?? '') . ' · ' . ($tire->warehouse_location_name ?? ''), ' ·') ?: lang('Tire.noLocation');
-                            ?>
-                            <tr data-tire-hash="<?= esc($tire->hash_id) ?>">
-                                <td><a href="<?= $isDeleted ? '#' : url_to('tire-master-show', $tire->hash_id) ?>" data-tire-link><?= esc($tire->serial_no) ?></a><span class="tm-cell-sub"><?= esc($tire->barcode ? lang('Tire.barcode') . ' ' . $tire->barcode : lang('Tire.noBarcode')) ?></span></td>
-                                <td><?= esc($tire->brand_name ?? '—') ?><span class="tm-cell-sub"><?= esc($specification) ?></span><span class="visually-hidden"><?= esc(trim(($tire->item_code ?? '') . ' · ' . ($tire->item_title ?? ''), ' ·')) ?></span></td>
-                                <td class="tm-row-status"><span class="tm-status-badge <?= esc($conditionTone($tire->condition_status)) ?>"><?= esc($condition) ?></span><?php if (! $tire->is_active): ?><span class="tm-cell-sub"><span class="tm-status-badge gray" data-tire-inactive-indicator><?= esc(lang('Tire.inactive')) ?></span></span><?php endif; ?></td>
-                                <td><?= esc($tire->current_vehicle_plate_number ?? (($tire->current_position_code ?? null) ? lang('Tire.sparePosition') : '—')) ?><span class="tm-cell-sub"><?= esc($tire->current_position_code ?? '') ?></span></td>
-                                <td><?= esc(number_format((float) ($tire->display_total_life_km ?? $tire->total_life_km ?? 0), 2)) ?> km</td>
-                                <td><?= esc($storeLocation) ?></td>
-                                <td><?= esc($tire->received_date ?: '—') ?><?php if ($tire->long_storage_flag): ?><span class="tm-cell-sub"><?= esc(lang('Tire.longStored')) ?></span><?php endif; ?></td>
-                                <td class="text-end text-nowrap align-middle">
-                                    <?php if (! $isDeleted): ?>
-                                        <div class="dropdown">
-                                            <button type="button" class="btn btn-default btn-sm dropdown-toggle btn-3-dots" data-bs-toggle="dropdown" data-bs-strategy="fixed" data-bs-boundary="viewport" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" aria-haspopup="true" title="<?= esc(lang('Tire.tireActions')) ?>" aria-label="<?= esc(lang('Tire.tireActions')) ?>: <?= esc($tire->serial_no) ?>"></button>
-                                            <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">
-                                                <li><button class="dropdown-item" type="button" hx-get="<?= url_to('tire-master-quick-view', $tire->hash_id) ?>" hx-target="#modals-container" hx-swap="innerHTML"><?= esc(lang('Tire.quickView')) ?></button></li>
-                                                <li><hr class="dropdown-divider mx-2"></li>
-                                                <li><a class="dropdown-item" href="<?= url_to('tire-master-show', $tire->hash_id) ?>"><?= esc(lang('Tire.show')) ?></a></li>
-                                                <?php if ($canEdit): ?>
-                                                    <li><hr class="dropdown-divider mx-2"></li>
-                                                    <li><a class="dropdown-item" href="<?= url_to('tire-master-edit', $tire->hash_id) ?>"><?= esc(lang('Tire.edit')) ?></a></li>
-                                                <?php endif; ?>
-                                            </ul>
-                                        </div>
-                                    <?php else: ?>
-                                        <span class="text-muted">—</span>
-                                    <?php endif; ?>
-                                </td>
-                            </tr>
-                        <?php endforeach; ?>
-                        </tbody>
-                    </table>
-                </div>
-            <?php endif; ?>
+            <div class="tm-table-wrap" id="tire-master-results">
+                <div class="tm-table-skeleton" id="tire-master-table-skeleton" aria-hidden="true" hidden><?php for ($skeletonRow = 0; $skeletonRow < 6; $skeletonRow++): ?><div class="tm-skeleton-row"><?php for ($skeletonCell = 0; $skeletonCell < 8; $skeletonCell++): ?><span></span><?php endfor; ?></div><?php endfor; ?></div>
+                <div id="tire-master-results-content" aria-live="polite"><?= view(\App\Modules\Tire\Constants\TireViews::TIRE_MASTER_RESULTS, ['records' => $records, 'total' => $total, 'canEdit' => $canEdit]) ?></div>
+            </div>
         </section>
 
     </div>
@@ -151,47 +106,152 @@ $advancedOpen = count(array_filter($advancedKeys, static fn (string $key): bool 
 <?php $this->section('scripts') ?>
 <script>
 (() => {
-    const table = $('#tire-master-table');
-    if (!table.length || typeof $.fn.DataTable === 'undefined' || $.fn.DataTable.isDataTable(table[0])) return;
-
-    const dataTable = table.DataTable({
-        paging: true,
-        searching: true,
-        info: true,
-        dom: 'lrtip',
-        order: [],
-        autoWidth: false,
-        pageLength: 25,
-        lengthMenu: [10, 25, 50, 100],
-        language: {
-            lengthMenu: <?= json_encode(lang('Tire.dataTableLengthMenu'), JSON_THROW_ON_ERROR) ?>,
-            info: <?= json_encode(lang('Tire.dataTableInfo'), JSON_THROW_ON_ERROR) ?>,
-            infoEmpty: <?= json_encode(lang('Tire.dataTableInfoEmpty'), JSON_THROW_ON_ERROR) ?>,
-            infoFiltered: <?= json_encode(lang('Tire.dataTableInfoFiltered'), JSON_THROW_ON_ERROR) ?>,
-            zeroRecords: <?= json_encode(lang('Tire.dataTableZeroRecords'), JSON_THROW_ON_ERROR) ?>,
-            emptyTable: <?= json_encode(lang('Tire.dataTableEmptyTable'), JSON_THROW_ON_ERROR) ?>,
-            processing: <?= json_encode(lang('Tire.dataTableProcessing'), JSON_THROW_ON_ERROR) ?>,
-            paginate: {
-                previous: <?= json_encode(lang('Tire.dataTablePrevious'), JSON_THROW_ON_ERROR) ?>,
-                next: <?= json_encode(lang('Tire.dataTableNext'), JSON_THROW_ON_ERROR) ?>,
-            },
-        },
-        columnDefs: [{ orderable: false, searchable: false, targets: [7] }],
-        drawCallback() {
-            if (window.htmx) htmx.process(this.api().table().body());
-            const info = this.api().page.info();
-            const count = document.getElementById('tire-record-count');
-            if (count) count.textContent = new Intl.NumberFormat().format(info.recordsDisplay);
-        },
-    });
-
+    const form = document.getElementById('tire-master-filters');
+    const results = document.getElementById('tire-master-results-content');
+    const skeleton = document.getElementById('tire-master-table-skeleton');
+    const count = document.getElementById('tire-record-count');
     const search = document.getElementById('tire-search');
+    let dataTable = null;
+    let searchTimer = null;
+    let requestController = null;
+
+    const showSkeleton = () => {
+        if (skeleton) skeleton.hidden = false;
+        if (results) results.hidden = true;
+    };
+    const hideSkeleton = () => {
+        if (skeleton) skeleton.hidden = true;
+        if (results) results.hidden = false;
+    };
+
+    const initializeTable = () => {
+        const table = document.getElementById('tire-master-table');
+        if (!table || typeof $.fn.DataTable === 'undefined') {
+            dataTable = null;
+            return;
+        }
+
+        dataTable = $(table).DataTable({
+            paging: true,
+            searching: true,
+            info: true,
+            dom: 'lrtip',
+            order: [],
+            autoWidth: false,
+            pageLength: 25,
+            lengthMenu: [10, 25, 50, 100],
+            language: {
+                lengthMenu: <?= json_encode(lang('Tire.dataTableLengthMenu'), JSON_THROW_ON_ERROR) ?>,
+                info: <?= json_encode(lang('Tire.dataTableInfo'), JSON_THROW_ON_ERROR) ?>,
+                infoEmpty: <?= json_encode(lang('Tire.dataTableInfoEmpty'), JSON_THROW_ON_ERROR) ?>,
+                infoFiltered: <?= json_encode(lang('Tire.dataTableInfoFiltered'), JSON_THROW_ON_ERROR) ?>,
+                zeroRecords: <?= json_encode(lang('Tire.dataTableZeroRecords'), JSON_THROW_ON_ERROR) ?>,
+                emptyTable: <?= json_encode(lang('Tire.dataTableEmptyTable'), JSON_THROW_ON_ERROR) ?>,
+                processing: <?= json_encode(lang('Tire.dataTableProcessing'), JSON_THROW_ON_ERROR) ?>,
+                paginate: {
+                    previous: <?= json_encode(lang('Tire.dataTablePrevious'), JSON_THROW_ON_ERROR) ?>,
+                    next: <?= json_encode(lang('Tire.dataTableNext'), JSON_THROW_ON_ERROR) ?>,
+                },
+            },
+            columnDefs: [{ orderable: false, searchable: false, targets: [7] }],
+            drawCallback() {
+                if (window.htmx) htmx.process(this.api().table().body());
+                const info = this.api().page.info();
+                if (count) count.textContent = new Intl.NumberFormat().format(info.recordsDisplay);
+            },
+        });
+        if (search?.value) dataTable.search(search.value).draw();
+    };
+
     if (search) {
         $(search).off('input.tireMaster').on('input.tireMaster', function () {
-            dataTable.search(this.value).draw();
+            const query = this.value;
+            showSkeleton();
+            window.clearTimeout(searchTimer);
+            searchTimer = window.setTimeout(() => {
+                dataTable?.search(query).draw();
+                hideSkeleton();
+                dataTable?.columns.adjust();
+            }, 140);
         });
-        if (search.value) dataTable.search(search.value).draw();
     }
+
+    const makeFilterUrl = () => {
+        const params = new URLSearchParams();
+        if (form) {
+            new FormData(form).forEach((value, key) => {
+                const normalized = String(value).trim();
+                if (normalized !== '') params.append(key, normalized);
+            });
+        }
+        const query = params.toString();
+        return query ? `${form.action}?${query}` : form.action;
+    };
+
+    const loadFilteredResults = async (updateHistory = true, url = makeFilterUrl()) => {
+        if (!results) return;
+        window.clearTimeout(searchTimer);
+        requestController?.abort();
+        requestController = new AbortController();
+        showSkeleton();
+
+        try {
+            const response = await fetch(url, {
+                method: 'GET',
+                headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'text/html' },
+                signal: requestController.signal,
+            });
+            if (!response.ok) throw new Error(`Tire list request failed (${response.status})`);
+            const html = await response.text();
+
+            if (dataTable) {
+                dataTable.destroy(false);
+                dataTable = null;
+            }
+            results.innerHTML = html;
+            results.hidden = false;
+            skeleton.hidden = true;
+            const fragment = results.querySelector('[data-tire-total]');
+            if (count && fragment) count.textContent = new Intl.NumberFormat().format(Number(fragment.dataset.tireTotal || 0));
+            if (updateHistory) history.pushState({ tireMasterFilters: true }, '', url);
+            if (window.htmx) htmx.process(results);
+            initializeTable();
+        } catch (error) {
+            if (error.name !== 'AbortError') {
+                hideSkeleton();
+                console.error(error);
+            }
+        }
+    };
+
+    form?.addEventListener('submit', (event) => {
+        event.preventDefault();
+        loadFilteredResults();
+    });
+    document.querySelector('[data-tire-master-clear]')?.addEventListener('click', (event) => {
+        event.preventDefault();
+        form?.querySelectorAll('input, select').forEach((element) => {
+            if (element.type === 'checkbox') element.checked = false;
+            else element.value = '';
+        });
+        dataTable?.search('').draw();
+        loadFilteredResults(true, form.action);
+    });
+
+    window.addEventListener('popstate', () => {
+        const params = new URLSearchParams(window.location.search);
+        if (form) {
+            Array.from(form.elements).forEach((element) => {
+                if (!element.name) return;
+                if (element.type === 'checkbox') element.checked = params.get(element.name) === element.value;
+                else if (params.has(element.name)) element.value = params.get(element.name);
+                else element.value = '';
+            });
+        }
+        loadFilteredResults(false, window.location.pathname + window.location.search);
+    });
+
+    initializeTable();
 })();
 </script>
 <script>

@@ -39,7 +39,7 @@ class TireMasterController extends AdminController
         $result  = $this->tireService->listTires($filters);
         $options = $this->tireService->listFilterOptions();
 
-        return $this->render(TireViews::TIRE_MASTER_LIST, [
+        $viewData = [
             'records' => $result['records'],
             'total' => $result['total'],
             'filters' => $filters,
@@ -56,7 +56,16 @@ class TireMasterController extends AdminController
             'canCreate' => $this->canCreate(),
             'canEdit' => $this->canEdit(),
             'longStorageDays' => $this->tireService->longStorageDays(),
-        ]);
+        ];
+
+        if ($this->request->isAJAX()) {
+            return $this->response
+                ->setContentType('text/html')
+                ->setHeader('Cache-Control', 'no-store')
+                ->setBody(view(TireViews::TIRE_MASTER_RESULTS, $viewData));
+        }
+
+        return $this->render(TireViews::TIRE_MASTER_LIST, $viewData);
     }
 
     public function create()

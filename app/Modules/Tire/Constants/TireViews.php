@@ -15,12 +15,14 @@ final class TireViews
 
     /** Tire Master pages. */
     public const TIRE_MASTER_LIST  = 'App\\Modules\\Tire\\Views\\tire_master\\list';
+    public const TIRE_MASTER_RESULTS = 'App\\Modules\\Tire\\Views\\tire_master\\_list_results';
     public const TIRE_MASTER_FORM  = 'App\\Modules\\Tire\\Views\\tire_master\\form';
     public const TIRE_MASTER_SHOW  = 'App\\Modules\\Tire\\Views\\tire_master\\show';
     public const TIRE_MASTER_QUICK_VIEW = 'App\\Modules\\Tire\\Views\\tire_master\\_quick_view';
 
     /** Tire assignment and vehicle card pages. */
     public const TIRE_ASSIGNMENT_LIST = 'App\\Modules\\Tire\\Views\\tire_assignment\\list';
+    public const TIRE_ASSIGNMENT_RESULTS = 'App\\Modules\\Tire\\Views\\tire_assignment\\_list_results';
     public const TIRE_ASSIGNMENT_SHOW = 'App\\Modules\\Tire\\Views\\tire_assignment\\show';
     public const TIRE_ASSIGNMENT_MODAL = 'App\\Modules\\Tire\\Views\\tire_assignment\\_assign_modal';
     public const TIRE_ASSIGNMENT_REMOVE_MODAL = 'App\\Modules\\Tire\\Views\\tire_assignment\\_remove_modal';

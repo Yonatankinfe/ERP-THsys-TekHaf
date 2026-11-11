@@ -33,7 +33,7 @@ class TireAssignmentController extends AdminController
         $filters = $this->request->getGet();
         $result = $this->assignmentService->listAssignments($filters);
 
-        return $this->render(TireViews::TIRE_ASSIGNMENT_LIST, [
+        $viewData = [
             'records' => $result['records'],
             'total' => $result['total'],
             'filters' => $filters,
@@ -43,7 +43,16 @@ class TireAssignmentController extends AdminController
             'canRemove' => $this->canRemove(),
             'canViewTires' => auth()->user()?->can('tiremaster.view') ?? false,
             'canViewVehicleCard' => auth()->user()?->can(TireAssignmentPermissions::VEHICLE_CARD_VIEW) ?? false,
-        ]);
+        ];
+
+        if ($this->request->isAJAX()) {
+            return $this->response
+                ->setContentType('text/html')
+                ->setHeader('Cache-Control', 'no-store')
+                ->setBody(view(TireViews::TIRE_ASSIGNMENT_RESULTS, $viewData));
+        }
+
+        return $this->render(TireViews::TIRE_ASSIGNMENT_LIST, $viewData);
     }
 
     public function assignModal()
