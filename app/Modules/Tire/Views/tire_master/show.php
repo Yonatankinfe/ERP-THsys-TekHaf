@@ -531,6 +531,7 @@ $relTimeForMini = static function (string $ts) use ($t): string {
 </main>
 
 <?php $this->section('scripts') ?>
+<script><?= file_get_contents(APPPATH . 'Modules/Tire/Views/assets/tire-assignment-selects.js') ?></script>
 <script>
 (() => {
     'use strict';

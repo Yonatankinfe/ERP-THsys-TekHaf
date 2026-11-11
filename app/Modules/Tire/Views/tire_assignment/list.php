@@ -26,16 +26,17 @@
             <label class="ta-date-filter"><span><?= esc(lang('Tire.installedTo')) ?></span><input class="form-control" type="date" name="installed_to" value="<?= esc($filters['installed_to'] ?? '') ?>"></label>
             <button class="btn btn-outline-primary rounded-pill" type="submit"><?= esc(lang('Tire.filter')) ?></button><a class="btn btn-light rounded-pill" href="<?= url_to('tire-assignment-list') ?>"><?= esc(lang('Tire.clearSearch')) ?></a>
         </form>
-        <div class="table-responsive"><table id="tire-assignment-table" class="table align-middle ta-table"><thead><tr>
-            <th><?= esc(lang('Tire.assignmentNumber')) ?></th><th><?= esc(lang('Tire.serialNumberColumn')) ?></th><th><?= esc(lang('Tire.vehicle')) ?></th><th><?= esc(lang('Tire.position')) ?></th><th><?= esc(lang('Tire.installedDate')) ?></th><th><?= esc(lang('Tire.installedOdometer')) ?></th><th><?= esc(lang('Tire.removedDate')) ?></th><th><?= esc(lang('Tire.removedOdometer')) ?></th><th><?= esc(lang('Tire.segmentKm')) ?></th><th><?= esc(lang('Tire.assignedBy')) ?></th><th><?= esc(lang('Tire.removedBy')) ?></th><th><?= esc(lang('Tire.status')) ?></th><th class="text-end"><?= esc(lang('Tire.actions')) ?></th>
+        <div class="table-responsive ta-table-wrap"><table id="tire-assignment-table" class="table align-middle ta-table"><thead><tr>
+            <th><?= esc(lang('Tire.assignmentNumber')) ?></th><th><?= esc(lang('Tire.tire')) ?></th><th><?= esc(lang('Tire.vehicle')) ?> / <?= esc(lang('Tire.position')) ?></th><th><?= esc(lang('Tire.installedDate')) ?></th><th><?= esc(lang('Tire.removedDate')) ?></th><th><?= esc(lang('Tire.segmentKm')) ?></th><th><?= esc(lang('Tire.assignedBy')) ?> / <?= esc(lang('Tire.removedBy')) ?></th><th><?= esc(lang('Tire.status')) ?></th><th class="text-end"><?= esc(lang('Tire.actions')) ?></th>
         </tr></thead><tbody>
         <?php foreach ($records as $record): ?><tr>
             <td><a class="ta-number" href="<?= url_to('tire-assignment-show', $record->hash_id) ?>"><?= esc($record->assignment_number ?: 'TA-' . $record->id) ?></a><small><?= esc(ucfirst($record->asset_type)) ?></small></td>
-            <td><strong><?= esc($record->serial_no) ?></strong><small><?= esc(trim(($record->brand_name ?? '') . ' · ' . ($record->tire_size ?? '') . ' · ' . ($record->ply_rating ?? '') . ' PR', ' ·')) ?></small></td>
-            <td><?= esc($record->plate_number ?? lang('Tire.sparePosition')) ?><small><?= esc(trim(($record->vehicle_brand ?? '') . ' ' . ($record->vehicle_model ?? ''))) ?></small></td>
-            <td><span class="ta-position"><?= esc($record->position_code) ?></span><small><?= esc(ucfirst($record->axle_type ?? '')) ?> · <?= esc(ucfirst($record->side ?? '')) ?></small></td>
-            <td><?= esc($record->installed_date) ?></td><td><?= $record->installed_odometer === null ? '—' : esc(number_format((float) $record->installed_odometer, 2) . ' km') ?></td><td><?= esc($record->removed_date ?? '—') ?></td><td><?= $record->removed_odometer === null ? '—' : esc(number_format((float) $record->removed_odometer, 2) . ' km') ?></td>
-            <td><?= $record->active_segment_km === null ? ($record->segment_km === null ? '—' : esc(number_format((float) $record->segment_km, 2) . ' km')) : esc(number_format((float) $record->active_segment_km, 2) . ' km') ?></td><td><?= esc($record->assigned_by_name ?? '—') ?></td><td><?= esc($record->removed_by_name ?? '—') ?></td>
+            <td><strong class="ta-cell-primary"><?= esc($record->serial_no) ?></strong><small><?= esc(trim(($record->brand_name ?? '') . ' · ' . ($record->tire_size ?? '') . ' · ' . ($record->ply_rating ?? '') . ' PR', ' ·')) ?></small></td>
+            <td><strong class="ta-cell-primary"><?= esc($record->plate_number ?? lang('Tire.sparePosition')) ?></strong><small><?= esc(trim(($record->vehicle_brand ?? '') . ' ' . ($record->vehicle_model ?? ''))) ?></small><span class="ta-position mt-2"><?= esc($record->position_code) ?></span><small><?= esc(ucfirst($record->axle_type ?? '')) ?> · <?= esc(ucfirst($record->side ?? '')) ?></small></td>
+            <td><strong class="ta-cell-primary"><?= esc($record->installed_date) ?></strong><small><?= $record->installed_odometer === null ? '—' : esc(number_format((float) $record->installed_odometer, 2) . ' km') ?></small></td>
+            <td><strong class="ta-cell-primary"><?= esc($record->removed_date ?? '—') ?></strong><small><?= $record->removed_odometer === null ? '—' : esc(number_format((float) $record->removed_odometer, 2) . ' km') ?></small></td>
+            <td><strong class="ta-cell-primary"><?= $record->active_segment_km === null ? ($record->segment_km === null ? '—' : esc(number_format((float) $record->segment_km, 2) . ' km')) : esc(number_format((float) $record->active_segment_km, 2) . ' km') ?></strong></td>
+            <td><strong class="ta-cell-primary"><?= esc($record->assigned_by_name ?? '—') ?></strong><small><?= esc(lang('Tire.removedBy')) ?>: <?= esc($record->removed_by_name ?? '—') ?></small></td>
             <td><span class="badge rounded-pill <?= $record->status === 'ACTIVE' ? 'text-bg-success-subtle text-success-emphasis' : 'text-bg-secondary-subtle text-secondary-emphasis' ?>"><?= esc($record->status === 'ACTIVE' ? lang('Tire.active') : lang('Tire.closed')) ?></span></td>
             <td class="text-end"><div class="dropdown"><button class="btn btn-light btn-sm rounded-pill" data-bs-toggle="dropdown" aria-label="<?= esc(lang('Tire.actions')) ?>"><i class="fas fa-ellipsis"></i></button><ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">
                 <li><a class="dropdown-item" href="<?= url_to('tire-assignment-show', $record->hash_id) ?>"><?= esc(lang('Tire.view')) ?></a></li>
@@ -50,10 +51,12 @@
 </div>
 <div id="modals-container"></div>
 <?php $this->endSection() ?>
-<?php $this->section('scripts') ?><script>
+<?php $this->section('scripts') ?>
+<script><?= file_get_contents(APPPATH . 'Modules/Tire/Views/assets/tire-assignment-selects.js') ?></script>
+<script>
 (() => {
  const table = $('#tire-assignment-table');
- if (table.length && typeof $.fn.DataTable !== 'undefined' && !$.fn.DataTable.isDataTable(table[0])) table.DataTable({pageLength: 10, order: [[0, 'desc']], columnDefs: [{targets: -1, orderable: false, searchable: false}]});
+ if (table.length && typeof $.fn.DataTable !== 'undefined' && !$.fn.DataTable.isDataTable(table[0])) table.DataTable({pageLength: 10, order: [[0, 'desc']], autoWidth: false, columnDefs: [{targets: -1, orderable: false, searchable: false}]});
  document.body.addEventListener('htmx:afterSwap', (event) => { if (event.detail?.target?.id === 'modals-container') { const modal = document.querySelector('#modals-container #modal'); if (modal) { requestAnimationFrame(() => { modal.classList.add('show'); modal.setAttribute('aria-hidden', 'false'); document.querySelector('#modal-backdrop')?.classList.add('show'); }); } } });
  document.body.addEventListener('htmx:beforeSwap', (event) => { if (event.detail.xhr.status === 422 && event.detail.target?.id === 'modal-response') event.detail.shouldSwap = true; });
  document.body.addEventListener('htmx:afterRequest', (event) => { const token = event.detail?.xhr?.getResponseHeader('X-CSRF-TOKEN'); if (token) document.querySelectorAll('input[name="<?= csrf_token() ?>"]').forEach((input) => input.value = token); });

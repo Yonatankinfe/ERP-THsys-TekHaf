@@ -12,16 +12,25 @@
 .ta-stat strong{color:#193b5b;font-size:1.2rem;font-weight:650}
 .ta-stat-link{text-decoration:none}
 .ta-stat-link strong{color:var(--ta-blue);font-size:1rem}
-.ta-filters{display:grid;grid-template-columns:minmax(220px,1.5fr) repeat(3,minmax(130px,1fr)) auto auto;gap:9px;align-items:center;margin-bottom:16px}
+.ta-filters{display:grid;grid-template-columns:minmax(220px,1.7fr) repeat(4,minmax(118px,1fr));gap:9px;align-items:center;margin-bottom:17px;padding-bottom:16px;border-bottom:1px solid #edf1f5}
 .ta-search{display:flex;align-items:center;gap:9px;min-width:0;padding-left:12px;border:1px solid #d9e1e9;border-radius:9px;color:#8493a2}
 .ta-search input{border:0;box-shadow:none!important;background:transparent;min-width:0}
 .ta-filters .form-select,.ta-filters .btn,.ta-search{min-height:40px;font-size:.84rem}
-.ta-table{margin:0;color:#263d52;font-size:.84rem}
-.ta-table thead th{white-space:nowrap;background:#f5f8fb;color:#65798d;font-size:.72rem;font-weight:650;text-transform:uppercase;letter-spacing:.035em;border-bottom:1px solid var(--ta-line);padding:12px 11px}
-.ta-table tbody td{padding:12px 11px;border-color:#edf1f5;vertical-align:middle}
-.ta-table tbody tr:hover{background:#fafcfe}
-.ta-table td small{display:block;margin-top:3px;color:#8291a0;font-size:.72rem}
-.ta-number{color:#1756a9;font-weight:650;text-decoration:none}
+.ta-date-filter{display:grid;gap:4px;min-width:0;color:#6d8092;font-size:.68rem;font-weight:600}
+.ta-date-filter .form-control{min-width:0;min-height:40px;font-size:.79rem}
+.ta-table{min-width:1040px;margin:0;color:#263d52;font-size:.82rem}
+.ta-table thead th{white-space:nowrap;background:#f5f8fb;color:#65798d;font-size:.69rem;font-weight:700;text-transform:uppercase;letter-spacing:.045em;border-bottom:1px solid var(--ta-line);padding:13px 12px}
+.ta-table tbody td{padding:13px 12px;border-color:#edf1f5;vertical-align:middle}
+.ta-table tbody tr{transition:background-color .15s ease}
+.ta-table tbody tr:hover{background:#f7faff}
+.ta-table td small{display:block;margin-top:4px;color:#8291a0;font-size:.71rem;line-height:1.35}
+.ta-cell-primary{display:block;color:#2b4258;font-size:.81rem;font-weight:620;white-space:nowrap}
+.ta-number{display:inline-flex;align-items:center;padding:4px 8px;border:1px solid #dce8f5;border-radius:7px;background:#f4f8fd;color:#1756a9;font-size:.78rem;font-weight:700;text-decoration:none;white-space:nowrap}
+.ta-number:hover{border-color:#bfd5ec;background:#ebf4ff;color:#104783}
+.ta-table-wrap{border:1px solid #edf1f5;border-radius:11px}
+.ta-surface .dataTables_wrapper .dataTables_length,.ta-surface .dataTables_wrapper .dataTables_filter{padding:12px 2px;color:#6d8092;font-size:.78rem}
+.ta-surface .dataTables_wrapper .dataTables_info,.ta-surface .dataTables_wrapper .dataTables_paginate{padding-top:13px;color:#718397;font-size:.77rem}
+.ta-surface .dataTables_wrapper .dataTables_paginate .paginate_button{border-radius:7px!important}
 .ta-position{display:inline-flex;align-items:center;border:1px solid #dce8f5;border-radius:7px;padding:3px 8px;background:#f4f8fd;color:#235582;font-size:.8rem;font-weight:650;white-space:nowrap}
 .ta-empty{display:flex;flex-direction:column;align-items:center;gap:8px;padding:40px 16px;text-align:center;color:var(--ta-muted)}
 .ta-empty>i{font-size:1.5rem;color:#9bb5cc}
@@ -33,11 +42,13 @@
 .ta-modal .modal-header p{margin:0;color:var(--ta-muted);font-size:.82rem}
 .ta-modal .modal-body{padding:20px 24px}
 .ta-modal .modal-footer{padding:13px 24px 20px;border-top:1px solid #edf1f5}
+.ta-modal .ta-field .form-select{min-height:38px;padding:8px 34px 8px 11px;border-color:#d8e0e8;border-radius:8px;box-shadow:none;font-size:.84rem}
+.ta-modal .ta-field .form-select:focus{border-color:#86b7fe;box-shadow:0 0 0 3px rgba(13,110,253,.12)}
 .ta-modal .ts-wrapper{width:100%;min-width:0}
 .ta-modal .ts-wrapper .ts-control{min-height:38px;padding:8px 11px;border-color:#d8e0e8;border-radius:8px;box-shadow:none;font-size:.84rem}
 .ta-modal .ts-wrapper.focus .ts-control{border-color:#86b7fe;box-shadow:0 0 0 3px rgba(13,110,253,.12)}
 .ta-modal .ts-wrapper .ts-control input{font-size:.84rem}
-.ts-dropdown.ta-select-dropdown{z-index:2050!important;width:auto;max-width:calc(100vw - 28px);border-color:#dce4ec;border-radius:10px;box-shadow:0 12px 28px rgba(19,39,60,.18);font-size:.84rem}
+.ta-select-dropdown{z-index:2050!important;max-width:calc(100vw - 28px);border-color:#dce4ec;border-radius:10px;box-shadow:0 12px 28px rgba(19,39,60,.18);font-size:.84rem}
 .ts-dropdown.ta-select-dropdown .ts-dropdown-content{max-height:min(18rem,50vh);overflow-y:auto}
 .ts-dropdown.ta-select-dropdown .option{padding:9px 12px;white-space:normal;line-height:1.4}
 .ts-dropdown.ta-select-dropdown .active{background:#eef5ff;color:#183b62}
@@ -98,7 +109,8 @@
 .tm-assignment-fields-head>div{display:grid;gap:3px}.tm-assignment-fields-head strong{color:#29455f;font-size:.88rem}.tm-assignment-fields-head small{color:#7a8d9e;font-size:.73rem}
 .tm-assignment-current{display:grid;gap:5px;padding:12px 13px;border:1px solid #e1e9f1;border-radius:9px;background:#fff}
 .tm-assignment-current strong{color:#2b4864;font-size:.85rem}.tm-assignment-current span,.tm-assignment-current small{color:#74889b;font-size:.74rem}
-@media(max-width:1100px){.ta-position-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ta-filters{grid-template-columns:repeat(3,minmax(0,1fr))}.ta-search{grid-column:span 2}}
+@media(max-width:1200px){.ta-filters{grid-template-columns:repeat(4,minmax(0,1fr))}.ta-search{grid-column:span 2}}
+@media(max-width:1100px){.ta-position-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){.ta-page-head{align-items:flex-start;flex-direction:column}.ta-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.ta-search{grid-column:1/-1}.ta-detail-hero,.ta-vehicle-hero{align-items:flex-start;flex-direction:column}.ta-vehicle-counts{width:100%;justify-content:space-between;gap:10px}.ta-odometer-form{width:100%;flex:1 1 auto}.ta-modal .modal-body{padding:17px}.ta-modal .modal-header,.ta-modal .modal-footer{padding-left:17px;padding-right:17px}}
 @media(max-width:480px){.ta-form-grid,.ta-detail-grid{grid-template-columns:1fr}.ta-field-wide,.ta-detail-wide{grid-column:auto}.ta-position-grid{grid-template-columns:1fr}.ta-filters{grid-template-columns:1fr}.ta-search{grid-column:auto}.ta-filters .btn{width:100%}.ta-reassign-heading{align-items:flex-start;flex-direction:column}}
 /* --- Vehicle tire card: axle grouping, flags, live validation ------------------ */

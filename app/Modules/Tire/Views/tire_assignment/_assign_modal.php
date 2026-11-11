@@ -11,9 +11,9 @@ $assetLabels = ['truck' => lang('Tire.assetTruck'), 'trailer' => lang('Tire.asse
   <form hx-post="<?= url_to('tire-assignment-store') ?>" hx-target="#modal-response" hx-swap="innerHTML">
    <div id="modal-response"></div><?= csrf_field() ?><input type="hidden" name="return_url" value="<?= esc($returnUrl ?? url_to('tire-assignment-list')) ?>">
    <div class="modal-body"><div class="ta-form-grid">
-    <label class="ta-field ta-field-wide"><span><?= esc(lang('Tire.tire')) ?> <b>*</b></span><select class="form-select" name="tire_id" id="assign-tire" required><option value=""><?= esc(lang('Tire.chooseTire')) ?></option><?php foreach ($tires as $tire): ?><option value="<?= (int) $tire->id ?>" data-brand="<?= esc($tire->brand_name ?? '') ?>" data-size="<?= esc($tire->tire_size ?? '') ?>" data-ply="<?= esc($tire->ply_rating ?? '') ?>" data-pattern="<?= esc($tire->pattern ?? '') ?>" data-long="<?= (int) $tire->long_storage_flag ?>" data-condition="<?= esc($tire->condition_status) ?>" <?= (string) old('tire_id', $selectedTire) === (string) $tire->id ? 'selected' : '' ?>><?= esc($tire->serial_no . ' · ' . ($tire->brand_name ?? '') . ' · ' . ($tire->tire_size ?? '') . ' · ' . ($tire->ply_rating ?? '') . ' PR') ?></option><?php endforeach; ?></select><small><?= esc(lang('Tire.availableTiresOnlyHint')) ?></small></label>
-    <label class="ta-field"><span><?= esc(lang('Tire.vehicle')) ?></span><select class="form-select" name="vehicle_id" id="assign-vehicle"><option value=""><?= esc(lang('Tire.spareWithoutVehicle')) ?></option><?php foreach ($vehicles as $vehicle): ?><option value="<?= (int) $vehicle->id ?>" data-type="<?= esc($vehicle->vehicle_type) ?>" data-odometer="<?= esc($vehicle->current_odometer ?? '') ?>" <?= $selectedVehicle === (string) $vehicle->id ? 'selected' : '' ?>><?= esc($vehicle->plate_number . ' · ' . ($assetLabels[$vehicle->vehicle_type === 'trailer' ? 'trailer' : 'truck'] ?? ucfirst($vehicle->vehicle_type))) ?></option><?php endforeach; ?></select></label>
-    <label class="ta-field"><span><?= esc(lang('Tire.position')) ?> <b>*</b></span><select class="form-select" name="position_id" id="assign-position" data-position-url="<?= url_to('tire-vehicle-positions', 0) ?>" required><option value=""><?= esc(lang('Tire.chooseVehicleFirst')) ?></option><?php foreach ($positionOptions as $position): ?><option value="<?= (int) $position->id ?>" <?= (string) ($selectedPositionId ?? '') === (string) $position->id ? 'selected' : '' ?> <?= ! empty($position->is_occupied) ? 'disabled' : '' ?>><?= esc($position->position_code . ' · ' . ucfirst($position->axle_type) . (! empty($position->is_occupied) ? ' — ' . ($position->tire_serial_no ?? lang('Tire.occupied')) : '')) ?></option><?php endforeach; ?></select><small id="assign-position-hint"><?= esc(lang('Tire.positionFiltersByVehicle')) ?></small></label>
+    <label class="ta-field ta-field-wide"><span><?= esc(lang('Tire.tire')) ?> <b>*</b></span><select class="form-select" name="tire_id" id="assign-tire" data-tom-select-placeholder="<?= esc(lang('Tire.searchTires')) ?>" required><option value=""><?= esc(lang('Tire.chooseTire')) ?></option><?php foreach ($tires as $tire): ?><option value="<?= (int) $tire->id ?>" data-brand="<?= esc($tire->brand_name ?? '') ?>" data-size="<?= esc($tire->tire_size ?? '') ?>" data-ply="<?= esc($tire->ply_rating ?? '') ?>" data-pattern="<?= esc($tire->pattern ?? '') ?>" data-long="<?= (int) $tire->long_storage_flag ?>" data-condition="<?= esc($tire->condition_status) ?>" <?= (string) old('tire_id', $selectedTire) === (string) $tire->id ? 'selected' : '' ?>><?= esc($tire->serial_no . ' · ' . ($tire->brand_name ?? '') . ' · ' . ($tire->tire_size ?? '') . ' · ' . ($tire->ply_rating ?? '') . ' PR') ?></option><?php endforeach; ?></select><small><?= esc(lang('Tire.availableTiresOnlyHint')) ?></small></label>
+    <label class="ta-field"><span><?= esc(lang('Tire.vehicle')) ?></span><select class="form-select" name="vehicle_id" id="assign-vehicle" data-tom-select-placeholder="<?= esc(lang('Tire.searchVehicles')) ?>"><option value=""><?= esc(lang('Tire.spareWithoutVehicle')) ?></option><?php foreach ($vehicles as $vehicle): ?><option value="<?= (int) $vehicle->id ?>" data-type="<?= esc($vehicle->vehicle_type) ?>" data-odometer="<?= esc($vehicle->current_odometer ?? '') ?>" <?= $selectedVehicle === (string) $vehicle->id ? 'selected' : '' ?>><?= esc($vehicle->plate_number . ' · ' . ($assetLabels[$vehicle->vehicle_type === 'trailer' ? 'trailer' : 'truck'] ?? ucfirst($vehicle->vehicle_type))) ?></option><?php endforeach; ?></select></label>
+    <label class="ta-field"><span><?= esc(lang('Tire.position')) ?> <b>*</b></span><select class="form-select" name="position_id" id="assign-position" data-tom-select-placeholder="<?= esc(lang('Tire.searchPositions')) ?>" data-position-url="<?= url_to('tire-vehicle-positions', 0) ?>" required><option value=""><?= esc(lang('Tire.chooseVehicleFirst')) ?></option><?php foreach ($positionOptions as $position): ?><option value="<?= (int) $position->id ?>" <?= (string) ($selectedPositionId ?? '') === (string) $position->id ? 'selected' : '' ?> <?= ! empty($position->is_occupied) ? 'disabled' : '' ?>><?= esc($position->position_code . ' · ' . ucfirst($position->axle_type) . (! empty($position->is_occupied) ? ' — ' . ($position->tire_serial_no ?? lang('Tire.occupied')) : '')) ?></option><?php endforeach; ?></select><small id="assign-position-hint"><?= esc(lang('Tire.positionFiltersByVehicle')) ?></small></label>
     <label class="ta-field"><span><?= esc(lang('Tire.installedDate')) ?> <b>*</b></span><input class="form-control ta-date" type="text" name="installed_date" value="<?= esc(old('installed_date', date('Y-m-d'))) ?>" autocomplete="off" required></label>
     <label class="ta-field"><span><?= esc(lang('Tire.installedOdometer')) ?> <b class="odometer-required">*</b></span><div class="input-group"><input class="form-control" type="number" min="0" step="0.01" name="installed_odometer" id="assign-odometer" value="<?= esc(old('installed_odometer')) ?>"><span class="input-group-text">km</span></div></label>
     <label class="ta-field"><span><?= esc(lang('Tire.pressureAtInstallation')) ?></span><div class="input-group"><input class="form-control" type="number" min="0" step="0.01" name="pressure_at_install"><span class="input-group-text">bar</span></div></label>
@@ -38,36 +38,30 @@ $assetLabels = ['truck' => lang('Tire.assetTruck'), 'trailer' => lang('Tire.asse
  const approval = document.getElementById('long-storage-approval');
  const approvalInput = document.getElementById('long-storage-approved');
  const assignmentReason = document.getElementById('assign-reason');
- const initSelect = (el, placeholder) => {
-   if (!el || !window.TomSelect || el.tomselect) return;
-   new TomSelect(el, {
-     create: false,
-     allowEmptyOption: true,
-     closeAfterSelect: true,
-     maxOptions: null,
-     placeholder,
-     searchField: ['text'],
-     dropdownParent: document.body,
-     dropdownClass: 'ta-select-dropdown',
-   });
- };
- initSelect(tire, <?= json_encode(lang('Tire.searchTires')) ?>);
- initSelect(vehicle, <?= json_encode(lang('Tire.searchVehicles')) ?>);
- initSelect(position, <?= json_encode(lang('Tire.searchPositions')) ?>);
  const setOptions = (rows, selected = '') => {
-   position.tomselect?.clear(true); position.tomselect?.clearOptions();
-   rows.forEach((row) => position.tomselect?.addOption({value:String(row.id), text:row.code + ' · ' + row.axle + (row.occupied ? ' — ' + row.serial : ''), disabled:row.occupied}));
-   if (!position.tomselect) { position.innerHTML='<option value=""><?= esc(lang('Tire.choosePosition')) ?></option>'; rows.forEach((row)=>{ const option=document.createElement('option'); option.value=row.id; option.textContent=row.code+' · '+row.axle+(row.occupied?' — '+row.serial:''); option.disabled=row.occupied; position.append(option); }); }
-   if (selected) position.tomselect?.setValue(selected, true);
-   position.tomselect?.refreshOptions(false);
-   position.tomselect?.positionDropdown();
+   const options = rows.map((row) => ({
+     value: String(row.id),
+     text: row.code + ' · ' + row.axle + (row.occupied ? ' — ' + row.serial : ''),
+     disabled: Boolean(row.occupied),
+   }));
+   if (position.tomselect) {
+     const select = position.tomselect;
+     select.clear(true);
+     select.clearOptions();
+     options.forEach((option) => select.addOption(option));
+     if (selected) select.setValue(String(selected), true);
+     select.refreshOptions(false);
+     return;
+   }
+   position.innerHTML='<option value=""><?= esc(lang('Tire.choosePosition')) ?></option>';
+   options.forEach((row)=>{ const option=document.createElement('option'); option.value=row.value; option.textContent=row.text; option.disabled=row.disabled; position.append(option); });
+   if (selected) position.value = String(selected);
  };
  const loadPositions = async () => {
    const id = vehicle.value || '0';
    const url = position.dataset.positionUrl.replace(/\/0\/positions$/, '/' + id + '/positions');
    const response = await fetch(url, {headers:{'Accept':'application/json'}});
    if (response.ok) { const data = await response.json(); setOptions(data.positions || []); }
-   const selectedVehicle = vehicle.selectedOptions[0];
    const needsOdometer = Boolean(vehicle.value);
    odometer.required = needsOdometer;
    document.querySelector('.odometer-required')?.classList.toggle('d-none', !needsOdometer);

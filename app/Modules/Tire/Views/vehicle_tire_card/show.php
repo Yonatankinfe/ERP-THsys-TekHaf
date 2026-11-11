@@ -15,7 +15,9 @@
   <?php elseif ($vehicles === []): ?><div class="ta-empty"><strong><?= esc(lang('Tire.noFleetVehicles')) ?></strong><span><?= esc(lang('Tire.noFleetVehiclesHint')) ?></span></div><?php endif; ?>
 </div><div id="modals-container"></div>
 <?php $this->endSection() ?>
-<?php $this->section('scripts') ?><script>
+<?php $this->section('scripts') ?>
+<script><?= file_get_contents(APPPATH . 'Modules/Tire/Views/assets/tire-assignment-selects.js') ?></script>
+<script>
 if(window.TomSelect){const select=document.getElementById('card-vehicle');if(select&&!select.tomselect)new TomSelect(select,{create:false,allowEmptyOption:true});}
 document.body.addEventListener('htmx:afterSwap',(event)=>{if(event.detail?.target?.id==='modals-container'){const modal=document.querySelector('#modals-container #modal');if(modal){requestAnimationFrame(()=>{modal.classList.add('show');document.querySelector('#modal-backdrop')?.classList.add('show');});}}});
 document.body.addEventListener('htmx:beforeSwap',(event)=>{if(event.detail.xhr.status===422&&event.detail.target?.id==='modal-response')event.detail.shouldSwap=true;});
