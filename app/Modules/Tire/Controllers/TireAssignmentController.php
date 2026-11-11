@@ -100,6 +100,20 @@ class TireAssignmentController extends AdminController
         ]);
     }
 
+    public function quickView(string $hashId)
+    {
+        if (! $this->canViewAssignments() && ! $this->canViewVehicleCard()) return $this->forbidden();
+        $assignment = $this->assignmentService->assignmentByHashId($hashId);
+        if ($assignment === null) return $this->response->setStatusCode(404)->setBody('Tire assignment not found.');
+
+        return $this->render(TireViews::TIRE_ASSIGNMENT_QUICK_VIEW, [
+            'assignment' => $assignment,
+            'canViewAssignment' => $this->canViewAssignments(),
+            'canViewTire' => auth()->user()?->can('tiremaster.view') ?? false,
+            'canViewVehicleCard' => auth()->user()?->can(TireAssignmentPermissions::VEHICLE_CARD_VIEW) ?? false,
+        ]);
+    }
+
     public function removeModal(string $hashId)
     {
         if (! $this->canRemove()) return $this->forbidden();
@@ -169,6 +183,25 @@ class TireAssignmentController extends AdminController
             'canReassign' => $this->canReassign(),
             'canUpdateOdometer' => $this->canAssign() || $this->canRemove(),
             'canViewTires' => auth()->user()?->can('tiremaster.view') ?? false,
+            'canViewAssignments' => $this->canViewAssignments(),
+        ]);
+    }
+
+    public function vehicleCardQuickView(string $hashId)
+    {
+        if (! $this->canViewVehicleCard()) return $this->forbidden();
+        $vehicle = $this->assignmentService->vehicleByHashId($hashId);
+        if ($vehicle === null) return $this->response->setStatusCode(404)->setBody('Vehicle not found.');
+        $card = $this->assignmentService->vehicleCard((int) $vehicle->id);
+        if ($card === null) return $this->response->setStatusCode(404)->setBody('Vehicle tire card not found.');
+
+        return $this->render(TireViews::TIRE_VEHICLE_CARD_QUICK_VIEW, [
+            'card' => $card,
+            'canAssign' => false,
+            'canRemove' => false,
+            'canReassign' => false,
+            'canViewTires' => auth()->user()?->can('tiremaster.view') ?? false,
+            'canViewAssignments' => $this->canViewAssignments(),
         ]);
     }
 

@@ -7,7 +7,7 @@ $returnUrl = rawurlencode(url_to('tire-vehicle-card') . '?vehicle=' . $card['veh
 <article class="ta-position-card <?= $position->is_occupied ? 'is-filled' : 'is-empty' ?>" data-position-code="<?= esc($position->position_code) ?>">
     <div class="ta-position-card-head">
         <div><span class="ta-position"><?= esc($position->position_code) ?></span><small><?= esc(ucfirst($position->axle_type) . ($position->side ? ' · ' . ucfirst($position->side) : '')) ?></small></div>
-        <span class="badge rounded-pill <?= $position->is_occupied ? 'text-bg-success-subtle text-success-emphasis' : 'text-bg-secondary-subtle text-secondary-emphasis' ?>"><?= esc($position->is_occupied ? lang('Tire.occupied') : lang('Tire.empty')) ?></span>
+        <span class="ta-status-badge <?= $position->is_occupied ? 'is-active' : 'is-closed' ?>"><?= esc($position->is_occupied ? lang('Tire.occupied') : lang('Tire.empty')) ?></span>
     </div>
     <?php if ($assignment !== null): ?>
         <?php if ($badges['axle_mismatch'] !== null || $badges['long_stored'] || $badges['low_tread']): ?>
@@ -25,10 +25,11 @@ $returnUrl = rawurlencode(url_to('tire-vehicle-card') . '?vehicle=' . $card['veh
             <div><small><?= esc(lang('Tire.totalLife')) ?></small><strong><?= esc(number_format((float) $assignment->display_total_life_km, 2)) ?> km</strong></div>
             <div><small><?= esc(lang('Tire.latestTreadDepth')) ?></small><strong><?= $assignment->latest_tread_depth === null ? '—' : esc($assignment->latest_tread_depth . ' mm') ?></strong></div>
             <div><small><?= esc(lang('Tire.latestPressure')) ?></small><strong><?= $assignment->latest_pressure_bar === null ? '—' : esc($assignment->latest_pressure_bar . ' bar') ?></strong></div>
-            <div><small><?= esc(lang('Tire.status')) ?></small><strong><?= esc(lang('Tire.statusInUse')) ?></strong></div>
+            <div><small><?= esc(lang('Tire.status')) ?></small><strong><span class="ta-status-badge is-info"><?= esc(lang('Tire.statusInUse')) ?></span></strong></div>
         </div>
         <?php if ($card['vehicle']->current_odometer === null): ?><small class="ta-hint"><i class="fas fa-gauge" aria-hidden="true"></i> <?= esc(lang('Tire.updateOdometerHint')) ?></small><?php endif; ?>
         <div class="ta-position-actions">
+            <button class="btn btn-sm btn-outline-primary rounded-pill" type="button" hx-get="<?= url_to('tire-assignment-quick-view', $assignment->hash_id) ?>" hx-target="#modals-container" hx-swap="innerHTML"><?= esc(lang('Tire.quickView')) ?></button>
             <?php if ($canViewTires): ?><a class="btn btn-sm btn-light rounded-pill" href="<?= url_to('tire-master-show', $assignment->tire_hash_id) ?>"><?= esc(lang('Tire.viewTire')) ?></a><?php endif; ?>
             <?php if ($canRemove): ?><button class="btn btn-sm btn-outline-warning rounded-pill" type="button" hx-get="<?= url_to('tire-assignment-remove-modal', $assignment->hash_id) ?>" hx-target="#modals-container" hx-swap="innerHTML"><?= esc(lang('Tire.removeTire')) ?></button><?php endif; ?>
             <?php if ($canReassign): ?><button class="btn btn-sm btn-outline-primary rounded-pill" type="button" hx-get="<?= url_to('tire-assignment-reassign-modal', $assignment->hash_id) ?>" hx-target="#modals-container" hx-swap="innerHTML"><?= esc(lang('Tire.reassignTire')) ?></button><?php endif; ?>

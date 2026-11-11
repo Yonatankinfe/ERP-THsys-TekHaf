@@ -5,7 +5,7 @@ $card = $card ?? null;
   $axleGroups = [];
   foreach ($card['positions'] as $position) { $axleGroups[(int) ($position->axle_number ?? 0)][] = $position; }
   ksort($axleGroups);
-  $cardArgs = ['card' => $card, 'canAssign' => $canAssign, 'canRemove' => $canRemove, 'canReassign' => $canReassign ?? false, 'canViewTires' => $canViewTires];
+  $cardArgs = ['card' => $card, 'canAssign' => $canAssign, 'canRemove' => $canRemove, 'canReassign' => $canReassign ?? false, 'canViewTires' => $canViewTires, 'canViewAssignments' => $canViewAssignments ?? false];
   ?>
   <div class="ta-axles">
   <?php foreach ($axleGroups as $axleNumber => $axlePositions): ?>
