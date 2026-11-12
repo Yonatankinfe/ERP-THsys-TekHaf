@@ -129,6 +129,7 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Hr\Controllers'], static
         $routes->get('createPlan/(:any)', 'LeavesController::createPlan/$1');
         $routes->get('request-approvalfrom/(:any)', 'LeavesController::requestApprovalForm/$1');
         $routes->get('showLeave/(:any)', 'LeavesController::showLeave/$1');
+        $routes->get('view/(:any)', 'LeavesController::viewLeave/$1', ['as' => 'leave-show']);
         $routes->get('approvalform/(:any)', 'LeavesController::approvalForm/$1', ['as' => 'leave-approvalform']);
         $routes->get('backtodraftform/(:any)', 'LeavesController::backtoDraftForm/$1', ['as' => 'leave-backtodraftform']);
         $routes->get('rejectedform/(:any)?', 'LeavesController::rejectedForm/$1', ['as' => 'leave-rejectedform']);

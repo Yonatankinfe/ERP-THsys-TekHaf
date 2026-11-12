@@ -18,6 +18,7 @@
                 <label for="comment_back-to-draft" class="form-label"><?= lang('Hr.comment') ?></label>
                 <textarea class="form-control" id="comment_back-to-draft" name="comment_back-to-draft"></textarea>
               </div>
+              <input type="hidden" name="return_to" value="<?= esc($returnTo ?? '') ?>">
             </div>
             <div class="modal-footer border-0">
               <button type="submit" id="backToDraftBtn" class="btn btn-primary rounded-pill">

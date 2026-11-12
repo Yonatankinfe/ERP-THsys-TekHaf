@@ -9,6 +9,7 @@ use App\Modules\Company\Models\LeaveTypeModel;
 use Bonfire\Core\AdminController;
 use App\Modules\Hr\Models\LeaveBalanceModel;
 use App\Modules\Hr\Models\LeavesModel;
+use App\Modules\Hr\Models\LeaveActivitiesModel;
 use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
 use App\Modules\Branches\Models\BranchesModel;
@@ -47,6 +48,13 @@ class LeavesController extends AdminController
 
      */
     protected $leavesModel;
+    
+    /**
+     * Leave activity (audit trail) model instance
+     * 
+     * @var LeaveActivitiesModel
+     */
+    protected $leaveActivitiesModel;
     
     /**
      * Leave balance model instance
@@ -177,6 +185,7 @@ class LeavesController extends AdminController
         // Initialize models
         $this->leavesFilter = model($this->modelPrefix . 'LeavesFilter');
         $this->leavesModel = model($this->modelPrefix . 'LeavesModel');
+        $this->leaveActivitiesModel = new LeaveActivitiesModel();
         $this->leaveBalanceModel = new LeaveBalanceModel();
         $this->employeesModel = new EmployeesModel();
         $this->userModel = new UserModel();
@@ -190,6 +199,110 @@ class LeavesController extends AdminController
         $this->holidaysModel = new HolidaysModel();
         $this->workSettingsModel = new CompanyWorkSettingsModel();
         $this->adminLink = site_url(ADMIN_AREA . '/hr/leaves/');
+    }
+
+    /**
+     * Record an entry in the leave activity audit trail.
+     *
+     * Logging is best-effort: a failure to write the trail must never
+     * break the actual status transition that is being recorded.
+     *
+     * @param object|int $leave      Leave object (or its id)
+     * @param string     $action     created|edited|submitted|approved|rejected|back_to_draft
+     * @param string|null $fromStatus
+     * @param string|null $toStatus
+     * @param string|null $comment
+     * @return void
+     */
+    private function recordLeaveActivity($leave, string $action, ?string $fromStatus = null, ?string $toStatus = null, ?string $comment = null): void
+    {
+        try {
+            $leaveId = is_object($leave) ? (int) ($leave->id ?? 0) : (int) $leave;
+
+            if ($leaveId <= 0) {
+                return;
+            }
+
+            $userId    = auth()->user()->id ?? null;
+            $userName  = $userId ? $this->userModel->getUserFullName($userId) : null;
+
+            $this->leaveActivitiesModel->recordActivity($leaveId, [
+                'action'            => $action,
+                'from_status'       => $fromStatus,
+                'to_status'         => $toStatus,
+                'performed_by'      => $userId,
+                'performed_by_name' => $userName ?: null,
+                'comment'           => ($comment !== null && $comment !== '') ? $comment : null,
+            ]);
+        } catch (\Throwable $e) {
+            log_message('error', 'Failed to record leave activity: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Resolve where to send the user after a leave action succeeds.
+     *
+     * Action modals may include a `return_to = show` field; when it is
+     * present the user is returned to the leave show page instead of the
+     * leave list, keeping the context they were working in.
+     *
+     * @param string $hashId Leave hash ID
+     * @return string URL
+     */
+    private function showRedirectUrl(string $hashId): string
+    {
+        if ($this->request->getPost('return_to') === 'show') {
+            return url_to('leave-show', $hashId);
+        }
+
+        return $this->adminLink;
+    }
+
+    /**
+     * Resolve actions available to the current viewer for a leave request.
+     * Keep the list, quick view and full page on the same permission rules.
+     */
+    private function getLeaveViewerContext(object $leave): array
+    {
+        $viewerUser = auth()->user();
+        $currentUserId = (int) ($viewerUser->id ?? 0);
+        $viewerEmployee = $currentUserId > 0
+            ? $this->employeesModel->getEmployeeByUserId($currentUserId)
+            : null;
+        $currentEmployeeId = (int) ($viewerEmployee->id ?? 0);
+        $status = strtolower((string) ($leave->status ?? 'draft'));
+
+        $isOwn = (int) ($leave->employee_id ?? 0) === $currentEmployeeId;
+        $isDesignatedApprover = $currentUserId > 0
+            && (int) ($leave->approver_id ?? 0) === $currentUserId;
+
+        $isGeneralManager = $viewerUser && $viewerUser->inGroup('general_manager');
+        $isSuperAdmin = $viewerUser && $viewerUser->inGroup('superadmin');
+        $isAdmin = $viewerUser && $viewerUser->inGroup('admin');
+        $isCeo = $viewerUser && $viewerUser->inGroup('ceo');
+        $isHrManager = $viewerUser && $viewerUser->inGroup('hr_manager');
+        $hasAllAccess = $viewerUser && $viewerUser->can('leaves.all_access');
+        $fullControlGroup = $isSuperAdmin || $isAdmin || $isCeo || $isHrManager || $isGeneralManager;
+
+        $ownDepartment = $currentEmployeeId > 0
+            ? $this->departmentsModel->getEmployeeDepartment($currentEmployeeId)
+            : null;
+        $isDepartmentHead = ! empty($ownDepartment);
+
+        $isLevelA = ! $isOwn && ($fullControlGroup || $isDepartmentHead);
+        $isLevelB = ! $isOwn && $hasAllAccess && $isDesignatedApprover;
+        $isLevelC = ! $isOwn && ! $fullControlGroup && ! $isDepartmentHead
+            && ! $hasAllAccess && $isDesignatedApprover;
+
+        return [
+            'status' => $status,
+            'isOwn' => $isOwn,
+            'isApprover' => $isDesignatedApprover,
+            'canApproveReject' => $status === 'pending' && ($isLevelA || $isLevelB || $isLevelC),
+            'canBackToDraft' => $status === 'pending' && ($isLevelA || $isLevelB),
+            'canRequest' => $isOwn && $status === 'draft',
+            'canEdit' => $isOwn && $status === 'draft',
+        ];
     }
 
     /**
@@ -860,6 +973,7 @@ class LeavesController extends AdminController
         $data = [
             'leave' => $leave,
             'adminLink' => $this->adminLink,
+            'returnTo' => $this->request->getGet('return'),
         ];
         return $this->render($view,$data);
     }
@@ -1165,6 +1279,8 @@ class LeavesController extends AdminController
         if ($isHtmx) {
             echo alert('primary', lang('Hr.leaveRequestSaveToDraft'));
 
+            $this->recordLeaveActivity($leaveId, 'created', null, 'draft');
+
             echo '<script>
                 setTimeout(() => {
                     window.location.href = "' . $this->adminLink . '";
@@ -1173,6 +1289,8 @@ class LeavesController extends AdminController
 
             exit(); // Important – stop output here for HTMX
         }
+
+        $this->recordLeaveActivity($leaveId, 'created', null, 'draft');
 
         // Regular (non-HTMX) fallback
         return redirect()->to($this->adminLink)->with('message', lang('Hr.leaveRequestSaveToDraft'));
@@ -1248,9 +1366,8 @@ class LeavesController extends AdminController
     /**
      * Display detailed information about a specific leave
      * 
-     * This method shows comprehensive details about a leave request,
-     * including employee information, leave type, and any associated
-     * documents. It's used for viewing leave details.
+     * This method shows a leave request summary and the actions available
+     * to the current viewer in the quick-view modal.
      *
      * @param string $hash_id The hash ID of the leave
      * @return \CodeIgniter\HTTP\Response
@@ -1264,11 +1381,15 @@ class LeavesController extends AdminController
 
         $leaveType = $this->leaveTypeModel->find($leave->leave_type_id);
         $employee = $this->employeesModel->getEmployeeById($leave->employee_id);
-        $user = $this->userModel->find($employee->user_id);
-        $documents = $this->documentsModel->getDocumentsForLeave($leave->id);
+        if (! $employee) {
+            return redirect()->to($this->adminLink)->with('error', lang('Hr.employeeNotFound'));
+        }
 
-        $employeeName = $user->first_name . ' ' . $user->last_name;
+        $user = $this->userModel->find($employee->user_id);
+
+        $employeeName = $user ? trim(($user->first_name ?? '') . ' ' . ($user->last_name ?? '')) : 'N/A';
         $approver = $this->userModel->getUserFullName($leave->approver_id);
+        $viewerContext = $this->getLeaveViewerContext($leave);
     
         helper('form');
 
@@ -1280,10 +1401,78 @@ class LeavesController extends AdminController
             'employee' => $employee,
             'employeeName' => $employeeName,
             'approver' => $approver,
-            'documents' => $documents,
+            'leaveActivities' => $this->leaveActivitiesModel->getForLeave((int) $leave->id),
             'adminLink' => $this->adminLink,
-        ];
+        ] + $viewerContext;
         return $this->render($view,$data);
+    }
+
+    /**
+     * Display the full show page for a single leave request
+     *
+     * A standalone page (as opposed to the quick-view modal) that presents
+     * the complete request: identity header, progress stepper, details,
+     * people involved, past requests and the activity audit trail. Contextual
+     * action buttons are rendered based on the viewer's relationship to
+     * the request (own draft, designated approver, privileged roles).
+     *
+     * @param string $hash_id The hash ID of the leave
+     * @return \CodeIgniter\HTTP\Response
+     */
+    public function viewLeave($hash_id)
+    {
+        $leave = $this->leavesModel->getLeaveByHashId($hash_id);
+        if (! $leave) {
+            return redirect()->to($this->adminLink)->with('error', lang('Hr.leaveNotFound'));
+        }
+
+        $leaveType = $this->leaveTypeModel->find($leave->leave_type_id);
+        $employee  = $this->employeesModel->getEmployeeById($leave->employee_id);
+
+        if (! $employee) {
+            return redirect()->to($this->adminLink)->with('error', lang('Hr.employeeNotFound'));
+        }
+
+        $user        = $this->userModel->find($employee->user_id);
+        $employeeName = $user ? trim(($user->first_name ?? '') . ' ' . ($user->last_name ?? '')) : 'N/A';
+        $approver    = $this->userModel->getUserFullName($leave->approver_id);
+
+        $department   = $employee->department_id
+            ? $this->departmentsModel->getDepartmentById($employee->department_id)
+            : null;
+        $leaveBalance = $this->leaveBalanceModel->getLatestBalanceForEmployeeAndType(
+            $employee->id,
+            $leave->leave_type_id
+        );
+
+        $viewerContext = $this->getLeaveViewerContext($leave);
+
+        // Activity audit trail
+        $activities = $this->leaveActivitiesModel->getForLeave((int) $leave->id);
+        $pastRequests = $this->leavesModel->getPastRequestsForEmployee(
+            (int) $employee->id,
+            (int) $leave->id,
+            $leave->created_at ?? null
+        );
+
+        helper('form');
+
+        $view = $this->viewPrefix . 'leaves/leave_show';
+
+        $data = [
+            'leave'          => $leave,
+            'leaveType'      => $leaveType,
+            'employee'       => $employee,
+            'employeeName'   => $employeeName,
+            'department'     => $department,
+            'approver'       => $approver,
+            'leaveBalance'   => $leaveBalance,
+            'activities'     => $activities,
+            'pastRequests'   => $pastRequests,
+            'adminLink'      => $this->adminLink,
+        ] + $viewerContext;
+
+        return $this->render($view, $data);
     }
 
     /**
@@ -1313,6 +1502,7 @@ class LeavesController extends AdminController
         $data = [
             'leave' => $leave,
             'adminLink' => $this->adminLink,
+            'returnTo' => $this->request->getGet('return'),
         ];
 
         $view = $this->viewPrefix . 'leaves/_approval';
@@ -1343,6 +1533,7 @@ class LeavesController extends AdminController
         $data = [
             'leave' => $leave,
             'adminLink' => $this->adminLink,
+            'returnTo' => $this->request->getGet('return'),
         ];
 
         $view = $this->viewPrefix . 'leaves/_back_to_draft';
@@ -1377,18 +1568,22 @@ class LeavesController extends AdminController
         $updated = $this->leavesModel->updateToPending($hash_id);
 
         if ($updated) {
+            $this->recordLeaveActivity($leave, 'submitted', 'draft', 'pending');
+
+            $redirectUrl = $this->showRedirectUrl($hash_id);
+
             if ($isHtmx) {
                 echo alert('primary', lang('Hr.leaveRequestSubmitted'));
 
                 echo '<script>
                     setTimeout(() => {
-                        window.location.href = "' . $this->adminLink . '";
+                        window.location.href = "' . $redirectUrl . '";
                     }, 1100);
                 </script>';
 
                 exit(); // Important – stop output here for HTMX
             }
-            return redirect()->to($this->adminLink)->with('message', lang('Hr.leaveRequestSubmitted'));
+            return redirect()->to($redirectUrl)->with('message', lang('Hr.leaveRequestSubmitted'));
         } else {
             if ($isHtmx) {
                 echo alert('danger', lang('Hr.leaveRequestFailed'));
@@ -1516,6 +1711,7 @@ class LeavesController extends AdminController
         $data = [
             'leave' => $leave,
             'adminLink' => $this->adminLink,
+            'returnTo' => $this->request->getGet('return'),
         ];
 
         return $this->render($view,$data);
@@ -1624,6 +1820,7 @@ class LeavesController extends AdminController
             'leaveTypes'             => $leaveTypes,
             'documents'              => $documents,
             'adminLink'              => $this->adminLink,
+            'returnTo'               => $this->request->getGet('return'),
         ];
     
         return $this->render($view, $data);
@@ -1724,23 +1921,25 @@ class LeavesController extends AdminController
             return redirect()->to($this->adminLink)->with('error', lang('Hr.leaveRequestFailed'));
         }
 
-
+        $this->recordLeaveActivity($leave, 'edited', 'draft', 'draft');
 
         // SUCCESS
+        $redirectUrl = $this->showRedirectUrl($hash_id);
+
         if ($isHtmx) {
             echo alert('primary', lang('Hr.leaveRequestSaveToDraft'));
 
             echo '<script>
                 setTimeout(() => {
                     closeModal();
-                    window.location.href = "' . $this->adminLink . '";
+                    window.location.href = "' . $redirectUrl . '";
                 }, 1100);
             </script>';
 
             exit();
         }
 
-        return redirect()->to($this->adminLink)->with('message', lang('Hr.leaveRequestSaveToDraft'));
+        return redirect()->to($redirectUrl)->with('message', lang('Hr.leaveRequestSaveToDraft'));
     }
 
     /**
@@ -1874,6 +2073,7 @@ class LeavesController extends AdminController
         $data = [
             'leave' => $leave,
             'adminLink' => $this->adminLink,
+            'returnTo' => $this->request->getGet('return'),
         ];
 
         return $this->render($view,$data);
@@ -2580,18 +2780,22 @@ class LeavesController extends AdminController
         );
 
         if ($result['success']) {
+            $this->recordLeaveActivity($leave, 'approved', 'pending', 'approved');
+
+            $redirectUrl = $this->showRedirectUrl($hashId);
+
             if ($isHtmx) {
                 echo alert('primary', lang('Hr.successfullApproved'));
 
                 echo '<script>
                     setTimeout(() => {
-                        window.location.href = "' . $this->adminLink . '";
+                        window.location.href = "' . $redirectUrl . '";
                     }, 1100);
                 </script>';
 
                 exit(); // Important – stop output here for HTMX
             }
-            return redirect()->to($this->adminLink)->with('message', lang('Hr.successfullApproved'));
+            return redirect()->to($redirectUrl)->with('message', lang('Hr.successfullApproved'));
         }
 
         // Failed to approve
@@ -2625,18 +2829,22 @@ class LeavesController extends AdminController
 
         // Reject leave through model
         if ($this->leavesModel->rejectLeave($leave)) {
+            $this->recordLeaveActivity($leave, 'rejected', 'pending', 'rejected');
+
+            $redirectUrl = $this->showRedirectUrl($hashId);
+
             if ($isHtmx) {
                 echo alert('primary', lang('Hr.successfullRejected', [$leave->title]));
 
                 echo '<script>
                     setTimeout(() => {
-                        window.location.href = "' . $this->adminLink . '";
+                        window.location.href = "' . $redirectUrl . '";
                     }, 1100);
                 </script>';
 
                 exit(); // Important – stop output here for HTMX
             }
-            return redirect()->to($this->adminLink)->with('message', lang('Hr.successfullRejected', [$leave->title]));
+            return redirect()->to($redirectUrl)->with('message', lang('Hr.successfullRejected', [$leave->title]));
         }
 
         // Failed to reject
@@ -2672,18 +2880,22 @@ class LeavesController extends AdminController
 
         // Revert to draft through model
         if ($this->leavesModel->revertToDraft($leave, $comment, auth()->user()->id)) {
+            $this->recordLeaveActivity($leave, 'back_to_draft', 'pending', 'draft', $comment);
+
+            $redirectUrl = $this->showRedirectUrl($hashId);
+
             if ($isHtmx) {
                 echo alert('primary', lang('Hr.successfullConvertedToDraft', [$leave->title]));
 
                 echo '<script>
                     setTimeout(() => {
-                        window.location.href = "' . $this->adminLink . '";
+                        window.location.href = "' . $redirectUrl . '";
                     }, 1100);
                 </script>';
 
                 exit(); // Important – stop output here for HTMX
             }
-            return redirect()->to($this->adminLink)->with('message', lang('Hr.successfullConvertedToDraft', [$leave->title]));
+            return redirect()->to($redirectUrl)->with('message', lang('Hr.successfullConvertedToDraft', [$leave->title]));
         }
 
         // Failed to revert

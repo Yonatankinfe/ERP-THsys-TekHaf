@@ -3,16 +3,14 @@
 <?php $this->section('styles') ?>
 <style><?= file_get_contents(APPPATH . 'Modules/Tire/Views/assets/tire-master.css') ?></style>
 <style><?= file_get_contents(APPPATH . 'Modules/Tire/Views/assets/tire-assignment.css') ?></style>
+<style><?= file_get_contents(APPPATH . 'Modules/Tire/Views/assets/tire-show-refresh.css') ?></style>
 <?php $this->endSection() ?>
 <?php $this->section('main') ?>
 <?php
 /*
  * Translator with a graceful fallback.
- * CI4's lang() returns the key itself when a line is missing, so the
- * lang('Tire.x') ?? 'default' pattern never actually falls back. This
- * helper returns the inline English default instead, so the page can
- * never render a raw language key. Localise by merging the keys into
- * app/Language/{locale}/Tire.php.
+ * CI4's lang() returns the key itself when a line is missing, so this helper
+ * returns the inline English default instead and the page never renders a raw key.
  */
 $t = static function (string $key, string $default): string {
     $line = lang('Tire.' . $key);
@@ -80,17 +78,12 @@ $labels = [
     'tabCurrentAssignment' => $t('tabCurrentAssignment', 'Current assignment'),
     'tabAssignmentHistory' => $t('tabAssignmentHistory', 'Assignment history'),
     'tabActivity'   => $t('tabActivity', 'Activity'),
-    'identityTitle' => $t('identityTitle', 'Identity and status'),
     'locationTitle' => $t('locationTitle', 'Where it is kept'),
     'storageTitle'  => $t('storageTitle', 'Storage and record'),
     'itemTitle'     => $t('itemTitle', 'Inventory item'),
     'specTitle'     => $t('specTitle', 'Tire specification'),
     'limitsTitle'   => $t('limitsTitle', 'Limits and expectations'),
     'receiptTitle'  => $t('receiptTitle', 'Receipt'),
-    'serialLabel'   => $t('serialLabel', 'Serial number'),
-    'barcodeLabel'  => $t('barcodeLabel', 'Barcode'),
-    'statusLabel'   => $t('statusLabel', 'Lifecycle status'),
-    'conditionLabelLabel' => $t('conditionLabel', 'Condition'),
     'storeLocationLabel'  => $t('storeLocationLabel', 'Store location'),
     'noLocation'    => $t('noLocationLabel', 'No location'),
     'zoneLabel'     => $t('zoneLabel', 'Zone'),
@@ -136,6 +129,8 @@ $labels = [
     'latestPressureLabel' => $t('latestPressureLabel', 'Latest pressure'),
     'totalLifeLabel' => $t('totalLifeLabel', 'Total life recorded'),
     'treadUsedLabel' => $t('treadRemainingLabel', 'Tread remaining vs initial'),
+    'ofInitial'     => $t('ofInitial', 'of initial'),
+    'noReading'     => $t('noReading', 'No reading'),
     'remarksLabel'  => $t('remarksLabel', 'Remarks'),
     'historyTitle'  => $t('timelineTitle', 'Recent status changes'),
     'viewAll'       => $t('viewAllHistory', 'View all'),
@@ -146,10 +141,19 @@ $labels = [
     'copied'        => $t('copiedLabel', 'Copied!'),
     'backToList'    => $t('backToList', 'Back to Tire Master'),
     'editTire'      => $t('editTireLabel', 'Edit tire'),
-    'deactivate'    => lang('Tire.deactivate'),
-    'remove'        => lang('Tire.remove'),
-    'confirmDeactivate' => lang('Tire.deactivateThisTireConfirmation'),
-    'confirmRemove' => lang('Tire.removeTireConfirmation'),
+    /* New in the refresh — add to app/Language/{locale}/Tire.php to translate. */
+    'plyRatingCaption' => $t('plyRatingCaption', 'ply rating'),
+    'mmLeft'        => $t('mmLeft', 'mm left'),
+    'ofNew'         => $t('ofNew', 'of new'),
+    'withinLimit'   => $t('withinLimit', 'Within the storage limit'),
+    'notOnVehicle'  => $t('notOnVehicle', 'Not on a vehicle'),
+    'distanceTitle' => $t('distanceTitle', 'Distance on this tire'),
+    'atInstallTitle' => $t('atInstallTitle', 'At installation'),
+    'ofExpectedLife' => $t('ofExpectedLife', 'of expected life'),
+    'noRemarks'     => $t('noRemarks', 'No remarks added.'),
+    'treadBelowMin' => $t('treadBelowMin', 'Tread is at or below the minimum of %s mm. Plan a replacement.'),
+    'minTreadNote'  => $t('minTreadNote', 'Minimum tread'),
+    'currentTag'    => $t('currentTag', 'Current'),
 ];
 
 $systemUser = static fn (mixed $name, mixed $id): string => ($name !== null && $name !== '') ? (string) $name : (($id !== null && (int) $id !== 0) ? 'User #' . (int) $id : $labels['systemLabel']);
@@ -190,11 +194,50 @@ $relTimeForMini = static function (string $ts) use ($t): string {
     }
     return sprintf($t('activityDaysAgo', '%d d ago'), max(1, (int) floor($diff / 86400)));
 };
+
+/* ---- Refresh helpers ---------------------------------------------------- */
+
+/* One field = label + value. $html must already be escaped. */
+$field = static function (string $label, string $html, string $mod = ''): string {
+    $empty = $html === '—' || $html === '';
+    return '<div class="trs-field ' . $mod . '"><dt>' . esc($label) . '</dt><dd' . ($empty ? ' class="is-empty"' : '') . '>' . ($empty ? '—' : $html) . '</dd></div>';
+};
+
+/* Meter tone: higher usage = warmer. */
+$usageTone = static fn (?int $pct): string => $pct === null ? '' : ($pct >= 90 ? 'is-low' : ($pct >= 70 ? 'is-warn' : ''));
+
+/* Tread gauge tone: lower remaining tread = warmer. */
+$treadTone = 'is-ok';
+if ($treadPct !== null) {
+    $treadTone = $treadPct <= 25 ? 'is-low' : ($treadPct <= 50 ? 'is-warn' : 'is-ok');
+}
+$minTread = $tire->effective_minimum_truck_tread_mm ?? null;
+$belowMinTread = $minTread !== null && $tire->latest_tread_depth !== null && (float) $tire->latest_tread_depth <= (float) $minTread;
+
+$locationText = trim(($tire->warehouse_name ?? '') . ($tire->warehouse_location_name ? ' · ' . $tire->warehouse_location_name : ''), ' ·') ?: $labels['noLocation'];
+$supplierInitial = mb_strtoupper(mb_substr(trim((string) ($tire->supplier_name ?? '')), 0, 1)) ?: '?';
+
+/* Counts for the history card headers. */
+$statusCount = count($statusHistory);
+$statusCountLabel = $statusCount === 1 ? $t('changeOne', '1 change') : sprintf($t('changesCount', '%d changes'), $statusCount);
+$assignmentCount = count($assignmentHistory);
+$assignmentCountLabel = $assignmentCount === 1 ? $t('assignmentOne', '1 assignment') : sprintf($t('assignmentsCount', '%d assignments'), $assignmentCount);
+
+/* Total life vs expected distance (assignment meter). */
+$lifePct = null;
+if ($currentAssignment !== null && (float) ($tire->expected_distance_km ?? 0) > 0) {
+    $lifePct = (int) min(100, round(((float) $currentAssignment->display_total_life_km / (float) $tire->expected_distance_km) * 100));
+}
+
+/* Tab navigation: id => [icon, label]. Assignment and activity tabs are permission-gated below. */
+$navTab = static function (string $id, string $icon, string $label, bool $active = false) use ($tabId): string {
+    return '<li class="nav-item" role="presentation"><button class="nav-link' . ($active ? ' active' : '') . '" id="' . esc($tabId($id)) . '-tab" data-bs-toggle="tab" data-bs-target="#' . esc($tabId($id)) . '" type="button" role="tab"><i class="fas ' . $icon . '" aria-hidden="true"></i>' . esc($label) . '</button></li>';
+};
 ?>
 
 <main class="tm-master tm-detail-page">
     <?php /* ------- Tire identity and actions ------------------------------ */ ?>
-    <header class="tmd-hero tm-surface mb-3">
+    <header class="tmd-hero mb-3">
         <div class="tmd-hero-main">
             <a class="tmd-back-link" href="<?= url_to('tire-master-list') ?>"><i class="fas fa-arrow-left" aria-hidden="true"></i> <?= esc($labels['backToList']) ?></a>
             <div class="d-flex align-items-center flex-wrap gap-2">
@@ -216,8 +259,6 @@ $relTimeForMini = static function (string $ts) use ($t): string {
         </div>
         <div class="tmd-hero-actions">
             <?php if ($canEdit): ?><a class="btn btn-primary tmf-hero-btn" href="<?= url_to('tire-master-edit', $tire->hash_id) ?>"><i class="fas fa-pen" aria-hidden="true"></i> <?= esc($labels['editTire']) ?></a><?php endif; ?>
-            <?php if ($canEdit && $tire->is_active): ?><?= form_open(url_to('tire-master-deactivate', $tire->hash_id), ['class' => 'tmd-form-inline', 'onsubmit' => "return confirm('" . esc($labels['confirmDeactivate']) . "')"]) ?><?= csrf_field() ?><button class="btn btn-outline-secondary tmf-hero-btn" type="submit"><i class="fas fa-pause" aria-hidden="true"></i> <?= esc($labels['deactivate']) ?></button><?= form_close() ?><?php endif; ?>
-            <?php if ($canDelete): ?><?= form_open(url_to('tire-master-delete', $tire->hash_id), ['class' => 'tmd-form-inline', 'onsubmit' => "return confirm('" . esc($labels['confirmRemove']) . "')"]) ?><?= csrf_field() ?><button class="btn btn-outline-danger tmf-hero-btn" type="submit"><i class="fas fa-trash-can" aria-hidden="true"></i> <?= esc($labels['remove']) ?></button><?= form_close() ?><?php endif; ?>
         </div>
     </header>
 
@@ -228,222 +269,335 @@ $relTimeForMini = static function (string $ts) use ($t): string {
     <div class="tmd-layout">
         <?php /* ------- Main column: tabbed details ------------------------- */ ?>
         <div class="tmd-main">
-            <div class="tm-surface tmd-tabs-surface">
+            <div class="tmd-tab-navigation">
                 <div class="tmf-form-tabs" id="tire-detail-tabs" role="tablist">
                     <ul class="nav">
-                    <li class="nav-item" role="presentation"><button class="nav-link active" id="<?= esc($tabId('general')) ?>-tab" data-bs-toggle="tab" data-bs-target="#<?= esc($tabId('general')) ?>" type="button" role="tab"><?= esc($labels['tabGeneral']) ?></button></li>
-                    <li class="nav-item" role="presentation"><button class="nav-link" id="<?= esc($tabId('specification')) ?>-tab" data-bs-toggle="tab" data-bs-target="#<?= esc($tabId('specification')) ?>" type="button" role="tab"><?= esc($labels['tabSpecification']) ?></button></li>
-                    <li class="nav-item" role="presentation"><button class="nav-link" id="<?= esc($tabId('receipt')) ?>-tab" data-bs-toggle="tab" data-bs-target="#<?= esc($tabId('receipt')) ?>" type="button" role="tab"><?= esc($labels['tabSupplier']) ?></button></li>
-                    <li class="nav-item" role="presentation"><button class="nav-link" id="<?= esc($tabId('measurement')) ?>-tab" data-bs-toggle="tab" data-bs-target="#<?= esc($tabId('measurement')) ?>" type="button" role="tab"><?= esc($labels['tabMeasure']) ?></button></li>
-                    <?php if ($canViewAssignments): ?><li class="nav-item" role="presentation"><button class="nav-link" id="<?= esc($tabId('current-assignment')) ?>-tab" data-bs-toggle="tab" data-bs-target="#<?= esc($tabId('current-assignment')) ?>" type="button" role="tab"><?= esc($labels['tabCurrentAssignment']) ?></button></li>
-                    <li class="nav-item" role="presentation"><button class="nav-link" id="<?= esc($tabId('assignment-history')) ?>-tab" data-bs-toggle="tab" data-bs-target="#<?= esc($tabId('assignment-history')) ?>" type="button" role="tab"><?= esc($labels['tabAssignmentHistory']) ?></button></li><?php endif; ?>
-                    <li class="nav-item" role="presentation"><button class="nav-link" id="<?= esc($tabId('history')) ?>-tab" data-bs-toggle="tab" data-bs-target="#<?= esc($tabId('history')) ?>" type="button" role="tab"><?= esc($labels['tabHistory']) ?></button></li>
-                    <?php if ($canViewTireActivity): ?><li class="nav-item" role="presentation"><button class="nav-link" id="<?= esc($tabId('activity')) ?>-tab" data-bs-toggle="tab" data-bs-target="#<?= esc($tabId('activity')) ?>" type="button" role="tab"><?= esc($labels['tabActivity']) ?></button></li><?php endif; ?>
+                        <?= $navTab('general', 'fa-id-card', $labels['tabGeneral'], true) ?>
+                        <?= $navTab('specification', 'fa-circle-dot', $labels['tabSpecification']) ?>
+                        <?= $navTab('receipt', 'fa-truck-ramp-box', $labels['tabSupplier']) ?>
+                        <?= $navTab('measurement', 'fa-ruler-horizontal', $labels['tabMeasure']) ?>
+                        <?php if ($canViewAssignments): ?>
+                            <?= $navTab('current-assignment', 'fa-truck-moving', $labels['tabCurrentAssignment']) ?>
+                            <?= $navTab('assignment-history', 'fa-clock-rotate-left', $labels['tabAssignmentHistory']) ?>
+                        <?php endif; ?>
+                        <?= $navTab('history', 'fa-diagram-project', $labels['tabHistory']) ?>
+                        <?php if ($canViewTireActivity): ?><?= $navTab('activity', 'fa-bolt', $labels['tabActivity']) ?><?php endif; ?>
                     </ul>
                 </div>
+            </div>
+            <div class="tmd-tabs-surface">
                 <div class="tab-content tmd-tab-content">
 
                     <?php /* ----- General ----------------------------------- */ ?>
                     <div class="tab-pane fade show active" id="<?= esc($tabId('general')) ?>" role="tabpanel">
-                        <section class="tmd-block">
-                            <div class="tmd-block-head"><span class="tm-panel-icon"><i class="fas fa-id-card" aria-hidden="true"></i></span><h3><?= esc($labels['identityTitle']) ?></h3></div>
-                            <div class="row g-2">
-                                <div class="col-md-4"><div class="tm-detail-item"><small class="tmd-info-label"><?= esc($labels['serialLabel']) ?></small><div class="tmd-value tmd-value--mono"><?= esc($tire->serial_no) ?></div></div></div>
-                                <div class="col-md-4"><div class="tm-detail-item"><small class="tmd-info-label"><?= esc($labels['barcodeLabel']) ?></small><div class="tmd-value tmd-value--mono"><?= $formatValue($tire->barcode) ?></div></div></div>
-                                <div class="col-md-4"><div class="tm-detail-item"><small class="tmd-info-label"><?= esc($labels['statusLabel']) ?></small><div class="tmd-value"><span class="tm-status-badge <?= esc($statusTone) ?>"><?= esc($statusLabel($tire->lifecycle_status)) ?></span></div></div></div>
-                                <div class="col-md-4"><div class="tm-detail-item"><small class="tmd-info-label"><?= esc($labels['conditionLabelLabel']) ?></small><div class="tmd-value"><span class="tm-status-badge <?= esc($conditionToneOf($tire->condition_status)) ?>"><?= esc($conditionLabel($tire->condition_status)) ?></span></div></div></div>
-                                <div class="col-md-4"><div class="tm-detail-item"><small class="tmd-info-label"><?= esc($labels['recordActiveLabel']) ?></small><div class="tmd-value"><?= esc($tire->is_active ? $labels['activeLabel'] : $labels['inactiveLabel']) ?></div></div></div>
-                                <div class="col-md-4"><div class="tm-detail-item"><small class="tmd-info-label"><?= esc($labels['createdLabel']) ?></small><div class="tmd-value"><?= $formatValue($tire->created_at) ?></div></div></div>
-                                <div class="col-md-4"><div class="tm-detail-item"><small class="tmd-info-label"><?= esc($labels['updatedLabel']) ?></small><div class="tmd-value"><?= $formatValue($tire->updated_at) ?></div></div></div>
-                            </div>
-                        </section>
-
-                        <section class="tmd-block">
-                            <div class="tmd-block-head"><span class="tm-panel-icon"><i class="fas fa-warehouse" aria-hidden="true"></i></span><h3><?= esc($labels['locationTitle']) ?></h3></div>
-                            <div class="tmd-tile-strip mb-2"><strong class="tmd-location-name"><?= esc(trim(($tire->warehouse_name ?? '') . ($tire->warehouse_location_name ? ' · ' . $tire->warehouse_location_name : ''), ' ·') ?: $labels['noLocation']) ?></strong></div>
-                            <div class="row g-2">
-                                <div class="col-md-3"><div class="tm-detail-item"><small class="tmd-info-label"><?= esc($labels['zoneLabel']) ?></small><div class="tmd-value"><?= $formatValue($tire->location_zone_identifier ?? null) ?></div></div></div>
-                                <div class="col-md-3"><div class="tm-detail-item"><small class="tmd-info-label"><?= esc($labels['typeLabel']) ?></small><div class="tmd-value"><?= $formatValue($tire->location_type ?? null) ?></div></div></div>
-                                <div class="col-md-3"><div class="tm-detail-item"><small class="tmd-info-label"><?= esc($labels['capacityLabel']) ?></small><div class="tmd-value"><?= $formatValue($locationCapacity) ?></div></div></div>
-                                <div class="col-md-3"><div class="tm-detail-item"><small class="tmd-info-label"><?= esc($labels['occupancyLabel']) ?></small><div class="tmd-value"><?= $formatValue($locationOccupancy) ?></div>
-                                    <?php if ($occupancyPct !== null): ?><div class="tmd-meter" role="img" aria-label="<?= esc($occupancyPct) ?>%"><span class="tmd-meter-fill is-blue" style="width: <?= $occupancyPct ?>%"></span></div><?php endif; ?>
-                                </div></div>
-                                <div class="col-md-6"><div class="tm-detail-item"><small class="tmd-info-label"><?= esc($t('locationStatusLabel', 'Location status')) ?></small><div class="tmd-value"><?= $formatValue(isset($tire->location_is_active) ? ((bool) $tire->location_is_active ? $labels['activeLabel'] : $labels['inactiveLabel']) : null) ?></div></div></div>
-                            </div>
-                        </section>
-
-                        <section class="tmd-block">
-                            <div class="tmd-block-head"><span class="tm-panel-icon"><i class="fas fa-hourglass-half" aria-hidden="true"></i></span><h3><?= esc($labels['storageTitle']) ?></h3></div>
-                            <div class="tmd-storage-summary">
-                                <div class="tmd-storage-heading">
-                                    <div><span><?= esc($labels['storageDurationLabel']) ?></span><strong><?= $tire->storage_days === null ? '—' : esc(number_format((int) $tire->storage_days) . ' ' . $t('daysUnit', 'days')) ?></strong></div>
-                                    <span class="tm-status-badge <?= $tire->long_storage_flag ? 'amber' : 'green' ?>"><?= esc($tire->long_storage_flag ? $t('yesLabel', 'Yes — approval required') : $t('noLabel', 'No')) ?></span>
+                        <div class="trs-sheet">
+                            <div class="trs-band">
+                                <div class="trs-band-cell">
+                                    <div class="trs-band-label"><i class="fas <?= $isInstalled ? 'fa-truck-moving' : 'fa-warehouse' ?>" aria-hidden="true"></i><?= esc($isInstalled ? $labels['installTitle'] : $labels['locationTitle']) ?></div>
+                                    <div class="trs-band-value"><?= esc($isInstalled
+                                        ? (trim(implode(' · ', array_filter([$tire->current_vehicle_plate_number ?? '', $tire->current_position_position_code ?? ''])), ' ·') ?: '—')
+                                        : $locationText) ?></div>
+                                    <?php if (! $isInstalled && ($tire->location_zone_identifier ?? '') !== ''): ?><div class="trs-band-note"><?= esc($labels['zoneLabel']) ?> <?= esc($tire->location_zone_identifier) ?></div><?php endif; ?>
                                 </div>
-                                <?php if ($storagePct !== null): ?><div class="tmd-meter mt-2"><span class="tmd-meter-fill is-<?= esc($storageTone) ?>" style="width: <?= $storagePct ?>%"></span></div><?php endif; ?>
-                                <div class="tmd-storage-limit"><?= esc($labels['longStorageLimitLabel']) ?>: <?= esc(number_format($longStorageDays) . ' ' . $t('daysUnit', 'days')) ?></div>
-                            </div>
-                        </section>
-
-                        <?php if ($isInstalled): ?>
-                            <section class="tmd-install-strip">
-                                <div class="tmd-block-head"><span class="tmd-install-icon"><i class="fas fa-truck-moving" aria-hidden="true"></i></span><h3><?= esc($labels['installTitle']) ?></h3></div>
-                                <div class="row g-2">
-                                    <div class="col-md-5"><div class="tmd-install-item"><small><?= esc($labels['vehicleLabel']) ?></small><strong><?= esc(trim(implode(' · ', array_filter([$tire->current_vehicle_plate_number ?? '', trim(($tire->current_vehicle_brand ?? '') . ' ' . ($tire->current_vehicle_model ?? ''))])) ?: '—')) ?></strong></div></div>
-                                    <div class="col-md-4"><div class="tmd-install-item"><small><?= esc($labels['positionLabel']) ?></small><strong><?= esc(trim(implode(' · ', array_filter([$tire->current_position_asset_type ?? '', $tire->current_position_position_code ?? '', $tire->current_position_axle_type ?? '', $tire->current_position_side ?? ''])) ?: '—')) ?></strong></div></div>
-                                    <div class="col-md-3"><div class="tmd-install-item"><small><?= esc($labels['installedDateLabel']) ?></small><strong><?= $formatValue($tire->installed_date) ?></strong></div></div>
-                                    <div class="col-md-3"><div class="tmd-install-item"><small><?= esc($labels['odometerLabel']) ?></small><strong><?= $tire->installed_odometer_km === null ? '—' : esc(number_format((float) $tire->installed_odometer_km, 2) . ' km') ?></strong></div></div>
+                                <div class="trs-band-cell tone-<?= $tire->long_storage_flag ? 'amber' : 'blue' ?>">
+                                    <div class="trs-band-label"><i class="fas fa-hourglass-half" aria-hidden="true"></i><?= esc($labels['storageDurationLabel']) ?></div>
+                                    <div class="trs-band-value"><?= $tire->storage_days === null ? '—' : esc(number_format((int) $tire->storage_days)) . '<small>' . esc($t('daysUnit', 'days')) . '</small>' ?></div>
+                                    <div class="trs-band-note"><?= $tire->long_storage_flag ? esc($t('yesLabel', 'Yes — approval required')) : esc($labels['withinLimit']) ?></div>
                                 </div>
+                                <div class="trs-band-cell tone-<?= $tire->is_active ? 'green' : 'gray' ?>">
+                                    <div class="trs-band-label"><i class="fas fa-circle-check" aria-hidden="true"></i><?= esc($labels['recordActiveLabel']) ?></div>
+                                    <div class="trs-band-value"><?= esc($tire->is_active ? $labels['activeLabel'] : $labels['inactiveLabel']) ?></div>
+                                    <div class="trs-band-note"><?= esc($labels['updatedLabel']) ?> <?= $formatValue($tire->updated_at) ?></div>
+                                </div>
+                            </div>
+
+                            <section class="trs-section">
+                                <div class="trs-h"><i class="fas fa-warehouse" aria-hidden="true"></i><h3><?= esc($labels['locationTitle']) ?></h3></div>
+                                <dl class="trs-grid trs-grid--4">
+                                    <?= $field($labels['storeLocationLabel'], esc($locationText), 'is-wide') ?>
+                                    <?= $field($labels['zoneLabel'], $formatValue($tire->location_zone_identifier ?? null)) ?>
+                                    <?= $field($labels['typeLabel'], $formatValue($tire->location_type ?? null)) ?>
+                                    <?= $field($t('locationStatusLabel', 'Location status'), $formatValue(isset($tire->location_is_active) ? ((bool) $tire->location_is_active ? $labels['activeLabel'] : $labels['inactiveLabel']) : null)) ?>
+                                    <?= $field($labels['capacityLabel'], $formatValue($locationCapacity)) ?>
+                                </dl>
+                                <?php if ($occupancyPct !== null): ?>
+                                    <div class="trs-meter <?= $usageTone($occupancyPct) ?>" role="img" aria-label="<?= esc($labels['occupancyLabel']) ?> <?= $occupancyPct ?>%"><span style="width: <?= $occupancyPct ?>%"></span></div>
+                                    <div class="trs-meter-legend"><span><?= esc($labels['occupancyLabel']) ?>: <?= esc($locationOccupancy) ?> / <?= esc($locationCapacity) ?></span><span><?= $occupancyPct ?>%</span></div>
+                                <?php endif; ?>
                             </section>
-                        <?php endif; ?>
+
+                            <section class="trs-section">
+                                <div class="trs-h"><i class="fas fa-hourglass-half" aria-hidden="true"></i><h3><?= esc($labels['storageTitle']) ?></h3>
+                                    <span class="trs-h-aside tm-status-badge <?= $tire->long_storage_flag ? 'amber' : 'green' ?>"><?= esc($tire->long_storage_flag ? lang('Tire.longStored') : $t('noLabel', 'No')) ?></span></div>
+                                <?php if ($storagePct !== null): ?>
+                                    <div class="trs-meter <?= $usageTone($storagePct) ?>"><span style="width: <?= $storagePct ?>%"></span></div>
+                                    <div class="trs-meter-legend"><span><?= esc(number_format((int) $tire->storage_days)) ?> <?= esc($t('daysUnit', 'days')) ?></span><span><?= esc($labels['longStorageLimitLabel']) ?>: <?= esc(number_format($longStorageDays)) ?> <?= esc($t('daysUnit', 'days')) ?></span></div>
+                                <?php endif; ?>
+                                <dl class="trs-grid trs-grid--2" style="margin-top: 18px">
+                                    <?= $field($labels['createdLabel'], $formatValue($tire->created_at)) ?>
+                                    <?= $field($labels['updatedLabel'], $formatValue($tire->updated_at)) ?>
+                                </dl>
+                            </section>
+
+                            <?php if ($isInstalled): ?>
+                                <section class="trs-section trs-section--wash">
+                                    <div class="trs-h"><i class="fas fa-truck-moving" aria-hidden="true"></i><h3><?= esc($labels['installTitle']) ?></h3></div>
+                                    <dl class="trs-grid trs-grid--4">
+                                        <?= $field($labels['vehicleLabel'], esc(trim(implode(' · ', array_filter([$tire->current_vehicle_plate_number ?? '', trim(($tire->current_vehicle_brand ?? '') . ' ' . ($tire->current_vehicle_model ?? ''))])) ?: '—'))) ?>
+                                        <?= $field($labels['positionLabel'], esc(trim(implode(' · ', array_filter([$tire->current_position_asset_type ?? '', $tire->current_position_position_code ?? '', $tire->current_position_axle_type ?? '', $tire->current_position_side ?? ''])) ?: '—'))) ?>
+                                        <?= $field($labels['installedDateLabel'], $formatValue($tire->installed_date)) ?>
+                                        <?= $field($labels['odometerLabel'], $tire->installed_odometer_km === null ? '—' : esc(number_format((float) $tire->installed_odometer_km, 2) . ' km')) ?>
+                                    </dl>
+                                </section>
+                            <?php endif; ?>
+                        </div>
                     </div>
 
                     <?php /* ----- Specification -------------------------------- */ ?>
                     <div class="tab-pane fade" id="<?= esc($tabId('specification')) ?>" role="tabpanel">
-                        <section class="tmd-block">
-                            <div class="tmd-block-head"><span class="tm-panel-icon"><i class="fas fa-boxes-stacked" aria-hidden="true"></i></span><h3><?= esc($labels['itemTitle']) ?></h3></div>
-                            <div class="row g-2">
-                                <div class="col-md-4"><div class="tm-detail-item"><small class="tmd-info-label"><?= esc($labels['itemCodeLabel']) ?></small><div class="tmd-value tmd-value--mono"><?= $formatValue($tire->item_code) ?></div></div></div>
-                                <div class="col-md-4"><div class="tm-detail-item"><small class="tmd-info-label"><?= esc($labels['itemNameLabel']) ?></small><div class="tmd-value"><?= $formatValue($tire->item_title) ?></div></div></div>
-                                <div class="col-md-4"><div class="tm-detail-item"><small class="tmd-info-label"><?= esc($labels['itemCategoryLabel']) ?></small><div class="tmd-value"><?= $formatValue($tire->item_category_name ?? $tire->category_type) ?></div></div></div>
+                        <div class="trs-sheet">
+                            <div class="trs-plate">
+                                <div>
+                                    <p class="trs-plate-brand"><span><?= esc($tire->brand_name ?? '—') ?></span><?php if (($tire->brand_category ?? '') !== ''): ?><span class="trs-chip"><?= esc($tire->brand_category) ?></span><?php endif; ?></p>
+                                    <h3 class="trs-plate-size"><?= esc($tire->tire_size ?: '—') ?></h3>
+                                    <?php if (($tire->pattern ?? '') !== '' || ($tire->tube_type ?? '') !== ''): ?>
+                                        <div class="trs-chips">
+                                            <?php if (($tire->pattern ?? '') !== ''): ?><span class="trs-chip"><i class="fas fa-grip-lines-vertical" aria-hidden="true"></i><?= esc($tire->pattern) ?></span><?php endif; ?>
+                                            <?php if (($tire->tube_type ?? '') !== ''): ?><span class="trs-chip"><i class="fas fa-ring" aria-hidden="true"></i><?= esc($tire->tube_type) ?></span><?php endif; ?>
+                                        </div>
+                                    <?php endif; ?>
+                                </div>
+                                <?php if ($tire->ply_rating !== null && $tire->ply_rating !== ''): ?>
+                                    <div class="trs-plate-ply"><strong><?= esc($tire->ply_rating) ?></strong><span><?= esc($labels['plyRatingCaption']) ?></span></div>
+                                <?php endif; ?>
                             </div>
-                        </section>
 
-                        <section class="tmd-block">
-                            <div class="tmd-block-head"><span class="tm-panel-icon"><i class="fas fa-circle-dot" aria-hidden="true"></i></span><h3><?= esc($labels['specTitle']) ?></h3></div>
-                            <div class="tmd-tile-strip mb-2"><strong class="tmd-location-name"><?= esc(trim(($tire->brand_name ?? '') . ' · ' . ($tire->tire_size ?? '') . ' · ' . ($tire->ply_rating ?? '') . ' PR', ' ·') ?: '—') ?></strong></div>
-                            <div class="row g-2">
-                                <div class="col-md-3"><div class="tm-detail-item"><small class="tmd-info-label"><?= esc($labels['brandLabel']) ?></small><div class="tmd-value"><?= $formatValue($tire->brand_name) ?></div></div></div>
-                                <div class="col-md-3"><div class="tm-detail-item"><small class="tmd-info-label"><?= esc($labels['brandCategoryLabel']) ?></small><div class="tmd-value"><?= $formatValue($tire->brand_category) ?></div></div></div>
-                                <div class="col-md-3"><div class="tm-detail-item"><small class="tmd-info-label"><?= esc($labels['sizeLabel']) ?></small><div class="tmd-value"><?= $formatValue($tire->tire_size) ?></div></div></div>
-                                <div class="col-md-3"><div class="tm-detail-item"><small class="tmd-info-label"><?= esc($labels['plyLabel']) ?></small><div class="tmd-value"><?= $tire->ply_rating === null ? '—' : esc($tire->ply_rating . ' PR') ?></div></div></div>
-                                <div class="col-md-3"><div class="tm-detail-item"><small class="tmd-info-label"><?= esc($labels['patternLabel']) ?></small><div class="tmd-value"><?= $formatValue($tire->pattern) ?></div></div></div>
-                                <div class="col-md-3"><div class="tm-detail-item"><small class="tmd-info-label"><?= esc($labels['tubeLabel']) ?></small><div class="tmd-value"><?= $formatValue($tire->tube_type) ?></div></div></div>
-                                <div class="col-12"><div class="tm-detail-item"><small class="tmd-info-label"><?= esc($labels['specDescLabel']) ?></small><div class="tmd-value"><?= $formatValue($tire->tire_type_description) ?></div></div></div>
-                            </div>
-                        </section>
+                            <section class="trs-section">
+                                <div class="trs-h"><i class="fas fa-circle-dot" aria-hidden="true"></i><h3><?= esc($labels['specTitle']) ?></h3></div>
+                                <dl class="trs-grid trs-grid--4">
+                                    <?= $field($labels['brandLabel'], $formatValue($tire->brand_name)) ?>
+                                    <?= $field($labels['brandCategoryLabel'], $formatValue($tire->brand_category)) ?>
+                                    <?= $field($labels['sizeLabel'], $formatValue($tire->tire_size)) ?>
+                                    <?= $field($labels['plyLabel'], $tire->ply_rating === null ? '—' : esc($tire->ply_rating . ' PR')) ?>
+                                    <?= $field($labels['patternLabel'], $formatValue($tire->pattern)) ?>
+                                    <?= $field($labels['tubeLabel'], $formatValue($tire->tube_type)) ?>
+                                    <?= $field($labels['specDescLabel'], $formatValue($tire->tire_type_description), 'is-wide') ?>
+                                </dl>
+                            </section>
 
-                        <section class="tmd-block">
-                            <div class="tmd-block-head"><span class="tm-panel-icon"><i class="fas fa-gauge-high" aria-hidden="true"></i></span><h3><?= esc($labels['limitsTitle']) ?></h3></div>
-                            <div class="row g-2">
-                                <div class="col-md-3"><div class="tm-detail-item"><small class="tmd-info-label"><?= esc($labels['pressureLabel']) ?></small><div class="tmd-value"><?= $tire->effective_standard_pressure === null ? '—' : esc($tire->effective_standard_pressure . ' bar') ?></div></div></div>
-                                <div class="col-md-3"><div class="tm-detail-item"><small class="tmd-info-label"><?= esc($labels['expectedLabel']) ?></small><div class="tmd-value"><?= $tire->expected_distance_km === null ? '—' : esc(number_format((float) $tire->expected_distance_km) . ' km') ?></div></div></div>
-                                <div class="col-md-3"><div class="tm-detail-item"><small class="tmd-info-label"><?= esc($labels['minTruckLabel']) ?></small><div class="tmd-value"><?= $tire->effective_minimum_truck_tread_mm === null ? '—' : esc($tire->effective_minimum_truck_tread_mm . ' mm') ?></div></div></div>
-                                <div class="col-md-3"><div class="tm-detail-item"><small class="tmd-info-label"><?= esc($labels['minTrailerLabel']) ?></small><div class="tmd-value"><?= $tire->effective_minimum_trailer_tread_mm === null ? '—' : esc($tire->effective_minimum_trailer_tread_mm . ' mm') ?></div></div></div>
-                            </div>
-                        </section>
+                            <section class="trs-section">
+                                <div class="trs-h"><i class="fas fa-gauge-high" aria-hidden="true"></i><h3><?= esc($labels['limitsTitle']) ?></h3></div>
+                                <dl class="trs-grid trs-grid--4">
+                                    <?= $field($labels['pressureLabel'], $tire->effective_standard_pressure === null ? '—' : esc($tire->effective_standard_pressure . ' bar')) ?>
+                                    <?= $field($labels['expectedLabel'], $tire->expected_distance_km === null ? '—' : esc(number_format((float) $tire->expected_distance_km) . ' km')) ?>
+                                    <?= $field($labels['minTruckLabel'], $tire->effective_minimum_truck_tread_mm === null ? '—' : esc($tire->effective_minimum_truck_tread_mm . ' mm')) ?>
+                                    <?= $field($labels['minTrailerLabel'], $tire->effective_minimum_trailer_tread_mm === null ? '—' : esc($tire->effective_minimum_trailer_tread_mm . ' mm')) ?>
+                                </dl>
+                            </section>
+
+                            <section class="trs-section trs-section--wash">
+                                <div class="trs-h"><i class="fas fa-boxes-stacked" aria-hidden="true"></i><h3><?= esc($labels['itemTitle']) ?></h3></div>
+                                <dl class="trs-grid">
+                                    <?= $field($labels['itemCodeLabel'], $formatValue($tire->item_code), 'is-mono') ?>
+                                    <?= $field($labels['itemNameLabel'], $formatValue($tire->item_title)) ?>
+                                    <?= $field($labels['itemCategoryLabel'], $formatValue($tire->item_category_name ?? $tire->category_type)) ?>
+                                </dl>
+                            </section>
+                        </div>
                     </div>
 
                     <?php /* ----- Supplier and receipt -------------------------- */ ?>
                     <div class="tab-pane fade" id="<?= esc($tabId('receipt')) ?>" role="tabpanel">
-                        <section class="tmd-block">
-                            <div class="tmd-block-head"><span class="tm-panel-icon"><i class="fas fa-industry" aria-hidden="true"></i></span><h3><?= esc($labels['supplierTitle']) ?></h3><span class="tm-status-badge <?= isset($tire->supplier_is_active) && ! (bool) $tire->supplier_is_active ? 'red' : 'green' ?> ms-auto"><?= esc($supplierStatus ?? '—') ?></span></div>
-                            <div class="tmd-tile-strip mb-2"><strong class="tmd-location-name"><?= esc($tire->supplier_name ?? '—') ?></strong></div>
-                            <div class="row g-2">
-                                <div class="col-md-4"><div class="tm-detail-item"><small class="tmd-info-label"><?= esc(lang('Tire.supplierCode')) ?></small><div class="tmd-value tmd-value--mono"><?= $formatValue($tire->supplier_code ?? null) ?></div></div></div>
-                                <div class="col-md-4"><div class="tm-detail-item"><small class="tmd-info-label"><?= esc(lang('Tire.supplierTin')) ?></small><div class="tmd-value tmd-value--mono"><?= $formatValue($tire->supplier_tin ?? null) ?></div></div></div>
-                                <div class="col-md-4"><div class="tm-detail-item"><small class="tmd-info-label"><?= esc(lang('Tire.supplierContactPerson')) ?></small><div class="tmd-value"><?= $formatValue($tire->supplier_contact_person ?? null) ?></div></div></div>
-                                <div class="col-md-4"><div class="tm-detail-item"><small class="tmd-info-label"><i class="fas fa-phone tmd-inline-icon" aria-hidden="true"></i><?= esc(lang('Tire.supplierPhone')) ?></small><div class="tmd-value"><?= $formatValue($tire->supplier_phone ?? null) ?></div></div></div>
-                                <div class="col-md-4"><div class="tm-detail-item"><small class="tmd-info-label"><i class="fas fa-envelope tmd-inline-icon" aria-hidden="true"></i><?= esc(lang('Tire.supplierEmail')) ?></small><div class="tmd-value"><?= $formatValue($tire->supplier_email ?? null) ?></div></div></div>
-                                <div class="col-md-4"><div class="tm-detail-item"><small class="tmd-info-label"><i class="fas fa-location-dot tmd-inline-icon" aria-hidden="true"></i><?= esc(lang('Tire.supplierAddress')) ?></small><div class="tmd-value"><?= $supplierAddress !== '' ? esc($supplierAddress) : '—' ?></div></div></div>
-                            </div>
-                        </section>
+                        <div class="trs-sheet">
+                            <section class="trs-section">
+                                <div class="trs-party">
+                                    <span class="trs-avatar" aria-hidden="true"><?= esc($supplierInitial) ?></span>
+                                    <div>
+                                        <h3 class="trs-party-name"><?= esc($tire->supplier_name ?? '—') ?></h3>
+                                        <p class="trs-party-meta"><?= esc(trim(implode(' · ', array_filter([$tire->supplier_code ?? '', ! empty($tire->supplier_tin) ? 'TIN ' . $tire->supplier_tin : ''])))) ?></p>
+                                    </div>
+                                    <span class="tm-status-badge <?= isset($tire->supplier_is_active) && ! (bool) $tire->supplier_is_active ? 'red' : 'green' ?> ms-auto"><?= esc($supplierStatus ?? '—') ?></span>
+                                </div>
+                                <dl class="trs-grid trs-grid--2" style="margin-bottom: 14px">
+                                    <?= $field(lang('Tire.supplierContactPerson'), $formatValue($tire->supplier_contact_person ?? null)) ?>
+                                    <?= $field(lang('Tire.supplierAddress'), $supplierAddress !== '' ? esc($supplierAddress) : '—') ?>
+                                </dl>
+                                <div class="trs-contact">
+                                    <?php if (! empty($tire->supplier_phone)): ?><div class="trs-contact-item"><i class="fas fa-phone" aria-hidden="true"></i><div><small><?= esc(lang('Tire.supplierPhone')) ?></small><strong><a class="text-reset text-decoration-none" href="tel:<?= esc(preg_replace('/[^\d+]/', '', (string) $tire->supplier_phone)) ?>"><?= esc($tire->supplier_phone) ?></a></strong></div></div><?php endif; ?>
+                                    <?php if (! empty($tire->supplier_email)): ?><div class="trs-contact-item"><i class="fas fa-envelope" aria-hidden="true"></i><div><small><?= esc(lang('Tire.supplierEmail')) ?></small><strong><a class="text-reset text-decoration-none" href="mailto:<?= esc($tire->supplier_email) ?>"><?= esc($tire->supplier_email) ?></a></strong></div></div><?php endif; ?>
+                                </div>
+                            </section>
 
-                        <section class="tmd-block">
-                            <div class="tmd-block-head"><span class="tm-panel-icon"><i class="fas fa-receipt" aria-hidden="true"></i></span><h3><?= esc($labels['receiptTitle']) ?></h3></div>
-                            <div class="row g-2">
-                                <div class="col-md-4"><div class="tm-detail-item"><small class="tmd-info-label"><?= esc($labels['sourceLabel']) ?></small><div class="tmd-value"><?= $formatValue($tire->source_type) ?></div></div></div>
-                                <div class="col-md-4"><div class="tm-detail-item"><small class="tmd-info-label"><?= esc($labels['referenceLabel']) ?></small><div class="tmd-value"><?= $formatValue($tire->source_reference) ?></div></div></div>
-                                <div class="col-md-4"><div class="tm-detail-item"><small class="tmd-info-label"><?= esc($labels['grItemLabel']) ?></small><div class="tmd-value"><?= $formatValue($tire->goods_receiving_item_id) ?></div></div></div>
-                                <div class="col-md-4"><div class="tm-detail-item"><small class="tmd-info-label"><?= esc($labels['manufactureLabel']) ?></small><div class="tmd-value"><?= $formatValue($tire->manufacture_date) ?></div></div></div>
-                                <div class="col-md-4"><div class="tm-detail-item"><small class="tmd-info-label"><?= esc($labels['purchaseDateLabel']) ?></small><div class="tmd-value"><?= $formatValue($tire->purchase_date) ?></div></div></div>
-                                <div class="col-md-4"><div class="tm-detail-item"><small class="tmd-info-label"><?= esc($labels['receivedLabel']) ?></small><div class="tmd-value"><?= $formatValue($tire->received_date) ?></div></div></div>
-                            </div>
+                            <section class="trs-section">
+                                <div class="trs-h"><i class="fas fa-receipt" aria-hidden="true"></i><h3><?= esc($labels['receiptTitle']) ?></h3></div>
+                                <dl class="trs-grid">
+                                    <?= $field($labels['sourceLabel'], $formatValue($tire->source_type)) ?>
+                                    <?= $field($labels['referenceLabel'], $formatValue($tire->source_reference), 'is-mono') ?>
+                                    <?= $field($labels['grItemLabel'], $formatValue($tire->goods_receiving_item_id), 'is-mono') ?>
+                                    <?= $field($labels['manufactureLabel'], $formatValue($tire->manufacture_date)) ?>
+                                    <?= $field($labels['purchaseDateLabel'], $formatValue($tire->purchase_date)) ?>
+                                    <?= $field($labels['receivedLabel'], $formatValue($tire->received_date)) ?>
+                                </dl>
+                            </section>
+
                             <?php if ($tire->purchase_cost !== null): ?>
-                                <div class="tmd-cost-chip mt-2"><i class="fas fa-money-bill-wave" aria-hidden="true"></i><span><?= esc($labels['costLabel']) ?></span><strong><?= esc(number_format((float) $tire->purchase_cost, 2) . ' ETB') ?></strong></div>
+                                <section class="trs-section trs-section--wash">
+                                    <dl class="trs-grid" style="--cols: 1">
+                                        <div class="trs-field"><dt><?= esc($labels['costLabel']) ?></dt>
+                                            <dd class="trs-cost"><strong><?= esc(number_format((float) $tire->purchase_cost, 2)) ?></strong><span>ETB</span></dd></div>
+                                    </dl>
+                                </section>
                             <?php endif; ?>
-                        </section>
+                        </div>
                     </div>
 
                     <?php /* ----- Measurements ----------------------------------- */ ?>
                     <div class="tab-pane fade" id="<?= esc($tabId('measurement')) ?>" role="tabpanel">
-                        <section class="tmd-block">
-                            <div class="tmd-block-head"><span class="tm-panel-icon"><i class="fas fa-ruler-horizontal" aria-hidden="true"></i></span><h3><?= esc($labels['tabMeasure']) ?></h3></div>
-                            <div class="row g-2">
-                                <div class="col-6 col-md-3"><div class="tmd-stat"><small><?= esc($labels['initialTreadLabel']) ?></small><strong><?= $tire->initial_tread_depth === null ? '—' : esc($tire->initial_tread_depth . ' mm') ?></strong></div></div>
-                                <div class="col-6 col-md-3"><div class="tmd-stat">
-                                    <small><?= esc($labels['latestTreadLabel']) ?></small><strong><?= $tire->latest_tread_depth === null ? '—' : esc($tire->latest_tread_depth . ' mm') ?></strong>
-                                    <?php if ($treadPct !== null): ?><div class="tmd-meter mt-1"><span class="tmd-meter-fill is-<?= $treadPct <= 50 ? 'amber' : 'blue' ?>" style="width: <?= $treadPct ?>%"></span></div><span class="tmd-stat-note"> <?= esc($labels['treadUsedLabel']) ?><?= esc(number_format($treadPct)) ?>%</span><?php endif; ?>
-                                </div></div>
-                                <div class="col-6 col-md-3"><div class="tmd-stat"><small><?= esc($labels['latestPressureLabel']) ?></small><strong><?= $tire->latest_pressure_bar === null ? '—' : esc($tire->latest_pressure_bar . ' bar') ?></strong></div></div>
-                                <div class="col-6 col-md-3"><div class="tmd-stat"><small><?= esc($labels['totalLifeLabel']) ?></small><strong><?= esc(number_format((float) $tire->total_life_km, 2) . ' km') ?></strong></div></div>
-                            </div>
-                        </section>
-                        <section class="tmd-block">
-                            <div class="tmd-block-head"><span class="tm-panel-icon"><i class="fas fa-comment-dots" aria-hidden="true"></i></span><h3><?= esc($labels['remarksLabel']) ?></h3></div>
-                            <div class="tmd-remarks"><?= $tire->remarks ? nl2br(esc($tire->remarks)) : '—' ?></div>
-                        </section>
+                        <div class="trs-sheet">
+                            <section class="trs-section">
+                                <div class="trs-h"><i class="fas fa-ruler-horizontal" aria-hidden="true"></i><h3><?= esc($labels['tabMeasure']) ?></h3></div>
+                                <div class="trs-measure">
+                                    <div class="trs-gauge-wrap">
+                                        <div class="trs-gauge <?= $treadPct === null ? 'is-empty' : esc($treadTone) ?>" style="--pct: <?= $treadPct === null ? '0' : esc($treadPct) ?>;" role="img" aria-label="<?= esc($labels['treadUsedLabel']) ?><?= $treadPct === null ? '' : ' ' . esc($treadPct) . '%' ?>">
+                                            <div class="trs-gauge-in">
+                                                <strong><?= $treadPct === null ? '—' : esc($treadPct) . '%' ?></strong>
+                                                <span><?= esc($treadPct === null ? $labels['noReading'] : $labels['ofInitial']) ?></span>
+                                            </div>
+                                        </div>
+                                        <div class="trs-gauge-caption">
+                                            <span><?= esc($labels['latestTreadLabel']) ?></span>
+                                            <strong><?= $tire->latest_tread_depth === null ? '—' : esc($tire->latest_tread_depth) . ' mm' ?></strong>
+                                        </div>
+                                        <?php if ($minTread !== null): ?><p class="trs-gauge-note"><?= esc($labels['minTreadNote']) ?>: <?= esc($minTread) ?> mm</p><?php endif; ?>
+                                    </div>
+                                    <dl class="trs-stats">
+                                        <?= $field($labels['initialTreadLabel'], $tire->initial_tread_depth === null ? '—' : esc($tire->initial_tread_depth . ' mm')) ?>
+                                        <?= $field($labels['latestPressureLabel'], $tire->latest_pressure_bar === null ? '—' : esc($tire->latest_pressure_bar . ' bar')) ?>
+                                        <?= $field($labels['totalLifeLabel'], esc(number_format((float) $tire->total_life_km, 2) . ' km')) ?>
+                                    </dl>
+                                </div>
+                                <?php if ($belowMinTread): ?><div class="trs-alert" role="alert"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i><?= esc(sprintf($labels['treadBelowMin'], $minTread)) ?></div><?php endif; ?>
+                            </section>
+
+                            <section class="trs-section">
+                                <div class="trs-h"><i class="fas fa-comment-dots" aria-hidden="true"></i><h3><?= esc($labels['remarksLabel']) ?></h3></div>
+                                <?php if ($tire->remarks): ?><p class="trs-remarks"><?= nl2br(esc($tire->remarks)) ?></p><?php else: ?><p class="trs-remarks is-empty"><?= esc($labels['noRemarks']) ?></p><?php endif; ?>
+                            </section>
+                        </div>
                     </div>
 
-                    <?php /* ----- Status history ---------------------------------- */ ?>
+                    <?php /* ----- Current assignment ------------------------------ */ ?>
                     <?php if ($canViewAssignments): ?><div class="tab-pane fade" id="<?= esc($tabId('current-assignment')) ?>" role="tabpanel">
                         <?php if ($currentAssignment === null): ?>
-                            <div class="tmd-empty"><i class="fas fa-circle-info" aria-hidden="true"></i><?= esc($t('notCurrentlyAssigned', 'This tire is not currently assigned to a vehicle position.')) ?>
-                                <?php if (! empty($canAssignTire)): ?><button class="btn btn-sm btn-outline-primary rounded-pill mt-2" type="button" hx-get="<?= url_to('tire-assignment-new') ?>?return=<?= rawurlencode(current_url()) ?>" hx-target="#modals-container" hx-swap="innerHTML"><?= esc(lang('Tire.assignTire')) ?></button><?php endif; ?>
-                            </div>
+                            <div class="trs-sheet"><div class="trs-empty">
+                                <i class="fas fa-truck-moving" aria-hidden="true"></i>
+                                <strong><?= esc($labels['notOnVehicle']) ?></strong>
+                                <p><?= esc($t('notCurrentlyAssigned', 'This tire is not currently assigned to a vehicle position.')) ?></p>
+                                <?php if (! empty($canAssignTire)): ?><button class="btn btn-primary rounded-pill px-4" type="button" hx-get="<?= url_to('tire-assignment-new') ?>?return=<?= rawurlencode(current_url()) ?>" hx-target="#modals-container" hx-swap="innerHTML"><?= esc(lang('Tire.assignTire')) ?></button><?php endif; ?>
+                            </div></div>
                         <?php else: ?>
-                            <section class="tmd-block">
-                                <div class="tmd-block-head"><span class="tm-panel-icon"><i class="fas fa-truck-moving" aria-hidden="true"></i></span><h3><?= esc($labels['installTitle']) ?></h3><span class="tm-status-badge green ms-auto"><?= esc(lang('Tire.active')) ?></span></div>
-                                <div class="row g-2">
-                                    <div class="col-md-4"><div class="tm-detail-item"><small class="tmd-info-label"><?= esc(lang('Tire.vehicle')) ?></small><div class="tmd-value"><?= esc($currentAssignment->plate_number ?? lang('Tire.sparePosition')) ?></div></div></div>
-                                    <div class="col-md-4"><div class="tm-detail-item"><small class="tmd-info-label"><?= esc(lang('Tire.position')) ?></small><div class="tmd-value"><?= esc($currentAssignment->position_code . ' · ' . ucfirst($currentAssignment->axle_type ?? '')) ?></div></div></div>
-                                    <div class="col-md-4"><div class="tm-detail-item"><small class="tmd-info-label"><?= esc(lang('Tire.installedDate')) ?></small><div class="tmd-value"><?= esc($currentAssignment->installed_date) ?></div></div></div>
-                                    <div class="col-md-4"><div class="tm-detail-item"><small class="tmd-info-label"><?= esc(lang('Tire.installedOdometer')) ?></small><div class="tmd-value"><?= $currentAssignment->installed_odometer === null ? '—' : esc(number_format((float) $currentAssignment->installed_odometer, 2) . ' km') ?></div></div></div>
-                                    <div class="col-md-4"><div class="tm-detail-item"><small class="tmd-info-label"><?= esc(lang('Tire.currentOdometer')) ?></small><div class="tmd-value"><?= $currentAssignment->current_odometer === null ? '—' : esc(number_format((float) $currentAssignment->current_odometer, 2) . ' km') ?></div></div></div>
-                                    <div class="col-md-4"><div class="tm-detail-item"><small class="tmd-info-label"><?= esc(lang('Tire.segmentKm')) ?></small><div class="tmd-value"><?= esc(number_format((float) $currentAssignment->active_segment_km, 2) . ' km') ?></div></div></div>
-                                    <div class="col-md-4"><div class="tm-detail-item"><small class="tmd-info-label"><?= esc(lang('Tire.totalLife')) ?></small><div class="tmd-value"><?= esc(number_format((float) $currentAssignment->display_total_life_km, 2) . ' km') ?></div></div></div>
-                                    <div class="col-md-4"><div class="tm-detail-item"><small class="tmd-info-label"><?= esc(lang('Tire.pressureAtInstallation')) ?></small><div class="tmd-value"><?= $currentAssignment->pressure_at_install === null ? '—' : esc($currentAssignment->pressure_at_install . ' bar') ?></div></div></div>
-                                    <div class="col-md-4"><div class="tm-detail-item"><small class="tmd-info-label"><?= esc(lang('Tire.treadAtInstallation')) ?></small><div class="tmd-value"><?= $currentAssignment->tread_at_install === null ? '—' : esc($currentAssignment->tread_at_install . ' mm') ?></div></div></div>
-                                </div>
-                                <div class="d-flex flex-wrap gap-2 mt-3"><?php if ($canViewAssignments): ?><a class="btn btn-sm btn-light rounded-pill" href="<?= url_to('tire-assignment-show', $currentAssignment->hash_id) ?>"><?= esc(lang('Tire.viewAssignment')) ?></a><?php endif; ?><?php if (! empty($canRemoveAssignment)): ?><button class="btn btn-sm btn-outline-warning rounded-pill" type="button" hx-get="<?= url_to('tire-assignment-remove-modal', $currentAssignment->hash_id) ?>" hx-target="#modals-container" hx-swap="innerHTML"><?= esc(lang('Tire.removeTire')) ?></button><?php endif; ?><?php if (! empty($canReassignTire)): ?><button class="btn btn-sm btn-primary rounded-pill" type="button" hx-get="<?= url_to('tire-assignment-reassign-modal', $currentAssignment->hash_id) ?>" hx-target="#modals-container" hx-swap="innerHTML"><?= esc(lang('Tire.reassignTire')) ?></button><?php endif; ?></div>
-                            </section>
-                        <?php endif; ?>
-                    </div><?php endif; ?>
-
-                    <?php if ($canViewAssignments): ?><div class="tab-pane fade" id="<?= esc($tabId('assignment-history')) ?>" role="tabpanel">
-                        <?php if ($assignmentHistory === []): ?><div class="tmd-empty"><i class="fas fa-clock-rotate-left" aria-hidden="true"></i><?= esc($t('noAssignmentHistory', 'No assignment history has been recorded.')) ?></div><?php else: ?>
-                        <div class="table-responsive"><table class="table align-middle"><thead><tr><th><?= esc(lang('Tire.assignmentNumber')) ?></th><th><?= esc(lang('Tire.vehicle')) ?></th><th><?= esc(lang('Tire.position')) ?></th><th><?= esc(lang('Tire.installedDate')) ?></th><th><?= esc(lang('Tire.removedDate')) ?></th><th><?= esc(lang('Tire.segmentKm')) ?></th><th><?= esc(lang('Tire.status')) ?></th></tr></thead><tbody>
-                        <?php foreach ($assignmentHistory as $history): ?><tr><td><a href="<?= url_to('tire-assignment-show', $history->hash_id) ?>"><?= esc($history->assignment_number ?: 'TA-' . $history->id) ?></a></td><td><?= esc($history->plate_number ?? lang('Tire.sparePosition')) ?></td><td><?= esc($history->position_code) ?></td><td><?= esc($history->installed_date) ?></td><td><?= esc($history->removed_date ?: '—') ?></td><td><?= $history->segment_km === null ? '—' : esc(number_format((float) $history->segment_km, 2) . ' km') ?></td><td><span class="tm-status-badge <?= $history->status === 'ACTIVE' ? 'green' : 'gray' ?>"><?= esc($history->status) ?></span></td></tr><?php endforeach; ?>
-                        </tbody></table></div><?php endif; ?>
-                    </div><?php endif; ?>
-
-                    <div class="tab-pane fade" id="<?= esc($tabId('history')) ?>" role="tabpanel">
-                        <?php if ($statusHistory === []): ?>
-                            <div class="tmd-empty"><i class="fas fa-diagram-project" aria-hidden="true"></i><?= esc($labels['noHistory']) ?></div>
-                        <?php else: ?>
-                            <ul class="tmd-timeline">
-                                <?php foreach ($statusHistory as $change): ?>
-                                    <li class="tmd-timeline-item">
-                                        <span class="tmd-timeline-dot is-<?= esc($statusToneOf($change->new_status)) ?>" aria-hidden="true"></span>
-                                        <div class="tmd-timeline-head">
-                                            <span class="tm-status-badge gray"> <?= esc($statusLabel($change->old_status)) ?></span>
-                                            <i class="fas fa-arrow-right-long tmd-arrow" aria-hidden="true"></i>
-                                            <span class="tm-status-badge <?= esc($statusToneOf($change->new_status)) ?>"><?= esc($statusLabel($change->new_status)) ?></span>
+                            <div class="trs-sheet">
+                                <section class="trs-section trs-section--hero">
+                                    <div class="trs-assign-head">
+                                        <span class="trs-plate-no"><?= esc($currentAssignment->plate_number ?? lang('Tire.sparePosition')) ?></span>
+                                        <div class="trs-assign-pos">
+                                            <span class="trs-pos-badge"><?= esc($currentAssignment->position_code) ?></span>
+                                            <div><small><?= esc(lang('Tire.position')) ?></small><strong><?= esc(ucfirst($currentAssignment->axle_type ?? '') ?: '—') ?></strong></div>
                                         </div>
-                                        <div class="tmd-timeline-meta"><i class="fas fa-clock" aria-hidden="true"></i> <?= esc($change->changed_at) ?> · <?= esc($systemUser($change->changed_by_name ?? null, $change->changed_by ?? null)) ?></div>
-                                        <?php if ($change->reason): ?><div class="tmd-timeline-reason"><?= esc($change->reason) ?></div><?php endif; ?>
-                                    </li>
-                                <?php endforeach; ?>
-                            </ul>
+                                        <div class="trs-assign-actions">
+                                            <a class="btn btn-sm btn-light rounded-pill px-3" href="<?= url_to('tire-assignment-show', $currentAssignment->hash_id) ?>"><?= esc(lang('Tire.viewAssignment')) ?></a>
+                                            <?php if (! empty($canRemoveAssignment)): ?><button class="btn btn-sm btn-outline-warning rounded-pill px-3" type="button" hx-get="<?= url_to('tire-assignment-remove-modal', $currentAssignment->hash_id) ?>" hx-target="#modals-container" hx-swap="innerHTML"><?= esc(lang('Tire.removeTire')) ?></button><?php endif; ?>
+                                            <?php if (! empty($canReassignTire)): ?><button class="btn btn-sm btn-primary rounded-pill px-3" type="button" hx-get="<?= url_to('tire-assignment-reassign-modal', $currentAssignment->hash_id) ?>" hx-target="#modals-container" hx-swap="innerHTML"><?= esc(lang('Tire.reassignTire')) ?></button><?php endif; ?>
+                                        </div>
+                                    </div>
+                                </section>
+
+                                <section class="trs-section">
+                                    <div class="trs-h"><i class="fas fa-road" aria-hidden="true"></i><h3><?= esc($labels['distanceTitle']) ?></h3></div>
+                                    <dl class="trs-grid trs-grid--4">
+                                        <?= $field(lang('Tire.segmentKm'), esc(number_format((float) $currentAssignment->active_segment_km, 2) . ' km')) ?>
+                                        <?= $field(lang('Tire.totalLife'), esc(number_format((float) $currentAssignment->display_total_life_km, 2) . ' km')) ?>
+                                        <?= $field(lang('Tire.installedOdometer'), $currentAssignment->installed_odometer === null ? '—' : esc(number_format((float) $currentAssignment->installed_odometer, 2) . ' km')) ?>
+                                        <?= $field(lang('Tire.currentOdometer'), $currentAssignment->current_odometer === null ? '—' : esc(number_format((float) $currentAssignment->current_odometer, 2) . ' km')) ?>
+                                    </dl>
+                                    <?php if ($lifePct !== null): ?>
+                                        <div class="trs-meter <?= $usageTone($lifePct) ?>"><span style="width: <?= $lifePct ?>%"></span></div>
+                                        <div class="trs-meter-legend"><span><?= $lifePct ?>% <?= esc($labels['ofExpectedLife']) ?></span><span><?= esc(number_format((float) $tire->expected_distance_km)) ?> km</span></div>
+                                    <?php endif; ?>
+                                </section>
+
+                                <section class="trs-section trs-section--wash">
+                                    <div class="trs-h"><i class="fas fa-screwdriver-wrench" aria-hidden="true"></i><h3><?= esc($labels['atInstallTitle']) ?></h3></div>
+                                    <dl class="trs-grid trs-grid--4">
+                                        <?= $field(lang('Tire.installedDate'), $formatValue($currentAssignment->installed_date)) ?>
+                                        <?= $field(lang('Tire.pressureAtInstallation'), $currentAssignment->pressure_at_install === null ? '—' : esc($currentAssignment->pressure_at_install . ' bar')) ?>
+                                        <?= $field(lang('Tire.treadAtInstallation'), $currentAssignment->tread_at_install === null ? '—' : esc($currentAssignment->tread_at_install . ' mm')) ?>
+                                    </dl>
+                                </section>
+                            </div>
                         <?php endif; ?>
+                    </div><?php endif; ?>
+
+                    <?php /* ----- Assignment history ------------------------------- */ ?>
+                    <?php if ($canViewAssignments): ?><div class="tab-pane fade" id="<?= esc($tabId('assignment-history')) ?>" role="tabpanel">
+                        <div class="trs-sheet">
+                            <?php if ($assignmentHistory === []): ?>
+                                <div class="trs-empty"><i class="fas fa-clock-rotate-left" aria-hidden="true"></i><strong><?= esc($labels['tabAssignmentHistory']) ?></strong><p><?= esc($t('noAssignmentHistory', 'No assignment history has been recorded.')) ?></p></div>
+                            <?php else: ?>
+                                <section class="trs-section">
+                                    <div class="trs-h trs-h--solo"><i class="fas fa-clock-rotate-left" aria-hidden="true"></i><h3><?= esc($labels['tabAssignmentHistory']) ?></h3><span class="trs-h-aside trs-count"><?= esc($assignmentCountLabel) ?></span></div>
+                                </section>
+                                <div class="table-responsive"><table class="table align-middle"><thead><tr><th><?= esc(lang('Tire.assignmentNumber')) ?></th><th><?= esc(lang('Tire.vehicle')) ?></th><th><?= esc(lang('Tire.position')) ?></th><th><?= esc(lang('Tire.installedDate')) ?></th><th><?= esc(lang('Tire.removedDate')) ?></th><th><?= esc(lang('Tire.segmentKm')) ?></th><th><?= esc(lang('Tire.status')) ?></th></tr></thead><tbody>
+                        <?php foreach ($assignmentHistory as $history): ?><tr><td><a href="<?= url_to('tire-assignment-show', $history->hash_id) ?>"><?= esc($history->assignment_number ?: 'TA-' . $history->id) ?></a></td><td><?= esc($history->plate_number ?? lang('Tire.sparePosition')) ?></td><td><?= esc($history->position_code) ?></td><td><?= esc($history->installed_date) ?></td><td><?= esc($history->removed_date ?: '—') ?></td><td><?= $history->segment_km === null ? '—' : esc(number_format((float) $history->segment_km, 2) . ' km') ?></td><td><span class="tm-status-badge <?= $history->status === 'ACTIVE' ? 'green' : 'gray' ?>"><?= esc($history->status) ?></span></td></tr><?php endforeach; ?>
+                        </tbody></table></div>
+                            <?php endif; ?>
+                        </div>
+                    </div><?php endif; ?>
+
+                    <?php /* ----- Status history ---------------------------------- */ ?>
+                    <div class="tab-pane fade" id="<?= esc($tabId('history')) ?>" role="tabpanel">
+                        <div class="trs-sheet">
+                            <?php if ($statusHistory === []): ?>
+                                <div class="trs-empty"><i class="fas fa-diagram-project" aria-hidden="true"></i><strong><?= esc($labels['tabHistory']) ?></strong><p><?= esc($labels['noHistory']) ?></p></div>
+                            <?php else: ?>
+                                <section class="trs-section">
+                                    <div class="trs-h"><i class="fas fa-diagram-project" aria-hidden="true"></i><h3><?= esc($labels['tabHistory']) ?></h3><span class="trs-h-aside trs-count"><?= esc($statusCountLabel) ?></span></div>
+                                    <ol class="trs-timeline">
+                                        <?php foreach ($statusHistory as $i => $change):
+                                            $when = strtotime((string) $change->changed_at);
+                                            $who = $systemUser($change->changed_by_name ?? null, $change->changed_by ?? null);
+                                            $isCurrent = $i === 0 && $change->new_status === $tire->lifecycle_status;
+                                        ?>
+                                            <li class="trs-tl-item is-<?= esc($statusToneOf((string) $change->new_status)) ?>">
+                                                <span class="trs-tl-dot" aria-hidden="true"></span>
+                                                <div>
+                                                    <div class="trs-tl-head">
+                                                        <?php if (! empty($change->old_status)): ?>
+                                                            <span class="tm-status-badge gray"><?= esc($statusLabel($change->old_status)) ?></span>
+                                                            <i class="fas fa-arrow-right-long trs-tl-arrow" aria-hidden="true"></i>
+                                                        <?php endif; ?>
+                                                        <span class="tm-status-badge <?= esc($statusToneOf((string) $change->new_status)) ?>"><?= esc($statusLabel($change->new_status)) ?></span>
+                                                        <?php if ($isCurrent): ?><span class="trs-now"><?= esc($labels['currentTag']) ?></span><?php endif; ?>
+                                                        <time class="trs-tl-when" <?= $when ? 'datetime="' . esc(date(DATE_ATOM, $when)) . '"' : '' ?> title="<?= esc($change->changed_at) ?>"><?php if ($when): ?><strong><?= esc(date('M j, Y', $when)) ?></strong> · <?= esc(date('H:i', $when)) ?><?php else: ?><?= esc($change->changed_at) ?><?php endif; ?></time>
+                                                    </div>
+                                                    <div class="trs-tl-by"><span class="trs-tl-avatar" aria-hidden="true"><?= esc(mb_strtoupper(mb_substr($who, 0, 1))) ?></span><?= esc($who) ?></div>
+                                                    <?php if ($change->reason): ?><p class="trs-tl-reason"><?= esc($change->reason) ?></p><?php endif; ?>
+                                                </div>
+                                            </li>
+                                        <?php endforeach; ?>
+                                    </ol>
+                                </section>
+                            <?php endif; ?>
+                        </div>
                     </div>
 
                     <?php /* ----- Tire activity log ----------------------------- */ ?>
                     <?php if ($canViewTireActivity): ?><div class="tab-pane fade" id="<?= esc($tabId('activity')) ?>" role="tabpanel">
-                        <?= view('App\\Modules\\Tire\\Views\\tire_master\\_activity_log', [
+                        <div class="trs-sheet"><?= view('App\\Modules\\Tire\\Views\\tire_master\\_activity_log', [
                             'activityHistory' => $activityHistory,
                             'activityTireHashId' => $activityTireHashId,
                             'canCommentActivity' => $canCommentActivity,
-                        ]) ?>
+                        ]) ?></div>
                     </div><?php endif; ?>
 
                 </div>
@@ -465,7 +619,7 @@ $relTimeForMini = static function (string $ts) use ($t): string {
                     <div class="tmd-overview-place" role="button" tabindex="0" data-target-tab="#<?= esc($tabId('general')) ?>" data-bs-toggle="tooltip" data-bs-title="<?= esc($t('locationOpensHint', 'Opens the General information tab')) ?>">
                         <span class="tmd-overview-place-icon"><i class="fas <?= $isInstalled ? 'fa-truck-moving' : 'fa-location-dot' ?>" aria-hidden="true"></i></span>
                         <div><small><?= esc($isInstalled ? $labels['installTitle'] : $labels['storeLocationLabel']) ?></small>
-                            <strong><?php if ($isInstalled): ?><?= esc(trim(implode(' · ', array_filter([$tire->current_vehicle_plate_number ?? '', $tire->current_position_position_code ?? ''])), ' ·') ?: '—') ?><?php else: ?><?= esc(trim(($tire->warehouse_name ?? '') . ($tire->warehouse_location_name ? ' · ' . $tire->warehouse_location_name : ''), ' ·') ?: $labels['noLocation']) ?><?php endif; ?></strong>
+                            <strong><?php if ($isInstalled): ?><?= esc(trim(implode(' · ', array_filter([$tire->current_vehicle_plate_number ?? '', $tire->current_position_position_code ?? ''])), ' ·') ?: '—') ?><?php else: ?><?= esc($locationText) ?><?php endif; ?></strong>
                         </div>
                         <i class="fas fa-arrow-right-long tmd-place-arrow" aria-hidden="true"></i>
                     </div>
@@ -560,11 +714,11 @@ $relTimeForMini = static function (string $ts) use ($t): string {
             const tooltip = window.bootstrap?.Tooltip?.getInstance?.(button) ?? null;
             button.classList.add('is-copied');
             if (icon) icon.className = 'fas fa-check';
-            tooltip?.setContent?.({ '.tooltip-inner': <?= json_encode('Copied!') ?> });
+            tooltip?.setContent?.({ '.tooltip-inner': <?= json_encode($labels['copied']) ?> });
             window.setTimeout(() => {
                 button.classList.remove('is-copied');
                 if (icon && original) icon.className = original;
-                tooltip?.setContent?.({ '.tooltip-inner': button.dataset.bsTitle ?? <?= json_encode('Copy') ?> });
+                tooltip?.setContent?.({ '.tooltip-inner': button.dataset.bsTitle ?? <?= json_encode($labels['copy']) ?> });
             }, 1600);
         });
     });
@@ -589,16 +743,16 @@ $relTimeForMini = static function (string $ts) use ($t): string {
             trigger.addEventListener('shown.bs.tab', () => {
                 const paneId = trigger.dataset.bsTarget.replace('#', '');
                 history.replaceState(null, '', `#${paneId}`);
+                /* Keep the active tab visible when the bar scrolls on small screens. */
+                trigger.scrollIntoView({ block: 'nearest', inline: 'center' });
             });
         });
         window.addEventListener('hashchange', showFromHash);
         showFromHash();
     }
 
-    /* Interactive aside rows: any [data-target-tab] (View all, place card,
-       timeline items, activity mini rows) opens a tab through the real
-       tablist trigger — Bootstrap's Tab API requires the trigger to sit
-       inside a .nav / [role="tablist"] container. */
+    /* Interactive aside rows: any [data-target-tab] opens a tab through the
+       real tablist trigger (Bootstrap's Tab API needs it inside the nav). */
     const openTargetTab = (targetSel) => {
         const target = tablist?.querySelector(`[data-bs-target="${targetSel}"]`);
         if (target && window.bootstrap?.Tab) {
@@ -636,11 +790,12 @@ $relTimeForMini = static function (string $ts) use ($t): string {
         if (token) document.querySelectorAll('input[name="<?= csrf_token() ?>"]').forEach((input) => { input.value = token; });
     });
 
-    /* Scroll-reveal + meter fill animation (JS-only, reduced-motion safe) */
+    /* Scroll-reveal for the hero, tab surface and aside cards, plus the aside meter fill.
+       Reduced-motion safe. The tab sheets themselves are not animated. */
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (!prefersReduced && window.IntersectionObserver) {
         document.documentElement.classList.add('tmd-fx');
-        const revealables = document.querySelectorAll('.tmd-hero, .tmd-tabs-surface, .tmd-block, .aside .tm-spec-card, .tmd-aside .tm-spec-card');
+        const revealables = document.querySelectorAll('.tmd-hero, .tmd-tabs-surface, .tmd-aside .tm-spec-card');
         const meterObserver = new IntersectionObserver((meterEntries) => {
             meterEntries.forEach((meterEntry) => {
                 if (!meterEntry.isIntersecting) return;

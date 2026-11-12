@@ -10,14 +10,17 @@
             <div class="modal-body border-0">
                 
                  <style>
+                        .lv-odoo-stepper .step {
+                            font-family: Inter, "Segoe UI", sans-serif;
+                            font-size: .8125rem;
+                        }
                         @media (max-width: 576px) {
-                            .odoo-stepper {
+                            .lv-odoo-stepper {
                                 flex-wrap: nowrap;
                             }
-                            .odoo-stepper .step {
+                            .lv-odoo-stepper .step {
                                 min-width: 90px;
                                 padding: 8px 12px 8px 20px;
-                                font-size: 0.85rem;
                             }
                         }
                     </style>
@@ -25,7 +28,7 @@
                         $status = strtolower((string) (($leave->status ?? null) ?: 'draft'));
                     ?>
                     <div class="mb-3 overflow-auto" style="max-width: 100%;">
-                        <ul class="odoo-stepper flex-nowrap" style="min-width: max-content;">
+                        <ul class="odoo-stepper lv-odoo-stepper flex-nowrap" style="min-width: max-content;">
                             
                             <li class="step <?= $status === 'draft' ? 'active' : '' ?>">
                                 <?= lang('Hr.statusDraft') ?>
@@ -41,7 +44,7 @@
                                 </li>
 
                             <?php elseif ($status === 'rejected'): ?>
-                                <li class="step active">
+                                <li class="step rejected">
                                     <?= lang('Hr.rejected') ?>
                                 </li>
 
@@ -106,45 +109,46 @@
                     
                 </div>
 
-         <?php if ($leaveType->leave_code !== 'AL'): ?>
-
-    <h6 class="mb-3"><?= lang('Hr.attachedDocuments') ?></h6>
-
-    <?php if (!empty($documents)): ?>
-        <ul class="list-group list-group-flush">
-            <?php foreach ($documents as $document): ?>
-                <li class="list-group-item d-flex justify-content-between align-items-center px-1 py-3">
-                    <div class="d-flex align-items-center">
-                        <i data-lucide="file-text" class="me-3 text-muted"></i>
-                        <span>
-                            <?= esc($document->document_name ?? 'Document ' . $document->document_number) ?>
-                        </span>
-                    </div>
-
-                    <?php $document_path = str_replace('\\', '/', $document->path); ?>
-
-                    <a href="<?= base_url(str_replace('public/', '', $document_path)) ?>"
-                       download="<?= esc($document->document_name ?? 'Document_' . $document->document_number . '.pdf') ?>"
-                       class="btn btn-sm btn-outline-primary rounded-pill">
-                        <i data-lucide="download" class="me-1" style="width:14px; height:14px;"></i>
-                        <?= lang('Hr.downloadDocument') ?>
-                    </a>
-                </li>
-            <?php endforeach; ?>
-        </ul>
-    <?php else: ?>
-        <div class="text-center text-muted p-4 border bg-light rounded-3">
-            <i data-lucide="folder-x" class="mb-2" style="width:32px; height:32px;"></i>
-            <p class="mb-0"><?= lang('Hr.noDocumentsAttached') ?></p>
-        </div>
-    <?php endif; ?>
-
-<?php endif; ?>
-
+                <!-- Activity trail -->
+                <h6 class="mb-3 mt-4"><?= lang('Hr.activity') ?></h6>
+                <?= $this->include('App\Modules\Hr\Views\leaves\_leave_activity', ['activities' => $leaveActivities ?? [], 'compact' => true]) ?>
 
             </div>
-            <div class="modal-footer border-0">
-                <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal" onclick="closeModal()">Close</button>
+            <div class="modal-footer border-0 flex-wrap gap-2">
+                <a href="<?= url_to('leave-show', $leave->hash_id) ?>" class="btn btn-outline-primary rounded-pill me-auto">
+                    <i data-lucide="eye" class="me-1" style="width:14px;height:14px;"></i><?= lang('Hr.viewDetails') ?>
+                </a>
+                <?php if (! empty($canEdit)): ?>
+                    <button type="button" class="btn btn-outline-secondary rounded-pill"
+                        hx-get="<?= $adminLink . 'editLeave/' . esc($leave->hash_id) ?>"
+                        hx-target="#modals-container" hx-swap="innerHTML"
+                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                        <i data-lucide="pencil" class="me-1" style="width:14px;height:14px;"></i><?= lang('Hr.edit') ?>
+                    </button>
+                <?php endif; ?>
+                <?php if (! empty($canRequest)): ?>
+                    <button type="button" class="btn btn-primary rounded-pill"
+                        hx-get="<?= $adminLink . 'request-approvalfrom/' . esc($leave->hash_id) ?>"
+                        hx-target="#modals-container" hx-swap="innerHTML"
+                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                        <i data-lucide="send" class="me-1" style="width:14px;height:14px;"></i><?= lang('Hr.request') ?>
+                    </button>
+                <?php endif; ?>
+                <?php if (! empty($canApproveReject)): ?>
+                    <button type="button" class="btn btn-success rounded-pill"
+                        hx-get="<?= $adminLink . 'approvalform/' . esc($leave->hash_id) ?>"
+                        hx-target="#modals-container" hx-swap="innerHTML"
+                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                        <i data-lucide="check" class="me-1" style="width:14px;height:14px;"></i><?= lang('Hr.approve') ?>
+                    </button>
+                    <button type="button" class="btn btn-outline-danger rounded-pill"
+                        hx-get="<?= url_to('leave-rejectedform', $leave->hash_id) ?>"
+                        hx-target="#modals-container" hx-swap="innerHTML"
+                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                        <i data-lucide="x" class="me-1" style="width:14px;height:14px;"></i><?= lang('Hr.reject') ?>
+                    </button>
+                <?php endif; ?>
+                <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal" onclick="closeModal()"><?= lang('Branches.close') ?></button>
             </div>
         </div>
     </div>

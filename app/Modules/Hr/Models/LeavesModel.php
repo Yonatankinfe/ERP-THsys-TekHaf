@@ -265,6 +265,43 @@ class LeavesModel extends Model
     }
 
     /**
+     * Get requests submitted before a selected request for the same employee.
+     * These entries form the employee's previous-request history.
+     *
+     * @param int $employeeId
+     * @param int $beforeLeaveId Current request to exclude
+     * @param string|null $createdAt Current request's creation timestamp
+     * @return array
+     */
+    public function getPastRequestsForEmployee(int $employeeId, int $beforeLeaveId, ?string $createdAt): array
+    {
+        $builder = $this->db->table('leaves l')
+            ->select('l.id, l.hash_id, l.leave_type_id, l.start_date, l.end_date, l.return_date, l.days_needed, l.status, l.created_at, l.submitted_at, lt.name AS leave_type_name')
+            ->join('leave_types lt', 'lt.id = l.leave_type_id', 'left')
+            ->where('l.employee_id', $employeeId)
+            ->where('l.submitted_at IS NOT NULL', null, false)
+            ->where('l.deleted_at', null);
+
+        if ($createdAt !== null && $createdAt !== '') {
+            $builder->groupStart()
+                ->where('l.created_at <', $createdAt)
+                ->orGroupStart()
+                    ->where('l.created_at', $createdAt)
+                    ->where('l.id <', $beforeLeaveId)
+                ->groupEnd()
+            ->groupEnd();
+        } else {
+            $builder->where('l.id <', $beforeLeaveId);
+        }
+
+        return $builder
+            ->orderBy('l.created_at', 'DESC')
+            ->orderBy('l.id', 'DESC')
+            ->get()
+            ->getResult();
+    }
+
+    /**
      * Get leave name by ID
      *
      * @param int $id Leave ID

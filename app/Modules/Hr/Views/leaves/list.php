@@ -360,7 +360,9 @@ $isDepartmentHead = $isDepartmentHead ?? false;
                         <tr>
                             <!-- Name -->
                             <td class="px-4 py-2">
-                                <?= $leaveItem->_display_name ?>
+                                <a href="<?= url_to('leave-show', $hashId) ?>" class="text-decoration-none fw-semibold text-primary">
+                                    <?= $leaveItem->_display_name ?>
+                                </a>
                                 <?php if (!empty($leaveItem->_display_phone)): ?>
                                     <div class="small text-muted">+251 <?= $leaveItem->_display_phone ?></div>
                                 <?php endif; ?>
@@ -400,10 +402,7 @@ $isDepartmentHead = $isDepartmentHead ?? false;
                             </td>
 
                             <!-- ── Actions ── -->
-                            <td class="text-end px-4 py-2">
-                                <div class="dropdown">
-                                    <button class="btn btn-default btn-sm dropdown-toggle btn-3-dots" data-bs-toggle="dropdown"></button>
-                                    <ul class="dropdown-menu dropdown-menu-end">
+                            <td class="text-end px-4 py-2 text-nowrap">
                                     <?php
                                         
                                         $isDesignatedApprover = isset($leaveItem->approver_id)
@@ -416,61 +415,71 @@ $isDepartmentHead = $isDepartmentHead ?? false;
 
                                         $canApproveReject = $status === 'pending' && ($isLevelA || $isLevelB || $isLevelC);
                                         $canBackToDraft   = $status === 'pending' && ($isLevelA || $isLevelB);
+                                        $canEditDraft     = $isOwn && $status === 'draft';
                                     ?>
 
-                                        <li><a class="dropdown-item" style="cursor:pointer;"
-                                            hx-get="<?= $adminLink . 'showLeave/' . $hashId ?>"
-                                            hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML"
-                                            _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                            <?= lang('Hr.show') ?>
-                                        </a></li>
-
-                                        <?php if ($isOwn && $status === 'draft'): ?>
-                                            <li><hr class="dropdown-divider"></li>
-                                            <li><a class="dropdown-item" style="cursor:pointer;"
-                                                hx-get="<?= $adminLink . 'editLeave/' . $hashId ?>"
-                                                hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML"
-                                                _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                <?= lang('Hr.edit') ?>
-                                            </a></li>
-                                            <li><hr class="dropdown-divider"></li>
-                                            <li><a class="dropdown-item" style="cursor:pointer;"
-                                                hx-get="<?= $adminLink . 'request-approvalfrom/' . $hashId ?>"
-                                                hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML"
-                                                _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                <?= lang('Hr.request') ?>
-                                            </a></li>
-                                        <?php endif; ?>
-
-                                        <?php if ($canApproveReject): ?>
-                                            <li><hr class="dropdown-divider"></li>
-                                            <li><a class="dropdown-item" style="cursor:pointer;"
-                                                hx-get="<?= $adminLink . 'approvalform/' . $hashId ?>"
-                                                hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML"
-                                                _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                <?= lang('Hr.approve') ?>
-                                            </a></li>
-
-                                            <?php if ($canBackToDraft): ?>
-                                                <li><hr class="dropdown-divider"></li>
-                                                <li><a class="dropdown-item" style="cursor:pointer;"
-                                                    hx-get="<?= $adminLink . 'backtodraftform/' . $hashId ?>"
-                                                    hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML"
+                                        <div class="dropdown">
+                                            <button type="button" class="btn btn-default btn-sm dropdown-toggle btn-3-dots"
+                                                data-bs-toggle="dropdown" data-bs-strategy="fixed" data-bs-boundary="viewport"
+                                                aria-expanded="false" aria-haspopup="true"
+                                                title="<?= esc(lang('Hr.moreActions')) ?>"
+                                                aria-label="<?= esc(lang('Hr.moreActions')) ?>: <?= esc($leaveItem->_display_name) ?>"></button>
+                                            <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">
+                                                <li><button class="dropdown-item" type="button"
+                                                    hx-get="<?= $adminLink . 'showLeave/' . $hashId ?>"
+                                                    hx-target="#modals-container" hx-swap="innerHTML"
                                                     _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                    <?= lang('Hr.backToDraft') ?>
+                                                    <i data-lucide="eye" class="me-2" style="width:15px;height:15px;"></i><?= lang('Hr.quickView') ?>
+                                                </button></li>
+                                                <li><a class="dropdown-item" href="<?= url_to('leave-show', $hashId) ?>">
+                                                    <i data-lucide="eye" class="me-2" style="width:15px;height:15px;"></i><?= lang('Hr.showRequest') ?>
                                                 </a></li>
-                                            <?php endif; ?>
 
-                                            <li><hr class="dropdown-divider"></li>
-                                            <li><a class="dropdown-item" style="cursor:pointer;"
-                                                hx-get="<?= url_to('leave-rejectedform', $hashId) ?>"
-                                                hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML"
-                                                _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                <?= lang('Hr.reject') ?>
-                                            </a></li>
-                                        <?php endif; ?>
-                                    </ul>
-                                </div>
+                                                <?php if ($canEditDraft || $canApproveReject || $canBackToDraft): ?>
+                                                    <li><hr class="dropdown-divider mx-2"></li>
+                                                <?php endif; ?>
+
+                                                <?php if ($canEditDraft): ?>
+                                                    <li><button class="dropdown-item" type="button"
+                                                        hx-get="<?= $adminLink . 'request-approvalfrom/' . $hashId ?>"
+                                                        hx-target="#modals-container" hx-swap="innerHTML"
+                                                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                                                        <i data-lucide="send" class="me-2" style="width:15px;height:15px;"></i><?= lang('Hr.request') ?>
+                                                    </button></li>
+                                                    <li><button class="dropdown-item" type="button"
+                                                        hx-get="<?= $adminLink . 'editLeave/' . $hashId ?>"
+                                                        hx-target="#modals-container" hx-swap="innerHTML"
+                                                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                                                        <i data-lucide="pencil" class="me-2" style="width:15px;height:15px;"></i><?= lang('Hr.edit') ?>
+                                                    </button></li>
+                                                <?php endif; ?>
+
+                                                <?php if ($canApproveReject): ?>
+                                                    <li><button class="dropdown-item" type="button"
+                                                        hx-get="<?= $adminLink . 'approvalform/' . $hashId ?>"
+                                                        hx-target="#modals-container" hx-swap="innerHTML"
+                                                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                                                        <i data-lucide="check" class="me-2" style="width:15px;height:15px;"></i><?= lang('Hr.approve') ?>
+                                                    </button></li>
+
+                                                    <?php if ($canBackToDraft): ?>
+                                                        <li><button class="dropdown-item" type="button"
+                                                            hx-get="<?= $adminLink . 'backtodraftform/' . $hashId ?>"
+                                                            hx-target="#modals-container" hx-swap="innerHTML"
+                                                            _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                                                            <i data-lucide="undo-2" class="me-2" style="width:15px;height:15px;"></i><?= lang('Hr.backToDraft') ?>
+                                                        </button></li>
+                                                    <?php endif; ?>
+
+                                                    <li><button class="dropdown-item text-danger" type="button"
+                                                        hx-get="<?= url_to('leave-rejectedform', $hashId) ?>"
+                                                        hx-target="#modals-container" hx-swap="innerHTML"
+                                                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                                                        <i data-lucide="x" class="me-2" style="width:15px;height:15px;"></i><?= lang('Hr.reject') ?>
+                                                    </button></li>
+                                                <?php endif; ?>
+                                            </ul>
+                                        </div>
                             </td>
                     <?php endforeach; ?>
 

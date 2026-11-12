@@ -13,6 +13,7 @@
               enctype="multipart/form-data">
 
             <?= csrf_field() ?>
+            <input type="hidden" name="return_to" value="<?= esc($returnTo ?? '') ?>">
 
             <div class="modal-content">
                 <div class="modal-header border-0">
