@@ -1,3 +1,14 @@
+/* RULES:
+ * 1. admin.css OWNS :root tokens + admin shell (sidebar, navbar, layout)
+ * 2. erp.css CONSUMES tokens, defines shared ERP components ONLY
+ * 3. Module CSS (inventory.css, production.css, etc.) owns page-specific styles
+ * 4. NO hardcoded hex colors — use tokens or add a new token
+ * 5. NO !important — use specificity or a dedicated override layer
+ * 6. NO duplicate selectors — use modifier classes (.erp-table--audit)
+ * 7. NO cross-file component conflicts — one component = one definition
+ */
+
+
 /* ==========================================================================
 TEKHAF ERP — ADMIN SHELL (admin.css)
 Layout, navigation, sidebar, and shell-level styling.
@@ -101,7 +112,20 @@ erp.css and every module CSS reference these — they never redefine them.
     --light-bg: #f8f9fa;
     --card-bg: #ffffff;
     --text-color: #4a5568;
+
+    --sb-width: 240px;
+    /* Tabler: 15rem | GA4: ~256px */
+    --sb-width-collapsed: 64px;
+    /* GA4 collapsed: 72px */
+    --sb-item-gap: 2px;
+    /* vertical gap between items */
+    --sb-item-pad-y: 10px;
+    /* row height ≈ 40px with 20px line-height */
+    --sb-item-pad-x: 16px;
+    --sb-icon-gap: 12px;
+
 }
+
 
 
 /* ==========================================================================
@@ -118,6 +142,7 @@ erp.css and every module CSS reference these — they never redefine them.
     --bs-btn-disabled-bg: var(--erp-primary);
     --bs-btn-disabled-border-color: var(--erp-primary);
     --bs-btn-focus-shadow-rgb: 11, 87, 208;
+    color: var(--bf-white);
 }
 
 .btn-outline-primary {
@@ -135,24 +160,21 @@ erp.css and every module CSS reference these — they never redefine them.
 .breadcrumb {
     --bs-breadcrumb-divider: '/';
 }
+/* .btn-danger / .btn-warning / .btn-info follow the identical
+   pattern once they're actually used somewhere — same recipe,
+   just the hex values from the palette above. 
+*/
 
 
-/* ==========================================================================
-02 — LAYOUT
-========================================================================== */
-
+/*
+ * --------------------------------------------------------------------------
+ * LAYOUT
+ * --------------------------------------------------------------------------
+ */
 body {
     font-size: 1rem;
     background: var(--bf-body-bg);
-}
-
-.main {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    overflow: hidden;
+    font-family: 'Roboto', 'Segoe UI', Helvetica, Arial, sans-serif;
 }
 
 .feather {
@@ -176,26 +198,28 @@ a {
 
 a:hover {
     text-decoration: underline;
+
 }
+
+/*
+ * Main
+ */
+.main {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    overflow: hidden;
+}
+
 
 /* ==========================================================================
    03 — SIDEBAR  (Tabler / GA4-style spacing, flat active bar)
    ========================================================================== */
 
-:root {
-    --sb-width: 240px;
-    /* Tabler: 15rem | GA4: ~256px */
-    --sb-width-collapsed: 64px;
-    /* GA4 collapsed: 72px */
-    --sb-item-gap: 2px;
-    /* vertical gap between items */
-    --sb-item-pad-y: 10px;
-    /* row height ≈ 40px with 20px line-height */
-    --sb-item-pad-x: 16px;
-    --sb-icon-gap: 12px;
-}
-
 .sidebar {
+    /* width: 220px; */
     top: 0;
     left: 0;
     bottom: 0;
@@ -210,9 +234,8 @@ a:hover {
 .sidebar-wrap {
     height: 100%;
     width: var(--sb-width);
-    padding: 8px 0 56px;
+    padding-bottom: 50px;
     overflow-y: auto;
-    transition: width 0.3s;
 }
 
 .sidebar-wrap .sidebar-toggle {
@@ -221,52 +244,39 @@ a:hover {
 
 .sidebar .nav {
     position: relative;
-    gap: var(--sb-item-gap);
 }
 
-/* ---------- Primary items ---------- */
 .sidebar .nav-item .nav-link {
-    display: flex;
-    align-items: center;
-    gap: var(--sb-icon-gap);
+    
     font-weight: 500;
     font-size: 14px;
     line-height: 20px;
     color: var(--bf-sidebar-text);
     padding: var(--sb-item-pad-y) var(--sb-item-pad-x);
-    padding-left: calc(var(--sb-item-pad-x) - 2px);
-    border-radius: 0;
-    border-left: 2px solid transparent;
-    /* reserved space, so active never shifts */
 }
 
-/* Only the FIRST icon is the leading icon (fixed box) */
-.sidebar .nav-link>.feather:first-child,
-.sidebar .nav-link>.fas:first-child,
-.sidebar .nav-link>.far:first-child {
-    width: 20px;
-    flex: 0 0 20px;
-    margin-right: 0;
-    text-align: center;
-    /* color: var(--bf-grey); */
+.sidebar .nav-link .feather {
+    margin-right: 4px;
+    color: var(--bf-grey);
 }
 
-/* Chevron / caret pushed back to the far right */
-.sidebar .nav-link>.feather:last-child:not(:first-child),
-.sidebar .nav-link>.fas:last-child:not(:first-child),
-.sidebar .nav-link>.far:last-child:not(:first-child),
-.sidebar .nav-link .collapsible-toggle-icon,
-.sidebar .nav-link .chevron,
-.sidebar .nav-link .caret {
-    margin-left: auto;
-    flex: 0 0 auto;
-    width: auto;
-    float: none;
+.sidebar .nav-link .fas,
+.sidebar .nav-link .far {
+    margin-right: 8px;
 }
 
-/* Bootstrap-style caret, if you use .dropdown-toggle */
-.sidebar .nav-link.dropdown-toggle::after {
-    margin-left: auto;
+.sidebar .nav-item .nav-link.active {
+    color: var(--bf-white);
+    background-color: var(--bf-sidebar-bg-active);
+    text-decoration: none;
+}
+
+.sidebar .nav .nav-link.active {
+    border-left: 2px solid var(--bf-sidebar-text);
+}
+
+.sidebar .subnav .nav-link.active {
+    border-left: 2px solid var(--bf-sidebar-bg-active);
 }
 
 .sidebar .nav-link:hover {
@@ -274,19 +284,13 @@ a:hover {
     text-decoration: none;
 }
 
+.sidebar .subnav .nav-link:hover {
+    background-color: var(--bf-sidebar-subnav-bg-active) !important;
+}
+
 .sidebar .nav-link:hover .feather,
 .sidebar .nav-link.active .feather {
     color: inherit;
-}
-
-/* ---------- Active: flat bar + 2px left border ---------- */
-.sidebar .nav-item .nav-link.active {
-    color: var(--bf-white);
-    background-color: var(--bf-sidebar-bg-active);
-    border-left-color: var(--bf-sidebar-text);
-    box-shadow: none;
-    border-radius: 0;
-    text-decoration: none;
 }
 
 .sidebar a.sidebar-toggle {
@@ -294,47 +298,33 @@ a:hover {
     border-top: 1px solid var(--bf-sidebar-bg-active);
 }
 
-/* ---------- Section headings ---------- */
-.sidebar-heading {
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: .06em;
-    text-transform: uppercase;
-    opacity: .6;
-    color: var(--bf-sidebar-text);
-    padding: 16px var(--sb-item-pad-x) 6px;
-}
-
-/* ---------- Sub-navs ---------- */
+/* Sub-folder navs */
 .sidebar .subnav {
-    background-color: transparent;
+    background-color: var(--bf-sidebar-bg-active);
     width: auto;
     min-width: 150px;
-    border: 0;
-    margin: 2px 0 4px;
+    border: 1px solid var(--bf-sidebar-bg-active);
+}
+
+.sidebar .subnav.active {
+    border-left: 2px solid var(--bf-sidebar-text);
 }
 
 .sidebar .subnav .nav-link {
-    padding: 8px var(--sb-item-pad-x) 8px calc(var(--sb-item-pad-x) + 20px + var(--sb-icon-gap) - 2px);
-    /* indent aligns sub-labels with parent labels */
-    border-radius: 0;
-    font-size: 13px;
-    line-height: 20px;
-    font-weight: 400;
+    padding-left: 40px;
+    padding-right: 40px;
 }
 
 .sidebar .subnav .nav-link:hover {
-    background-color: var(--bf-sidebar-subnav-bg-active);
-}
-
-.sidebar .subnav .nav-link.active {
-    background-color: var(--bf-sidebar-subnav-bg-active);
-    border-left-color: var(--bf-sidebar-bg-active);
-    box-shadow: none;
+    background-color: var(--bf-sidebar-bg-active);
 }
 
 .sidebar .subnav .nav-title {
     display: none;
+}
+
+.sidebar .subnav .nav-link.active {
+    background-color: var(--bf-sidebar-subnav-bg-active);
 }
 
 .sidebar .nav-title .nav-link {
@@ -343,26 +333,34 @@ a:hover {
     border-bottom: 1px solid var(--bf-sidebar-text);
 }
 
-/* ---------- Flyouts ---------- */
 .sidebar .nav .flyout {
     display: none;
 }
 
 .sidebar .flyout .nav-link {
     background-color: var(--bf-sidebar-bg);
-    padding-left: var(--sb-item-pad-x);
+    padding-left: 16px;
 }
 
 .sidebar .nav:hover .flyout {
     display: block;
     position: absolute;
-    left: var(--sb-width);
+    left: 220px;
 }
 
-/* ---------- Collapsed ---------- */
+.sidebar-heading {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    opacity: 0.6;
+    color: var(--bf-sidebar-text);
+    padding: 16px var(--sb-item-pad-x) 6px;
+}
+
+/* Collapsed Sidebar */
 .sidebar.collapsed .sidebar-wrap {
-    width: var(--sb-width-collapsed);
-    padding-inline: 0;
+    width: 45px;
 }
 
 .sidebar.collapsed .subnav {
@@ -370,8 +368,7 @@ a:hover {
 }
 
 .sidebar.collapsed .nav-link {
-    justify-content: center;
-    padding-inline: 0;
+    padding-right: 0;
 }
 
 .sidebar.collapsed .nav-item span,
@@ -380,19 +377,9 @@ a:hover {
     display: none !important;
 }
 
-/* Hide chevrons when collapsed */
-.sidebar.collapsed .nav-link>.feather:last-child:not(:first-child),
-.sidebar.collapsed .nav-link>.fas:last-child:not(:first-child),
-.sidebar.collapsed .nav-link>.far:last-child:not(:first-child),
-.sidebar.collapsed .nav-link .collapsible-toggle-icon,
-.sidebar.collapsed .nav-link .chevron,
-.sidebar.collapsed .nav-link .caret {
-    display: none;
-}
-
 .sidebar.collapsed .sidebar-toggle i {
     transform: rotate(180deg);
-    transition: .5s;
+    transition: 0.5s;
 }
 
 .sidebar.collapsed .subnav.active {
@@ -402,13 +389,12 @@ a:hover {
 .sidebar.collapsed .nav:hover .active,
 .sidebar.collapsed .nav:hover .flyout {
     display: block !important;
-    left: var(--sb-width-collapsed);
+    left: 45px;
 }
 
 .sidebar.collapsed .flyout .nav-link,
 .sidebar.collapsed .active .nav-link {
-    justify-content: flex-start;
-    padding-left: var(--sb-item-pad-x);
+    padding-left: 16px;
 }
 
 .sidebar.collapsed .flyout .nav-item span,
@@ -424,50 +410,12 @@ a:hover {
 .sidebar .site-stamp {
     display: inline-block;
     width: 32px;
-    font-size: .85em;
-    margin: .05em .05em .05em -8px;
+    font-size: 0.85em;
+    margin: .05em;
+    margin-left: -8px;
     color: var(--bf-sidebar-bg);
     background-color: var(--bf-sidebar-text);
 }
-
-/* ---------- Collapsible groups (Logs module) ---------- */
-.nav-group .collapsible-toggle {
-    cursor: pointer;
-}
-
-.nav-group .subnav {
-    margin-left: 0;
-}
-
-/* ---------- Chevron fix: label fills the row, chevron goes to the far right ---------- */
-.sidebar .nav-link>span {
-    flex: 1 1 auto;
-    /* if the chevron is a sibling, it gets pushed right */
-    display: flex;
-    /* if the chevron is inside the span, it still goes right */
-    align-items: center;
-    justify-content: space-between;
-    min-width: 0;
-}
-
-/* Chevron icon, whichever way it is written */
-.sidebar .nav-link svg:not(:first-child),
-.sidebar .nav-link i:not(:first-child),
-.sidebar .nav-link [class*="chevron"],
-.sidebar .nav-link [class*="caret"],
-.sidebar .nav-link [class*="angle"] {
-    margin-left: auto;
-    flex: 0 0 auto;
-    float: none !important;
-    /* cancels any old float-end / float: right */
-}
-
-/* Bootstrap-style ::after caret */
-.sidebar .nav-link.dropdown-toggle::after,
-.sidebar .nav-link[data-bs-toggle="collapse"]::after {
-    margin-left: auto;
-}
-
 
 
 /* ==========================================================================
@@ -493,9 +441,11 @@ a:hover {
 }
 
 
-/* ==========================================================================
-05 — SHELL FORMS
-========================================================================== */
+/*
+ * --------------------------------------------------------------------------
+ * FORMS
+ * --------------------------------------------------------------------------
+ */
 
 .form-control-dark {
     color: #fff;
@@ -524,81 +474,16 @@ fieldset.first {
     padding-top: 0;
 }
 
-fieldset legend {
-    font-size: 0.85rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.02em;
-    color: var(--bf-grey);
-    width: auto;
-    float: none;
-}
-
 input[type="checkbox"]:indeterminate {
     opacity: 0.3;
 }
 
-.form-control {
-    border-radius: 8px;
-    border: 1px solid #d1d5db;
-    padding: 8px 12px;
-    font-size: 0.875rem;
-    transition: border-color .15s ease-in-out, box-shadow .15s ease-in-out;
-}
-
-
-.form-control:focus,
-.form-select:focus {
-    border-color: var(--erp-primary);
-    box-shadow: 0 0 0 0.25rem rgba(11, 87, 208, 0.25);
-}
-
-.form-label {
-    font-weight: 500;
-    margin-bottom: 8px;
-    color: var(--text-color);
-}
-
-.required:after {
-    content: " *";
-    color: var(--erp-danger);
-}
-
-/* TomSelect + Floating Labels wrapper */
-.ts-floating.form-floating>.ts-wrapper.form-control {
-    padding: 0;
-    height: calc(3.5rem + 2px);
-}
-
-.ts-floating.form-floating>.ts-wrapper .ts-control {
-    padding-top: 1.625rem;
-    padding-bottom: 0.625rem;
-    border: none;
-    background: transparent;
-    box-shadow: none;
-    display: flex;
-    align-items: center;
-}
-
-.ts-floating.form-floating>.ts-wrapper.has-items+label,
-.ts-floating.form-floating>.ts-wrapper.focus+label {
-    transform: scale(0.85) translateY(-0.5rem) translateX(0.15rem);
-    opacity: 0.65;
-}
-
-.ts-floating.form-floating .ts-wrapper.single .ts-control {
-    background-position: right 0.75rem center;
-}
-
-.ts-dropdown {
-    z-index: 1060 !important;
-}
-
-
-/* ==========================================================================
-06 — SHELL TABS
-========================================================================== */
-
+/*
+ * --------------------------------------------------------------------------
+ * TABS
+ * --------------------------------------------------------------------------
+ */
+.nav-tabs .nav-item .nav-link,
 .nav-tabs .nav-item .nav-link {
     font-size: 20px;
     color: var(--bf-grey);
@@ -618,6 +503,12 @@ input[type="checkbox"]:indeterminate {
     text-decoration: none !important;
 }
 
+/*
+ * --------------------------------------------------------------------------
+ * BUTTONS
+ * --------------------------------------------------------------------------
+ */
+
 
 .btn-3-dots:after {
     content: '\2026';
@@ -627,11 +518,11 @@ input[type="checkbox"]:indeterminate {
     line-height: 0;
 }
 
-
-/* ==========================================================================
-07 — ALERTS
-========================================================================== */
-
+/*
+ * --------------------------------------------------------------------------
+ * ALERTS
+ * --------------------------------------------------------------------------
+ */
 
 #alerts-wrapper {
     position: absolute;
@@ -656,50 +547,48 @@ input[type="checkbox"]:indeterminate {
 }
 
 #alerts-wrapper .alert-primary {
-    border-bottom: 3px solid var(--erp-primary);
+    border-bottom: 3px solid var(--bs-primary);
 }
 
 #alerts-wrapper .alert-info {
-    border-bottom: 3px solid var(--erp-info);
+    border-bottom: 3px solid var(--bs-info);
 }
 
 #alerts-wrapper .alert-warning {
-    border-bottom: 3px solid var(--erp-warning);
+    border-bottom: 3px solid var(--bs-warning);
 }
 
 #alerts-wrapper .alert-danger {
-    border-bottom: 3px solid var(--erp-danger);
+    border-bottom: 3px solid var(--bs-danger);
 }
 
 #alerts-wrapper .alert-success {
-    border-bottom: 3px solid var(--erp-success);
+    border-bottom: 3px solid var(--bs-success);
 }
 
-.text-accent {
-    color: var(--erp-primary) !important;
-}
+
 
 .text-info {
-    color: var(--erp-info) !important;
+    color: var(--info);
 }
 
 .text-danger {
-    color: var(--erp-danger) !important;
+    color: var(--danger);
 }
 
 .text-warning {
-    color: var(--erp-warning) !important;
+    color: var(--warning);
 }
 
 .text-success {
-    color: var(--erp-success) !important;
+    color: var(--bf-success);
 }
 
-
-/* ==========================================================================
-08 — RESOURCE FILTERS
-========================================================================== */
-
+/*
+ * --------------------------------------------------------------------------
+ * RESOURCE FILTERS
+ * --------------------------------------------------------------------------
+ */
 .filters {
     padding: 1rem 1rem 1.5rem 1rem;
 }
@@ -730,17 +619,17 @@ input[type="checkbox"]:indeterminate {
     font-weight: 300;
 }
 
-
-/* ==========================================================================
-09 — USER AVATARS
-========================================================================== */
-
+/*
+ * --------------------------------------------------------------------------
+ * USER AVATARS
+ * --------------------------------------------------------------------------
+ */
 .avatar {
     width: 52px;
     height: 52px;
-    background-color: #999;
+    background-color: var(--erp-text-disabled);
     border-radius: 50%;
-    font-family: sans-serif;
+    font-family: 'Roboto', Arial, sans-serif;
     color: #fff;
     font-weight: bold;
     font-size: 16px;
@@ -749,11 +638,11 @@ input[type="checkbox"]:indeterminate {
     justify-content: center;
 }
 
-
-/* ==========================================================================
-10 — DASHBOARD
-========================================================================== */
-
+/*
+ * --------------------------------------------------------------------------
+ * DASHBOARD
+ * --------------------------------------------------------------------------
+ */
 .dashboard-cell-container {
     padding: 1rem;
     margin-bottom: 1rem;
@@ -788,11 +677,11 @@ input[type="checkbox"]:indeterminate {
     display: block;
 }
 
-
-/* ==========================================================================
-11 — OFFLINE BANNER
-========================================================================== */
-
+/*
+ * --------------------------------------------------------------------------
+ * OFFLINE
+ * --------------------------------------------------------------------------
+ */
 .alert-offline {
     font-size: 14px;
     margin-bottom: 0;
@@ -809,20 +698,138 @@ input[type="checkbox"]:indeterminate {
     top: 37px;
 }
 
-
-/* ==========================================================================
-12 — ALPINE.JS
-========================================================================== */
-
+/*
+ * --------------------------------------------------------------------------
+ * ALPINE.JS
+ * --------------------------------------------------------------------------
+ */
 [x-cloak] {
     display: none !important;
 }
 
+/*
+ * --------------------------------------------------------------------------
+ * LOGS MODULE
+ * --------------------------------------------------------------------------
+ */
 
-/* ==========================================================================
-13 — HTMX MODAL HOST & STACKING
-========================================================================== */
+.no-wrap {
+    white-space: nowrap;
+}
 
+
+/* Collapsible parent items */
+.nav-group .collapsible-toggle {
+    cursor: pointer;
+}
+
+/* Child item indentation */
+.nav-group .subnav {
+    margin-left: 0rem;
+}
+
+/* Active state */
+.nav-link.active {
+    background-color: rgba(255, 255, 255, 0.1);
+}
+
+.btn-3-dots-new::after {
+    content: "⋮";
+    /* Using the standard vertical ellipsis character */
+    border: none;
+    /* Remove the default arrow */
+    vertical-align: middle;
+    font-size: 1.85em;
+    /* Adjust the size as needed */
+    line-height: 0.8;
+    /* Adjust the line height to make it more compact */
+    letter-spacing: -0.1em;
+    /* Adjust letter spacing to control boldness */
+}
+
+
+
+.required:after {
+    content: " *";
+    color: var(--accent-color);
+}
+
+
+.status-badge {
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-weight: 600;
+    font-size: 0.85rem;
+}
+
+.product-image {
+    width: 60px;
+    height: 60px;
+    object-fit: cover;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+    background-color: #f8fafc;
+}
+
+
+.form-control {
+    border-radius: 8px;
+    border: 1px solid var(--erp-border);
+    padding: 8px 12px;
+    font-size: 0.875rem;
+}
+
+.form-control:focus,
+.form-select:focus {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 0.25rem var(--erp-focus-ring);
+}
+
+.form-label {
+    font-weight: 500;
+    margin-bottom: 8px;
+    color: var(--text-color);
+}
+
+/* Reusable wrapper for TomSelect + Floating Labels */
+.ts-floating.form-floating>.ts-wrapper.form-control {
+    padding: 0;
+    height: calc(3.5rem + 2px);
+    /* Matches Bootstrap 5 default height */
+}
+
+.ts-floating.form-floating>.ts-wrapper .ts-control {
+    padding-top: 1.625rem;
+    padding-bottom: 0.625rem;
+    border: none;
+    background: transparent;
+    box-shadow: none;
+    display: flex;
+    align-items: center;
+}
+
+/* Logic to move the label up when the select has data or is clicked */
+.ts-floating.form-floating>.ts-wrapper.has-items+label,
+.ts-floating.form-floating>.ts-wrapper.focus+label {
+    transform: scale(0.85) translateY(-0.5rem) translateX(0.15rem);
+    opacity: 0.65;
+}
+
+/* Fix for the dropdown arrow position */
+.ts-floating.form-floating .ts-wrapper.single .ts-control {
+    background-position: right 0.75rem center;
+}
+
+
+.ts-dropdown {
+    z-index: 1060 !important;
+    /* Bootstrap modal is 1055 */
+}
+
+
+
+/* HTMX modal host sits before .main in the DOM; keep its stacking above the
+   absolute full-viewport .main / sidebar (z-index 600). */
 #modals-container,
 #modal-container {
     position: relative;
@@ -839,12 +846,13 @@ input[type="checkbox"]:indeterminate {
     z-index: 2010;
 }
 
+/* Row action menus use Popper fixed strategy; outrank accordion / sticky chrome. */
 .table-responsive .dropdown-menu,
 .accordion .dropdown-menu {
     z-index: 2020;
 }
 
-/* Forms wrapping modals — keep header/footer fixed, scroll body */
+/* Forms wrap the whole modal — keep header/footer fixed and scroll the body. */
 .modal-dialog-scrollable>.modal-content>form {
     display: flex;
     flex-direction: column;
@@ -865,64 +873,119 @@ input[type="checkbox"]:indeterminate {
 }
 
 
-/* ==========================================================================
-14 — APPROVAL STEPPER (renderStepper)
-========================================================================== */
+
+/*
+ * --------------------------------------------------------------------------
+ * APPROVAL STEPPER (renderStepper())
+ * Replace the old ".odoo-stepper" block in admin.css with this one.
+ * Chevron shape is kept (familiar from Odoo); colours are tokens only.
+ *
+ *   pending   neutral grey
+ *   completed soft blue with a check icon
+ *   active    solid blue
+ *   rejected  soft red with a cross icon (final step for rejected,
+ *             cancelled and declined documents)
+ * --------------------------------------------------------------------------
+ */
+
+/* Scrolls sideways on narrow screens instead of squashing the steps */
+.odoo-stepper-wrap {
+    margin-bottom: 0.5rem;
+    padding: 0.25rem 0.3rem;          /* was 0.5rem 0.75rem */
+    background: var(--erp-surface, #fff);
+    border: 1px solid var(--erp-border, #e2e8f0);
+    border-radius: 0.5rem;
+    overflow-x: auto;
+    scrollbar-width: thin;
+}
 
 .odoo-stepper {
+    --step-notch: 14px;   /* depth of the arrow point */
+    --step-gap: 3px;      /* space between steps */
+
     display: flex;
-    list-style: none;
+    margin: 0;
     padding: 0;
+    list-style: none;
     font-family: 'Roboto', Arial, sans-serif;
+    font-size: 0.8125rem;
     font-weight: 500;
 }
 
 .odoo-stepper .step {
-    padding: 10px 20px 10px 35px;
-    background-color: #e9ecef;
-    color: #495057;
     position: relative;
-    margin-right: 5px;
-    clip-path: polygon(95% 0%, 100% 50%, 95% 100%, 0% 100%, 5% 50%, 0% 0%);
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    min-width: 7.5rem;
+    min-height: 36px;
+    padding: 0.5rem calc(var(--step-notch) + 0.5rem) 0.5rem calc(var(--step-notch) + 1rem);
+    margin-left: calc(var(--step-gap) - var(--step-notch));   /* nests into the previous point */
+    /*background: var(--erp-surface-variant);*/
+    background-color: #e9ecef;
+    /*color: var(--erp-text-muted);*/
+    color: #495057;
+    white-space: nowrap;
     cursor: default;
-    min-width: 120px;
-    text-align: center;
+    clip-path: polygon(
+        0 0,
+        calc(100% - var(--step-notch)) 0,
+        100% 50%,
+        calc(100% - var(--step-notch)) 100%,
+        0 100%,
+        var(--step-notch) 50%
+    );
 }
 
+
+/* First step has a flat left edge */
 .odoo-stepper .step:first-child {
-    clip-path: polygon(95% 0%, 100% 50%, 95% 100%, 0% 100%, 0% 0%);
-    padding-left: 20px;
+    margin-left: 0;
+    padding-left: 1rem;
+    clip-path: polygon(
+        0 0,
+        calc(100% - var(--step-notch)) 0,
+        100% 50%,
+        calc(100% - var(--step-notch)) 100%,
+        0 100%
+    );
+}
+
+.odoo-stepper .step i {
+    font-size: 0.6875rem;
+}
+
+.odoo-stepper .step.completed {
+    background: var(--erp-primary-tint-strong);
+    color: var(--erp-primary);
 }
 
 .odoo-stepper .step.active {
-    background-color: var(--erp-primary);
-    color: #fff;
-}
-
-.odoo-stepper .step:hover {
-    background-color: #dee2e6;
+    background: var(--erp-primary);
+    color: var(--erp-surface);
 }
 
 .odoo-stepper .step.rejected {
+    background: var(--erp-danger-tint);
     color: var(--erp-danger);
 }
 
-.odoo-stepper .step.rejected::before {
-    background-color: var(--erp-danger);
-    border-color: var(--erp-danger);
-    color: white;
-    content: "✕";
+@media (max-width: 575.98px) {
+    .odoo-stepper .step {
+        min-width: 6.5rem;
+        font-size: 0.75rem;
+    }
 }
 
-.odoo-stepper .step.rejected::after {
-    background-color: var(--erp-danger);
-}
-
-
-/* ==========================================================================
-15 — SHELL UTILITIES
-========================================================================== */
-
+/*
+ * --------------------------------------------------------------------------
+ * Consolidated from the master layout's inline <style> blocks —
+ * not color-related, just moved here so there's one stylesheet
+ * instead of styling scattered across the layout file too.
+ * --------------------------------------------------------------------------
+ */
 .hover-button {
     opacity: 0;
     visibility: hidden;
@@ -983,36 +1046,28 @@ input[type="checkbox"]:indeterminate {
     transform: rotate(2deg);
 }
 
-.no-wrap {
-    white-space: nowrap;
-}
 
-.sg-sticky-actions {
-    position: sticky;
-    bottom: 0;
-    background: #fff;
-    border-top: 1px solid var(--erp-border);
-    padding: 0.9rem 0;
-    box-shadow: 0 -2px 8px rgba(0, 0, 0, .05);
-    z-index: 20;
-    margin-top: 2rem;
-}
-
-/* Autocomplete (jQuery UI) */
 .ui-autocomplete {
     position: absolute;
     z-index: 2000 !important;
+    /* higher than modal backdrop */
     cursor: default;
     padding: 0;
     margin-top: 2px;
     list-style: none;
     background-color: #ffffff;
     border: 1px solid #ccc;
+    -webkit-border-radius: 5px;
+    -moz-border-radius: 5px;
     border-radius: 5px;
+    -webkit-box-shadow: 0 5px 10px rgba(0, 0, 0, 0.2);
+    -moz-box-shadow: 0 5px 10px rgba(0, 0, 0, 0.2);
     box-shadow: 0 5px 10px rgba(0, 0, 0, 0.2);
+
 }
 
 .ui-autocomplete>li>div {
+
     display: block;
     padding: 10px 20px;
     clear: both;
@@ -1023,7 +1078,10 @@ input[type="checkbox"]:indeterminate {
     white-space: wrap !important;
     overflow-wrap: break-word;
     word-break: break-all;
+    /*white-space: normal !important;*/
     font-family: 'Roboto', Arial, sans-serif;
+    list-style-position: outside;
+
 }
 
 .ui-state-hover,
@@ -1040,38 +1098,20 @@ input[type="checkbox"]:indeterminate {
 }
 
 
+/* ============================ erp-theme.css ============================ */
+
 /* ==========================================================================
-16 — GLOBAL MODAL SHELL
-========================================================================== */
+   TEKHAF ERP — Shared Theme
+   Material-Design-inspired, light-blue accent, flat surfaces.
+   Load this ONCE, after bootstrap.css, in your master layout.
+   Every module (ERP, CPMS, QMS views) reuses these classes —
+   do not paste a <style> block into individual partials anymore.
+   ========================================================================== */
 
-.modal-content {
-    border-radius: 16px !important;
-    overflow: hidden;
-    border: 1px solid var(--erp-border);
-    box-shadow: var(--erp-shadow-modal);
-}
 
-.modal-header {
-    border-top-left-radius: 16px;
-    border-top-right-radius: 16px;
-}
-
-.modal-footer {
-    border-bottom-left-radius: 1.75rem;
-    border-bottom-right-radius: 1.75rem;
-}
-
-.modal .btn-close {
-    position: absolute;
-    inset-block-start: 0;
-    inset-inline-end: 0;
-    padding: 1rem;
-    margin: 1rem;
-    background-color: rgba(var(--bs-secondary-rgb, 108, 117, 125), 0.1);
-    border-radius: var(--erp-radius-pill);
-}
-
-/* Info box helper */
+/* --------------------------------------------------------------------------
+   Modal shell helpers
+   -------------------------------------------------------------------------- */
 .info-box {
     padding: 12px 16px;
     background: var(--erp-primary-tint);
@@ -1084,26 +1124,32 @@ input[type="checkbox"]:indeterminate {
     overflow-y: auto;
 }
 
+/* --------------------------------------------------------------------------
+   Accent text/icon — replaces one-off inline style="color:#0b57d0"
+   -------------------------------------------------------------------------- */
+.text-accent {
+    color: var(--erp-primary) !important;
+}
 
-/* ==========================================================================
-17 — FLAT TABLE (replaces table-bordered)
-========================================================================== */
-
-.mtl-table {
+/* --------------------------------------------------------------------------
+   Flat table — use instead of the `table-bordered` class
+   <table class="table table-hover table-sm mtl-table">
+   -------------------------------------------------------------------------- */
+.erp-table--simple {
     border-collapse: collapse;
 }
 
-.mtl-table th, 
-.mtl-table td {
+.erp-table--simple th, 
+.erp-table--simple td {
     padding: 10px 16px; 
 }
 
-.mtl-table tbody td,
-.mtl-table tbody th {
+.erp-table--simple tbody td,
+.erp-table--simple tbody th {
     border-bottom: 1px solid var(--erp-border);
 }
 
-.mtl-table thead th {
+.erp-table--simple thead th {
     background-color: var(--erp-surface-variant); /* Changed from primary-tint to neutral gray */
     color: var(--erp-text-muted);
     font-size: 0.75rem; /* 12px - crucial for density */
@@ -1114,33 +1160,33 @@ input[type="checkbox"]:indeterminate {
     border-bottom: 1px solid var(--erp-border);
 }
 
-
-.mtl-table tbody tr:hover {
+.erp-table--simple tbody tr:hover {
     background-color: #f8fafd;
 }
 
-.mtl-table tfoot td {
+.erp-table--simple tfoot td {
     border: none;
 }
 
-.mtl-table tfoot tr:last-child td {
+.erp-table--simple tfoot tr:last-child td {
     background-color: var(--erp-primary-tint);
     border-top: 1px solid var(--erp-primary-border);
     color: var(--erp-primary);
 }
 
-.mtl-table-labels th {
+/* Label/value "details" tables (Terms & Conditions style panels)
+   <table class="table align-middle mtl-table mtl-table-labels"> */
+.erp-table--simple-labels th {
     background-color: var(--erp-primary-tint);
     color: var(--erp-text-muted);
     font-weight: 600;
     border-bottom: 1px solid var(--erp-border);
 }
 
-
-/* ==========================================================================
-18 — SOFT STATUS BADGES
-========================================================================== */
-
+/* --------------------------------------------------------------------------
+   Soft status badges — muted alternative to bg-success/bg-warning/bg-danger
+   <span class="badge badge-soft-success">Approved</span>
+   -------------------------------------------------------------------------- */
 .badge-soft-success {
     background-color: var(--erp-success-tint);
     color: var(--erp-success);
@@ -1159,4 +1205,88 @@ input[type="checkbox"]:indeterminate {
 .badge-soft-info {
     background-color: var(--erp-primary-tint);
     color: var(--erp-primary);
+}
+
+/* --------------------------------------------------------------------------
+   OPTIONAL — higher impact, test broadly before shipping.
+   Re-points Bootstrap's own --bs-primary/link color at the same accent, so
+   every existing btn-primary / text-primary / link across the whole ERP
+   shifts to match automatically. Full effect depends on your Bootstrap 5.x
+   minor version (5.3+ components read var(--bs-primary) directly; on
+   5.0–5.2 the effect is partial). Uncomment only after checking a few
+   screens — this touches every module at once.
+   -------------------------------------------------------------------------- */
+
+
+fieldset legend {
+    font-size: 0.85rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    color: var(--bf-grey);
+    width: auto;
+    float: none;
+}
+
+.sg-sticky-actions {
+    position: sticky;
+    bottom: 0;
+    background: #fff;
+    border-radius: 4px !important; /* Reduced from 1.75rem (28px) */
+    border-top: 1px solid var(--erp-border, #eceff1);
+    padding: 0.9rem 0;
+    box-shadow: 0 -2px 8px rgba(0, 0, 0, .05);
+    z-index: 20;
+    margin-top: 2rem;
+}
+
+
+/*
+ * --------------------------------------------------------------------------
+ * MODALS & DIALOGS
+ * --------------------------------------------------------------------------
+ */
+
+/* Google-style rounded container */
+.modal-content {
+    border-radius: var(--erp-radius-dialog);
+    overflow: hidden;
+    border: 1px solid var(--erp-border);
+    box-shadow: var(--erp-shadow-modal);
+}
+
+/* Rounded top corners for modal header */
+.modal-header {
+    border-top-left-radius: 1.75rem;
+    border-top-right-radius: 1.75rem;
+}
+
+/* Rounded bottom corners for modal footer */
+.modal-footer {
+    border-bottom-left-radius: 1.75rem;
+    border-bottom-right-radius: 1.75rem;
+}
+
+/* admin.css (load after bootstrap.css) */
+.modal .btn-close {
+    position: absolute;
+    inset-block-start: 0;
+    /* top-0 */
+    inset-inline-end: 0;
+    /* end-0 (RTL-safe) */
+    padding: 1rem;
+    /* p-3 */
+    margin: 1rem;
+    /* m-3 */
+    background-color: rgba(var(--bs-secondary-rgb), 0.1);
+    /* bg-secondary bg-opacity-10 */
+    border-radius: 50rem;
+    /* rounded-pill */
+}
+
+/* The Dot Separator Google Style */
+.separator::before {
+  content: "\2022";
+  margin: 0 2px;
+  color: #9e9e9e;
 }

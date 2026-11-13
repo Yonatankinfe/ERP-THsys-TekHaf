@@ -169,6 +169,7 @@ return [
     'labelTraining' => 'TRAINING',
     'labelSelectOfferValidity' => 'Select offer validity',
     'labelAddItem' => 'Add item',
+    'labelAddLineItem' => 'Add line item',
     'labelSalesType' => 'Sales type',
     'labelPostedBy' => 'Posted by',
     'labelPostedAt' => 'Posted at',

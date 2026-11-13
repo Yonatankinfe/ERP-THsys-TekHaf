@@ -724,7 +724,7 @@ class QuoteController extends AdminController
         return $this->response
             ->setHeader(
                 'HX-Redirect',
-                $this->adminLink . 'edit/' . $result['hash_id'],
+                $this->adminLink . 'show/' . $result['hash_id'],
             )
             ->setJSON(['success' => true]);
     }
@@ -891,9 +891,11 @@ class QuoteController extends AdminController
 
         session()->setFlashdata('primary', $result['message']);
 
-        return $this->response
-            ->setHeader('HX-Redirect', $this->adminLink)
-            ->setJSON(['success' => true]);
+       return redirect()
+            ->to($this->adminLink . 'show/' . $result['hash_id'])
+            ->with('primary', 'Proforma duplicated successfully.');
+
+
     }
 
     /**
@@ -1029,9 +1031,9 @@ class QuoteController extends AdminController
 
         session()->setFlashdata('primary', $result['message']);
 
-        return $this->response
-            ->setHeader('HX-Redirect', $this->adminLink)
-            ->setJSON(['success' => true]);
+       return redirect()
+            ->to($this->adminLink . 'show/' . $result['hash_id'])
+            ->with('primary', 'Proforma duplicated successfully.');
     }
 
 
@@ -1210,8 +1212,9 @@ class QuoteController extends AdminController
         session()->setFlashdata('primary', $result['message']);
 
         return $this->response
-            ->setHeader('HX-Redirect', $this->adminLink)
+            ->setHeader('HX-Redirect', $this->adminLink . 'show/' . $hashId)
             ->setJSON(['success' => true]);
+
     }
 
 
@@ -1244,9 +1247,7 @@ class QuoteController extends AdminController
                 'id' => $client->id,
                 'value' => mb_strtoupper(trim($client->title)),
                 'title' =>
-                    mb_strtoupper(trim($client->title)) .
-                    ' ' .
-                    ($client->phone ?? ''),
+                    mb_strtoupper(trim($client->title)),
                 'tin' => $client->tin ?? '',
                 'phone' => $client->phone ?? '',
             ];

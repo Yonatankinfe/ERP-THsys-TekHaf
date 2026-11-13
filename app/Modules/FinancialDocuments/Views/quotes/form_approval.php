@@ -36,14 +36,7 @@ $getWarrantyPeriodLabel = $financialDocumentModel->getWarrantyPeriodLabel($finan
 
 <div class="modal-body">
 
-<div class="row justify-content-end">
-<div class="col-auto">
-<?php if (isset($financialDocument->id)): ?>
-<?= renderStepper($financialDocument->approval_status, 'proformas') ?>
-<?php endif ?>
-</div>
-</div>
-  
+
 
     <div class="row mb-4">
       <div class="col-md-6">
@@ -87,7 +80,7 @@ $getWarrantyPeriodLabel = $financialDocumentModel->getWarrantyPeriodLabel($finan
 <div class="modal-footer border-top-0">
   <input type="hidden" name="hash_id" id="hash_id" value="<?= $financialDocument->hash_id ?>">
   <input type="submit" class="btn btn-primary px-4 rounded-pill" id="btnApprove" name="btnApprove" value="Approve">
-<button type="button" class="btn btn-light px-4 rounded-pill" onclick="closeModal()">Cancel</button>
+  <button type="button" class="erp-modal__btn erp-modal__btn--ghost" onclick="closeModal()">Cancel</button>
 
 </div>
 </form>

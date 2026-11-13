@@ -37,3 +37,5 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Maintenance\Controllers'
     });        
 
 });
+
+// https://hub.tekhaftrading.com/cron/check-overdue-requests?key=31bd771020b3216fd4c80e2cda7f3e548f2ff759a19cd2df565d80475355bf95

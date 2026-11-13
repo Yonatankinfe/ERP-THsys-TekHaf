@@ -98,7 +98,6 @@
                 <div class="row">
                     <div class="col-md-6 mb-3">
 
-
                     <div class="erp-bom-search">
                         <i class="fas fa-magnifying-glass" aria-hidden="true"></i>
                         <input type="search" class="erp-bom-search__input" id="item_search" name="item_search"
