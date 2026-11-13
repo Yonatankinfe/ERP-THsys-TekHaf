@@ -194,12 +194,12 @@ $fileKind = static function (string $ext): string {
         </div>
     </div>
 
+
     <?php if (isset($financialDocument->id)): ?>
         <div class="qt-show__stepper">
             <?= renderStepper($financialDocument->approval_status, 'proformas') ?>
         </div>
     <?php endif ?>
-
     <!-- ================================================================
          KPI STRIP — the numbers that matter before you read anything
          ================================================================ -->

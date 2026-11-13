@@ -427,9 +427,9 @@ class QuoteController extends AdminController
             $isPending = ($status === QuoteStatus::PENDING);
 
             // Set properties based on workflow step
-            $label  = $isPending ? 'Approve Proforma' : 'Submit for Approval';
-            $icon   = $isPending ? 'fa-check-circle' : 'fa-paper-plane';
-            $color  = $isPending ? 'text-success' : 'text-primary';
+            $label  = $isPending ? 'Approve' : 'Submit for Approval';
+            $icon   = $isPending ? 'fa-check-double' : 'fa-paper-plane';
+            $color  = $isPending ? 'text-dark' : 'text-dark';
             $action = $isPending ? 'approve' : 'submit';
 
             $actions[] = sprintf(
