@@ -900,7 +900,7 @@ class QuoteService
 
             $results[] = [
                 'id' => $item->id,
-                'value' => $item->code . ' - ' . $item->title,
+                'value' => $item->title,
                 'title' => $item->title,
                 'code' => $item->code,
                 'unit_price' => $item->price ?? 0,

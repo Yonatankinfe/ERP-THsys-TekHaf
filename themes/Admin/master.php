@@ -25,13 +25,10 @@
 <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/summernote@0.9.0/dist/summernote-bs5.min.js"></script>
 
-<!-- <script src="https://cdn.jsdelivr.net/npm/libphonenumber-js@1.10.10/bundle/libphonenumber-js.min.js"></script> -->
 <?= asset_link('admin/libphonenumber/libphonenumber-js.min.js', 'js') ?>
-<!-- <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css"> -->
 <?= asset_link('admin/flatpickr/flatpickr.min.css', 'css') ?>
 
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tom-select/2.4.3/css/tom-select.bootstrap5.min.css" integrity="sha512-gKMzEZw+6phm9jAZ9p9x0MdnT2I8U+cv68/UFA0y/RhG4zh2OKSCW4jkjGTzSXvS9oxxKzJD1Om9VD6xKf8y0A==" crossorigin="anonymous" referrerpolicy="no-referrer" />      
-
 <script src="https://cdnjs.cloudflare.com/ajax/libs/tom-select/2.4.3/js/tom-select.complete.js" integrity="sha512-cv8SyZZkoW3eB3rWs0JsM/wNxKZe59+tMN8ewVIu24I1EAeBOT6lqkdty/iMxo3OJGvrFRYIrrGwM5BJqAXsYw==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>  
 
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
@@ -75,7 +72,6 @@ if (sortables.length) {
 });
 
 function closeModal() {
-
     const container = document.getElementById("modals-container");
     const backdrop = document.getElementById("modal-backdrop");
     const modal = document.getElementById("modal");
@@ -96,8 +92,6 @@ function closeModal() {
     }, 200);
 }
 
-</script>
-<script>
 
 document.addEventListener("DOMContentLoaded", function () {
     // Toggle angle icons for collapsible groups
@@ -111,11 +105,12 @@ document.addEventListener("DOMContentLoaded", function () {
         icon.classList.toggle("fa-angle-up");
         }
     });
-
     });
-
 });
+
+
 </script>
+
 </head>
 
 <body hx-ext="morph">
@@ -132,18 +127,14 @@ document.addEventListener("DOMContentLoaded", function () {
         </div>
         <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
     </div>
-
 </div>
 </div>
 
 <?php if (site_offline()) : ?>
 
 <div class="alert alert-secondary alert-offline">
-
 <?= lang('Bonfire.offlineNotice') ?>
-
     <a href="<?= site_url(ADMIN_AREA . '/settings/general') ?>"><?= lang('Bonfire.here') ?></a>.
-
 </div>
 
 <?php endif ?>
@@ -152,7 +143,6 @@ document.addEventListener("DOMContentLoaded", function () {
 <div class="h-100 d-flex align-items-stretch">
     <nav id="sidebars" class="sidebar" x-bind:class="{ 'collapsed': ! open }">
         <div class="sidebar-wrap h-100 position-relative">
-
             <x-sidebar />
             <div class="nav-item position-absolute bottom-0 w-100">
                 <a href="#" class="nav-link sidebar-toggle" @click="open = !open">
@@ -161,11 +151,8 @@ document.addEventListener("DOMContentLoaded", function () {
                     <span><?= lang('Bonfire.collapseSidebar') ?></span>
 
                 </a>
-
             </div>
-
         </div>
-
     </nav>
 <main class="ms-sm-auto flex-grow-1" style="overflow: auto">
 <?= $this->include('_header') ?>
@@ -183,9 +170,7 @@ document.addEventListener("DOMContentLoaded", function () {
 <!-- Alpine Core -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/alpinejs/3.14.8/cdn.min.js"></script>
 
-<!-- <script src="https://cdn.datatables.net/2.1.8/js/dataTables.min.js"></script> -->
 <?= asset_link('admin/datatables/dataTables.min.js', 'js') ?>
-<!-- <script src="https://cdn.datatables.net/2.1.8/js/dataTables.bootstrap5.min.js"></script> -->
 <?= asset_link('admin/datatables/dataTables.bootstrap5.min.js', 'js') ?>
 <script src="https://unpkg.com/lucide@latest"></script>
 

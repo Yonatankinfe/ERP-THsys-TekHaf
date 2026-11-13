@@ -7,14 +7,6 @@ $itemModel = new ItemModel();
 
 <div class="modal-body mtl-modal-body">
 
-<div class="row justify-content-end">
-<div class="col-auto">
-<?php if (isset($voucher->id)): ?>
-<?= renderStepper($voucher->approval_status, 'proformas') ?>
-<?php endif ?>
-</div>
-</div>
-
 <!-- Alert container for HTMX responses -->
 <div id="approval-alerts"></div>
 
@@ -50,17 +42,17 @@ $itemModel = new ItemModel();
 
 <h5><?= lang('FinancialDocuments.quoteItems') ?></h5>
 <!-- Proforma Table -->
-<div class="table-responsive mb-3">
+<div class="erp-table-wrap table-responsive mb-3">
     
-    <table class="table table-hover table-sm mtl-table">
+    <table class="erp-table erp-table--audit" style="width: 100%;">
         <thead>
             <tr>
                 <th scope="col">#</th>
                 <th scope="col" class="text-uppercase"><?= lang('FinancialDocuments.labelCode') ?></th>
                 <th scope="col" class="text-uppercase"><?= lang('FinancialDocuments.labelItemDescription') ?></th>
                 <th scope="col" class="text-uppercase text-center"><?= lang('FinancialDocuments.labelItemQuantity') ?></th>
-                <th scope="col" class="text-uppercase text-end"><?= lang('FinancialDocuments.labelItemUnitPrice') ?></th>
-                <th scope="col" class="text-uppercase text-end"><?= lang('FinancialDocuments.labelItemLineTotal') ?></th>
+                <th scope="col" class="erp-th--num"><?= lang('FinancialDocuments.labelItemUnitPrice') ?></th>
+                <th scope="col" class="erp-th--num"><?= lang('FinancialDocuments.labelItemLineTotal') ?></th>
             </tr>
         </thead>
         <tbody>
@@ -89,16 +81,16 @@ $itemModel = new ItemModel();
     </tbody>
     <tfoot>
         <tr>
-            <td colspan="5" class="text-end text-uppercase"><strong><?= lang('FinancialDocuments.labelInvoiceSubTotal') ?></strong></td>
-            <td class="text-end"><strong><?= formatDecimal($voucher->sub_total_amount) ?></strong></td>
+            <td colspan="5" class="text-end text-uppercase"><?= lang('FinancialDocuments.labelInvoiceSubTotal') ?></td>
+            <td class="text-end"><?= formatDecimal($voucher->sub_total_amount) ?></td>
         </tr>
         <tr>
-            <td colspan="5" class="text-end"><strong><?= lang('FinancialDocuments.labelInvoiceVATPercent') ?></strong></td>
-            <td class="text-end"><strong><?= formatDecimal($voucher->tax_amount) ?></strong></td>
+            <td colspan="5" class="text-end"><?= lang('FinancialDocuments.labelInvoiceVATPercent') ?></td>
+            <td class="text-end"><?= formatDecimal($voucher->tax_amount) ?></td>
         </tr>
         <tr>
-            <td colspan="5" class="text-end text-uppercase"><strong><?= lang('FinancialDocuments.labelInvoiceGrandTotal') ?></strong></td>
-            <td class="text-end"><strong><?= formatDecimal($voucher->grand_total_amount) ?></strong></td>
+            <td colspan="5" class="text-end text-uppercase"><?= lang('FinancialDocuments.labelInvoiceGrandTotal') ?></td>
+            <td class="text-end"><?= formatDecimal($voucher->grand_total_amount) ?></td>
         </tr>
     </tfoot>
 </table>
@@ -112,7 +104,7 @@ $itemModel = new ItemModel();
     <div class="card border-0 shadow-sm mb-3">
         <div class="card-body p-0">
             <div class="table-responsive">
-                <table class="table mb-0 align-middle mtl-table-labels">
+                <table class="table mb-0 align-middle erp-table--simple-labels">
                     <tbody>
                         <tr>
                             <th class="w-25 small text-uppercase">COUNTRY OF ORIGIN</th>
@@ -175,14 +167,14 @@ $itemModel = new ItemModel();
                 <i class="fas fa-paper-plane me-1"></i> <?= lang('FinancialDocuments.labelSubmitForApproval') ?>
             </button>
         <?php else: ?>
-            <button type="submit" class="btn btn-success px-4 rounded-pill" id="approval-submit">
+            <button type="submit" class="erp-modal__btn erp-modal__btn--success" id="approval-submit">
                 <span id="approval-submit-indicator" class="spinner-border spinner-border-sm me-1 d-none" role="status"><span class="visually-hidden">Loading...</span></span>
-                <i class="fas fa-check-circle me-1"></i> <?= lang('FinancialDocuments.labelConfirmAndSubmit') ?>
+                <i class="fas fa-check-double me-1"></i> <?= lang('FinancialDocuments.labelApprove') ?>
             </button>
         <?php endif; ?>
 
-        <button type="button" class="btn btn-outline-secondary px-4 rounded-pill" onclick="closeModal()">
-            <i class="fas fa-times me-1"></i> <?= lang('FinancialDocuments.labelClose') ?>
+        <button type="button" class="erp-modal__btn erp-modal__btn--ghost" onclick="closeModal()">
+            <?= lang('FinancialDocuments.labelClose') ?>
         </button>           
     </div>
 </form>

@@ -1,3 +1,13 @@
+/* RULES:
+ * 1. admin.css OWNS :root tokens + admin shell (sidebar, navbar, layout)
+ * 2. erp.css CONSUMES tokens, defines shared ERP components ONLY
+ * 3. Module CSS (inventory.css, production.css, etc.) owns page-specific styles
+ * 4. NO hardcoded hex colors — use tokens or add a new token
+ * 5. NO !important — use specificity or a dedicated override layer
+ * 6. NO duplicate selectors — use modifier classes (.erp-table--audit)
+ * 7. NO cross-file component conflicts — one component = one definition
+ */
+
 /* ==========================================================================
 TEKHAF ERP — SHARED DESIGN SYSTEM (erp.css)
 Material Design 3 inspired component library.
@@ -6,47 +16,178 @@ All tokens are defined in admin.css — this file ONLY consumes them.
 Load order: bootstrap.css → admin.css → erp.css → module CSS
 ========================================================================== */
 
-
 /* ==========================================================================
-03a — BUTTONS (Material filled / outlined / ghost)
-========================================================================== */
+   03a — BUTTONS (Material filled / outlined / ghost)
+   ========================================================================== */
 
-.btn-material-primary {
-    background-color: var(--erp-primary) !important;
-    color: #ffffff !important;
-    border: none;
-    border-radius: var(--erp-radius-sm) !important;
-    padding: 0.5rem 1.25rem;
-    transition: all 0.2s ease;
+.erp-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    min-height: 40px;
+    padding: 0.45rem 1.15rem;
+    border: 1px solid transparent;
+    border-radius: var(--erp-radius-pill);
+    background: transparent;
+    font-size: 0.875rem;
     font-weight: 500;
+    color: var(--erp-text);
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.btn-material-primary:hover {
-    background-color: var(--erp-primary-hover) !important;
+/* ---- Primary ---- */
+.erp-btn--primary {
+    background: var(--erp-primary);
+    border-color: var(--erp-primary);
+    color: var(--erp-surface);
+}
+
+.erp-btn--primary:hover:not(:disabled):not(.disabled) {
+    background: var(--erp-primary-hover);
+    border-color: var(--erp-primary-hover);
     box-shadow: 0 2px 6px rgba(11, 87, 208, 0.25);
 }
 
-.btn-material-warning {
-    background-color: #fef08a !important;
-    color: #854d0e !important;
-    border: none;
-    font-weight: 500;
-    border-radius: var(--erp-radius-sm) !important;
-    padding: 0.5rem 1.25rem;
+/* ---- Success ---- */
+.erp-btn--success {
+    background: var(--erp-success);
+    border-color: var(--erp-success);
+    color: var(--erp-surface);
 }
 
-.btn-material-warning:hover {
-    background-color: #fde047 !important;
+.erp-btn--success:hover:not(:disabled):not(.disabled) {
+    background: #157347;
+    border-color: #157347;
+    box-shadow: 0 2px 6px rgba(30, 142, 62, 0.25);
 }
 
+/* ---- Danger (outlined) ---- */
+.erp-btn--danger {
+    border-color: rgba(217, 48, 37, 0.35);
+    color: var(--erp-danger);
+}
+
+.erp-btn--danger:hover:not(:disabled):not(.disabled) {
+    background: var(--erp-danger-tint);
+    border-color: var(--erp-danger);
+}
+
+/* ---- Ghost ---- */
+.erp-btn--ghost {
+    color: var(--erp-primary);
+}
+
+.erp-btn--ghost:hover:not(:disabled):not(.disabled) {
+    background: var(--erp-primary-tint);
+}
+
+/* ---- Warning ---- */
+.erp-btn--warning {
+    background: var(--erp-warning-tint);
+    border: 1px solid #fde047;
+    color: #854d0e;
+}
+
+.erp-btn--warning:hover:not(:disabled):not(.disabled) {
+    background: #fde047;
+    border-color: #fde047;
+    color: #854d0e;
+    box-shadow: 0 2px 6px rgba(217, 148, 0, 0.25);
+}
+
+.erp-btn--warning:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--erp-surface), 0 0 0 4px #854d0e;
+}
+
+.erp-btn--warning .spinner-border {
+    color: #854d0e;
+}
+
+.erp-btn--warning-outline,
+.erp-btn--warning-quiet {
+    background: transparent;
+    border-color: rgba(133, 77, 14, 0.35);
+    color: #854d0e;
+}
+
+.erp-btn--warning-outline:hover:not(:disabled):not(.disabled),
+.erp-btn--warning-quiet:hover:not(:disabled):not(.disabled) {
+    background: var(--erp-warning-tint);
+    border-color: #fde047;
+}
+
+/* ---- Focus ---- */
+.erp-btn:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--erp-surface), 0 0 0 4px var(--erp-primary);
+}
+
+/* ---- Disabled (all variants) — keep AFTER the variants above ---- */
+.erp-btn:disabled,
+.erp-btn.disabled,
+.erp-btn[aria-disabled="true"] {
+    opacity: 0.65;
+    cursor: not-allowed;
+    box-shadow: none;
+}
+
+/* ---- Loading spinner for the Store Requisition submit button ---- */
+#store_requisition_submit .spinner-border {
+    display: none;
+}
+
+#store_requisition_submit.is-loading .spinner-border {
+    display: inline-block;
+}
+
+/* ---- Touch targets ---- */
+@media (pointer: coarse) {
+    .erp-btn {
+        min-height: 44px;
+    }
+}
 
 /* ==========================================================================
-03b — STATUS BADGES (workflow states)
+02m — FIELD ERRORS
+========================================================================== */
+
+.erp-field--error .form-control,
+.erp-field--error .form-select {
+    border-color: var(--erp-danger);
+    box-shadow: 0 0 0 3px var(--erp-danger-tint);
+}
+
+/* When an error message is present, stack the control vertically so the
+   feedback hugs the content width (inline-style) instead of stretching full
+   width below the field. */
+.erp-field__control:has(.erp-field__error:not(:empty)) {
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.erp-field__error {
+    align-self: flex-start;
+    margin-top: 0.375rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--erp-danger);
+}
+
+.erp-field__error--empty {
+    display: none;
+}
+
+/* ==========================================================================
+03m — HINTS & BANNERS
 ========================================================================== */
 
 .status-badge {
     font-size: 0.75rem;
-    font-weight: 600;
+    font-weight: 500;
     padding: 0.25rem 0.6rem;
     border-radius: var(--erp-radius-pill);
     white-space: nowrap;
@@ -90,20 +231,20 @@ Load order: bootstrap.css → admin.css → erp.css → module CSS
 .erp-card {
     background: var(--erp-surface);
     border: 1px solid var(--erp-border);
-    border-radius: 12px;
+    border-radius: var(--erp-radius-md);
     box-shadow: none;
     overflow: hidden;
+    margin-bottom: 1.25rem;
 }
 
 .overview-card {
     background-color: var(--erp-surface);
     border-radius: var(--erp-radius-lg);
-    border: 1px solid #e8e8e8;
+    border: 1px solid var(--erp-border);
     box-shadow: var(--erp-shadow-sm);
     transition: box-shadow 0.2s ease;
 }
 
-/* Only use shadows on HOVER or for elevated elements (like dropdowns/modals) */
 .overview-card:hover {
     box-shadow: var(--erp-shadow-md);
     border-color: transparent;
@@ -111,15 +252,15 @@ Load order: bootstrap.css → admin.css → erp.css → module CSS
 
 .card-header-custom {
     padding: 1.25rem 1.5rem;
-    border-bottom: 1px solid #f0f0f0;
+    border-bottom: 1px solid var(--erp-border);
 }
 
 .card-header-custom h6 {
     font-size: 0.75rem;
-    font-weight: 600;
+    font-weight: 500;
     text-transform: uppercase;
     letter-spacing: 0.5px;
-    color: #888;
+    color: var(--erp-text-disabled);
     margin: 0;
 }
 
@@ -128,36 +269,76 @@ Load order: bootstrap.css → admin.css → erp.css → module CSS
 }
 
 .card-header {
-    font-weight: 600;
+    font-weight: 500;
     border-bottom: 0;
     background-color: transparent;
 }
 
 .info-row {
     padding: 0.75rem 0;
-    border-bottom: 1px solid #f5f5f5;
+    border-bottom: 1px solid var(--erp-border);
 }
 
 .info-row:last-child {
     border-bottom: none;
 }
 
+.pr-doc {
+    display: grid;
+    grid-template-columns: 1fr minmax(420px, 520px);
+    gap: 1.5rem;
+    align-items: start;
+}
+
+@media (max-width: 991.98px) {
+    .pr-doc {
+        grid-template-columns: 1fr;
+    }
+}
+
+.pr-doc__side {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.pr-panel {
+}
+
+.pr-group-title {
+display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.75rem;          /* 12px, down from 14px */
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;      /* down from 0.06em */
+    color: var(--erp-text-muted);
+    margin: 0 0 0.5rem 0;        /* down from 0.75rem */
+}
+
+.pr-group-title i {
+    color: var(--erp-text-muted); /* was primary blue */
+    opacity: 0.7;
+    font-size: 0.75rem;           /* match the text, was 0.9375rem */
+}
+
 .info-label {
     font-size: 0.85rem;
-    color: #888;
+    color: var(--erp-text-disabled);
     font-weight: 500;
     margin-bottom: 0.25rem;
 }
 
 .info-value {
     font-size: 0.95rem;
-    color: #333;
-    font-weight: 600;
+    color: var(--erp-text);
+    font-weight: 500;
 }
 
 .info-value-muted {
     font-size: 0.95rem;
-    color: #666;
+    color: var(--erp-text-muted);
 }
 
 .card-icon {
@@ -168,9 +349,9 @@ Load order: bootstrap.css → admin.css → erp.css → module CSS
     align-items: center;
     justify-content: center;
     font-size: 1rem;
-    border: 1px solid #e0e0e0;
+    border: 1px solid var(--erp-border);
     background-color: transparent;
-    color: #888780;
+    color: var(--erp-text-muted);
 }
 
 
@@ -181,12 +362,17 @@ Load order: bootstrap.css → admin.css → erp.css → module CSS
 .erp-chip {
     display: inline-flex;
     align-items: center;
+    gap: 0.3rem;
     padding: 0.15rem 0.5rem;
     border-radius: var(--erp-radius-pill);
     font-size: 0.6875rem;
-    font-weight: 600;
+    font-weight: 500;
     line-height: 1.5;
     white-space: nowrap;
+}
+
+.erp-chip i {
+    font-size: 0.625rem;
 }
 
 .erp-chip--success {
@@ -215,7 +401,7 @@ Load order: bootstrap.css → admin.css → erp.css → module CSS
 }
 
 .erp-chip--muted {
-    background: #f1f3f4;
+    background: var(--erp-surface-variant);
     color: var(--erp-text-muted);
 }
 
@@ -238,9 +424,10 @@ Load order: bootstrap.css → admin.css → erp.css → module CSS
     flex: 1 1 320px;
 }
 
+
 .erp-page-head__title {
     font-size: 1.5rem;
-    font-weight: 700;
+    font-weight: 500;
     line-height: 1.2;
     color: var(--erp-text);
     letter-spacing: -0.01em;
@@ -257,19 +444,18 @@ Load order: bootstrap.css → admin.css → erp.css → module CSS
 }
 
 .erp-page-head__code {
-    font-weight: 600;
+    font-weight: 500;
     color: var(--erp-text);
 }
 
 .erp-page-head__actions {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    flex-shrink: 0;
+ display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.375rem; flex-shrink: 0; 
 }
 
-@media (pointer: coarse) {
 
+
+
+@media (pointer: coarse) {
     .erp-page-head__actions .btn,
     .erp-page-head__actions .dropdown-toggle {
         min-height: 40px;
@@ -277,7 +463,7 @@ Load order: bootstrap.css → admin.css → erp.css → module CSS
 }
 
 .erp-btn-more {
-    border-radius: var(--erp-radius-pill) !important;
+    border-radius: var(--erp-radius-pill);
     padding: 0.5rem 1.25rem;
     font-weight: 500;
     display: inline-flex;
@@ -286,17 +472,24 @@ Load order: bootstrap.css → admin.css → erp.css → module CSS
 }
 
 .erp-page-head__actions .dropdown-menu {
-    border-radius: 0.75rem;
+    border-radius: var(--erp-radius-md);
     border: 1px solid var(--erp-border);
-    padding: 0.35rem;
+    padding: 0.25rem;
+ 
+
 }
 
 .erp-page-head__actions .dropdown-item {
-    border-radius: 0.5rem;
+/*    border-radius: var(--erp-radius-sm);
     font-size: 0.875rem;
     padding: 0.5rem 0.75rem;
     display: flex;
-    align-items: center;
+    align-items: center;*/
+    
+    border-radius: 6px; font-size: var(--erp-fs-sm); 
+    padding: 0.375rem 0.625rem; 
+    display: flex; 
+    align-items: center;    
 }
 
 .erp-link-btn {
@@ -311,6 +504,12 @@ Load order: bootstrap.css → admin.css → erp.css → module CSS
     text-decoration: underline;
 }
 
+.erp-breadcrumb { font-size: var(--erp-fs-xs); }
+.erp-breadcrumb .breadcrumb { margin: 0 0 0.25rem; font-size: inherit; }
+.erp-breadcrumb a { color: var(--erp-primary); text-decoration: none; }
+.erp-breadcrumb a:hover { color: var(--erp-primary); text-decoration: underline; }
+.erp-breadcrumb .breadcrumb-item.active { color: var(--erp-text-muted); }
+
 
 /* ==========================================================================
 03f — KPI STRIP
@@ -318,6 +517,13 @@ Load order: bootstrap.css → admin.css → erp.css → module CSS
 
 .erp-kpi-strip {
     margin-bottom: 0.25rem;
+}
+
+.erp-kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 0.75rem;
+    margin-bottom: 1.25rem;
 }
 
 .erp-kpi {
@@ -332,7 +538,7 @@ Load order: bootstrap.css → admin.css → erp.css → module CSS
 
 .erp-kpi__label {
     font-size: 0.6875rem;
-    font-weight: 600;
+    font-weight: 500;
     letter-spacing: 0.04em;
     text-transform: uppercase;
     color: var(--erp-text-muted);
@@ -341,7 +547,7 @@ Load order: bootstrap.css → admin.css → erp.css → module CSS
 
 .erp-kpi__value {
     font-size: 1.5rem;
-    font-weight: 700;
+    font-weight: 500;
     line-height: 1.1;
     color: var(--erp-text);
     font-variant-numeric: tabular-nums;
@@ -350,12 +556,12 @@ Load order: bootstrap.css → admin.css → erp.css → module CSS
 
 .erp-kpi__value--sm {
     font-size: 1.0625rem;
-    font-weight: 600;
+    font-weight: 500;
 }
 
 .erp-kpi__unit {
     font-size: 0.875rem;
-    font-weight: 600;
+    font-weight: 500;
     color: var(--erp-text-muted);
     margin-left: 0.1rem;
 }
@@ -368,6 +574,11 @@ Load order: bootstrap.css → admin.css → erp.css → module CSS
 
 .erp-kpi__meta--top {
     margin-top: 0;
+}
+
+.erp-kpi__meta--warn {
+    color: var(--erp-warning);
+    font-weight: 500;
 }
 
 .erp-kpi__hint {
@@ -384,6 +595,19 @@ Load order: bootstrap.css → admin.css → erp.css → module CSS
     margin-top: auto;
     background: var(--erp-surface-variant);
     border-radius: var(--erp-radius-pill);
+    overflow: hidden;
+}
+
+.erp-kpi__fill {
+    display: block;
+    height: 100%;
+    border-radius: var(--erp-radius-pill);
+    background: var(--erp-primary);
+    transition: width 0.35s ease;
+}
+
+.erp-kpi__fill--success {
+    background: var(--erp-success);
 }
 
 
@@ -400,7 +624,7 @@ Load order: bootstrap.css → admin.css → erp.css → module CSS
 .erp-stepper {
     display: flex;
     list-style: none;
-    margin: 0;
+    margin: 0 0 1.25rem;
     padding: 0;
     gap: 0;
     counter-reset: erp-step;
@@ -421,7 +645,7 @@ Load order: bootstrap.css → admin.css → erp.css → module CSS
     right: 50%;
     left: -50%;
     height: 2px;
-    background: #e8eaed;
+    background: var(--erp-border);
     z-index: 0;
 }
 
@@ -444,9 +668,10 @@ Load order: bootstrap.css → admin.css → erp.css → module CSS
     height: 32px;
     border-radius: 50%;
     background: var(--erp-surface);
-    border: 2px solid #e8eaed;
+    border: 2px solid var(--erp-border);
     color: var(--erp-text-muted);
     font-size: 0.75rem;
+    font-weight: 500;
     transition: all 0.2s ease;
 }
 
@@ -459,8 +684,12 @@ Load order: bootstrap.css → admin.css → erp.css → module CSS
 .erp-step.is-current .erp-step__dot {
     background: var(--erp-primary);
     border-color: var(--erp-primary);
-    color: #fff;
+    color: var(--erp-surface);
     box-shadow: 0 0 0 4px var(--erp-primary-tint);
+}
+
+.erp-step__text {
+    display: block;
 }
 
 .erp-step__label {
@@ -468,8 +697,8 @@ Load order: bootstrap.css → admin.css → erp.css → module CSS
     margin-top: 0.5rem;
     font-size: 0.75rem;
     font-weight: 500;
-    color: var(--erp-text-muted);
     line-height: 1.3;
+    color: var(--erp-text-muted);
 }
 
 .erp-step.is-reached .erp-step__label {
@@ -478,15 +707,26 @@ Load order: bootstrap.css → admin.css → erp.css → module CSS
 
 .erp-step.is-current .erp-step__label {
     color: var(--erp-primary);
-    font-weight: 600;
+    font-weight: 500;
 }
 
-.erp-cancelled-note {
+.erp-step__hint {
+    display: block;
+    margin-top: 0.125rem;
+    font-size: 0.6875rem;
+    line-height: 1.3;
+    color: var(--erp-text-muted);
+    opacity: 0.85;
+}
+
+.erp-cancelled-note,
+.erp-closed-note {
     display: flex;
     align-items: center;
-    gap: 0.25rem;
+    gap: 0.5rem;
     padding: 0.875rem 1rem;
-    border-radius: var(--erp-radius);
+    margin-bottom: 1.25rem;
+    border-radius: var(--erp-radius-md);
     background: var(--erp-danger-tint);
     color: var(--erp-danger);
     font-size: 0.875rem;
@@ -519,7 +759,15 @@ Load order: bootstrap.css → admin.css → erp.css → module CSS
         flex-shrink: 0;
     }
 
+    .erp-step__text {
+        min-width: 0;
+    }
+
     .erp-step__label {
+        margin-top: 0;
+    }
+
+    .erp-step__hint {
         margin-top: 0;
     }
 }
@@ -539,7 +787,7 @@ Load order: bootstrap.css → admin.css → erp.css → module CSS
     align-items: baseline;
     gap: 0.25rem 1rem;
     padding: 0.625rem 0;
-    border-bottom: 1px solid #f2f4f6;
+    border-bottom: 1px solid var(--erp-border);
 }
 
 .erp-deflist__row:last-child {
@@ -564,7 +812,7 @@ Load order: bootstrap.css → admin.css → erp.css → module CSS
 }
 
 .erp-deflist__row--notes {
-    border-top: 1px solid #f2f4f6;
+    border-top: 1px solid var(--erp-border);
 }
 
 @media (max-width: 575.98px) {
@@ -587,20 +835,31 @@ Load order: bootstrap.css → admin.css → erp.css → module CSS
 
 .erp-notes {
     margin-top: 1rem;
+    margin-bottom: 1.25rem;
     padding: 0.875rem 1rem;
-    border-radius: var(--erp-radius);
+    border-radius: var(--erp-radius-md);
     background: var(--erp-primary-tint);
     border-left: 3px solid var(--erp-primary);
     font-size: 0.875rem;
 }
 
 .erp-notes__title {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-bottom: 0.375rem;
     font-size: 0.6875rem;
-    font-weight: 600;
+    font-weight: 500;
     text-transform: uppercase;
     letter-spacing: 0.04em;
     color: var(--erp-text-muted);
-    margin-bottom: 0.375rem;
+}
+
+.erp-notes__body {
+    margin: 0;
+    font-size: 0.875rem;
+    line-height: 1.6;
+    color: var(--erp-text);
 }
 
 
@@ -610,9 +869,12 @@ Load order: bootstrap.css → admin.css → erp.css → module CSS
 
 .erp-modal .modal-content {
     border: none;
-    border-radius: var(--erp-radius-dialog) !important;
+    border-radius: var(--erp-radius-dialog);
     overflow: hidden;
     box-shadow: var(--erp-shadow-modal);
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
 }
 
 .erp-modal__head {
@@ -620,7 +882,7 @@ Load order: bootstrap.css → admin.css → erp.css → module CSS
     align-items: flex-start;
     gap: 0.875rem;
     padding: 1.25rem 1.5rem 1rem;
-    border-bottom: 0px solid #f0f2f4;
+    border-bottom: 1px solid var(--erp-border);
 }
 
 .erp-modal__icon {
@@ -686,9 +948,11 @@ Load order: bootstrap.css → admin.css → erp.css → module CSS
 .erp-modal__body {
     padding: 1.25rem 1.5rem;
     scrollbar-gutter: stable;
+    overflow-y: auto;
+    flex: 1 1 auto;
 }
 
-.erp-modal__body>*+* {
+.erp-modal__body > * + * {
     margin-top: 1rem;
 }
 
@@ -697,8 +961,8 @@ Load order: bootstrap.css → admin.css → erp.css → module CSS
     justify-content: flex-end;
     gap: 0.625rem;
     padding: 1rem 1.5rem 1.25rem;
-    border-top: 1px solid #f0f2f4;
-    background: #fbfcfd;
+    border-top: 1px solid var(--erp-border);
+    background: var(--erp-surface-variant);
 }
 
 .erp-modal__btn {
@@ -708,7 +972,7 @@ Load order: bootstrap.css → admin.css → erp.css → module CSS
     min-height: 40px;
     padding: 0.5rem 1.25rem;
     border: 1px solid transparent;
-    border-radius: var(--erp-radius-sm);
+    border-radius: var(--erp-radius-pill);
     font-size: 0.875rem;
     font-weight: 500;
     cursor: pointer;
@@ -722,14 +986,14 @@ Load order: bootstrap.css → admin.css → erp.css → module CSS
 }
 
 .erp-modal__btn--ghost:hover {
-    background: #f8f9fa;
-    border-color: #cfd6dd;
+    background: var(--erp-surface-variant);
+    border-color: var(--erp-text-disabled);
 }
 
 .erp-modal__btn--primary {
     background: var(--erp-primary);
     border-color: var(--erp-primary);
-    color: #fff;
+    color: var(--erp-surface);
 }
 
 .erp-modal__btn--primary:hover {
@@ -740,7 +1004,7 @@ Load order: bootstrap.css → admin.css → erp.css → module CSS
 .erp-modal__btn--success {
     background: var(--erp-success);
     border-color: var(--erp-success);
-    color: #fff;
+    color: var(--erp-surface);
 }
 
 .erp-modal__btn--success:hover {
@@ -752,7 +1016,7 @@ Load order: bootstrap.css → admin.css → erp.css → module CSS
 .erp-modal__btn--danger {
     background: var(--erp-danger);
     border-color: var(--erp-danger);
-    color: #fff;
+    color: var(--erp-surface);
 }
 
 .erp-modal__btn--danger:hover {
@@ -761,15 +1025,36 @@ Load order: bootstrap.css → admin.css → erp.css → module CSS
     box-shadow: 0 2px 6px rgba(217, 48, 37, 0.25);
 }
 
+.erp-modal__btn--warning {
+    background: var(--erp-warning-tint);
+    border: 1px solid #fde047;
+    color: #854d0e;
+}
+
+.erp-modal__btn--warning:hover {
+    background: #fde047;
+    border-color: #fde047;
+    color: #854d0e;
+    box-shadow: 0 2px 6px rgba(217, 148, 0, 0.25);
+}
+
+.erp-modal__btn--warning:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--erp-surface), 0 0 0 4px #854d0e;
+}
+
+.erp-modal__btn--warning .spinner-border {
+    color: #854d0e;
+}
+
 .erp-modal__btn:disabled {
     opacity: 0.5;
     cursor: not-allowed;
 }
 
-/* In-flight loading state */
 .erp-modal__btn.is-loading {
     position: relative;
-    color: transparent !important;
+    color: transparent;
 }
 
 .erp-modal__btn.is-loading::after {
@@ -781,7 +1066,7 @@ Load order: bootstrap.css → admin.css → erp.css → module CSS
     height: 15px;
     margin: -7.5px 0 0 -7.5px;
     border: 2px solid rgba(255, 255, 255, 0.4);
-    border-top-color: #fff;
+    border-top-color: var(--erp-surface);
     border-radius: 50%;
     animation: erpSpin 0.7s linear infinite;
 }
@@ -804,7 +1089,6 @@ Load order: bootstrap.css → admin.css → erp.css → module CSS
     }
 }
 
-/* MD3 focus state on every field inside the dialog */
 .erp-modal .form-control:focus {
     border-color: var(--erp-primary);
     box-shadow: var(--erp-focus-ring);
@@ -816,8 +1100,8 @@ Load order: bootstrap.css → admin.css → erp.css → module CSS
 ========================================================================== */
 
 .erp-context {
-    background: #f8fafc;
-    border: 1px solid #eef1f4;
+    background: var(--erp-surface-variant);
+    border: 1px solid var(--erp-border);
     border-radius: var(--erp-radius-md);
     padding: 0.75rem 1rem;
 }
@@ -838,7 +1122,7 @@ Load order: bootstrap.css → admin.css → erp.css → module CSS
 
 .erp-context__value {
     font-size: 0.8125rem;
-    font-weight: 600;
+    font-weight: 500;
     color: var(--erp-text);
     font-variant-numeric: tabular-nums;
     text-align: right;
@@ -858,6 +1142,18 @@ Load order: bootstrap.css → admin.css → erp.css → module CSS
     display: flex;
     flex-direction: column;
     gap: 0.375rem;
+    position: relative;
+}
+
+.erp-field > i {
+    position: absolute;
+    left: 0.9375rem;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 5;
+    color: var(--erp-text-muted);
+    font-size: 0.875rem;
+    pointer-events: none;
 }
 
 .erp-field__label {
@@ -886,6 +1182,17 @@ Load order: bootstrap.css → admin.css → erp.css → module CSS
 
 .erp-field__control .form-control {
     padding-right: 4rem;
+}
+
+.erp-field .form-control,
+.erp-field .form-select {
+    min-height: 44px;
+}
+
+.erp-field .form-control:focus,
+.erp-field .form-select:focus {
+    border-color: var(--erp-primary);
+    box-shadow: 0 0 0 3px var(--erp-primary-tint);
 }
 
 .erp-field__suffix {
@@ -929,7 +1236,7 @@ Load order: bootstrap.css → admin.css → erp.css → module CSS
     align-items: flex-start;
     gap: 0.5rem;
     padding: 0.75rem 1rem;
-    border-radius: 10px;
+    border-radius: var(--erp-radius-sm);
     font-size: 0.8125rem;
     line-height: 1.5;
 }
@@ -972,7 +1279,7 @@ Load order: bootstrap.css → admin.css → erp.css → module CSS
     align-items: center;
     gap: 0.5rem;
     padding: 0.625rem 1rem;
-    border-radius: 10px;
+    border-radius: var(--erp-radius-sm);
     font-size: 0.8125rem;
     font-weight: 500;
 }
@@ -998,15 +1305,15 @@ Load order: bootstrap.css → admin.css → erp.css → module CSS
 ========================================================================== */
 
 .erp-defect-inputs {
-    background: #f8fafc;
-    border: 1px solid #eef1f4;
+    background: var(--erp-surface-variant);
+    border: 1px solid var(--erp-border);
     border-radius: var(--erp-radius-md);
     padding: 0.875rem 1rem;
 }
 
 .erp-defect-inputs__title {
     font-size: 0.75rem;
-    font-weight: 600;
+    font-weight: 500;
     text-transform: uppercase;
     letter-spacing: 0.04em;
     color: var(--erp-text-muted);
@@ -1041,17 +1348,19 @@ Load order: bootstrap.css → admin.css → erp.css → module CSS
     background: var(--erp-surface);
     border: 1px solid var(--erp-border);
     border-radius: var(--erp-radius-md);
-    overflow: hidden;
+    overflow: hidden;          /* default: clip for rounded corners */
 }
 
 @media (max-width: 991.98px) {
     .erp-table-wrap {
-        overflow-x: auto;
+        overflow-x: auto !important;   /* only if source order can't be fixed */
+        overflow-y: hidden;
     }
 }
 
 .erp-table {
     width: 100%;
+    min-width: 34rem;
     border-collapse: separate;
     border-spacing: 0;
     margin: 0;
@@ -1061,10 +1370,10 @@ Load order: bootstrap.css → admin.css → erp.css → module CSS
     position: sticky;
     top: 0;
     z-index: 2;
-    background: #f6f8fb;
+    background: var(--erp-surface-variant);
     color: var(--erp-text-muted);
     font-size: 0.6875rem;
-    font-weight: 600;
+    font-weight: 500;
     text-transform: uppercase;
     letter-spacing: 0.04em;
     text-align: left;
@@ -1087,8 +1396,8 @@ Load order: bootstrap.css → admin.css → erp.css → module CSS
 }
 
 .erp-table tbody td {
-    padding: 0.8125rem 1rem;
-    border-bottom: 1px solid #f2f4f6;
+    padding: 0.75rem 0.875rem;
+    border-bottom: 1px solid var(--erp-border);
     vertical-align: middle;
     font-size: 0.875rem;
     color: var(--erp-text);
@@ -1099,15 +1408,20 @@ Load order: bootstrap.css → admin.css → erp.css → module CSS
 }
 
 .erp-table tbody tr:hover td {
-    background: #f8fafd;
+    background: var(--erp-surface-variant);
 }
 
-.erp-table tbody tr:nth-child(even) td {
-    background: #fbfcfd;
+.erp-table tfoot td {
+    padding: 0.75rem 0.875rem;
+    background: var(--erp-surface-variant);
+    border-top: 1px solid var(--erp-border);
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: var(--erp-text);
 }
 
-.erp-table tbody tr:nth-child(even):hover td {
-    background: #f8fafd;
+.erp-table.erp-table--audit {
+    min-width: 46rem;
 }
 
 .erp-td--code {
@@ -1117,17 +1431,44 @@ Load order: bootstrap.css → admin.css → erp.css → module CSS
 .erp-td--num {
     text-align: right;
     white-space: nowrap;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: var(--erp-text-muted);
+}
+
+.erp-td--num.is-disp {
+    color: var(--erp-primary);
+}
+
+.erp-td--num.is-recv {
+    color: var(--erp-success);
 }
 
 .erp-td--act {
     text-align: center;
 }
 
+.erp-td--ln {
+    width: 3rem;
+    color: var(--erp-text-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.erp-td--input {
+    width: 9.5rem;
+}
+
+.erp-td--var {
+    width: 7.5rem;
+    white-space: nowrap;
+}
+
 .erp-code {
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 0.8125rem;
-    font-weight: 600;
+    font-size: 0.75rem;
+    font-weight: 500;
     color: var(--erp-primary);
+    margin-top: 0.125rem;
 }
 
 .erp-desc {
@@ -1143,17 +1484,77 @@ Load order: bootstrap.css → admin.css → erp.css → module CSS
 }
 
 .erp-uom__val {
-    font-weight: 600;
+    font-weight: 500;
 }
 
 .erp-qty {
-    font-weight: 600;
+    width: 100%;
+    max-width: 8.5rem;
+    margin-left: auto;
+    text-align: right;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     font-variant-numeric: tabular-nums;
-    font-size: 0.9375rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--erp-text);
+    background: var(--erp-surface);
+    border: 1px solid var(--erp-border);
+    border-radius: var(--erp-radius-sm);
+    padding: 0.4rem 0.75rem;
+    -moz-appearance: textfield;
+    appearance: textfield;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.erp-qty:focus {
+    outline: none;
+    border-color: var(--erp-primary);
+    box-shadow: 0 0 0 3px var(--erp-primary-tint);
+}
+
+.erp-qty::-webkit-outer-spin-button,
+.erp-qty::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
 }
 
 .erp-stock {
     font-variant-numeric: tabular-nums;
+    color: var(--erp-text-muted);
+}
+
+.erp-item__title {
+    font-weight: 500;
+    line-height: 1.35;
+}
+
+.erp-item__code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--erp-primary);
+    margin-top: 0.125rem;
+}
+
+.erp-item__bin {
+    margin-left: 0.5rem;
+    padding-left: 0.5rem;
+    border-left: 1px solid var(--erp-border);
+    font-weight: 400;
+    color: var(--erp-text-muted);
+}
+
+.erp-item__bin i {
+    margin-right: 0.25rem;
+    font-size: 0.625rem;
+}
+
+.erp-tf__label {
+    text-align: right;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
     color: var(--erp-text-muted);
 }
 
@@ -1176,10 +1577,10 @@ Load order: bootstrap.css → admin.css → erp.css → module CSS
     height: 28px;
     min-width: 28px;
     border-radius: 50%;
-    background: #ffffff;
-    border: 1px solid #dee2e6;
-    color: #495057;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    background: var(--erp-surface);
+    border: 1px solid var(--erp-border);
+    color: var(--erp-text-muted);
+    box-shadow: var(--erp-shadow-sm);
     cursor: pointer;
     z-index: 5;
     margin-bottom: 2px;
@@ -1187,7 +1588,7 @@ Load order: bootstrap.css → admin.css → erp.css → module CSS
 }
 
 .erp-tabs-scroll-btn:hover {
-    background: #f8f9fa;
+    background: var(--erp-surface-variant);
     color: var(--erp-primary);
     border-color: var(--erp-primary);
 }
@@ -1230,7 +1631,7 @@ Load order: bootstrap.css → admin.css → erp.css → module CSS
 .erp-subtabs .nav-link {
     border: none;
     border-bottom: 2px solid transparent;
-    color: #6c757d;
+    color: var(--erp-text-muted);
     padding: 0.65rem 1rem;
     font-size: 0.85rem;
     font-weight: 500;
@@ -1265,7 +1666,7 @@ Load order: bootstrap.css → admin.css → erp.css → module CSS
 }
 
 .erp-subtabs {
-    border-bottom: 1px solid #e0e0e0;
+    border-bottom: 1px solid var(--erp-border);
     margin-bottom: 1.25rem;
 }
 
@@ -1288,7 +1689,7 @@ Load order: bootstrap.css → admin.css → erp.css → module CSS
     align-items: center;
     gap: 0.75rem;
     padding: 0.75rem 0;
-    border-bottom: 1px solid #f2f4f6;
+    border-bottom: 1px solid var(--erp-border);
 }
 
 .erp-skeleton__row:last-child {
@@ -1299,7 +1700,7 @@ Load order: bootstrap.css → admin.css → erp.css → module CSS
     display: block;
     height: 12px;
     border-radius: 6px;
-    background: linear-gradient(90deg, #eef1f4 25%, #e2e6ea 37%, #eef1f4 63%);
+    background: linear-gradient(90deg, var(--erp-surface-variant) 25%, var(--erp-border) 37%, var(--erp-surface-variant) 63%);
     background-size: 400% 100%;
     animation: erpShimmer 1.4s ease-in-out infinite;
 }
@@ -1325,7 +1726,6 @@ Load order: bootstrap.css → admin.css → erp.css → module CSS
     0% {
         background-position: 100% 50%;
     }
-
     100% {
         background-position: 0 50%;
     }
@@ -1382,7 +1782,7 @@ Load order: bootstrap.css → admin.css → erp.css → module CSS
     display: flex;
     gap: 1.25rem;
     padding-bottom: 0.875rem;
-    border-bottom: 1px solid #f2f4f6;
+    border-bottom: 1px solid var(--erp-border);
 }
 
 .erp-mat-summary__stat {
@@ -1417,7 +1817,7 @@ Load order: bootstrap.css → admin.css → erp.css → module CSS
     justify-content: space-between;
     gap: 0.75rem;
     padding: 0.625rem 0;
-    border-bottom: 1px solid #f7f9fa;
+    border-bottom: 1px solid var(--erp-border);
 }
 
 .erp-mat-list__item:last-child {
@@ -1460,77 +1860,555 @@ Load order: bootstrap.css → admin.css → erp.css → module CSS
 
 
 /* ==========================================================================
-04 — MODULE EXTENSIONS (temporary — migrate to module CSS)
-These sections use domain-specific prefixes (prod-, inv-) and should
-eventually move to their respective module CSS files.
+04 — ROUTE & TRANSFER COMPONENTS
 ========================================================================== */
 
-/* NOTE: The Production BOM panel (.erp-bom), Operations (.erp-ops),
-Quality (.erp-qa), and Activity Feed (.erp-feed) sections from
-inventory.css are NOT included here. They are Production-specific
-and should live in Modules/Production/Assets/css/production.css
-with a `prod-` prefix once you create that file.
+.erp-route {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+}
 
-Similarly, the Stock Transfer modal (.erp-transfer) and show page
-(.erp-transfer-detail) sections should move to
-Modules/Inventory/Assets/css/inventory.css with an `inv-` prefix.
+.erp-route .form-label,
+.erp-route .form-text {
+    margin-bottom: 0;
+}
 
-For now, if you need them working immediately, copy those sections
-from your current inventory.css and rename:
-  .po-bom-*  → .erp-bom-*   (temporary, until prod- file exists)
-  .po-ops-*  → .erp-ops-*
-  .po-qa-*   → .erp-qa-*
-  .po-feed-* → .erp-feed-*
-  .st-*      → .erp-transfer-*
-*/
+.erp-route__node {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    max-width: 16rem;
+    padding: 0.3rem 0.8rem;
+    border-radius: var(--erp-radius-pill);
+    background: var(--erp-surface-variant);
+    color: var(--erp-text);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
 
+.erp-route__node i {
+    font-size: 0.75rem;
+    color: var(--erp-text-muted);
+    flex-shrink: 0;
+}
 
-/* ==========================================================================
-06 — PRINT & ACCESSIBILITY
-========================================================================== */
+.erp-route__node--to {
+    background: var(--erp-primary-tint);
+    color: var(--erp-primary);
+}
 
-@media print {
+.erp-route__node--to i {
+    color: var(--erp-primary);
+}
 
-    .erp-page-head__actions,
-    .erp-tabs-container,
-    .erp-skeleton,
-    .erp-stepper,
-    .erp-kpi-strip {
-        display: none !important;
+.erp-route__arrow {
+    font-size: 0.8125rem;
+    color: var(--erp-text-muted);
+}
+
+.erp-route__leg {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    min-width: 0;
+}
+
+.erp-route__link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 0.25rem;
+}
+
+.erp-route__badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--erp-surface);
+    border: 1px solid var(--erp-border);
+    color: var(--erp-primary);
+    font-size: 0.875rem;
+    box-shadow: var(--erp-shadow-sm);
+}
+
+.erp-route--locked .erp-field > i {
+    opacity: 0.45;
+}
+
+@media (max-width: 767.98px) {
+    .erp-route {
+        grid-template-columns: minmax(0, 1fr);
     }
 
-    .erp-card {
-        break-inside: avoid;
-        box-shadow: none;
+    .erp-route__link {
+        padding: 0.25rem 0;
+    }
+
+    .erp-route__badge {
+        transform: rotate(90deg);
     }
 }
 
-@media (prefers-reduced-motion: reduce) {
 
-    *,
-    *::before,
-    *::after {
-        animation-duration: 0.01ms !important;
-        animation-iteration-count: 1 !important;
-        transition-duration: 0.01ms !important;
+/* ==========================================================================
+05 — VARIANCE & TALLY
+========================================================================== */
+
+.erp-variance {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.2rem 0.55rem;
+    border-radius: var(--erp-radius-pill);
+    background: var(--erp-surface-variant);
+    color: var(--erp-text-muted);
+    font-size: 0.6875rem;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.erp-variance i {
+    font-size: 0.625rem;
+}
+
+.erp-variance.is-match {
+    background: var(--erp-success-tint);
+    color: var(--erp-success);
+}
+
+.erp-variance.is-short {
+    background: var(--erp-warning-tint);
+    color: var(--erp-warning);
+}
+
+.erp-variance.is-over {
+    background: var(--erp-danger-tint);
+    color: var(--erp-danger);
+}
+
+.erp-table--audit .erp-variance.is-short {
+    background: var(--erp-danger-tint);
+    color: var(--erp-danger);
+}
+
+.erp-table--audit .erp-variance.is-over {
+    background: var(--erp-warning-tint);
+    color: var(--erp-warning);
+}
+
+.erp-tally {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.875rem;
+    padding: 0.5rem 0.875rem;
+    border-radius: var(--erp-radius-sm);
+    font-size: 0.8125rem;
+    background: var(--erp-surface-variant);
+    color: var(--erp-text-muted);
+}
+
+.erp-tally:empty {
+    display: none;
+}
+
+.erp-tally i {
+    flex-shrink: 0;
+}
+
+.erp-tally strong {
+    font-variant-numeric: tabular-nums;
+}
+
+.erp-tally.is-ok {
+    background: var(--erp-success-tint);
+    color: var(--erp-success);
+}
+
+.erp-tally.is-notice {
+    background: var(--erp-warning-tint);
+    color: #854d0e;
+}
+
+
+/* ==========================================================================
+06 — OVERVIEW & DEFINITION GRID
+========================================================================== */
+
+.erp-overview {
+    padding: 1.25rem 1.5rem;
+}
+
+.erp-overview__route {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem 1.5rem;
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid var(--erp-border);
+}
+
+.erp-node {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-width: 0;
+    flex: 0 1 auto;
+}
+
+.erp-node__icon {
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    border: 1px solid var(--erp-border);
+    background: var(--erp-surface-variant);
+    color: var(--erp-text-muted);
+    font-size: 1rem;
+}
+
+.erp-node--to .erp-node__icon {
+    background: var(--erp-primary-tint);
+    border-color: var(--erp-primary-border);
+    color: var(--erp-primary);
+}
+
+.erp-node__text {
+    min-width: 0;
+}
+
+.erp-node__role {
+    display: block;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--erp-text-muted);
+}
+
+.erp-node__name {
+    display: block;
+    font-size: 1.0625rem;
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--erp-text);
+    overflow-wrap: break-word;
+}
+
+.erp-node--to .erp-node__name {
+    color: var(--erp-primary);
+}
+
+.erp-node__code {
+    display: block;
+    margin-top: 0.125rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--erp-text-muted);
+}
+
+.erp-overview__flow {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    padding: 0 0.5rem;
+    color: var(--erp-primary);
+    font-size: 1.125rem;
+    margin-inline: auto;
+}
+
+@media (max-width: 639.98px) {
+    .erp-overview__route {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.5rem;
+    }
+
+    .erp-overview__flow {
+        transform: rotate(90deg);
+        padding: 0;
+    }
+}
+
+.erp-defgrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 0.875rem 1.5rem;
+    margin: 0;
+    padding-top: 0.75rem;
+}
+
+.erp-defgrid__item {
+    min-width: 0;
+}
+
+.erp-defgrid__label {
+    display: block;
+    margin-bottom: 0.25rem;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: var(--erp-text-muted);
+}
+
+.erp-defgrid__value {
+    margin: 0;
+    font-size: 0.9375rem;
+    font-weight: 400;
+    color: var(--erp-text);
+    font-variant-numeric: tabular-nums;
+}
+
+.erp-defgrid__value--muted {
+    font-weight: 400;
+    color: var(--erp-text-muted);
+}
+
+
+/* ==========================================================================
+07 — LINE ITEMS CARD
+========================================================================== */
+
+.erp-lines {
+    background: var(--erp-surface);
+    border: 1px solid var(--erp-border);
+    border-radius: var(--erp-radius-lg);
+    box-shadow: var(--erp-shadow-sm);
+    overflow: hidden;
+}
+
+.erp-lines__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 1.125rem 1.25rem;
+    border-bottom: 1px solid var(--erp-border);
+}
+
+.erp-lines__head-text {
+    min-width: 0;
+    flex: 1 1 260px;
+}
+
+.erp-lines__title {
+    margin: 0;
+    font-size: 1.0625rem;
+    font-weight: 500;
+    color: var(--erp-text);
+}
+
+.erp-lines__sub {
+    margin: 0.125rem 0 0;
+    font-size: 0.8125rem;
+    color: var(--erp-text-muted);
+}
+
+.erp-lines .erp-table-wrap {
+    border: none;
+    border-radius: 0;
+}
+
+
+/* ==========================================================================
+08 — SUMMARY (Read-only modal content)
+========================================================================== */
+
+.erp-summary {
+    margin-bottom: 0.875rem;
+    padding: 0.625rem 0.875rem;
+    background: var(--erp-surface-variant);
+    border: 1px solid var(--erp-border);
+    border-radius: var(--erp-radius-sm);
+}
+
+.erp-summary__row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.3125rem 0;
+}
+
+.erp-summary__row + .erp-summary__row {
+    border-top: 1px solid var(--erp-border);
+}
+
+.erp-summary__label {
+    flex-shrink: 0;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--erp-text-muted);
+}
+
+.erp-summary__value {
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--erp-text);
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.erp-summary__value--wrap {
+    white-space: normal;
+    word-break: break-word;
+    text-align: right;
+    max-width: 70%;
+}
+
+
+/* ==========================================================================
+09 — DIVIDER
+========================================================================== */
+
+.erp-divider {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 0.875rem;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--erp-text-muted);
+}
+
+.erp-divider::before,
+.erp-divider::after {
+    content: '';
+    flex: 1 1 auto;
+    height: 1px;
+    background: var(--erp-border);
+}
+
+.erp-divider--gap {
+    margin-top: 1.5rem;
+}
+
+
+/* ==========================================================================
+10 — SIGNATURE GRID
+========================================================================== */
+
+.erp-sign-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.75rem;
+}
+
+.erp-sign {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0.875rem;
+    background: var(--erp-surface);
+    border: 1px solid var(--erp-border);
+    border-radius: var(--erp-radius-md);
+    text-align: center;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.erp-sign:focus-within {
+    border-color: var(--erp-primary);
+    box-shadow: 0 0 0 3px var(--erp-primary-tint);
+}
+
+.erp-sign__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    margin: 0 auto;
+    border-radius: 50%;
+    font-size: 0.9375rem;
+}
+
+.erp-sign__icon--primary {
+    background: var(--erp-primary-tint);
+    color: var(--erp-primary);
+}
+
+.erp-sign__icon--info {
+    background: var(--erp-info-tint);
+    color: var(--erp-info);
+}
+
+.erp-sign__icon--warning {
+    background: var(--erp-warning-tint);
+    color: var(--erp-warning);
+}
+
+.erp-sign__icon--success {
+    background: var(--erp-success-tint);
+    color: var(--erp-success);
+}
+
+.erp-sign__label {
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--erp-text-muted);
+    margin: 0;
+}
+
+.erp-sign__opt {
+    display: block;
+    font-size: 0.6875rem;
+    font-weight: 400;
+    text-transform: none;
+    letter-spacing: 0;
+    color: var(--erp-text-disabled);
+}
+
+.erp-sign .form-select {
+    min-height: 40px;
+}
+
+.erp-voucher--locked .erp-sign {
+    opacity: 0.8;
+}
+
+@media (max-width: 991.98px) {
+    .erp-sign-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 575.98px) {
+    .erp-sign-grid {
+        grid-template-columns: minmax(0, 1fr);
     }
 }
 
 
-
 /* ==========================================================================
-   BILL OF MATERIALS PANEL
-   Scoped to the panel rendered into #production-order-bom-panel. Colours
-   come from the existing --m3-* / --erp-* tokens so the tab matches the
-   rest of the Production order screen.
-   ========================================================================== */
+11 — BILL OF MATERIALS PANEL
+========================================================================== */
 
-.po-bom {
+.erp-bom {
     margin-top: -0.25rem;
 }
 
-/* --- Header ------------------------------------------------------------- */
-.po-bom__head {
+.erp-bom__head {
     display: flex;
     flex-wrap: wrap;
     align-items: flex-start;
@@ -1539,39 +2417,39 @@ from your current inventory.css and rename:
     margin-bottom: 1rem;
 }
 
-.po-bom__head-text {
+.erp-bom__head-text {
     min-width: 0;
     flex: 1 1 280px;
 }
 
-.po-bom__title {
+.erp-bom__title {
     font-size: 1.125rem;
     font-weight: 700;
-    color: var(--erp-text, #202124);
+    color: var(--erp-text);
 }
 
-.po-bom__sub {
+.erp-bom__sub {
     font-size: 0.8125rem;
-    color: var(--erp-text-muted, #5f6368);
+    color: var(--erp-text-muted);
 }
 
-.po-bom__product {
-    font-weight: 600;
-    color: var(--erp-primary, #0b57d0);
+.erp-bom__product {
+    font-weight: 500;
+    color: var(--erp-primary);
 }
 
-.po-bom__actions {
+.erp-bom__actions {
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
     flex-shrink: 0;
 }
 
-.po-bom-btn-ghost {
-    background: #fff;
-    border: 1px solid var(--m3-border, #e1e3e1);
-    color: var(--erp-text, #202124);
-    border-radius: 50rem;
+.erp-bom-btn-ghost {
+    background: var(--erp-surface);
+    border: 1px solid var(--erp-border);
+    color: var(--erp-text);
+    border-radius: var(--erp-radius-pill);
     padding: 0.5rem 1.15rem;
     font-weight: 500;
     font-size: 0.875rem;
@@ -1579,21 +2457,20 @@ from your current inventory.css and rename:
 }
 
 .erp-bom-btn-ghost:hover {
-    background: #f8f9fa;
-    border-color: var(--erp-primary, #0b57d0);
-    color: var(--erp-primary, #0b57d0);
+    background: var(--erp-surface-variant);
+    border-color: var(--erp-primary);
+    color: var(--erp-primary);
 }
 
-/* --- Summary tiles ------------------------------------------------------ */
 .erp-bom-summary {
     display: flex;
     flex-wrap: wrap;
     gap: 1.5rem;
     padding: 0.875rem 1.125rem;
     margin-bottom: 0.875rem;
-    background: #fff;
-    border: 1px solid var(--m3-border, #e1e3e1);
-    border-radius: 12px;
+    background: var(--erp-surface);
+    border: 1px solid var(--erp-border);
+    border-radius: var(--erp-radius-md);
 }
 
 .erp-bom-summary__item {
@@ -1605,20 +2482,20 @@ from your current inventory.css and rename:
     font-size: 1.375rem;
     font-weight: 700;
     line-height: 1.2;
-    color: var(--erp-text, #202124);
+    color: var(--erp-text);
     font-variant-numeric: tabular-nums;
 }
 
 .erp-bom-summary__num--success {
-    color: var(--erp-success, #1e8e3e);
+    color: var(--erp-success);
 }
 
 .erp-bom-summary__num--warning {
-    color: var(--erp-warning, #b06000);
+    color: var(--erp-warning);
 }
 
 .erp-bom-summary__num--danger {
-    color: var(--erp-danger, #d93025);
+    color: var(--erp-danger);
 }
 
 .erp-bom-summary__label {
@@ -1626,17 +2503,16 @@ from your current inventory.css and rename:
     font-weight: 500;
     text-transform: uppercase;
     letter-spacing: 0.04em;
-    color: var(--erp-text-muted, #5f6368);
+    color: var(--erp-text-muted);
 }
 
-/* --- Inline stock warning ---------------------------------------------- */
 .erp-bom-alert {
     display: flex;
     align-items: flex-start;
     gap: 0.625rem;
     padding: 0.75rem 1rem;
     margin-bottom: 0.875rem;
-    border-radius: 10px;
+    border-radius: var(--erp-radius-sm);
     font-size: 0.8125rem;
     line-height: 1.5;
 }
@@ -1647,18 +2523,17 @@ from your current inventory.css and rename:
 }
 
 .erp-bom-alert--warning {
-    background: var(--erp-warning-tint, #fef7e0);
+    background: var(--erp-warning-tint);
     color: #854d0e;
-    border-left: 3px solid var(--erp-warning, #b06000);
+    border-left: 3px solid var(--erp-warning);
 }
 
 .erp-bom-alert--danger {
-    background: var(--erp-danger-tint, #fce8e6);
+    background: var(--erp-danger-tint);
     color: #8c1d18;
-    border-left: 3px solid var(--erp-danger, #d93025);
+    border-left: 3px solid var(--erp-danger);
 }
 
-/* --- Toolbar / search --------------------------------------------------- */
 .erp-bom-toolbar {
     display: flex;
     align-items: center;
@@ -1669,17 +2544,11 @@ from your current inventory.css and rename:
 }
 
 .erp-bom-search {
-    /*    position: relative;
-    flex: 1 1 240px;
-    max-width: 340px;*/
-
     position: relative;
     display: flex;
     align-items: center;
     min-width: 22rem;
     flex: 0 1 22rem;
-
-
 }
 
 .erp-bom-search i {
@@ -1687,7 +2556,7 @@ from your current inventory.css and rename:
     left: 0.75rem;
     top: 50%;
     transform: translateY(-50%);
-    color: var(--erp-text-muted, #5f6368);
+    color: var(--erp-text-muted);
     font-size: 0.8125rem;
     pointer-events: none;
 }
@@ -1697,39 +2566,37 @@ from your current inventory.css and rename:
     min-height: 38px;
     padding: 0.5rem 0.75rem 0.5rem 2.25rem;
     font-size: 0.875rem;
-    color: var(--erp-text, #202124);
-    background: #fff;
-    border: 1px solid var(--m3-border, #e1e3e1);
-    border-radius: 50rem;
+    color: var(--erp-text);
+    background: var(--erp-surface);
+    border: 1px solid var(--erp-border);
+    border-radius: var(--erp-radius-pill);
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .erp-bom-search__input::placeholder {
-    color: #9aa0a6;
+    color: var(--erp-text-disabled);
 }
 
 .erp-bom-search__input:focus {
     outline: none;
-    border-color: var(--erp-primary, #0b57d0);
-    box-shadow: 0 0 0 3px var(--erp-primary-tint, #f4f8fd);
+    border-color: var(--erp-primary);
+    box-shadow: 0 0 0 3px var(--erp-primary-tint);
 }
 
 .erp-bom-toolbar__count {
     font-size: 0.75rem;
-    color: var(--erp-text-muted, #5f6368);
+    color: var(--erp-text-muted);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
 }
 
-/* --- Table -------------------------------------------------------------- */
 .erp-bom-table-wrap {
-    background: #fff;
-    border: 1px solid var(--m3-border, #e1e3e1);
-    border-radius: 12px;
+    background: var(--erp-surface);
+    border: 1px solid var(--erp-border);
+    border-radius: var(--erp-radius-md);
     overflow: hidden;
 }
 
-/* Horizontal scroll on narrow screens, sticky header inside it. */
 @media (max-width: 991.98px) {
     .erp-bom-table-wrap {
         overflow-x: auto;
@@ -1747,15 +2614,15 @@ from your current inventory.css and rename:
     position: sticky;
     top: 0;
     z-index: 2;
-    background: #f6f8fb;
-    color: var(--erp-text-muted, #5f6368);
+    background: var(--erp-surface-variant);
+    color: var(--erp-text-muted);
     font-size: 0.6875rem;
-    font-weight: 600;
+    font-weight: 500;
     text-transform: uppercase;
     letter-spacing: 0.04em;
     text-align: left;
     padding: 0.75rem 1rem;
-    border-bottom: 1px solid var(--m3-border, #e1e3e1);
+    border-bottom: 1px solid var(--erp-border);
     white-space: nowrap;
 }
 
@@ -1774,10 +2641,10 @@ from your current inventory.css and rename:
 
 .erp-bom-table tbody td {
     padding: 0.8125rem 1rem;
-    border-bottom: 1px solid #f2f4f6;
+    border-bottom: 1px solid var(--erp-border);
     vertical-align: middle;
     font-size: 0.875rem;
-    color: var(--erp-text, #202124);
+    color: var(--erp-text);
 }
 
 .erp-bom-table tbody tr:last-child td {
@@ -1785,16 +2652,15 @@ from your current inventory.css and rename:
 }
 
 .erp-bom-table tbody tr:hover td {
-    background: #f8fafd;
+    background: var(--erp-surface-variant);
 }
 
-/* Zebra banding — helps track a row across 6 columns. */
 .erp-bom-table tbody tr:nth-child(even) td {
-    background: #fbfcfd;
+    background: var(--erp-surface-variant);
 }
 
 .erp-bom-table tbody tr:nth-child(even):hover td {
-    background: #f8fafd;
+    background: var(--erp-surface-variant);
 }
 
 .erp-bom-td--code {
@@ -1813,67 +2679,66 @@ from your current inventory.css and rename:
 .erp-bom-code {
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     font-size: 0.8125rem;
-    font-weight: 600;
-    color: var(--erp-primary, #0b57d0);
+    font-weight: 500;
+    color: var(--erp-primary);
 }
 
 .erp-bom-desc {
     font-weight: 500;
-    color: var(--erp-text, #202124);
+    color: var(--erp-text);
     line-height: 1.35;
 }
 
 .erp-bom-uom {
     font-size: 0.75rem;
-    color: var(--erp-text-muted, #5f6368);
+    color: var(--erp-text-muted);
     margin-top: 0.125rem;
 }
 
 .erp-bom-uom__val {
-    font-weight: 600;
+    font-weight: 500;
 }
 
 .erp-bom-qty {
-    font-weight: 600;
+    font-weight: 500;
     font-variant-numeric: tabular-nums;
     font-size: 0.9375rem;
 }
 
 .erp-bom-stock {
     font-variant-numeric: tabular-nums;
-    color: var(--erp-text-muted, #5f6368);
+    color: var(--erp-text-muted);
 }
 
 .erp-bom-short {
     display: block;
     font-size: 0.6875rem;
-    font-weight: 600;
-    color: var(--erp-danger, #d93025);
+    font-weight: 500;
+    color: var(--erp-danger);
     margin-top: 0.125rem;
     white-space: nowrap;
 }
 
-/* --- Coverage cell ------------------------------------------------------ */
 .erp-bom-cov {
     min-width: 9rem;
 }
 
 .erp-bom-cov__bar {
     height: 6px;
-    border-radius: 50rem;
-    background: #eef1f4;
+    border-radius: var(--erp-radius-pill);
+    background: var(--erp-surface-variant);
     overflow: hidden;
 }
 
 .erp-bom-cov__fill {
     display: block;
     height: 100%;
-    border-radius: 50rem;
+    border-radius: var(--erp-radius-pill);
     transition: width 0.35s ease;
 }
 
 .erp-bom-cov__fill--success {
-    background: var(--erp-success, #1e8e3e);
+    background: var(--erp-success);
 }
 
 .erp-bom-cov__fill--warning {
@@ -1881,11 +2746,11 @@ from your current inventory.css and rename:
 }
 
 .erp-bom-cov__fill--danger {
-    background: var(--erp-danger, #d93025);
+    background: var(--erp-danger);
 }
 
 .erp-bom-cov__fill--muted {
-    background: #9aa0a6;
+    background: var(--erp-text-disabled);
 }
 
 .erp-bom-cov__meta {
@@ -1898,12 +2763,11 @@ from your current inventory.css and rename:
 
 .erp-bom-cov__pct {
     font-size: 0.6875rem;
-    font-weight: 600;
-    color: var(--erp-text-muted, #5f6368);
+    font-weight: 500;
+    color: var(--erp-text-muted);
     font-variant-numeric: tabular-nums;
 }
 
-/* --- Delete button: real touch target ---------------------------------- */
 .erp-bom-del {
     display: inline-flex;
     align-items: center;
@@ -1912,9 +2776,9 @@ from your current inventory.css and rename:
     height: 40px;
     min-width: 40px;
     border: 1px solid transparent;
-    border-radius: 10px;
+    border-radius: var(--erp-radius-sm);
     background: transparent;
-    color: var(--erp-danger, #d93025);
+    color: var(--erp-danger);
     font-size: 0.875rem;
     cursor: pointer;
     transition: background-color 0.15s ease, border-color 0.15s ease;
@@ -1922,30 +2786,27 @@ from your current inventory.css and rename:
 
 .erp-bom-del:hover,
 .erp-bom-del:focus-visible {
-    background: var(--erp-danger-tint, #fce8e6);
+    background: var(--erp-danger-tint);
     border-color: rgba(217, 48, 37, 0.25);
 }
 
-/* Non-destructive row action (record inspection) reuses the same 40px
-   target but wears the accent colour instead of the danger one. */
 .erp-bom-del--quality {
-    color: var(--erp-primary, #0b57d0);
+    color: var(--erp-primary);
 }
 
 .erp-bom-del--quality:hover,
 .erp-bom-del--quality:focus-visible {
-    background: var(--erp-primary-tint, #f4f8fd);
+    background: var(--erp-primary-tint);
     border-color: rgba(11, 87, 208, 0.25);
 }
 
-/* --- No-match + empty states ------------------------------------------- */
 .erp-bom-nomatch {
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 0.5rem;
     padding: 2.5rem 1rem;
-    color: var(--erp-text-muted, #5f6368);
+    color: var(--erp-text-muted);
     font-size: 0.875rem;
 }
 
@@ -1959,9 +2820,9 @@ from your current inventory.css and rename:
 }
 
 .erp-bom-empty {
-    background: #fff;
-    border: 1px solid var(--m3-border, #e1e3e1);
-    border-radius: 16px;
+    background: var(--erp-surface);
+    border: 1px solid var(--erp-border);
+    border-radius: var(--erp-radius-lg);
     padding: 2.5rem 1.5rem;
     text-align: center;
 }
@@ -1974,21 +2835,21 @@ from your current inventory.css and rename:
     display: flex;
     align-items: center;
     justify-content: center;
-    background: var(--erp-primary-tint, #f4f8fd);
-    color: var(--erp-primary, #0b57d0);
+    background: var(--erp-primary-tint);
+    color: var(--erp-primary);
     font-size: 1.5rem;
 }
 
 .erp-bom-empty__title {
     font-size: 1.0625rem;
     font-weight: 700;
-    color: var(--erp-text, #202124);
+    color: var(--erp-text);
     margin-bottom: 0.5rem;
 }
 
 .erp-bom-empty__text {
     font-size: 0.875rem;
-    color: var(--erp-text-muted, #5f6368);
+    color: var(--erp-text-muted);
     max-width: 480px;
     margin: 0 auto 1.5rem;
     line-height: 1.6;
@@ -2002,77 +2863,149 @@ from your current inventory.css and rename:
 }
 
 @media (pointer: coarse) {
-
-    .po-bom__actions .btn,
+    .erp-bom__actions .btn,
     .erp-bom-empty__actions .btn {
         min-height: 42px;
     }
 }
 
 
+/* ==========================================================================
+12 — MISC UI
+========================================================================== */
 
-/* --- KPI strip -------------------------------------------------------------- */
-.st-kpis {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-    gap: 0.75rem;
-    margin-bottom: 1.25rem;
+.erp-pending {
+    color: var(--erp-text-disabled);
 }
 
-.st-kpi {
+.erp-empty {
+    padding: 2rem 1rem;
+    text-align: center;
+    font-size: 0.875rem;
+    color: var(--erp-text-muted);
+}
+
+.filter-toggle-btn {
+    transition: all 0.3s ease;
+}
+
+.filter-toggle-btn.collapsed {
+    border-color: var(--erp-border);
+}
+
+.filter-container {
+    background: var(--erp-surface-variant);
+    padding: 1.5rem;
+    border-radius: var(--erp-radius-sm);
+    margin-bottom: 1rem;
+}
+
+.ts-control {
+    border-color: var(--erp-border);
+}
+
+.ts-control:focus {
+    border-color: var(--erp-primary);
+    box-shadow: 0 0 0 0.25rem var(--erp-primary-tint);
+}
+
+
+/* ==========================================================================
+12 — LINE ITEMS TOTALS (subtotal / tax / grand total)
+========================================================================== */
+
+.erp-totals {
+    margin-top: 1rem;
+    border: 1px solid var(--erp-border);
+    border-radius: var(--erp-radius-md);
+    background: var(--erp-surface);
+}
+
+.erp-totals__row {
     display: flex;
-    flex-direction: column;
-    min-height: 96px;
-    padding: 0.875rem 1rem;
-    background: #fff;
-    border: 1px solid var(--m3-border, #e1e3e1);
-    border-radius: 12px;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.5rem 1rem;
+    border-bottom: 1px solid var(--erp-border);
 }
 
-.st-kpi__label {
-    font-size: 0.6875rem;
-    font-weight: 600;
-    letter-spacing: .04em;
-    text-transform: uppercase;
-    color: var(--erp-text-muted, #5f6368);
-    margin-bottom: 0.375rem;
+.erp-totals__row:last-child {
+    border-bottom: none;
 }
 
-.st-kpi__value {
-    font-size: 1.5rem;
-    font-weight: 700;
-    line-height: 1.1;
-    color: var(--erp-text, #202124);
+.erp-totals__label {
+    flex-shrink: 0;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--erp-text-muted);
+}
+
+.erp-totals__value {
+    font-size: 0.9375rem;
+    font-weight: 500;
+    color: var(--erp-text);
+    text-align: right;
     font-variant-numeric: tabular-nums;
 }
 
-.st-kpi__meta {
+.erp-totals__row--total {
+    background: var(--erp-primary-tint);
+}
+
+.erp-totals__row--total .erp-totals__label,
+.erp-totals__row--total .erp-totals__value {
+    color: var(--erp-primary);
+    font-weight: 700;
+}
+
+.erp-totals__row--total .erp-totals__label {
+    text-transform: uppercase;
     font-size: 0.75rem;
-    color: var(--erp-text-muted, #5f6368);
-    margin-top: 0.375rem;
+    letter-spacing: 0.04em;
 }
 
-.st-kpi__meta--warn {
-    color: var(--erp-warning, #b06000);
-    font-weight: 600;
+.erp-totals__row--total .erp-totals__value {
+    font-size: 1rem;
 }
 
-.st-kpi__bar {
-    height: 6px;
-    margin-top: auto;
-    border-radius: 50rem;
-    background: var(--m3-surface-variant, #f0f4f9);
-    overflow: hidden;
+/* ==========================================================================
+13 — PRINT & ACCESSIBILITY
+========================================================================== */
+
+@media print {
+    .erp-page-head__actions,
+    .erp-head__actions,
+    .erp-tabs-container,
+    .erp-skeleton,
+    .erp-stepper,
+    .erp-kpi-strip,
+    .erp-kpis {
+        display: none;
+    }
+
+    .erp-card,
+    .erp-lines {
+        box-shadow: none;
+        break-inside: avoid;
+    }
+
+    .erp-table.erp-table--audit {
+        min-width: 0;
+    }
+
+    .erp-route {
+        background: var(--erp-surface);
+    }
 }
 
-.st-kpi__fill {
-    display: block;
-    height: 100%;
-    border-radius: 50rem;
-    background: var(--erp-primary, #0b57d0);
-    transition: width .35s ease;
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms;
+        animation-iteration-count: 1;
+        transition-duration: 0.01ms;
+    }
 }
 
-.st-kpi__fill--success {
-    background: var(--erp-success, #1e8e3e);
-}

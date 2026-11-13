@@ -31,14 +31,6 @@ $getWarrantyPeriodLabel = $financialDocumentModel->getWarrantyPeriodLabel($finan
 
 <div class="modal-body">
 
-<div class="row justify-content-end">
-<div class="col-auto">
-<?php if (isset($financialDocument->id)): ?>
-<?= renderStepper($financialDocument->approval_status, 'proformas') ?>
-<?php endif ?>
-</div>
-</div>
-
 <div class="row mb-4">
   <div class="col-md-6">
     <h6><?= lang('FinancialDocuments.billTo') ?>:</h6>

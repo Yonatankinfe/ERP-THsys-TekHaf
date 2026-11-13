@@ -1,578 +1,722 @@
+<?php $this->extend('master') ?>
+<?php $this->section('main') ?>
 <?php
+
 use App\Modules\FinancialDocuments\Models\FinancialDocumentModel;
 use Bonfire\Users\Models\UserModel;
 
 $financialDocumentModel = new FinancialDocumentModel();
-$userModel = new UserModel();
-$userId = auth()->id();
-$user = $userModel->find($userId);
+$userModel              = new UserModel();
+$user                   = $userModel->find(auth()->id());
 
-$offerLabel = $financialDocumentModel->getOfferValidityLabel($financialDocument->offer_validity);
-$deliveryTimeLabel = $financialDocumentModel->getDeliveryTimeLabel($financialDocument->delivery_time);
+$offerLabel         = $financialDocumentModel->getOfferValidityLabel($financialDocument->offer_validity);
+$deliveryTimeLabel  = $financialDocumentModel->getDeliveryTimeLabel($financialDocument->delivery_time);
 $paymentMethodLabel = $financialDocumentModel->getPaymentMethodLabel($financialDocument->payment_method);
-$getWarrantyPeriodLabel = $financialDocumentModel->getWarrantyPeriodLabel($financialDocument->warranty_period);
+$warrantyLabel      = $financialDocumentModel->getWarrantyPeriodLabel($financialDocument->warranty_period);
 
-$this->extend('master') ?>
-<?php $this->section('main') ?>
-<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+/* ---- Presentation-only state (server contract unchanged) ---- */
+$status           = strtolower(trim((string) ($financialDocument->approval_status ?? '')));
+$statusBadgeMap   = ['draft' => 'draft', 'pending' => 'pending', 'approved' => 'approved', 'completed' => 'completed', 'rejected' => 'rejected', 'declined' => 'rejected', 'cancelled' => 'cancelled'];
+$statusBadgeClass = $statusBadgeMap[$status] ?? 'draft';
+$statusLabel      = $status !== '' ? ucfirst($status) : 'Draft';
+$isDraft          = $status === 'draft';
+$isPending        = $status === 'pending';
+$isApproved       = $status === 'approved';
+$canEdit          = auth()->user()->can('quotes.edit');
+$canView          = auth()->user()->can('quotes.view');
+$isApprover       = $user ? $user->inGroup('superadmin', 'general_manager', 'marketing_manager') : false;
+$isSupervisor     = (bool) ($supervisor ?? false);
+$referenceNumber  = trim((string) ($financialDocument->reference_number ?? ''));
+$issueTs          = ! empty($financialDocument->issue_date) ? strtotime($financialDocument->issue_date) : false;
+$validUntilTs     = ! empty($financialDocument->valid_until) ? strtotime($financialDocument->valid_until) : false;
+$todayTs          = strtotime('today');
+$daysLeft         = $validUntilTs !== false ? (int) floor(($validUntilTs - $todayTs) / 86400) : null;
+$itemCount        = isset($items) && is_countable($items) ? count($items) : 0;
+$attachments      = $proformaAttachments ?? [];
+$attachmentCount  = is_countable($attachments) ? count($attachments) : 0;
+$hasExtraTerms    = ! empty($financialDocument->payment_terms) || ! empty($financialDocument->after_sales_service_text) || ! empty($financialDocument->training_text);
+$pageTitle        = $referenceNumber !== '' ? $referenceNumber : lang('FinancialDocuments.quoteName');
+$currency         = trim((string) ($financialDocument->currency ?? ''));
+$grandTotal       = $financialDocument->grand_total_amount ?? null;
 
-<x-page-head>
-<div class="row">
-<div class="col">
-<a href="<?= $backLink ?>"
-class="back">&larr;
-<?= lang('FinancialDocuments.quoteName') ?></a>
-</div>
+/* Validity chip: only worth shouting about when the quote is close to / past expiry. */
+$validityChipClass = '';
+$validityChipText  = '';
+if ($daysLeft !== null) {
+    if ($daysLeft < 0) {
+        [$validityChipClass, $validityChipText] = ['danger', 'Expired'];
+    } elseif ($daysLeft === 0) {
+        [$validityChipClass, $validityChipText] = ['warning', 'Expires today'];
+    } elseif ($daysLeft <= 7) {
+        [$validityChipClass, $validityChipText] = ['warning', 'Expires in ' . $daysLeft . ' ' . ($daysLeft === 1 ? 'day' : 'days')];
+    } else {
+        [$validityChipClass, $validityChipText] = ['muted', $daysLeft . ' days left'];
+    }
+}
 
-<div class="col-auto">
+/* Validity KPI: how much of the issue → valid-until window has elapsed. */
+$validityPct = 0;
+if ($issueTs !== false && $validUntilTs !== false && $validUntilTs > $issueTs) {
+    $validityPct = (int) max(0, min(100, round((($todayTs - $issueTs) / ($validUntilTs - $issueTs)) * 100)));
+}
+if ($daysLeft !== null && $daysLeft < 0) {
+    $validityPct = 100;
+}
+$validityFillClass = $validityChipClass === 'danger' ? ' qt-fill--danger' : ($validityChipClass === 'warning' ? ' qt-fill--warning' : '');
 
-<?php if ($financialDocument->approval_status === 'draft'): ?>
-<button 
-    class="btn btn-primary px-4 rounded-pill mb-1"
-    hx-boost="true"
-    hx-get="<?= url_to('quote-approval-modal', $financialDocument->id) ?>" 
-    hx-target='#modals-container' 
-    hx-trigger="click" 
-    hx-swap='innerHTML' 
-    _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'>
-    <i class="fas fa-paper-plane me-2"></i><?= lang('FinancialDocuments.labelSubmitForApproval') ?>
-</button>
+/* Issuer + bill-to identity */
+$issuerName = isset($agent) ? trim(($agent->first_name ?? '') . ' ' . ($agent->last_name ?? '')) : '';
+$clientName = trim((string) ($financialDocument->client_with_bank ?? ''));
+$clientPhone = trim((string) ($client->phone ?? ''));
+$clientEmail = trim((string) ($client->primary_email ?? ''));
+$clientTin   = trim((string) ($client->tin ?? ''));
 
-<?php elseif ($financialDocument->approval_status === 'pending'): ?>
+$initials = static function (string $name): string {
+    $parts = preg_split('/\s+/', trim($name), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+    if ($parts === []) { return '?'; }
+    $first = mb_substr($parts[0], 0, 1);
+    $last  = count($parts) > 1 ? mb_substr($parts[count($parts) - 1], 0, 1) : '';
 
-    <?php if ($user->inGroup('superadmin', 'general_manager', 'marketing_manager')): ?>
-      <a class='btn btn-outline-warning text-decoration-none px-4 rounded-pill mb-1 me-1' hx-boost="true" hx-get='<?= url_to('quote-return-to-draft-modal', $financialDocument->id) ?>' hx-target='#modals-container' hx-trigger='click' hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'>
-      <i class="fas fa-undo me-2"></i><?= lang('FinancialDocuments.labelReturnToDraft') ?> (Admin)
-      </a>     
+    return mb_strtoupper($first . $last);
+};
 
-      <a class='btn btn-success text-decoration-none px-4 rounded-pill mb-1' 
-          hx-boost="true" 
-          hx-get='<?= url_to('quote-approval-modal', $financialDocument->id) ?>' 
-          hx-target='#modals-container' 
-          hx-trigger='click' 
-          hx-swap='innerHTML' 
-          _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'>
-          <i class="fas fa-check-circle me-2"></i><?= lang('FinancialDocuments.labelApproveProforma') ?> (Admin)
-      </a>
+/* One HTMX modal trigger, used by every workflow button (same manual .show pattern as before). */
+$modalButton = static function (string $url, string $class, string $icon, string $label): string {
+    return '<button type="button" class="erp-btn ' . $class . '"'
+        . ' hx-get="' . esc($url, 'attr') . '" hx-target="#modals-container" hx-swap="innerHTML"'
+        . ' _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">'
+        . '<i class="fas ' . $icon . '" aria-hidden="true"></i> ' . $label . '</button>';
+};
 
-    <?php elseif ($supervisor): ?>
+/* Definition-grid cell. $html must already be escaped / trusted markup. */
+$metaItem = static function (string $label, string $html): string {
+    return '<div class="erp-defgrid__item"><span class="erp-defgrid__label">' . esc($label) . '</span>' . $html . '</div>';
+};
 
-      <a class='btn btn-outline-primary text-decoration-none px-4 rounded-pill mb-1 me-1' hx-boost="true" hx-get='<?= url_to('quote-return-to-draft-modal', $financialDocument->id) ?>' hx-target='#modals-container' hx-trigger='click' hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'>
-      <i class="fas fa-undo me-2"></i><?= lang('FinancialDocuments.labelReturnToDraft') ?>
-      </a>
-          
-      <a class='btn btn-primary text-decoration-none px-4 rounded-pill mb-1 me-2' 
-          hx-boost="true" 
-          hx-get='<?= url_to('quote-show-modal', $financialDocument->hash_id) ?>' 
-          hx-target='#modals-container' 
-          hx-trigger='click' 
-          hx-swap='innerHTML' 
-          _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'>
-          <i class="fas fa-check-circle me-2"></i><?= lang('FinancialDocuments.labelApproveProforma') ?>
-      </a>  
-    <?php endif; ?>
+/* Terms grid cell with a muted N/A fallback. */
+$termItem = static function (string $label, $value) use ($metaItem): string {
+    $value = trim((string) ($value ?? ''));
+    $cell  = $value === ''
+        ? '<p class="erp-defgrid__value erp-defgrid__value--muted">N/A</p>'
+        : '<p class="erp-defgrid__value">' . esc($value) . '</p>';
 
-<?php else: ?>
-    <span class="badge bg-secondary d-none">
-        Status: <?= esc($financialDocument->approval_status) ?>
-    </span>
-<?php endif; ?>
+    return $metaItem($label, $cell);
+};
 
-<?php if (auth()->user()->can('quotes.edit') && $financialDocument->approval_status === 'draft'): ?>
-<a class="btn btn-primary text-decoration-none px-4 rounded-pill mb-1 me-2" href="<?= url_to('quote-edit', $financialDocument->hash_id) ?>"><i class="fas fa-pencil-alt me-2"></i><?= lang('FinancialDocuments.edit') ?></a>
-<?php endif ?>
+/* Attachment file kind — colour encodes the file type, not the order it appears in. */
+$fileKind = static function (string $ext): string {
+    $ext = strtolower($ext);
+    if ($ext === 'pdf') { return 'pdf'; }
+    if (in_array($ext, ['doc', 'docx', 'odt', 'rtf', 'txt'], true)) { return 'doc'; }
+    if (in_array($ext, ['xls', 'xlsx', 'csv', 'ods'], true)) { return 'sheet'; }
+    if (in_array($ext, ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'], true)) { return 'image'; }
 
+    return 'other';
+};
+?>
 
-<?php if (auth()->user()->can('quotes.view') && $financialDocument->approval_status === 'approved'): ?>
-<a class="btn btn-outline-dark text-decoration-none px-4 rounded-pill mb-1 me-2" target="_new" href="<?= url_to('quote-print', $financialDocument->hash_id) ?>"><i class="fas fa-print me-2"></i><?= lang('FinancialDocuments.print') ?></a>
-<?php endif ?>
+<?php $this->section('styles') ?>
+<?= load_module_css('FinancialDocuments', 'financialdocuments') ?>
+<?php $this->endSection() ?>
 
-<div class="btn-group">
-  <button type="button" class="btn btn-default btn-sm dropdown-toggle btn-3-dots-new" data-bs-toggle="dropdown" aria-expanded="false" title="More actions"></button>
-  <ul class="dropdown-menu">
-   
-    <li>
-      <a href="#" class="dropdown-item" onclick="confirmCopy(event, '<?= url_to('quote-duplicate', $financialDocument->id) ?>')">
-      <span class="fas fa-copy me-3"></span> <?= lang('FinancialDocuments.copy') ?>
-      </a>
-    </li>
+<div class="qt-show mt-3">
 
-    <?php if (auth()->user()->can('quotes.view') && $financialDocument->approval_status === 'approved'): ?>
-    <li><hr class="dropdown-divider"></li>
-    <li><a class="dropdown-item" target="_new" href="<?= url_to('quote-print', $financialDocument->hash_id) ?>"><span class="fas fa-print me-3"></span> <?= lang('FinancialDocuments.print') ?></a></li>
+    <!-- ================================================================
+         PAGE HEADER — identity, status, workflow actions
+         ================================================================ -->
+    <div class="erp-page-head">
+        <div class="erp-page-head__main">
+            <nav class="erp-breadcrumb" aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item">
+                        <a href="<?= esc($backLink) ?>"><i class="fas fa-arrow-left me-1" aria-hidden="true"></i><?= lang('FinancialDocuments.quoteName') ?></a>
+                    </li>
+                    <li class="breadcrumb-item active" aria-current="page"><?= esc($pageTitle) ?></li>
+                </ol>
+            </nav>
+
+            <div class="qt-head__title">
+                <h1 class="erp-page-head__title"><?= esc($pageTitle) ?></h1>
+                <?php if ($referenceNumber !== ''): ?>
+                    <button type="button" class="qt-icon-btn" data-qt-copy="<?= esc($referenceNumber) ?>" title="Copy reference" aria-label="Copy reference number">
+                        <i class="far fa-copy" aria-hidden="true"></i>
+                    </button>
+                <?php endif ?>
+            </div>
+
+            <div class="erp-page-head__sub">
+                <span class="status-badge <?= $statusBadgeClass ?>"><?= esc($statusLabel) ?></span>
+                <?php if ($issueTs !== false): ?>
+                    <span class="separator" aria-hidden="true"></span>
+                    <span><?= lang('FinancialDocuments.labelQuoteDate') ?> <?= date('M d, Y', $issueTs) ?></span>
+                <?php endif ?>
+                <?php if ($validityChipText !== ''): ?>
+                    <span class="erp-chip erp-chip--<?= $validityChipClass ?>"><?= esc($validityChipText) ?></span>
+                <?php endif ?>
+            </div>
+        </div>
+
+        <div class="erp-page-head__actions">
+            <?php if ($canEdit && $isDraft): ?>
+                <a class="erp-btn erp-btn--ghost" href="<?= url_to('quote-edit', $financialDocument->hash_id) ?>">
+                    <i class="fas fa-pencil-alt" aria-hidden="true"></i> <?= lang('FinancialDocuments.edit') ?>
+                </a>
+            <?php endif ?>
+
+            <?php if ($isDraft): ?>
+                <?= $modalButton(url_to('quote-approval-modal', $financialDocument->id), 'erp-btn--primary', 'fa-paper-plane', lang('FinancialDocuments.labelSubmitForApproval')) ?>
+            <?php elseif ($isPending && ($isApprover || $isSupervisor)): ?>
+                <?= $modalButton(url_to('quote-return-to-draft-modal', $financialDocument->id), 'erp-btn--warning-quiet', 'fa-rotate-left', lang('FinancialDocuments.labelReturnToDraft')) ?>
+                <?= $modalButton(
+                    $isApprover ? url_to('quote-approval-modal', $financialDocument->id) : url_to('quote-show-modal', $financialDocument->hash_id),
+                    'erp-btn--success',
+                    'fa-check-double',
+                    lang('FinancialDocuments.labelApprove')
+                ) ?>
+            <?php endif ?>
+
+            <?php if ($canView && $isApproved): ?>
+                <a class="erp-btn erp-btn--ghost" target="_blank" rel="noopener" href="<?= url_to('quote-print', $financialDocument->hash_id) ?>">
+                    <i class="fas fa-print" aria-hidden="true"></i> <?= lang('FinancialDocuments.print') ?>
+                </a>
+            <?php endif ?>
+
+            <div class="btn-group">
+                <button type="button" class="btn btn-default btn-sm dropdown-toggle btn-3-dots-new" data-bs-toggle="dropdown" aria-expanded="false" title="More actions" aria-label="More actions"></button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <li>
+                        <a href="#" class="dropdown-item" onclick="confirmCopy(event, '<?= url_to('quote-duplicate', $financialDocument->id) ?>')">
+                            <i class="fas fa-copy me-2" aria-hidden="true"></i> <?= lang('FinancialDocuments.copy') ?>
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <?php if (isset($financialDocument->id)): ?>
+        <div class="qt-show__stepper">
+            <?= renderStepper($financialDocument->approval_status, 'proformas') ?>
+        </div>
     <?php endif ?>
 
-  </ul>
-</div>
-</div>
-</div>
-</x-page-head>
+    <!-- ================================================================
+         KPI STRIP — the numbers that matter before you read anything
+         ================================================================ -->
+    <div class="erp-kpis">
+        <div class="erp-kpi">
+            <span class="erp-kpi__label">Line items</span>
+            <span class="erp-kpi__value"><?= $itemCount ?></span>
+            <span class="erp-kpi__meta">on this proforma</span>
+        </div>
 
-<div class="row justify-content-end">
-<div class="col-auto">
-<?php if (isset($financialDocument->id)): ?>
-<?= renderStepper($financialDocument->approval_status, 'proformas') ?>
-<?php endif ?>
-</div>
-</div>
-
-<x-admin-box>
-<!-- Header Section -->
-    <div class="d-flex justify-content-between align-items-center mb-4">
-      <div>
-        <h2><?= lang('FinancialDocuments.quoteTitleOptional') ?></h2>
-
-        <?php if ($financialDocument->reference_number): ?>
-            <span class="badge bg-secondary rounded-pill">
-                <i class="fas fa-hashtag me-1"></i> <?= esc($financialDocument->reference_number) ?>
+        <div class="erp-kpi">
+            <span class="erp-kpi__label">Grand total</span>
+            <span class="erp-kpi__value">
+                <?= ($grandTotal === null || $grandTotal === '') ? '—' : esc(formatDecimal($grandTotal)) ?>
+                <?php if ($currency !== '' && $grandTotal !== null && $grandTotal !== ''): ?><span class="erp-kpi__unit"><?= esc($currency) ?></span><?php endif ?>
             </span>
-        <?php endif; ?>         
-        
-      </div>
-      <div class="text-end">
-        <h5>TEKHAF TRADING PLC</h5>
-        <p>
-          Kirkos Sub City Woreda 02<br>
-          <?= lang('FinancialDocuments.email') ?>: info@tekhaftrading.com<br>
-          <?= lang('FinancialDocuments.phone') ?>: +251 11 470 3793
-        </p>
-      </div>
-    </div>
+            <span class="erp-kpi__meta">incl. all taxes &amp; discounts</span>
+        </div>
 
-    <!-- Client and Invoice Info -->
-    <div class="row mb-4">
-      <div class="col-md-6">
-        <h6><?= lang('FinancialDocuments.billTo') ?>:</h6>
-        <p>
-          <?= mb_strtoupper($financialDocument->client_with_bank) ?><br>
-          <?php if (!empty($client->tin)): ?>
-          <?= lang('FinancialDocuments.tin') ?>: <?= $client->tin ?><br>
-          <?php endif ?>
-          <?= lang('FinancialDocuments.phone') ?>: <?= $client->phone ?><br>
-          <?php if (!empty($client->primary_email)): ?>
-          <?= lang('FinancialDocuments.email') ?>: <?= $client->primary_email ?>
-          <?php endif ?>
-        </p>
-      </div>
-      <div class="col-md-6 text-end">
-        <p class="mb-1"><?= lang('FinancialDocuments.labelQuoteReferenceNumberPlaceholder') ?>: <?= $financialDocument->reference_number ?></p>
-        <p class="mb-1"><?= lang('FinancialDocuments.labelQuoteDate') ?>: <?= date('F d, Y', strtotime($financialDocument->issue_date)) ?></p>
-        <p class="mb-1"><?= lang('FinancialDocuments.labelValidUntil') ?>: <?= date('F d, Y', strtotime($financialDocument->valid_until)) ?></p>        
-        <p class="mb-1"><?= lang('FinancialDocuments.labelIssuedBy') ?>: <?= $agent->first_name ?> <?= $agent->last_name ?></p>
+        <div class="erp-kpi">
+            <span class="erp-kpi__label">Validity</span>
+            <?php if ($daysLeft === null): ?>
+                <span class="erp-kpi__value">—</span>
+                <span class="erp-kpi__meta">No expiry date</span>
+            <?php else: ?>
+                <span class="erp-kpi__value">
+                    <?php if ($daysLeft < 0): ?>
+                        Expired
+                    <?php else: ?>
+                        <?= $daysLeft ?><span class="erp-kpi__unit"><?= $daysLeft === 1 ? 'day left' : 'days left' ?></span>
+                    <?php endif ?>
+                </span>
+                <span class="erp-kpi__meta<?= in_array($validityChipClass, ['warning', 'danger'], true) ? ' erp-kpi__meta--warn' : '' ?>">
+                    <?= $issueTs !== false ? date('M d', $issueTs) . ' → ' : 'Until ' ?><?= date('M d, Y', $validUntilTs) ?>
+                </span>
+                <div class="erp-kpi__bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?= $validityPct ?>" aria-label="Validity window elapsed">
+                    <span class="erp-kpi__fill<?= $validityFillClass ?>" style="width: <?= $validityPct ?>%"></span>
+                </div>
+            <?php endif ?>
+        </div>
 
-        <?php if ($financialDocument->approval_status === 'approved' &&  isset($approver)): ?>
-         <p class="mb-1"><?= lang('FinancialDocuments.labelApprovedBy') ?>: <?= $approver->first_name ?> <?= $approver->last_name ?></p>
-         <p class="mb-1"><?= lang('FinancialDocuments.labelApprovedAt') ?>: <?= $financialDocument->approved_at ?></p>
-       <?php endif ?>
-
-        <p><?= lang('FinancialDocuments.labelStatus') ?>: <?= getApprovalBadge($financialDocument->approval_status) ?></p>
-      </div>
-    </div>
-
-</x-admin-box>
-        
-<x-admin-box>
-
-<h5><?= lang('FinancialDocuments.quoteItems') ?></h5>
-    <!-- Invoice Table -->
-    <div class="table-responsive mb-3">
-        <?= view('App\Modules\FinancialDocuments\Views\quotes\_items_list', ['items' => $items, 'financialDocument' => $financialDocument]) ?>
-    </div>
-</x-admin-box>
-
-
-<!--  -->
-<x-admin-box>
-
-
-<h6 class="fw-bold text-uppercase mb-2 text-dark">
-    <i class="fas fa-handshake me-1 text-accent"></i> Terms & Conditions
-</h6>
-<div class="card border-0 shadow-sm mb-3">
-    <div class="card-body p-0">
-        <div class="table-responsive">
-            <table class="table mb-0 align-middle mtl-table-labels">
-                <tbody>
-                    <tr>
-                        <th class="w-25 small text-uppercase">COUNTRY OF ORIGIN</th>
-                        <td class="w-25 fw-medium"><?= esc(mb_strtoupper($financialDocument->country_of_origin) ?? 'N/A') ?></td>                                                     
-                        <th class="w-25 small text-uppercase">YEAR OF MANUFACTURE</th>
-                        <td class="w-25 fw-medium"><?= esc($financialDocument->year_of_manufacture ?? 'N/A') ?></td>
-                    </tr>
-
-                    <tr>
-                        <th class="w-25 small text-uppercase">MANUFACTURER</th>
-                        <td class="w-25 fw-medium"><?= esc($financialDocument->manufacturer ?? 'N/A') ?></td>                                                        
-                        <th class="w-25 small text-uppercase">PRICE CONDITION</th>
-                        <td class="w-25 fw-medium"><?= esc($financialDocument->price_condition  ?? 'N/A') ?></td>
-                    </tr>                     
-                    <tr>
-                        <th class="w-25 small text-uppercase"><?= lang('FinancialDocuments.labelOfferValidity') ?></th>
-                        <td class="w-25 fw-medium"><?= esc($offerLabel) ?></td>
-                        <th class="w-25 small text-uppercase"><?= lang('FinancialDocuments.labelDeliveryTime') ?></th>
-                        <td class="w-25 fw-medium"><?= esc($deliveryTimeLabel) ?></td>
-                    </tr>
-                    <tr>
-                        <th class="small text-uppercase"><?= lang('FinancialDocuments.labelPaymentMethod') ?></th>
-                        <td class="fw-medium"><?= esc($paymentMethodLabel) ?></td>
-                        <th class="small text-uppercase"><?= lang('FinancialDocuments.labelPaymentTerms') ?></th>
-                        <td class="fw-medium"><?= esc($financialDocument->payment_terms) ?></td>
-                    </tr>
-                    <tr>
-                        <th class="small text-uppercase"><?= lang('FinancialDocuments.labelWarrantyPeriod') ?></th>
-                        <td class="fw-medium"><?= esc($getWarrantyPeriodLabel) ?></td>
-                        <th class="small text-uppercase"><?= lang('FinancialDocuments.labelAfterSalesService') ?></th>
-                        <td class="fw-medium"><?= !empty($financialDocument->after_sales_service_text) ? esc($financialDocument->after_sales_service_text) : 'N/A' ?></td>
-                    </tr>
-                    <tr>
-                        <th class="small text-uppercase"><?= lang('FinancialDocuments.labelTraining') ?></th>
-                        <td colspan="3" class="fw-medium"><?= !empty($financialDocument->training_text) ? esc($financialDocument->training_text) : 'N/A' ?></td>
-                    </tr>
-                </tbody>
-            </table>
+        <div class="erp-kpi">
+            <span class="erp-kpi__label">Attachments</span>
+            <span class="erp-kpi__value"><?= $attachmentCount ?></span>
+            <span class="erp-kpi__meta"><?= $attachmentCount === 1 ? 'supporting file' : 'supporting files' ?></span>
         </div>
     </div>
-</div>
 
+    <!-- ================================================================
+         OVERVIEW — who issued it, who it is for, the key facts
+         ================================================================ -->
+    <div class="erp-card erp-overview qt-overview">
+        <div class="erp-overview__route">
+            <div class="erp-node erp-node--from">
+                <span class="erp-node__icon qt-initials" aria-hidden="true"><?= esc($initials($issuerName)) ?></span>
+                <div class="erp-node__text">
+                    <span class="erp-node__role"><?= lang('FinancialDocuments.labelIssuedBy') ?></span>
+                    <span class="erp-node__name"><?= $issuerName !== '' ? esc($issuerName) : '—' ?></span>
+                    <?php if ($issueTs !== false): ?>
+                        <span class="erp-node__code"><?= date('M d, Y', $issueTs) ?></span>
+                    <?php endif ?>
+                </div>
+            </div>
 
-<?php if (! empty($proformaAttachments ?? [])) : ?>
-    <div class="mt-4">
-        <h5 class="mb-2">Attachments</h5>
-        <div class="d-flex flex-wrap gap-3">
-            <?php
-                $attachmentTypeColors = [
-                    'attachment-type-0',
-                    'attachment-type-1',
-                    'attachment-type-2',
-                    'attachment-type-3',
-                    'attachment-type-4',
-                ];
-    $attachmentTypeMap = [];
-    ?>
-            <?php foreach ($proformaAttachments as $attachment) : ?>
-                <?php
-            $attachmentTitle   = $attachment->title ?? $attachment->document_number;
-                $attachmentExt     = ! empty($attachment->path) ? pathinfo($attachment->path, PATHINFO_EXTENSION) : '';
-                $attachmentUrl     = ! empty($attachment->path) ? base_url($attachment->path) : null;
-                $attachmentLabel   = strtoupper($attachmentExt ?: 'FILE');
-                $attachmentDocType = $attachment->document_type ?? '';
-                $attachmentTypeKey = strtolower(trim($attachmentDocType ?: $attachmentLabel));
+            <span class="erp-overview__flow" aria-hidden="true"><i class="fas fa-arrow-right"></i></span>
 
-                if ($attachmentTypeKey === '') {
-                    $attachmentTypeKey = 'default';
-                }
+            <div class="erp-node erp-node--to">
+                <span class="erp-node__icon qt-initials" aria-hidden="true"><?= esc($initials($clientName)) ?></span>
+                <div class="erp-node__text">
+                    <span class="erp-node__role"><?= lang('FinancialDocuments.billTo') ?></span>
+                    <span class="erp-node__name"><?= $clientName !== '' ? esc($clientName) : '—' ?></span>
 
-                if (! isset($attachmentTypeMap[$attachmentTypeKey])) {
-                    $index = count($attachmentTypeMap) % count($attachmentTypeColors);
-                    $attachmentTypeMap[$attachmentTypeKey] = $attachmentTypeColors[$index];
-                }
+                    <?php if ($clientPhone !== '' || $clientEmail !== '' || $clientTin !== ''): ?>
+                        <div class="qt-contacts">
+                            <?php if ($clientPhone !== ''): ?>
+                                <a class="qt-contact" href="tel:<?= esc(preg_replace('/[^\d+]/', '', $clientPhone), 'attr') ?>" title="Call <?= esc($clientPhone, 'attr') ?>">
+                                    <i class="fas fa-phone" aria-hidden="true"></i><span><?= esc($clientPhone) ?></span>
+                                </a>
+                            <?php endif ?>
+                            <?php if ($clientEmail !== ''): ?>
+                                <a class="qt-contact" href="mailto:<?= esc($clientEmail, 'attr') ?>" title="Email <?= esc($clientEmail, 'attr') ?>">
+                                    <i class="far fa-envelope" aria-hidden="true"></i><span><?= esc($clientEmail) ?></span>
+                                </a>
+                            <?php endif ?>
+                            <?php if ($clientTin !== ''): ?>
+                                <button type="button" class="qt-contact qt-contact--code" data-qt-copy="<?= esc($clientTin, 'attr') ?>" data-qt-copy-msg="TIN copied" title="Copy TIN">
+                                    <i class="fas fa-id-card" aria-hidden="true"></i><span><?= lang('FinancialDocuments.tin') ?> <?= esc($clientTin) ?></span>
+                                </button>
+                            <?php endif ?>
+                        </div>
+                    <?php endif ?>
+                </div>
+            </div>
+        </div>
 
-                $attachmentColorClass = $attachmentTypeMap[$attachmentTypeKey];
-                ?>
+        <div class="erp-defgrid">
+            <?php if ($referenceNumber !== ''): ?>
+                <?= $metaItem(lang('FinancialDocuments.labelQuoteReferenceNumberPlaceholder'), '<p class="erp-defgrid__value qt-meta-ref">' . esc($referenceNumber) . '</p>') ?>
+            <?php endif ?>
+            <?php if ($issueTs !== false): ?>
+                <?= $metaItem(lang('FinancialDocuments.labelQuoteDate'), '<p class="erp-defgrid__value">' . date('d-F-Y', $issueTs) . '</p>') ?>
+            <?php endif ?>
+            <?php if ($validUntilTs !== false): ?>
+                <?= $metaItem(
+                    lang('FinancialDocuments.labelValidUntil'),
+                    '<p class="erp-defgrid__value">' . date('d-F-Y', $validUntilTs)
+                    . ($validityChipText !== '' ? '<span class="erp-chip erp-chip--' . $validityChipClass . ' qt-meta-chip">' . esc($validityChipText) . '</span>' : '')
+                    . '</p>'
+                ) ?>
+            <?php endif ?>
+            <?= $metaItem('Status', '<p class="erp-defgrid__value"><span class="status-badge ' . $statusBadgeClass . '">' . esc($statusLabel) . '</span></p>') ?>
+            <?php if ($isApproved && isset($approver)): ?>
+                <?= $termItem(lang('FinancialDocuments.labelApprovedBy'), trim(($approver->first_name ?? '') . ' ' . ($approver->last_name ?? ''))) ?>
+                <?php if (! empty($financialDocument->approved_at)): ?>
+                    <?= $termItem(lang('FinancialDocuments.labelApprovedAt'), date('M d, Y, H:i', strtotime($financialDocument->approved_at))) ?>
+                <?php endif ?>
+            <?php endif ?>
+        </div>
+    </div>
 
-                <?php if ($attachmentUrl) : ?>
-                    <div class="attachment-card <?= esc($attachmentColorClass) ?>">
-                        <a href="<?= esc($attachmentUrl) ?>" target="_blank" rel="noopener noreferrer" class="attachment-card-main">
-                            <div class="attachment-thumb">
-                                <div class="attachment-corner"></div>
-                                <span class="attachment-thumb-label"><?= esc($attachmentLabel) ?></span>
-                            </div>
-                            <div class="attachment-meta">
-                                <span class="attachment-ext-badge"><?= esc($attachmentDocType ?: $attachmentLabel) ?></span>
-                                <span class="attachment-title"><?= esc($attachmentTitle) ?></span>
-                            </div>
-                        </a>
-                        <a href="<?= esc($attachmentUrl) ?>" download class="attachment-download-btn" title="Download">
-                            <i class="fas fa-download"></i>
-                        </a>
-                        <button type="button"
-                                class="attachment-share-btn"
-                                title="Copy link"
-                                onclick="copyAttachmentLink('<?= esc($attachmentUrl) ?>')">
-                            <i class="fas fa-share-alt"></i>
-                        </button>
+    <!-- ================================================================
+         TABS — items · terms · attachments
+         ================================================================ -->
+    <div class="erp-tabs-container">
+        <div class="erp-tabs">
+            <ul class="nav" id="qt-tabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button type="button" class="nav-link active" id="qt-tab-items" data-qt-tab="items"
+                            data-bs-toggle="tab" data-bs-target="#qt-pane-items"
+                            role="tab" aria-controls="qt-pane-items" aria-selected="true">
+                        <i class="fas fa-list-ul" aria-hidden="true"></i><?= lang('FinancialDocuments.quoteItems') ?>
+                        <span class="erp-chip erp-chip--muted"><?= $itemCount ?></span>
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button type="button" class="nav-link" id="qt-tab-terms" data-qt-tab="terms"
+                            data-bs-toggle="tab" data-bs-target="#qt-pane-terms"
+                            role="tab" aria-controls="qt-pane-terms" aria-selected="false" tabindex="-1">
+                        <i class="fas fa-file-contract" aria-hidden="true"></i>Terms &amp; conditions
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button type="button" class="nav-link" id="qt-tab-files" data-qt-tab="files"
+                            data-bs-toggle="tab" data-bs-target="#qt-pane-files"
+                            role="tab" aria-controls="qt-pane-files" aria-selected="false" tabindex="-1">
+                        <i class="fas fa-paperclip" aria-hidden="true"></i>Attachments
+                        <span class="erp-chip erp-chip--muted"><?= $attachmentCount ?></span>
+                    </button>
+                </li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="tab-content">
+
+        <!-- Tab 1 — Proforma items -->
+        <div class="tab-pane active" id="qt-pane-items" role="tabpanel" aria-labelledby="qt-tab-items" tabindex="0">
+            <div class="erp-lines">
+                <?= view('App\Modules\FinancialDocuments\Views\quotes\_items_list', ['items' => $items ?? [], 'financialDocument' => $financialDocument]) ?>
+            </div>
+        </div>
+
+        <!-- Tab 2 — Terms & conditions -->
+        <div class="tab-pane" id="qt-pane-terms" role="tabpanel" aria-labelledby="qt-tab-terms" tabindex="0">
+            <div class="erp-card qt-terms">
+                <div class="card-body-custom">
+                    <div class="erp-divider erp-divider--gap">Product</div>
+                    <div class="erp-defgrid">
+                        <?= $termItem('Country of origin', $financialDocument->country_of_origin ?? '') ?>
+                        <?= $termItem('Year of manufacture', $financialDocument->year_of_manufacture ?? '') ?>
+                        <?= $termItem('Manufacturer', $financialDocument->manufacturer ?? '') ?>
                     </div>
-                <?php endif; ?>
-            <?php endforeach; ?>
+
+                    <div class="erp-divider erp-divider--gap">Commercial</div>
+                    <div class="erp-defgrid">
+                        <?= $termItem('Price condition', $financialDocument->price_condition ?? '') ?>
+                        <?= $termItem(lang('FinancialDocuments.labelOfferValidity'), $offerLabel) ?>
+                        <?= $termItem(lang('FinancialDocuments.labelDeliveryTime'), $deliveryTimeLabel) ?>
+                        <?= $termItem(lang('FinancialDocuments.labelPaymentMethod'), $paymentMethodLabel) ?>
+                        <?= $termItem(lang('FinancialDocuments.labelWarrantyPeriod'), $warrantyLabel) ?>
+                    </div>
+
+                    <?php if ($hasExtraTerms): ?>
+                        <div class="erp-divider erp-divider--gap">Additional terms</div>
+                        <dl class="erp-deflist">
+                            <?php if (! empty($financialDocument->payment_terms)): ?>
+                                <div class="erp-deflist__row erp-deflist__row--notes">
+                                    <dt><?= lang('FinancialDocuments.labelPaymentTerms') ?></dt>
+                                    <dd><?= esc($financialDocument->payment_terms) ?></dd>
+                                </div>
+                            <?php endif ?>
+                            <?php if (! empty($financialDocument->after_sales_service_text)): ?>
+                                <div class="erp-deflist__row erp-deflist__row--notes">
+                                    <dt><?= lang('FinancialDocuments.labelAfterSalesService') ?></dt>
+                                    <dd><?= esc($financialDocument->after_sales_service_text) ?></dd>
+                                </div>
+                            <?php endif ?>
+                            <?php if (! empty($financialDocument->training_text)): ?>
+                                <div class="erp-deflist__row erp-deflist__row--notes">
+                                    <dt><?= lang('FinancialDocuments.labelTraining') ?></dt>
+                                    <dd><?= esc($financialDocument->training_text) ?></dd>
+                                </div>
+                            <?php endif ?>
+                        </dl>
+                    <?php endif ?>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 3 — Attachments -->
+        <div class="tab-pane" id="qt-pane-files" role="tabpanel" aria-labelledby="qt-tab-files" tabindex="0">
+            <?php if ($attachmentCount > 0): ?>
+                <div class="erp-card">
+                    <div class="card-body-custom">
+                        <ul class="qt-files">
+                            <?php foreach ($attachments as $attachment): ?>
+                                <?php
+                                if (empty($attachment->path)) { continue; }
+                                $fileExt   = pathinfo($attachment->path, PATHINFO_EXTENSION);
+                                $fileLabel = strtoupper($fileExt ?: 'FILE');
+                                $fileUrl   = base_url($attachment->path);
+                                $fileType  = (string) ($attachment->document_type ?? '');
+                                $fileTitle = (string) ($attachment->title ?? $attachment->document_number ?? '');
+                                $fileTitle = $fileTitle !== '' ? $fileTitle : $fileLabel;
+                                ?>
+                                <li class="qt-file qt-file--<?= $fileKind($fileExt) ?>">
+                                    <a href="<?= esc($fileUrl) ?>" target="_blank" rel="noopener noreferrer" class="qt-file__main">
+                                        <span class="qt-file__ext"><?= esc(mb_substr($fileLabel, 0, 4)) ?></span>
+                                        <span class="qt-file__meta">
+                                            <span class="qt-file__title"><?= esc($fileTitle) ?></span>
+                                            <?php if ($fileType !== ''): ?><span class="qt-file__type"><?= esc($fileType) ?></span><?php endif ?>
+                                        </span>
+                                    </a>
+                                    <a href="<?= esc($fileUrl) ?>" download class="qt-icon-btn" title="Download" aria-label="Download <?= esc($fileTitle) ?>">
+                                        <i class="fas fa-download" aria-hidden="true"></i>
+                                    </a>
+                                    <button type="button" class="qt-icon-btn" title="Copy link" aria-label="Copy link to <?= esc($fileTitle) ?>" data-qt-copy-link="<?= esc($fileUrl) ?>">
+                                        <i class="fas fa-link" aria-hidden="true"></i>
+                                    </button>
+                                </li>
+                            <?php endforeach ?>
+                        </ul>
+                    </div>
+                </div>
+            <?php else: ?>
+                <div class="erp-card"><div class="erp-empty">No attachments on this quote.</div></div>
+            <?php endif ?>
         </div>
     </div>
-<?php endif; ?>
-
-
-</x-admin-box>
-
+</div><!-- /.qt-show -->
 
 <?= view('App\Modules\Items\Views\_item_specs_modal') ?>
-
 <div id="modals-container"></div>
+
+<!-- Duplicate-quote confirmation — design-system dialog, manual .show pattern -->
+<div id="qt-modal-host">
+    <div class="modal fade erp-modal erp-confirm" id="qt-copy-modal" tabindex="-1" role="dialog" aria-labelledby="qt-copy-modal-title" aria-hidden="true" style="display: none;">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="erp-modal__body">
+                    <div class="qt-confirm__head">
+                        <div class="erp-confirm__icon qt-confirm__icon">
+                            <i class="fas fa-copy" aria-hidden="true"></i>
+                        </div>
+                        <h5 class="erp-modal__title" id="qt-copy-modal-title"><?= lang('FinancialDocuments.copyQuote') ?></h5>
+                        <p class="erp-modal__subtitle"><?= lang('FinancialDocuments.wantCopyQuote') ?></p>
+                    </div>
+                    <?php if ($referenceNumber !== ''): ?>
+                        <div class="erp-context">
+                            <div class="erp-context__row">
+                                <span class="erp-context__label"><?= lang('FinancialDocuments.labelQuoteReferenceNumberPlaceholder') ?></span>
+                                <span class="erp-context__value"><?= esc($referenceNumber) ?></span>
+                            </div>
+                        </div>
+                    <?php endif ?>
+                </div>
+                <div class="erp-modal__foot">
+                    <button type="button" class="erp-modal__btn erp-modal__btn--ghost" data-qt-dismiss><?= lang('FinancialDocuments.cancel') ?></button>
+                    <button type="button" class="erp-modal__btn erp-modal__btn--primary" id="qt-copy-confirm">
+                        <i class="fas fa-copy" aria-hidden="true"></i> <?= lang('FinancialDocuments.yesCopyQuote') ?>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="modal-backdrop fade" id="qt-copy-backdrop" style="display: none;"></div>
+</div>
+
+<div class="qt-toast" id="qt-toast" role="status" aria-live="polite">
+    <span class="qt-toast__icon"><i class="fas fa-check" aria-hidden="true"></i></span>
+    <span class="qt-toast__text"></span>
+</div>
 
 <?php $this->endSection() ?>
 
 <?php $this->section('scripts') ?>
-
-<style>
-    .attachment-card {
-        position: relative;
-        width: 240px;
-        border: 1px solid #dadce0;
-        border-radius: 8px;
-        background-color: #ffffff;
-        overflow: hidden;
-        transition: box-shadow 0.2s ease;
-        display: flex;
-        align-items: center;
-        padding: 12px;
-        gap: 12px;
-        margin-bottom: 12px;
-    }
-
-    .attachment-card:hover {
-        box-shadow: 0 1px 3px rgba(60, 64, 67, 0.3);
-    }
-
-    .attachment-card-main {
-        display: flex;
-        align-items: center;
-        flex: 1;
-        gap: 12px;
-        text-decoration: none !important;
-        color: inherit;
-        min-width: 0;
-    }
-
-    .attachment-thumb {
-        position: relative;
-        width: 40px;
-        height: 40px;
-        min-width: 40px;
-        border-radius: 6px;
-        background-color: #f1f3f4;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        overflow: hidden;
-    }
-
-    .attachment-type-0 .attachment-thumb { background-color: #e8f0fe; }
-    .attachment-type-1 .attachment-thumb { background-color: #fce8e6; }
-    .attachment-type-2 .attachment-thumb { background-color: #e8eaed; }
-    .attachment-type-3 .attachment-thumb { background-color: #f6e9ff; }
-    .attachment-type-4 .attachment-thumb { background-color: #e6f4ea; }
-
-    .attachment-corner {
-        position: absolute;
-        bottom: 0;
-        right: 0;
-        width: 12px;
-        height: 12px;
-        background: linear-gradient(135deg, transparent 50%, rgba(0,0,0,0.1) 50%);
-        border-top-left-radius: 2px;
-    }
-
-    .attachment-type-0 .attachment-corner { background: linear-gradient(135deg, transparent 50%, rgba(66, 133, 244, 0.2) 50%); }
-    .attachment-type-1 .attachment-corner { background: linear-gradient(135deg, transparent 50%, rgba(234, 67, 53, 0.2) 50%); }
-    .attachment-type-2 .attachment-corner { background: linear-gradient(135deg, transparent 50%, rgba(95, 99, 104, 0.2) 50%); }
-    .attachment-type-3 .attachment-corner { background: linear-gradient(135deg, transparent 50%, rgba(168, 85, 247, 0.2) 50%); }
-    .attachment-type-4 .attachment-corner { background: linear-gradient(135deg, transparent 50%, rgba(52, 168, 83, 0.2) 50%); }
-
-    .attachment-thumb-label {
-        font-size: 12px;
-        font-weight: 600;
-        color: #5f6368;
-        text-transform: uppercase;
-        position: relative;
-        z-index: 1;
-    }
-
-    .attachment-meta {
-        flex: 1;
-        min-width: 0;
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-    }
-
-    .attachment-title {
-        font-size: 14px;
-        font-weight: 400;
-        color: #202124;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        line-height: 1.4;
-    }
-
-    .attachment-ext-badge {
-        font-size: 11px;
-        color: #5f6368;
-        font-weight: 400;
-    }
-
-    .attachment-download-btn,
-    .attachment-share-btn {
-        position: static;
-        width: 36px;
-        height: 36px;
-        border-radius: 50%;
-        background-color: transparent;
-        color: #5f6368;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 14px;
-        text-decoration: none !important;
-        border: none;
-        opacity: 0;
-        transition: opacity 0.2s ease, background-color 0.2s ease;
-    }
-
-    .attachment-card:hover .attachment-download-btn,
-    .attachment-card:hover .attachment-share-btn {
-        opacity: 1;
-    }
-
-    .attachment-download-btn:hover,
-    .attachment-share-btn:hover {
-        background-color: #f1f3f4;
-        color: #202124;
-    }
-
-    .d-flex.flex-wrap.gap-3 {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 12px;
-    }
-</style>
-
 <script>
-  function confirmCopy(event, url) {
-    event.preventDefault();
-    Swal.fire({
-      title: "<?= lang('FinancialDocuments.copyQuote') ?>",
-      text: "<?= lang('FinancialDocuments.wantCopyQuote') ?>",
-      icon: 'warning',
-      showCancelButton: true,
-      confirmButtonColor: '#3085d6',
-      // cancelButtonColor: '#d33',
-      confirmButtonText: '<?= lang('FinancialDocuments.yesCopyQuote') ?>',
-      cancelButtonText: '<?= lang('FinancialDocuments.cancel') ?>'
-    }).then((result) => {
-      if (result.isConfirmed) {
-        window.location.href = url;
-      }
+(function () {
+    'use strict';
+
+    /* Toast — prefers the app-wide showToast(), falls back to the on-page toast. */
+    var toastEl    = document.getElementById('qt-toast');
+    var toastTimer = null;
+
+    function notify(message, type) {
+        if (typeof showToast === 'function') {
+            showToast(message, type || 'success');
+            return;
+        }
+        if (! toastEl) { return; }
+        toastEl.classList.toggle('qt-toast--danger', type === 'danger');
+        var icon = toastEl.querySelector('.qt-toast__icon i');
+        if (icon) { icon.className = type === 'danger' ? 'fas fa-exclamation' : 'fas fa-check'; }
+        toastEl.querySelector('.qt-toast__text').textContent = message;
+        toastEl.classList.add('is-visible');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { toastEl.classList.remove('is-visible'); }, 2400);
+    }
+
+    /* Clipboard — async API with execCommand fallback for http:// hosts. */
+    function fallbackCopyText(text) {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        var ok = false;
+        try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+        document.body.removeChild(ta);
+        return ok;
+    }
+
+    function qtCopyText(text, message) {
+        var done = function () { notify(message || 'Copied to clipboard', 'success'); };
+        var fail = function () {
+            if (fallbackCopyText(text)) { done(); }
+            else { notify('Copy failed. Select and copy manually.', 'danger'); }
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(done, fail);
+        } else {
+            fail();
+        }
+    }
+
+    window.qtCopyText = qtCopyText;
+    /* Legacy entry points kept for any markup still calling them. */
+    window.copyAttachmentLink = function (url) { qtCopyText(url, 'Link copied'); };
+    window.showCopyToast = function () { notify('Link copied', 'success'); };
+
+    document.addEventListener('click', function (e) {
+        var trigger = e.target && e.target.closest ? e.target.closest('[data-qt-copy], [data-qt-copy-link]') : null;
+        if (! trigger) { return; }
+        e.preventDefault();
+        if (trigger.hasAttribute('data-qt-copy')) {
+            qtCopyText(trigger.getAttribute('data-qt-copy'), trigger.getAttribute('data-qt-copy-msg') || 'Reference copied');
+        } else {
+            qtCopyText(trigger.getAttribute('data-qt-copy-link'), 'Link copied');
+        }
     });
-  }
-</script>
 
-<script>
-  function showCopyToast() {
-    if (typeof showToast === 'function') {
-      showToast('Link copied to clipboard', 'success');
-    } else if (typeof Swal !== 'undefined') {
-      Swal.fire({
-        toast: true,
-        icon: 'success',
-        title: 'Link copied to clipboard',
-        position: 'top-end',
-        showConfirmButton: false,
-        timer: 2000,
-        timerProgressBar: true
-      });
-    } else {
-      alert('Link copied to clipboard');
-    }
-  }
+    /* Tabs: deep-link via #items / #terms / #files and remember the choice on reload. */
+    (function () {
+        var buttons = document.querySelectorAll('[data-qt-tab]');
+        if (! buttons.length) { return; }
 
-  function copyAttachmentLink(url) {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(url)
-        .then(function () {
-          showCopyToast();
-        })
-        .catch(function () {
-          fallbackCopyAttachmentLink(url);
+        var wanted = (window.location.hash || '').replace('#', '');
+        if (/^[a-z]+$/.test(wanted) && window.bootstrap && window.bootstrap.Tab) {
+            var target = document.querySelector('[data-qt-tab="' + wanted + '"]');
+            if (target) { window.bootstrap.Tab.getOrCreateInstance(target).show(); }
+        }
+
+        buttons.forEach(function (btn) {
+            btn.addEventListener('shown.bs.tab', function () {
+                try { history.replaceState(null, '', '#' + btn.getAttribute('data-qt-tab')); } catch (e) { /* ignore */ }
+            });
         });
-    } else {
-      fallbackCopyAttachmentLink(url);
-    }
-  }
+    })();
 
-  function fallbackCopyAttachmentLink(text) {
-    var tempInput = document.createElement('input');
-    tempInput.value = text;
-    document.body.appendChild(tempInput);
-    tempInput.select();
+    /* Duplicate-quote confirmation: confirmCopy(event, url) → confirm navigates to the duplicate route. */
+    var copyModal      = document.getElementById('qt-copy-modal');
+    var copyBackdrop   = document.getElementById('qt-copy-backdrop');
+    var copyConfirmBtn = document.getElementById('qt-copy-confirm');
+    var pendingCopyUrl = null;
+    var lastFocused    = null;
+    var copyModalOpen  = false;
 
-    try {
-      document.execCommand('copy');
-    } catch (e) {
-      console.error('Copy failed', e);
-    }
-
-    document.body.removeChild(tempInput);
-
-    showCopyToast();
-  }
-</script>
-
-<script>
-    document.addEventListener("htmx:beforeRequest", function (event) {
-        const form = event.target; 
-        if (form.tagName === "FORM") {
-            form.querySelectorAll("input, textarea, select, button").forEach(el => el.disabled = true);
+    function onCopyModalKeydown(e) {
+        if (e.key === 'Escape') {
+            e.preventDefault();
+            closeCopyModal();
+            return;
         }
-    });
-
-    document.addEventListener("htmx:afterRequest", function (event) {
-        const form = event.target; 
-        if (form.tagName === "FORM") {
-            form.querySelectorAll("input, textarea, select, button").forEach(el => el.disabled = false);
-        }
-    });
-
-    document.addEventListener("htmx:responseError", function (event) {
-        const form = event.target;
-        if (form.tagName === "FORM") {
-            form.querySelectorAll("input, textarea, select, button").forEach(el => el.disabled = false);
-        }
-        alert("An error occurred: " + event.detail.xhr.statusText);
-    });
-</script>
-
-<script>
-document.addEventListener('htmx:afterRequest', function (event) {
-    const xhr = event.detail.xhr;
-    const response = xhr.response;
-    const contentType = xhr.getResponseHeader('Content-Type');
-
-    if (!response) {
-        document.querySelector('#response-container').innerHTML = `<div class="alert alert-danger">No response received from server.</div>`;
-        return;
-    }
-
-    if (contentType && contentType.includes('application/json')) {
-        try {
-            const data = JSON.parse(response);
-            if (data.status === 'success' && data.redirect) {
-                // Display success message and redirect
-                document.querySelector('#response-container').innerHTML = `<div class="alert alert-success">${data.message}</div>`;
-                setTimeout(() => {
-                    window.location.href = data.redirect;
-                }, 1000); // Redirect after 1 second
-            } else if (data.status === 'error') {
-                // Display error message
-                document.querySelector('#response-container').innerHTML = `<div class="alert alert-danger">${data.message}</div>`;
+        if (e.key === 'Tab' && copyModal) {
+            var focusables = copyModal.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
+            if (! focusables.length) { return; }
+            var first = focusables[0];
+            var last  = focusables[focusables.length - 1];
+            if (e.shiftKey && document.activeElement === first) {
+                e.preventDefault();
+                last.focus();
+            } else if (! e.shiftKey && document.activeElement === last) {
+                e.preventDefault();
+                first.focus();
             }
-        } catch (e) {
-            // Handle JSON parsing error
-            document.querySelector('#response-container').innerHTML = `<div class="alert alert-danger">Invalid JSON response from server.</div>`;
         }
-    } else {
-        // Handle non-JSON response (e.g., HTML or plain text)
-      //  document.querySelector('#response-container').innerHTML = `<div class="alert alert-danger">Unexpected response format: ${contentType}</div>`;
     }
-});
 
+    function openCopyModal() {
+        if (! copyModal || ! copyBackdrop) {
+            if (pendingCopyUrl) { window.location.href = pendingCopyUrl; }
+            return;
+        }
+        lastFocused   = document.activeElement;
+        copyModalOpen = true;
+        copyBackdrop.style.display = 'block';
+        copyModal.style.display = 'block';
+        copyModal.removeAttribute('aria-hidden');
+        copyModal.setAttribute('aria-modal', 'true');
+        document.body.classList.add('modal-open');
+        requestAnimationFrame(function () {
+            copyBackdrop.classList.add('show');
+            copyModal.classList.add('show');
+        });
+        var cancel = copyModal.querySelector('[data-qt-dismiss]');
+        if (cancel) { cancel.focus(); }
+        document.addEventListener('keydown', onCopyModalKeydown);
+    }
+
+    function closeCopyModal() {
+        if (! copyModalOpen) { return; }
+        copyModalOpen = false;
+        copyModal.classList.remove('show');
+        copyBackdrop.classList.remove('show');
+        document.body.classList.remove('modal-open');
+        document.removeEventListener('keydown', onCopyModalKeydown);
+        setTimeout(function () {
+            copyModal.style.display = 'none';
+            copyBackdrop.style.display = 'none';
+            copyModal.setAttribute('aria-hidden', 'true');
+            copyModal.removeAttribute('aria-modal');
+        }, 160);
+        if (lastFocused && typeof lastFocused.focus === 'function') { lastFocused.focus(); }
+    }
+
+    window.confirmCopy = function (event, url) {
+        if (event) { event.preventDefault(); }
+        pendingCopyUrl = url;
+        openCopyModal();
+    };
+
+    if (copyConfirmBtn) {
+        copyConfirmBtn.addEventListener('click', function () {
+            if (pendingCopyUrl) { window.location.href = pendingCopyUrl; }
+        });
+    }
+    if (copyModal) {
+        copyModal.addEventListener('click', function (e) {
+            if (e.target === copyModal) { closeCopyModal(); }
+        });
+        copyModal.querySelectorAll('[data-qt-dismiss]').forEach(function (btn) {
+            btn.addEventListener('click', closeCopyModal);
+        });
+    }
+
+    /* HTMX form guards: lock the form while a request is in flight, unlock on finish/error. */
+    function setFormDisabled(form, disabled) {
+        form.querySelectorAll('input, textarea, select, button').forEach(function (el) { el.disabled = disabled; });
+    }
+    document.addEventListener('htmx:beforeRequest', function (event) {
+        if (event.target.tagName === 'FORM') { setFormDisabled(event.target, true); }
+    });
+    document.addEventListener('htmx:afterRequest', function (event) {
+        if (event.target.tagName === 'FORM') { setFormDisabled(event.target, false); }
+    });
+    document.addEventListener('htmx:responseError', function (event) {
+        if (event.target.tagName === 'FORM') { setFormDisabled(event.target, false); }
+        notify('An error occurred: ' + event.detail.xhr.statusText, 'danger');
+    });
+
+    /* HTMX JSON responses: same behaviour as before, but server messages are inserted as text, not HTML. */
+    function showAlert(box, kind, message) {
+        if (! box) { return false; }
+        var el = document.createElement('div');
+        el.className = 'alert alert-' + kind;
+        el.textContent = message;
+        box.replaceChildren(el);
+        return true;
+    }
+
+    document.addEventListener('htmx:afterRequest', function (event) {
+        var xhr = event.detail && event.detail.xhr;
+        if (! xhr) { return; }
+        var response    = xhr.response;
+        var contentType = xhr.getResponseHeader('Content-Type');
+        var box         = document.querySelector('#response-container');
+
+        if (! response) {
+            showAlert(box, 'danger', 'No response received from server.');
+            return;
+        }
+        if (contentType && contentType.indexOf('application/json') !== -1) {
+            try {
+                var data = JSON.parse(response);
+                if (data.status === 'success' && data.redirect) {
+                    if (! showAlert(box, 'success', data.message || 'Saved')) { notify(data.message || 'Saved', 'success'); }
+                    setTimeout(function () { window.location.href = data.redirect; }, 1000);
+                } else if (data.status === 'error') {
+                    if (! showAlert(box, 'danger', data.message || 'Something went wrong')) { notify(data.message || 'Something went wrong', 'danger'); }
+                }
+            } catch (e) {
+                showAlert(box, 'danger', 'Invalid JSON response from server.');
+            }
+        }
+    });
+})();
 </script>
-
 <?php $this->endSection() ?>

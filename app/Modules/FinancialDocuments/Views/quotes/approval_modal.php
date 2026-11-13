@@ -6,8 +6,8 @@
 
 <div class="modal-header border-0">
     <h5 class="modal-title pe-5" id="approvalModalLabel">
-        <i class="fas <?= $voucher->approval_status === 'draft' ? 'fa-paper-plane text-primary' : 'fa-check-circle text-success' ?> me-2"></i>  
-        <?= $voucher->approval_status === 'draft' ? 'Submit proforma invoice for approval' : 'Approve proforma invoice' ?> - <span class="text-primary"><?= esc($voucher->reference_number) ?></span>   
+        <i class="fas <?= $voucher->approval_status === 'draft' ? 'fa-paper-plane text-primary' : 'fa-check-double text-success' ?> me-2"></i>  
+        <?= $voucher->approval_status === 'draft' ? 'Submit proforma invoice for approval' : 'Approve' ?> - <span class="text-primary"><?= esc($voucher->reference_number) ?></span>   
     </h5>
     <button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" aria-label="Close" onclick="closeModal()"></button>
 </div>

@@ -2,18 +2,9 @@
 use App\Modules\Items\Models\ItemModel;
 
 $itemModel = new ItemModel();
-
 ?>
 
 <div class="modal-body p-4 mtl-modal-body">
-
-<div class="row justify-content-end">
-<div class="col-auto">
-<?php if (isset($voucher->id)): ?>
-<?= renderStepper($voucher->approval_status, 'proformas') ?>
-<?php endif ?>
-</div>
-</div>
 
 <!-- Alert container for HTMX responses -->
 <div id="approval-alerts"></div>
@@ -52,7 +43,7 @@ $itemModel = new ItemModel();
 <!-- Proforma Table -->
 <div class="table-responsive mb-3">
     
-    <table class="table table-hover table-sm mtl-table">
+    <table class="erp-table--simple" style="width: 100%;">
         <thead>
             <tr>
                 <th scope="col">#</th>

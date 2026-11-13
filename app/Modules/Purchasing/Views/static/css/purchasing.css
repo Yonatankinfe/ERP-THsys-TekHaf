@@ -1,0 +1,770 @@
+/* ==========================================================================
+TEKHAF ERP — PURCHASING MODULE (purchasing.css)
+Page-specific styles shared by Store Requisitions (.sr-*) and
+Purchase Requisitions (.pr-*), plus the grouped "document details"
+component (.pr-doc / .pr-panel / .pr-seg) used by both forms.
+Tokens come from admin.css; shared components from erp.css.
+Load order: bootstrap.css → admin.css → erp.css → purchasing.css
+========================================================================== */
+
+/* ==========================================================================
+01 — HEADER FIELDS (icon inside the control; erp-field's own icon
+     rule assumes a label-less control, so both pages re-position it)
+========================================================================== */
+.sr-page .erp-field__control > i,
+.pr-page .erp-field__control > i,
+.po-page .erp-field__control > i {
+    position: absolute;
+    left: 0.9375rem;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 5;
+    color: var(--erp-text-muted);
+    font-size: 0.875rem;
+    pointer-events: none;
+}
+/* Multi-line control: icon aligns with the FIRST line, not the centre */
+.sr-page .erp-field__control.erp-field__control--area > i,
+.pr-page .erp-field__control.erp-field__control--area > i,
+.po-page .erp-field__control.erp-field__control--area > i {
+    top: 0.75rem;
+    transform: none;
+}
+.sr-page .erp-field__control .form-control,
+.sr-page .erp-field__control .form-select,
+.pr-page .erp-field__control .form-control,
+.pr-page .erp-field__control .form-select,
+.po-page .erp-field__control .form-control,
+.po-page .erp-field__control .form-select {
+    flex: 1 1 auto;
+    padding-right: 0.75rem;
+}
+.sr-page .erp-field__control .form-control[readonly]:not(.flatpickr-input),
+.pr-page .erp-field__control .form-control[readonly]:not(.flatpickr-input),
+.po-page .erp-field__control .form-control[readonly]:not(.flatpickr-input) {
+    background: var(--erp-surface-variant);
+    color: var(--erp-text-muted);
+}
+.sr-page .erp-field__control .flatpickr-input[readonly],
+.pr-page .erp-field__control .flatpickr-input[readonly],
+.po-page .erp-field__control .flatpickr-input[readonly] {
+    background-color: var(--erp-surface);
+    color: var(--erp-text);
+    cursor: pointer;
+}
+
+/* ==========================================================================
+02 — DOCUMENT DETAILS (grouped layout: fluid zone + inset control panel)
+========================================================================== */
+.pr-doc {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(18rem, 22rem);
+    gap: 1.5rem;
+    align-items: stretch; /* equal-height columns so the textarea can grow */
+}
+@media (max-width: 991.98px) {
+    .pr-doc {
+        grid-template-columns: 1fr;
+    }
+}
+.pr-doc__main {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+.pr-doc__side {
+    display: flex;
+    min-width: 0;
+}
+/* Group / panel titles */
+.pr-group-title {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0 0 0.875rem;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--erp-text-muted);
+}
+.pr-group-title i {
+    color: var(--erp-primary);
+    font-size: 0.75rem;
+}
+/* Inset panel — the modern take on PeachTree's boxed Check#/Date group */
+.pr-panel {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    background: var(--erp-surface-variant);
+    border: 1px solid var(--erp-border);
+    border-radius: var(--erp-radius-md);
+    padding: 1rem 1rem 1.125rem;
+}
+.pr-panel .erp-field + .erp-field {
+    margin-top: 0.75rem;
+}
+.pr-panel .form-control,
+.pr-panel .form-select {
+    min-height: 40px;
+}
+/* System-assigned document number reads as a value, not an editable box */
+.pr-page .pr-panel .erp-field__control .form-control[readonly]:not(.flatpickr-input),
+.sr-page .pr-panel .erp-field__control .form-control[readonly]:not(.flatpickr-input),
+.po-page .pr-panel .erp-field__control .form-control[readonly]:not(.flatpickr-input) {
+    background: var(--erp-surface);
+    color: var(--erp-primary);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-weight: 600;
+}
+.pr-panel__sep {
+    border: 0;
+    border-top: 1px solid var(--erp-border);
+    margin: 0.9375rem -1rem;
+}
+/* Purpose / memo textarea grows into whatever vertical space is left */
+.pr-field--grow {
+    flex: 1 1 auto;
+    margin-top: 0.875rem;
+}
+.pr-field--grow .erp-field__control {
+    flex: 1 1 auto;
+}
+.pr-field--grow textarea.form-control {
+    height: 100%;
+    min-height: 9rem;
+    resize: vertical;
+    line-height: 1.5;
+}
+
+/* ---- Priority segmented picker (MD3 segmented buttons) ---- */
+.pr-seg {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.375rem;
+}
+@media (min-width: 1200px) {
+    .pr-seg {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+.pr-seg__item {
+    position: relative;
+}
+.pr-seg__input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+.pr-seg__opt {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    min-height: 38px;
+    padding: 0.25rem 0.25rem;
+    border: 1px solid var(--erp-border);
+    border-radius: var(--erp-radius-pill);
+    background: var(--erp-surface);
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--erp-text-muted);
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.pr-seg__opt i {
+    font-size: 0.5rem;
+}
+.pr-seg__opt:hover {
+    border-color: var(--erp-primary);
+    color: var(--erp-primary);
+}
+.pr-seg__input:focus-visible + .pr-seg__opt {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--erp-primary-tint);
+    border-color: var(--erp-primary);
+}
+/* Form is disabled while HTMX saves */
+.pr-seg__input:disabled + .pr-seg__opt {
+    opacity: 0.55;
+    pointer-events: none;
+}
+/* Checked state per level — muted / brand / warning / danger */
+.pr-seg__item--low .pr-seg__input:checked + .pr-seg__opt {
+    background: var(--erp-surface-variant);
+    border-color: var(--erp-text-disabled);
+    color: var(--erp-text);
+}
+.pr-seg__item--medium .pr-seg__input:checked + .pr-seg__opt {
+    background: var(--erp-primary-tint);
+    border-color: var(--erp-primary);
+    color: var(--erp-primary);
+}
+.pr-seg__item--high .pr-seg__input:checked + .pr-seg__opt {
+    background: var(--erp-warning-tint);
+    border-color: var(--erp-warning);
+    color: var(--erp-warning);
+}
+.pr-seg__item--urgent .pr-seg__input:checked + .pr-seg__opt {
+    background: var(--erp-danger-tint);
+    border-color: var(--erp-danger);
+    color: var(--erp-danger);
+}
+
+/* ---- Requestor stamp: white "signature" band pinned to the panel bottom ---- */
+.pr-panel__who {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin: auto -1rem -1.125rem; /* top:auto pins it; sides/bottom bleed to panel edge */
+    padding: 0.875rem 1rem;
+    background: var(--erp-surface);
+    border-top: 1px solid var(--erp-border);
+    border-radius: 0 0 calc(var(--erp-radius-md) - 1px) calc(var(--erp-radius-md) - 1px);
+}
+.pr-panel__who-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--erp-primary-tint);
+    color: var(--erp-primary);
+    font-size: 1rem;
+    flex-shrink: 0;
+}
+.pr-panel__who-info {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.3;
+    min-width: 0; /* allows text-overflow ellipsis to work */
+}
+.pr-panel__who-label {
+    font-size: 0.6875rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--erp-text-muted);
+}
+.pr-panel__who-name {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--erp-text);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* ==========================================================================
+03 — LINE ITEMS TABLE
+========================================================================== */
+.sr-table,
+.pr-table {
+    table-layout: fixed;
+}
+@media (min-width: 768px) {
+    .sr-table,
+    .pr-table {
+        min-width: 52rem;
+    }
+}
+.sr-table .sr-col-ln,   .pr-table .pr-col-ln   { width: 3rem; }
+.sr-table .sr-col-code, .pr-table .pr-col-code { width: 16%; }
+.sr-table .sr-col-uom,  .pr-table .pr-col-uom  { width: 9.5rem; }
+.sr-table .sr-col-qty,  .pr-table .pr-col-qty  { width: 9.5rem; }
+.sr-table .sr-col-stock { width: 9rem; }
+.sr-table .sr-col-act,  .pr-table .pr-col-act  { width: 4rem; }
+.pr-table .pr-col-remark { width: 16%; } /* PR-only remark column */
+
+.sr-table tbody,
+.pr-table tbody {
+    counter-reset: item-ln;
+}
+.sr-table .sr-ln::before,
+.pr-table .pr-ln::before {
+    counter-increment: item-ln;
+    content: counter(item-ln);
+}
+.sr-table tbody td,
+.pr-table tbody td {
+    padding: 0.625rem 0.75rem;
+}
+.sr-table .form-control,
+.sr-table .form-select,
+.pr-table .form-control,
+.pr-table .form-select {
+    min-height: 40px;
+}
+.sr-search,
+.pr-search {
+    position: relative;
+}
+.sr-search > i,
+.pr-search > i {
+    position: absolute;
+    left: 0.75rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--erp-text-disabled);
+    font-size: 0.75rem;
+    pointer-events: none;
+}
+.sr-search .form-control,
+.pr-search .form-control {
+    padding-left: 2rem;
+}
+.sr-code,
+.pr-code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-weight: 600;
+    color: var(--erp-primary);
+}
+.sr-table .erp-qty,
+.pr-table .erp-qty {
+    min-height: 40px;
+}
+.sr-table .itemstock.is-short {
+    color: var(--erp-warning);
+}
+
+/* ---- Lines footer: add + total ---- */
+.sr-lines__foot,
+.pr-lines__foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+    background: var(--erp-surface-variant);
+    border-top: 1px solid var(--erp-border);
+}
+.sr-total {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+.sr-total .erp-qty {
+    max-width: 9rem;
+    min-height: 40px;
+    font-weight: 700;
+}
+
+/* ==========================================================================
+04 — ITEM SEARCH DROPDOWN (jQuery UI)
+========================================================================== */
+.ui-autocomplete.sr-ac,
+.ui-autocomplete.pr-ac {
+    max-height: 18rem;
+    overflow-y: auto;
+    overflow-x: hidden;
+    border: 1px solid var(--erp-border);
+    border-radius: var(--erp-radius-md);
+    box-shadow: var(--erp-shadow-md);
+}
+.ui-autocomplete.sr-ac > li > div,
+.ui-autocomplete.pr-ac > li > div {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+    padding: 0.5rem 0.875rem;
+    line-height: 1.35;
+    word-break: normal;
+    overflow-wrap: anywhere;
+    border: 0;
+    margin: 0;
+}
+.ui-autocomplete.sr-ac .ui-menu-item-wrapper.ui-state-active,
+.ui-autocomplete.sr-ac .ui-menu-item-wrapper.ui-state-focus,
+.ui-autocomplete.pr-ac .ui-menu-item-wrapper.ui-state-active,
+.ui-autocomplete.pr-ac .ui-menu-item-wrapper.ui-state-focus {
+    background: var(--erp-primary-tint-strong);
+    color: var(--erp-text);
+    border: 0;
+    margin: 0;
+}
+.sr-ac__item,
+.pr-ac__item {
+    display: block;
+    align-items: baseline;
+    gap: 0.75rem;
+}
+.sr-ac__code,
+.pr-ac__code {
+    flex: 0 0 auto;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--erp-primary);
+}
+.sr-ac__name,
+.pr-ac__name {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 0.875rem;
+    color: var(--erp-text);
+}
+.sr-ac__stock,
+.pr-ac__stock {
+    flex: 0 0 auto;
+    font-size: 0.75rem;
+    color: var(--erp-text-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+04b — PURCHASE REQUISITION SHOW PAGE EXTENSIONS
+   Aligns the PR show page with the erp-* design system (mirrors store_requisitions).
+ ========================================================================== */
+
+/* Priority chip used in the overview definition grid */
+.erp-chip--low     { background: var(--erp-surface-variant); color: var(--erp-text-muted); }
+.erp-chip--medium  { background: var(--erp-primary-tint);    color: var(--erp-primary); }
+.erp-chip--high    { background: var(--erp-warning-tint);    color: var(--erp-warning); }
+.erp-chip--urgent  { background: var(--erp-danger-tint);     color: var(--erp-danger); }
+
+/* KPI value tweaks for PR-specific metrics */
+.erp-kpi__value.pr-qty { font-variant-numeric: tabular-nums; }
+
+/* Source banner polish */
+.pr-page .alert.alert-info { border-left: 3px solid var(--erp-info); }
+
+/* Print-only company header (kept off-screen in the interactive view) */
+@media print {
+    .pr-page .erp-page-head__actions { display: none; }
+    .pr-page .erp-kpis, .pr-page .erp-stepper { display: none; }
+}
+
+/* ==========================================================================
+05 — MOBILE: each line becomes a stacked card
+========================================================================== */
+@media (max-width: 767.98px) {
+    .sr-table,
+    .pr-table {
+        display: block;
+        min-width: 0;
+    }
+    .sr-table thead,
+    .pr-table thead {
+        display: none;
+    }
+    .sr-table tbody,
+    .pr-table tbody {
+        display: block;
+    }
+    .sr-table tbody tr.tr_input,
+    .pr-table tbody tr.tr_input {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.625rem 0.75rem;
+        padding: 0.875rem 1rem;
+        border-bottom: 1px solid var(--erp-border);
+    }
+    /* Each table reserves only the rows its cells actually fill */
+    .sr-table tbody tr.tr_input {
+        grid-template-areas:
+            "ln    act"
+            "code  code"
+            "desc  desc"
+            "uom   qty"
+            "stock stock";
+    }
+    .pr-table tbody tr.tr_input {
+        grid-template-areas:
+            "ln     act"
+            "code   code"
+            "desc   desc"
+            "uom    qty"
+            "remark remark";
+    }
+    .sr-table tbody tr.tr_input:last-child,
+    .pr-table tbody tr.tr_input:last-child {
+        border-bottom: 0;
+    }
+    .sr-table tbody tr.tr_input td,
+    .pr-table tbody tr.tr_input td {
+        display: block;
+        width: auto;
+        padding: 0;
+        border-bottom: 0;
+        text-align: left;
+    }
+    .sr-table tbody tr.tr_input td.sr-c-ln,   .pr-table tbody tr.tr_input td.pr-c-ln   { grid-area: ln;   align-self: center; font-weight: 600; }
+    .sr-table tbody tr.tr_input td.sr-c-act,  .pr-table tbody tr.tr_input td.pr-c-act  { grid-area: act;  text-align: right; }
+    .sr-table tbody tr.tr_input td.sr-c-code, .pr-table tbody tr.tr_input td.pr-c-code { grid-area: code; }
+    .sr-table tbody tr.tr_input td.sr-c-desc, .pr-table tbody tr.tr_input td.pr-c-desc { grid-area: desc; }
+    .sr-table tbody tr.tr_input td.sr-c-uom,  .pr-table tbody tr.tr_input td.pr-c-uom  { grid-area: uom; }
+    .sr-table tbody tr.tr_input td.sr-c-qty,  .pr-table tbody tr.tr_input td.pr-c-qty  { grid-area: qty; }
+    .pr-table tbody tr.tr_input td.pr-c-remark { grid-area: remark; }
+    .sr-table tbody tr.tr_input td.sr-c-stock {
+        grid-area: stock;
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+    }
+    .sr-table .sr-ln::before,
+    .pr-table .pr-ln::before {
+        content: "#" counter(item-ln);
+    }
+    .sr-table tbody tr.tr_input td[data-label]::before,
+    .pr-table tbody tr.tr_input td[data-label]::before {
+        content: attr(data-label);
+        display: block;
+        margin-bottom: 0.25rem;
+        font-size: 0.6875rem;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--erp-text-muted);
+    }
+    .sr-table tbody tr.tr_input td.sr-c-stock::before {
+        margin-bottom: 0;
+    }
+    .sr-table .erp-qty,
+    .pr-table .erp-qty {
+        max-width: none;
+    }
+}
+
+/* ==========================================================================
+06 — PURCHASE REQUISITION SUBMIT SPINNER
+   Hide the spinner by default; show it only while the save request is in flight.
+ ========================================================================== */
+#purchase_requisition_submit .spinner-border {
+    display: none;
+}
+
+#purchase_requisition_submit.is-loading .spinner-border {
+    display: inline-block;
+}
+
+/* ==========================================================================
+07 — PURCHASE ORDER SUBMIT SPINNER
+   Hide the spinner by default; show it only while the save request is in flight.
+========================================================================== */
+#po_save_btn .spinner-border {
+    display: none;
+}
+
+#po_save_btn.is-loading .spinner-border {
+    display: inline-block;
+}
+
+/* ==========================================================================
+   08 — ITEM CONVERSION MODAL
+   Catalogue search-result list for the Link-item modal. Mirrors the erp
+   design system used by the Store Requisition Partial Status Modal.
+   Tokens come from admin.css only; no hardcoded colours.
+   ========================================================================== */
+
+.erp-conv-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--erp-border);
+    border-radius: var(--erp-radius-md);
+    background: var(--erp-surface);
+}
+
+.erp-conv-list__item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0.75rem 0.875rem;
+    border-bottom: 1px solid var(--erp-border);
+}
+
+.erp-conv-list__item:last-child {
+    border-bottom: none;
+}
+
+.erp-conv-list__item:hover {
+    background: var(--erp-surface-variant);
+}
+
+.erp-conv-list__body {
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.erp-conv-list__code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--erp-primary);
+}
+
+.erp-conv-list__name {
+    font-weight: 500;
+    color: var(--erp-text);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.erp-conv-list__meta {
+    font-size: 0.75rem;
+    color: var(--erp-text-muted);
+    line-height: 1.4;
+}
+
+.erp-conv-list__uom {
+    text-transform: uppercase;
+}
+
+.erp-conv-list__sep {
+    margin: 0 0.25rem;
+    color: var(--erp-text-muted);
+}
+
+.erp-conv-list__link {
+    width: 100%;
+    justify-content: center;
+    padding: 0.375rem 0.75rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+/* ==========================================================================
+   PURCHASING — ITEM CONVERSION MODAL: SEARCH RESULTS
+   (append to the Purchasing module CSS, e.g. purchasing.css)
+   Builds on erp.css: erp-table / erp-table-wrap, erp-chip, erp-btn, erp-empty.
+   Tokens only, no hex colours, no !important.
+   ========================================================================== */
+
+/* ---- Result count --------------------------------------------------------- */
+.conv-count {
+    margin: 0 0 0.5rem;
+    color: var(--erp-text-muted);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+/* ---- Table: header stays visible while the rows scroll ----------------------- */
+.conv-scroll {
+    max-height: 21rem;
+    overflow: auto;
+}
+
+.erp-table.conv-table {
+    min-width: 30rem;
+}
+
+.erp-table.conv-table tbody td {
+    padding-top: 0.625rem;
+    padding-bottom: 0.625rem;
+}
+
+.conv-name {
+    color: var(--erp-text);
+    font-weight: 600;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+.conv-code {
+    margin-top: 0.125rem;
+    color: var(--erp-text-muted);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.conv-uom {
+    color: var(--erp-text-muted);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.conv-stock {
+    color: var(--erp-success);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+/* The part of the name or code that matches the search */
+.conv-hl {
+    padding: 0;
+    background: var(--erp-warning-tint);
+    color: inherit;
+    font-weight: inherit;
+}
+
+/* ---- Link button: soft tonal, fills in on hover ---------------------------------- */
+.conv-col-act {
+    width: 1%;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.conv-link {
+    min-height: 32px;
+    padding: 0.2rem 0.875rem;
+    background: var(--erp-primary-tint-strong);
+    color: var(--erp-primary);
+    font-size: 0.8125rem;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.conv-link i {
+    font-size: 0.75rem;
+}
+
+.conv-link:hover:not(:disabled):not(.disabled) {
+    background: var(--erp-primary);
+    color: var(--erp-surface);
+}
+
+.conv-link .spinner-border {
+    display: none;
+}
+
+.conv-link.htmx-request .spinner-border {
+    display: inline-block;
+}
+
+.conv-link.htmx-request > i {
+    display: none;
+}
+
+/* ---- Empty state --------------------------------------------------------------------- */
+.conv-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 1.5rem 1rem;
+}
+
+.conv-empty__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--erp-surface-variant);
+    color: var(--erp-text-muted);
+    font-size: 1rem;
+}
+
+.conv-empty__text {
+    margin: 0;
+    color: var(--erp-text-muted);
+    font-size: 0.875rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .conv-link {
+        transition: none;
+    }
+}

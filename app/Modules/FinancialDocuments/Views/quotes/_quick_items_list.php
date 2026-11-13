@@ -4,7 +4,7 @@ use App\Modules\Items\Models\ItemModel;
 $itemModel = new ItemModel();
 ?>
 
-<table class="table table-hover table-sm mtl-table">
+<table class="erp-table">
     <thead>
         <tr>
             <th scope="col">#</th>
@@ -41,16 +41,16 @@ $itemModel = new ItemModel();
     </tbody>
     <tfoot>
         <tr>
-            <td colspan="5" class="text-end text-uppercase"><strong><?= lang('FinancialDocuments.labelInvoiceSubTotal') ?></strong></td>
-            <td class="text-end"><strong><?= formatDecimal($financialDocument->sub_total_amount) ?></strong></td>
+            <td colspan="5" class="text-end text-uppercase"><?= lang('FinancialDocuments.labelInvoiceSubTotal') ?></td>
+            <td class="text-end"><?= formatDecimal($financialDocument->sub_total_amount) ?></td>
         </tr>
         <tr>
-            <td colspan="5" class="text-end"><strong><?= lang('FinancialDocuments.labelInvoiceVATPercent') ?></strong></td>
-            <td class="text-end"><strong><?= formatDecimal($financialDocument->tax_amount) ?></strong></td>
+            <td colspan="5" class="text-end"><?= lang('FinancialDocuments.labelInvoiceVATPercent') ?></td>
+            <td class="text-end"><?= formatDecimal($financialDocument->tax_amount) ?></td>
         </tr>
         <tr>
-            <td colspan="5" class="text-end text-uppercase"><strong><?= lang('FinancialDocuments.labelInvoiceGrandTotal') ?></strong></td>
-            <td class="text-end"><strong><?= formatDecimal($financialDocument->grand_total_amount) ?></strong></td>
+            <td colspan="5" class="text-end text-uppercase"><?= lang('FinancialDocuments.labelInvoiceGrandTotal') ?></td>
+            <td class="text-end"><?= formatDecimal($financialDocument->grand_total_amount) ?></td>
         </tr>
     </tfoot>
 </table>
