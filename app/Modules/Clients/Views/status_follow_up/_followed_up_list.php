@@ -1,22 +1,90 @@
-<?php 
-use App\Modules\StatusTracker\Models\StatusTrackerModel;
+<?php
 use Bonfire\Users\Models\UserModel;
-use App\Modules\Clients\Models\ClientModel;
 use App\Modules\Regions\Models\RegionsModel;
 
-$userModel = new UserModel();
-$statusTrackerModel = new StatusTrackerModel();
-$clientModel = new ClientModel();
-$regionsModel = new RegionsModel();
-$regions = $regionsModel->orderBy('title', 'asc')->findAll();
+// Regions: use the controller's value if passed, otherwise the shared 5-minute cache
+$regions ??= cache()->remember('client_list_regions', 300, function () {
+    return (new RegionsModel())->orderBy('title', 'asc')->findAll();
+});
 
+$loggedInUserId = (int) auth()->id();
+$canEdit        = auth()->user()->can('clients.edit');
+$displayEdit    = $canEdit ? '' : 'display:none;';
+$followedList   = $customersFollowedUp ?? [];
+
+// Sales-rep names for ALL rows in ONE query (was 2 queries per row)
+$salesRepNames = [];
+$userIds       = [];
+foreach ($followedList as $r) {
+    if (!empty($r->user_id)) {
+        $userIds[(int) $r->user_id] = true;
+    }
+}
+if ($userIds) {
+    foreach ((new UserModel())->whereIn('id', array_keys($userIds))->findAll() as $u) {
+        $salesRepNames[(int) $u->id] = standardize_name($u->first_name . ' ' . $u->last_name);
+    }
+}
+
+// Build the table rows. created_at / next_follow_up_date / region_id now come
+// from the list query itself (was 3 extra queries per row).
+$followedRows = [];
+foreach ($followedList as $followed) {
+    $salesRepId       = (int) ($followed->user_id ?? 0);
+    $fullNameSalesRep = 'Unassigned';
+    if ($salesRepId) {
+        $fullNameSalesRep = $salesRepId === $loggedInUserId
+            ? 'Me'
+            : ($salesRepNames[$salesRepId] ?? 'Unassigned');
+    }
+
+    $hashId = $followed->hash_id;
+
+    $buttons =
+        "<div class='dropdown'><button class='btn btn-default btn-sm dropdown-toggle btn-3-dots' type='button' data-bs-toggle='dropdown' aria-expanded='false'></button><ul class='dropdown-menu'><li style='$displayEdit'><a class='dropdown-item' href='" .
+        url_to('customer-edit', $hashId) .
+        "'>" .
+        lang('Bonfire.edit') .
+        '</a></li></ul></div>';
+
+    $title     = esc(mb_strtoupper(shorten_title($followed->title)));
+    $titleLink = "<a href='" . url_to('customer-show', $hashId) . "'>" . $title . '</a>';
+
+    $nextFollowUpDate = $followed->next_follow_up_date ?? '';
+    $createdAt        = $followed->created_at ?? '';
+
+    $followedRows[] = [
+        $titleLink,
+        esc((string) $followed->phone),
+        $nextFollowUpDate,
+        esc($fullNameSalesRep),
+        $createdAt,
+        getFollowUpStatus($nextFollowUpDate),
+        $buttons,
+        $followed->region_id ?? '',
+    ];
+}
 ?>
 
 <div class="row mb-3 position-relative">
-<div class="col-12 d-flex justify-content-end pt-3 pb-3">
-    <button id="followed-filter-toggle-button" class="btn btn-light border d-flex align-items-center" type="button" aria-label="Additional Filters">
-        <i class="fas fa-sliders-h me-2"></i> Filters
-    </button>
+<div class="col-12 d-flex justify-content-end mb-3">
+    <div class="d-flex align-items-center gap-2">
+        <button id="followed-filter-toggle-button" class="btn filter-toggle-btn btn-outline-dark d-flex align-items-center rounded-pill" type="button" aria-label="Additional Filters">
+            <i class="fas fa-sliders-h me-2"></i> Filters
+            <span class="badge bg-primary ms-2 d-none" id="activeFilterCount">0</span>
+            <span class="ms-2">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-chevron-down" viewBox="0 0 16 16">
+                    <path fill-rule="evenodd" d="M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708z"/>
+                </svg>
+            </span>
+        </button>
+    </div>
+
+    <div class="d-flex gap-2 d-none">
+        <button id="exportFollowedUpCustomers" class="btn btn-success btn-sm">
+            <i class="fas fa-file-excel me-1"></i> Export to Excel
+        </button>
+    </div>
 </div>
 
 <div id="followed-filter-panel" class="d-none position-absolute top-100 end-0 w-100 w-md-75 w-lg-50 mt-2" style="z-index: 10;">
@@ -118,92 +186,31 @@ $regions = $regionsModel->orderBy('title', 'asc')->findAll();
 <div class="row">
 <div class="col-12">
 <div class="table-responsive">
-<table id="customersFollowedUpDatatable" class="table table-sm table-hover" width="100%" style="width:100%;"></table>
+<div class="erp-table-wrap border-0">
+<table id="customersFollowedUpDatatable" class="erp-table nowrap" style="width:100%">
+    <thead>
+        <tr>
+            <th scope="col"><?= lang('Clients.labelClientNameOrPerson') ?></th>
+            <th scope="col"><?= lang('Clients.phone') ?></th>
+            <th scope="col"><?= lang('Clients.labelClientNextFollowUpDate') ?></th>
+            <th scope="col"><?= lang('Clients.labelClientSalesAgent') ?></th>
+            <th scope="col"><?= lang('Clients.headingCreated') ?></th>
+            <th scope="col"><?= lang('Clients.labelClientStatus') ?></th>
+            <th scope="col" class="text-end"><span class="visually-hidden"><?= lang('Clients.labelAction') ?></span></th>
+        </tr>
+    </thead>
+</table>
 </div>
 </div>
 </div>
+</div>
+
 
 
 <script>
 
-
 // Customers followed-up
-var dataSetCustomersFollowedUp = [
-<?php if (isset($customersFollowedUp) && count($customersFollowedUp)): ?>
-<?php $clientResults = []; ?>
-
-<?php foreach ($customersFollowedUp as $followed): ?>
-
-<?php
-$user = $userModel->find($followed->user_id);
-
-$loggedInUserId = auth()->id();
-
-$salesRepId = $followed->user_id;
-
-$fullNameSalesRep = ($loggedInUserId === $followed->user_id) ? 'Me' : 'Unassigned';
-
-
-$fullNameSalesRep = 'Unassigned';
-
- if ($salesRepId) {
-            if ($salesRepId == $loggedInUserId) {
-                $fullNameSalesRep = 'Me';
-            } else {
-                
-                $salesRep = $userModel->find($followed->user_id);
-
-                if ($salesRep) {
-                    $fullNameSalesRep = $user->first_name . ' ' . $user->last_name;
-                    $fullNameSalesRep = standardize_name($fullNameSalesRep);
-                }
-            }
-        }
-
-
-if (auth()->user()->can('clients.edit')) {
-    $displayEdit = '';
-} else {
-    $displayEdit = 'display:none;';
-}
-
-$id = $followed->id; // Original ID
-$hashId = $followed->hash_id; // Original ID
-$buttons =
-    "<div class='dropdown'><button class='btn btn-default btn-sm dropdown-toggle btn-3-dots' type='button' data-bs-toggle='dropdown' aria-expanded='false'></button><ul class='dropdown-menu'><li style='$displayEdit'><a class='dropdown-item' href='" .
-    url_to('customer-edit', $hashId) .
-    "'>" .
-    lang('Bonfire.edit') .
-    '</a></li></ul></div>';
-$title = esc(mb_strtoupper(shorten_title($followed->title)));
-$titleLink = $title;
-$titleLink =
-    "<a href='" . url_to('customer-show', $hashId) . "'>" . $title . '</a>';
-
-$createdAt = $statusTrackerModel->getLatestCreatedAt('client', $id);
-$nextFollowUpDate = $statusTrackerModel->getLatestNextFollowUpDate('client', $id, $createdAt);
-$status = getFollowUpStatus($nextFollowUpDate);
-?>
-
-<?php
-echo 
-' 
-[ 
-"' . $titleLink . '", 
-"' . $followed->phone . '",
-"' . $nextFollowUpDate . '", 
-"' . $fullNameSalesRep . '",
-"' . $createdAt . '", 
-"' . $status . '",
-"' . $buttons . '",
-"' . ($clientModel->find($id)->region_id ?? '') . '"],
-'; 
-?> 
-
-<?php endforeach; ?>
-<?php endif; ?>
-
-];
+var dataSetCustomersFollowedUp = <?= json_encode($followedRows, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>;
 
 
 
@@ -231,25 +238,33 @@ if (followedFilterToggleButton && followedFilterPanel) {
 }
 
 // Customers followed up
-var customersFollowedUpTable = new DataTable('#customersFollowedUpDatatable', {
+var followedUpTable = new DataTable('#customersFollowedUpDatatable', {
     columns: [
         { title: '<?= lang('Clients.labelClientNameOrPerson') ?>' },
-        { title: '<?= lang('Clients.phone') ?>' },
-             
+        { title: '<?= lang('Clients.phone') ?>' },             
         { title: '<?= lang('Clients.labelClientNextFollowUpDate') ?>' },
         { title: '<?= lang('Clients.labelClientSalesAgent') ?>' },   
         { title: '<?= lang('Clients.headingCreated') ?>' },
         { title: '<?= lang('Clients.labelClientStatus') ?>' },
-        { title: 'Action' },
+        { title: '<?= lang('Clients.labelAction') ?>', orderable: false, className: 'text-end' },
         { visible: false, searchable: false } 
     ],
+    pageLength: 25,
     layout: {
+            topEnd: 'pageLength',
         topStart: {
-            search: {
-                placeholder: 'Search'
+            div: {
+                html: '<div class="erp-bom-search">'
+                    + '<i class="fas fa-magnifying-glass" aria-hidden="true"></i>'
+                    + '<input type="text" id="followedUp_search" class="erp-bom-search__input" '
+                    + 'placeholder="Search customers…" autocomplete="off" '
+                    + 'aria-label="Search customers">'
+                    + '</div>'
             }
         },
-        topEnd: 'pageLength',
+        topEnd: ['pageLength'],
+        bottomStart: 'info',
+        bottomEnd: 'paging'
     },
     autoWidth: false,
     data: dataSetCustomersFollowedUp
@@ -288,8 +303,10 @@ if (followedQuickRangeButtons && followedDateFromInput && followedDateToInput) {
             var toDate = new Date(today.getFullYear(), today.getMonth(), today.getDate());
             var fromDate = new Date(toDate.getFullYear(), toDate.getMonth(), toDate.getDate() - (days - 1));
 
-            var toStr = toDate.toISOString().slice(0, 10);
-            var fromStr = fromDate.toISOString().slice(0, 10);
+            var pad = function(n) { return String(n).padStart(2, '0'); };
+            // Local date (toISOString() converts to UTC and shifts the day for UTC+3)
+            var toStr = toDate.getFullYear() + '-' + pad(toDate.getMonth() + 1) + '-' + pad(toDate.getDate());
+            var fromStr = fromDate.getFullYear() + '-' + pad(fromDate.getMonth() + 1) + '-' + pad(fromDate.getDate());
 
             followedDateFromInput.value = fromStr;
             followedDateToInput.value = toStr;
@@ -333,7 +350,36 @@ if (followedSearchClearButton) {
 
 });
 
+// Export to Excel
+$('#exportFollowedUpCustomers').on('click', function() {
+    if ($.fn.dataTable.ext.buttons.excelHtml5) {
+        followedUpTable.button('.buttons-excel').trigger();
+    } else {
+        var csv = [];
+        var headers = [];
+        followedUpTable.settings()[0].aoColumns.forEach(function(col) {
+            headers.push(col.sTitle);
+        });
+        csv.push(headers.join(','));
+        followedUpTable.rows({ search: 'applied' }).every(function(rowIdx) {
+            var data = followedUpTable.row(rowIdx).data();
+            var row = [];
+            data.forEach(function(cell) {
+                var text = String(cell).replace(/<[^>]*>/g, '');
+                row.push('"' + text.replace(/"/g, '""') + '"');
+            });
+            csv.push(row.join(','));
+        });
+        var blob = new Blob([csv.join('\n')], { type: 'text/csv' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = 'Followed_Up_Customers_list_' + new Date().toISOString().slice(0, 13).replace(/:/g, '-') + '.csv';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    }
+});
+
 </script>
-
-
-
