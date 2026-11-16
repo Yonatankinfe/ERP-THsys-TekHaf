@@ -2346,4 +2346,31 @@ public function getClientsWithQuoteCounts(): array
     return $clients;
 }
 
+
+    public function getClientIdsWithDocuments(array $types, array $clientIds): array
+    {
+        if ($types === [] || $clientIds === []) {
+            return [];
+        }
+
+        $found = [];
+
+        foreach (array_chunk($clientIds, 1000) as $chunk) {
+            $rows = $this->select('client_id')
+                ->whereIn('type', $types)
+                ->whereIn('client_id', $chunk)
+                ->groupBy('client_id')
+                ->asArray()
+                ->findAll();
+
+            foreach ($rows as $r) {
+                $found[(int) $r['client_id']] = true;
+            }
+        }
+
+        return $found; // [client_id => true]
+    }
+
+
+
 }

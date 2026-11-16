@@ -1,13 +1,77 @@
-<?php 
+<?php
 use Bonfire\Users\Models\UserModel;
-$userModel = new UserModel();
+
+$loggedInUserId = (int) auth()->id();
+$canEdit        = auth()->user()->can('clients.edit');
+$displayEdit    = $canEdit ? '' : 'display:none;';
+$notFollowedList = $customersNotFollowedUp ?? [];
+
+// Sales-rep names for ALL rows in ONE query (was 2 queries per row)
+$salesRepNames = [];
+$userIds       = [];
+foreach ($notFollowedList as $r) {
+    if (!empty($r['user_id'])) {
+        $userIds[(int) $r['user_id']] = true;
+    }
+}
+if ($userIds) {
+    foreach ((new UserModel())->whereIn('id', array_keys($userIds))->findAll() as $u) {
+        $salesRepNames[(int) $u->id] = standardize_name($u->first_name . ' ' . $u->last_name);
+    }
+}
+
+$notFollowedRows = [];
+foreach ($notFollowedList as $notFollowed) {
+    $salesRepId       = (int) ($notFollowed['user_id'] ?? 0);
+    $fullNameSalesRep = 'Unassigned';
+    if ($salesRepId) {
+        $fullNameSalesRep = $salesRepId === $loggedInUserId
+            ? 'Me'
+            : ($salesRepNames[$salesRepId] ?? 'Unassigned');
+    }
+
+    $hashId = $notFollowed['hash_id'];
+
+    $buttons =
+        "<div class='dropdown'><button class='btn btn-default btn-sm dropdown-toggle btn-3-dots' type='button' data-bs-toggle='dropdown' aria-expanded='false'></button><ul class='dropdown-menu'><li style='$displayEdit'><a class='dropdown-item' href='" .
+        url_to('customer-edit', $hashId) .
+        "'>" .
+        lang('Bonfire.edit') .
+        '</a></li></ul></div>';
+
+    $title     = esc(mb_strtoupper(shorten_title($notFollowed['title'])));
+    $titleLink = "<a href='" . url_to('customer-show', $hashId) . "'>" . $title . '</a>';
+
+    $notFollowedRows[] = [
+        $titleLink,
+        esc((string) $notFollowed['tin']),
+        standardize_name(esc((string) $notFollowed['contact_person'])),
+        esc((string) $notFollowed['phone']),
+        esc($fullNameSalesRep),
+        $buttons,
+    ];
+}
 ?>
 
 <div class="row mb-3 position-relative">
-<div class="col-12 d-flex justify-content-end ">
-    <button id="unfollowed-filter-toggle-button" class="btn btn-light border d-flex align-items-center" type="button" aria-label="Additional Filters">
-        <i class="fas fa-sliders-h me-2"></i> Filters
-    </button>
+<div class="col-12 d-flex justify-content-end mb-3">
+    <div class="d-flex align-items-center gap-2">
+        <button id="unfollowed-filter-toggle-button" class="btn filter-toggle-btn btn-outline-dark d-flex align-items-center rounded-pill" type="button" aria-label="Additional Filters">
+            <i class="fas fa-sliders-h me-2"></i> Filters
+            <span class="badge bg-primary ms-2 d-none" id="activeFilterCount">0</span>
+            <span class="ms-2">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-chevron-down" viewBox="0 0 16 16">
+                    <path fill-rule="evenodd" d="M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708z"/>
+                </svg>
+            </span>
+        </button>
+    </div>
+
+    <div class="d-flex gap-2 d-none">
+        <button id="exportUnfollowedCustomers" class="btn btn-success btn-sm">
+            <i class="fas fa-file-excel me-1"></i> Export to Excel
+        </button>
+    </div>
 </div>
 
 <div id="unfollowed-filter-panel" class="d-none position-absolute top-100 start-0 w-100 w-md-75 w-lg-50 mt-2" style="z-index: 10;">
@@ -102,86 +166,30 @@ $userModel = new UserModel();
 <div class="row">
 <div class="col-12">
 <div class="table-responsive">
-<table id="unFollowedListDatatable" class="table table-sm table-hover" width="100%" style="width:100%;"></table>
+<div class="erp-table-wrap border-0">
+<table id="unFollowedListDatatable" class="erp-table nowrap" style="width:100%">
+    <thead>
+        <tr>
+            <th scope="col"><?= lang('Clients.labelClientNameOrPerson') ?></th>
+            <th scope="col"><?= lang('Clients.labelClientTIN') ?></th>
+            <th scope="col"><?= lang('Clients.labelClientContactPerson') ?></th>
+            <th scope="col"><?= lang('Clients.phone') ?></th>
+            <th scope="col"><?= lang('Clients.labelClientSalesAgent') ?></th>
+            <th scope="col" class="text-end"><span class="visually-hidden"><?= lang('Clients.labelAction') ?></span></th>
+        </tr>
+    </thead>
+</table>
 </div>
 </div>
 </div>
+</div>
+
 
 
 <script>
 
 // Customers not followed-up
-var dataSetCustomersNotFollowedUp = [
-<?php if (isset($customersNotFollowedUp) && count($customersNotFollowedUp)): ?>
-
-
-<?php foreach ($customersNotFollowedUp as $notFollowed): ?>
-
-<?php
-$user = $userModel->find($notFollowed['user_id']);
-
-$loggedInUserId = auth()->id();
-
-$salesRepId = $notFollowed['user_id'];
-
-$fullNameSalesRep = ($loggedInUserId === $notFollowed['user_id']) ? 'Me' : 'Unassigned';
-
-
-$fullNameSalesRep = 'Unassigned';
-
- if ($salesRepId) {
-            if ($salesRepId == $loggedInUserId) {
-                $fullNameSalesRep = 'Me';
-            } else {
-                
-                $salesRep = $userModel->find($notFollowed['user_id']);
-
-                if ($salesRep) {
-                    $fullNameSalesRep = $user->first_name . ' ' . $user->last_name;
-                    $fullNameSalesRep = standardize_name($fullNameSalesRep);
-                }
-            }
-        }
-
-
-
-if (auth()->user()->can('clients.edit')) {
-    $displayEdit = '';
-} else {
-    $displayEdit = 'display:none;';
-}
-
-$id = $notFollowed['id']; // Original ID
-$hashId = $notFollowed['hash_id']; // Original ID
-$buttons =
-    "<div class='dropdown'><button class='btn btn-default btn-sm dropdown-toggle btn-3-dots' type='button' data-bs-toggle='dropdown' aria-expanded='false'></button><ul class='dropdown-menu'><li style='$displayEdit'><a class='dropdown-item' href='" .
-    url_to('customer-edit', $hashId) .
-    "'>" .
-    lang('Bonfire.edit') .
-    '</a></li></ul></div>';
-$title = esc(mb_strtoupper(shorten_title($notFollowed['title'])));
-$titleLink = $title;
-$titleLink =
-    "<a href='" . url_to('customer-show', $hashId) . "'>" . $title . '</a>';
-?>
-
-<?php
-echo 
-' 
-[ 
-"' . $titleLink . '", 
-"' . $notFollowed['tin'] . '",
-"' . standardize_name(esc($notFollowed['contact_person'])) . '", 
-"' . $notFollowed['phone'] . '", 
-"' . $fullNameSalesRep . '",
-"' . $buttons . '"],
-'; 
-?> 
-
-<?php endforeach; ?>
-<?php endif; ?>
-
-];
+var dataSetCustomersNotFollowedUp = <?= json_encode($notFollowedRows, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>;
 
 
 
@@ -209,23 +217,31 @@ if (unfollowedFilterToggleButton && unfollowedFilterPanel) {
 }
 
 // Unfollowed table
-new DataTable('#unFollowedListDatatable', {
+var unfollowedTable = new DataTable('#unFollowedListDatatable', {
     columns: [
         { title: '<?= lang('Clients.labelClientNameOrPerson') ?>' },
         { title: '<?= lang('Clients.labelClientTIN') ?>' },
         { title: '<?= lang('Clients.labelClientContactPerson') ?>' },
         { title: '<?= lang('Clients.phone') ?>' },
         { title: '<?= lang('Clients.labelClientSalesAgent') ?>' },
-        { title: 'Action' }
+        { title: '<?= lang('Clients.labelAction') ?>', orderable: false, className: 'text-end' }
     ],
+    pageLength: 25,    
     layout: {
-        topEnd: 'pageLength',
+            topEnd: 'pageLength',
         topStart: {
-            search: {
-                placeholder: 'Search'
+            div: {
+                html: '<div class="erp-bom-search">'
+                    + '<i class="fas fa-magnifying-glass" aria-hidden="true"></i>'
+                    + '<input type="text" id="unfollowed_search" class="erp-bom-search__input" '
+                    + 'placeholder="Search customers…" autocomplete="off" '
+                    + 'aria-label="Search customers">'
+                    + '</div>'
             }
         },
-
+        topEnd: ['pageLength'],
+        bottomStart: 'info',
+        bottomEnd: 'paging'
     },
     autoWidth: false,
     data: dataSetCustomersNotFollowedUp
@@ -297,8 +313,10 @@ if (unfollowedQuickRangeButtons && unfollowedCreatedFromInput && unfollowedCreat
             var toDate = new Date(today.getFullYear(), today.getMonth(), today.getDate());
             var fromDate = new Date(toDate.getFullYear(), toDate.getMonth(), toDate.getDate() - (days - 1));
 
-            var toStr = toDate.toISOString().slice(0, 10);
-            var fromStr = fromDate.toISOString().slice(0, 10);
+            var pad = function(n) { return String(n).padStart(2, '0'); };
+            // Local date (toISOString() converts to UTC and shifts the day for UTC+3)
+            var toStr = toDate.getFullYear() + '-' + pad(toDate.getMonth() + 1) + '-' + pad(toDate.getDate());
+            var fromStr = fromDate.getFullYear() + '-' + pad(fromDate.getMonth() + 1) + '-' + pad(fromDate.getDate());
 
             unfollowedCreatedFromInput.value = fromStr;
             unfollowedCreatedToInput.value = toStr;
@@ -312,7 +330,36 @@ if (unfollowedQuickRangeButtons && unfollowedCreatedFromInput && unfollowedCreat
 
 });
 
+// Export to Excel
+$('#exportUnfollowedCustomers').on('click', function() {
+    if ($.fn.dataTable.ext.buttons.excelHtml5) {
+        unfollowedTable.button('.buttons-excel').trigger();
+    } else {
+        var csv = [];
+        var headers = [];
+        unfollowedTable.settings()[0].aoColumns.forEach(function(col) {
+            headers.push(col.sTitle);
+        });
+        csv.push(headers.join(','));
+        unfollowedTable.rows({ search: 'applied' }).every(function(rowIdx) {
+            var data = unfollowedTable.row(rowIdx).data();
+            var row = [];
+            data.forEach(function(cell) {
+                var text = String(cell).replace(/<[^>]*>/g, '');
+                row.push('"' + text.replace(/"/g, '""') + '"');
+            });
+            csv.push(row.join(','));
+        });
+        var blob = new Blob([csv.join('\n')], { type: 'text/csv' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = 'Unfollowed_Customers_list_' + new Date().toISOString().slice(0, 13).replace(/:/g, '-') + '.csv';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    }
+});
+
 </script>
-
-
-

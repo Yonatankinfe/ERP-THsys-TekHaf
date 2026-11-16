@@ -18,11 +18,20 @@
 </div>
 </x-page-head>
 
+
+
+
 <!-- Tabs -->
 <ul class="nav nav-tabs nav-fill" id="customerTabs" role="tablist" style="margin-bottom: -2px;">
     <li class="nav-item" role="presentation">
         <button class="nav-link active" id="allCustomers-tab" data-bs-toggle="tab" data-bs-target="#allCustomers" type="button" role="tab" aria-controls="allCustomers" aria-selected="true"
                 hx-get="<?= $adminLink . 'all' ?>" hx-trigger="load" hx-target="#allCustomers" hx-swap="innerHTML">
+                <?= view('App\Modules\Clients\Views\partials\_skeleton', 
+                    [
+                        'rows'  => 5,
+                        'label' => lang('Clients.loading'),
+                    ]) 
+                ?>
             <?= lang('Clients.all') ?>
         </button>
     </li>
@@ -47,6 +56,14 @@
     <div class="tab-content mt-4" id="customerTabsContent">        
         <div class="tab-pane fade show active" id="allCustomers" role="tabpanel" aria-labelledby="allCustomers-tab">
             <div class="tab-pane-loading"><?= lang('Clients.loading') ?></div>
+                
+                <?= view('App\Modules\Clients\Views\partials\_skeleton', 
+                    [
+                        'rows'  => 5,
+                        'label' => lang('Clients.loading'),
+                    ]) 
+                ?>
+
         </div>
         <div class="tab-pane fade" id="followedUp" role="tabpanel" aria-labelledby="followedUp-tab">
             <div class="tab-pane-loading"><?= lang('Clients.loading') ?></div>

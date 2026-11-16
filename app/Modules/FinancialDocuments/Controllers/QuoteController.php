@@ -333,6 +333,7 @@ class QuoteController extends AdminController
             $creator = !empty($record->creator_first_name)
                 ? $record->creator_first_name . ' ' . $record->creator_last_name
                 : 'Undefined';
+                $creator = standardize_name($creator);
 
             $clientName = !empty($record->client_with_bank)
                 ? mb_strtoupper(shorten_title($record->client_with_bank, 45))
