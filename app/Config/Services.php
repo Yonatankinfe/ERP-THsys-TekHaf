@@ -274,7 +274,32 @@ class Services extends BaseService
         return new \App\Modules\Inventory\Services\StockTransferPermissionService(
             model('Bonfire\Users\Models\UserModel')
         );
-    }    
+    } 
+
+
+    // ===================================================================
+    // Client Module Permissions adn Services
+    // ===================================================================
+    public static function clientPermissions(bool $getShared = true): \App\Modules\Clients\Services\ClientPermissionService
+    {
+        if ($getShared) return static::getSharedInstance('clientPermissions');
+        return new \App\Modules\Clients\Services\ClientPermissionService();
+    }
+
+    public static function clientService(bool $getShared = true): \App\Modules\Clients\Services\ClientService
+    {
+        if ($getShared) return static::getSharedInstance('clientService');
+        
+        return new \App\Modules\Clients\Services\ClientService(
+            new \App\Modules\Clients\Models\ClientModel(),
+            new \App\Modules\Clients\Models\ClientInterestModel(),
+            new \Bonfire\Users\Models\UserModel(),
+            new \App\Modules\Regions\Models\RegionsModel(),
+            new \App\Modules\StatusTracker\Models\StatusTrackerModel(),
+            new \App\Modules\FinancialDocuments\Models\FinancialDocumentModel(),
+            static::clientPermissions(false)
+        );
+    }       
 
     public static function tirePolicyService($getShared = true)
     {
