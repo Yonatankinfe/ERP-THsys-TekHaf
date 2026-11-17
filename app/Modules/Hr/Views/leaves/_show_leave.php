@@ -1,11 +1,6 @@
-<div id="modal-backdrop" class="modal-backdrop fade" style="display:block;"></div>
-<div class="modal fade" id="modal" style="display:block;" tabindex="-1" aria-labelledby="leaveDetailsModalLabel" aria-modal="true" role="dialog">
-<div class="modal-dialog modal-lg modal-dialog-scrollable modal-dialog-centered">
-
-            <div class="modal-content">
             <div class="modal-header border-0">
-                <h5 class="modal-title" id="leaveDetailsModalLabel"><?= lang('Hr.requestDetails') ?></h5>
-                <button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" data-bs-dismiss="modal" aria-label="<?= lang('Branches.close') ?>" onclick="closeModal()"></button>
+                <h5 class="modal-title" id="leaveQuickViewTitle"><?= lang('Hr.requestDetails') ?></h5>
+                <button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" data-bs-dismiss="modal" aria-label="<?= lang('Branches.close') ?>"></button>
             </div>
             <div class="modal-body border-0">
                 
@@ -120,41 +115,25 @@
                 </a>
                 <?php if (! empty($canEdit)): ?>
                     <button type="button" class="btn btn-outline-secondary rounded-pill"
-                        hx-get="<?= $adminLink . 'editLeave/' . esc($leave->hash_id) ?>"
-                        hx-target="#modals-container" hx-swap="innerHTML"
-                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                        onclick="openLeaveModalFromQuickView('<?= esc($adminLink . 'editLeave/' . $leave->hash_id, 'js') ?>')">
                         <i data-lucide="pencil" class="me-1" style="width:14px;height:14px;"></i><?= lang('Hr.edit') ?>
                     </button>
                 <?php endif; ?>
                 <?php if (! empty($canRequest)): ?>
                     <button type="button" class="btn btn-primary rounded-pill"
-                        hx-get="<?= $adminLink . 'request-approvalfrom/' . esc($leave->hash_id) ?>"
-                        hx-target="#modals-container" hx-swap="innerHTML"
-                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                        onclick="openLeaveModalFromQuickView('<?= esc($adminLink . 'request-approvalfrom/' . $leave->hash_id, 'js') ?>')">
                         <i data-lucide="send" class="me-1" style="width:14px;height:14px;"></i><?= lang('Hr.request') ?>
                     </button>
                 <?php endif; ?>
                 <?php if (! empty($canApproveReject)): ?>
                     <button type="button" class="btn btn-success rounded-pill"
-                        hx-get="<?= $adminLink . 'approvalform/' . esc($leave->hash_id) ?>"
-                        hx-target="#modals-container" hx-swap="innerHTML"
-                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                        onclick="openLeaveModalFromQuickView('<?= esc($adminLink . 'approvalform/' . $leave->hash_id, 'js') ?>')">
                         <i data-lucide="check" class="me-1" style="width:14px;height:14px;"></i><?= lang('Hr.approve') ?>
                     </button>
                     <button type="button" class="btn btn-outline-danger rounded-pill"
-                        hx-get="<?= url_to('leave-rejectedform', $leave->hash_id) ?>"
-                        hx-target="#modals-container" hx-swap="innerHTML"
-                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                        onclick="openLeaveModalFromQuickView('<?= esc(url_to('leave-rejectedform', $leave->hash_id), 'js') ?>')">
                         <i data-lucide="x" class="me-1" style="width:14px;height:14px;"></i><?= lang('Hr.reject') ?>
                     </button>
                 <?php endif; ?>
-                <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal" onclick="closeModal()"><?= lang('Branches.close') ?></button>
+                <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal"><?= lang('Branches.close') ?></button>
             </div>
-        </div>
-    </div>
-</div>
-
-<script src="https://unpkg.com/lucide@latest"></script>
-<script>
-  lucide.createIcons();
-</script>

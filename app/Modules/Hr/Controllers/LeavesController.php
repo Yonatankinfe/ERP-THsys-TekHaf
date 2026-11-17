@@ -331,20 +331,22 @@ class LeavesController extends AdminController
         }
 
         // Get leave-related data using model methods
-        $leaveData = $this->getEmployeeLeaveData($employee, $userId);
+        $isHtmxRequest = $this->request->hasHeader('HX-Request');
+        $leaveData = $this->getEmployeeLeaveData($employee, $userId, $isHtmxRequest);
         $annualLeaveData = $this->getAnnualLeaveData($employee);
+        $leaveTypes = $this->leaveTypeModel->findAll();
         
         // Get leave records and their type names
-        $leave = $this->leavesModel->getByEmployee($employee->id);
-        $leaveTypeNames = $this->getLeaveTypeNames($leave);
+        $leave = $isHtmxRequest ? $this->leavesModel->getByEmployee($employee->id) : [];
+        $leaveTypeNames = $isHtmxRequest ? $this->getLeaveTypeNames($leave) : [];
         
         // Get request counts
-        $requestCounts = $this->getRequestCounts($employee->id, $userId);
+        $requestCounts = $this->getRequestCounts($employee->id);
 
         // Apply filters
         $this->leavesFilter->filter($this->request->getGet('filters'));
 
-        $view = $this->request->hasHeader('HX-Request')
+        $view = $isHtmxRequest
             ? $this->viewPrefix . 'leaves/_table'
             : $this->viewPrefix . 'leaves/list';
 
@@ -361,6 +363,7 @@ class LeavesController extends AdminController
             'employeeName' => $employeeName ? $employeeName->first_name . ' ' . $employeeName->last_name : '',
             'leave' => $leave,
             'leaveTypeNames' => $leaveTypeNames,
+            'leaveTypes' => $leaveTypes,
             'currentEmployeeId' => $employee->id,
             'pager' => $this->leavesFilter->pager,
             'adminLink' => $this->adminLink,
@@ -370,13 +373,187 @@ class LeavesController extends AdminController
     }
 
     /**
-     * Get comprehensive leave data for an employee
+     * Return the leave requests visible to the current employee for the list table.
+     * Filters are applied on the server before the rows are sent to DataTables.
+     */
+    public function getLeaveRequestsData()
+    {
+        if (! auth()->user()->can('leaves.list')) {
+            return $this->response->setJSON(['data' => []])->setStatusCode(403);
+        }
+
+        $user = auth()->user();
+        $employee = $this->employeesModel->getEmployeeByUserId($user->id);
+        if (! $employee) {
+            return $this->response->setJSON(['data' => []])->setStatusCode(404);
+        }
+
+        $ownLeaves = $this->leavesModel->getByEmployee($employee->id);
+        $leaveTypeNames = [];
+        $ownLeaveTypeIds = array_values(array_unique(array_filter(array_map(
+            static fn ($leaveItem): int => (int) ($leaveItem->leave_type_id ?? 0),
+            $ownLeaves
+        ))));
+        if ($ownLeaveTypeIds !== []) {
+            foreach ($this->leaveTypeModel->whereIn('id', $ownLeaveTypeIds)->findAll() as $leaveType) {
+                $leaveTypeNames[$leaveType->id] = $leaveType->name;
+            }
+        }
+        if ($user->inGroup('general_manager') || $user->can('leaves.all_access')) {
+            $requestName = $this->leavesModel->getAllLeavesForPrivilegedUser($employee->id);
+        } else {
+            $requestName = $this->leavesModel->getPendingRequestsWithDetails($user->id, $employee->id);
+        }
+        $ownNameRecord = $this->userModel->getEmployeeNameByUserId($user->id);
+        $ownDisplayName = $ownNameRecord
+            ? trim(($ownNameRecord->first_name ?? '') . ' ' . ($ownNameRecord->last_name ?? ''))
+            : '';
+        $allRows = [];
+
+        foreach ($ownLeaves as $item) {
+            $hash = (string) ($item->hash_id ?? '');
+            if ($hash === '' || isset($allRows[$hash])) {
+                continue;
+            }
+
+            $item->_is_own = true;
+            $item->_display_name = $ownDisplayName;
+            $item->_display_phone = $employee->cell_phone ?? '';
+            if (empty($item->leave_type_name)) {
+                $item->leave_type_name = $leaveTypeNames[$item->id] ?? 'N/A';
+            }
+            $allRows[$hash] = $item;
+        }
+
+        foreach ($requestName as $item) {
+            $hash = (string) ($item->hash_id ?? '');
+            if ($hash === '' || isset($allRows[$hash])) {
+                continue;
+            }
+
+            $item->_is_own = (int) ($item->employee_id ?? 0) === (int) $employee->id;
+            $item->_display_name = trim(($item->first_name ?? '') . ' ' . ($item->last_name ?? ''));
+            if ($item->_display_name === '') {
+                $item->_display_name = ! empty($item->employee_id) ? 'Employee ID: ' . $item->employee_id : 'N/A';
+            }
+            $item->_display_phone = $item->cell_phone ?? '';
+            $allRows[$hash] = $item;
+        }
+
+        $isFullControl = $user->inGroup('superadmin')
+            || $user->inGroup('admin')
+            || $user->inGroup('ceo')
+            || $user->inGroup('hr_manager')
+            || $user->inGroup('general_manager');
+        $hasAllAccess = $user->can('leaves.all_access');
+        $isDepartmentHead = ! empty($this->departmentsModel->getEmployeeDepartment($employee->id));
+        $rows = [];
+
+        foreach ($allRows as $leaveItem) {
+            $status = strtolower((string) ($leaveItem->status ?? 'draft'));
+            $isOwn = (bool) $leaveItem->_is_own;
+            $isDesignatedApprover = isset($leaveItem->approver_id)
+                && (int) $leaveItem->approver_id === (int) $user->id;
+            $isLevelA = ! $isOwn && ($isFullControl || $isDepartmentHead);
+            $isLevelB = ! $isOwn && $hasAllAccess && $isDesignatedApprover;
+            $isLevelC = ! $isOwn && ! $isFullControl && ! $isDepartmentHead
+                && ! $hasAllAccess && $isDesignatedApprover;
+            $canApproveReject = $status === 'pending' && ($isLevelA || $isLevelB || $isLevelC);
+            $canBackToDraft = $status === 'pending' && ($isLevelA || $isLevelB);
+            $canEditDraft = $isOwn && $status === 'draft';
+            $hash = (string) $leaveItem->hash_id;
+
+            $rows[] = [
+                'hashId' => $hash,
+                'employeeName' => $leaveItem->_display_name ?: 'N/A',
+                'phone' => trim((string) $leaveItem->_display_phone) !== '' ? '+251 ' . $leaveItem->_display_phone : '',
+                'leaveType' => $leaveItem->leave_type_name ?? 'N/A',
+                'leaveTypeId' => (int) ($leaveItem->leave_type_id ?? 0),
+                'requestedAt' => $leaveItem->submitted_at ?? '',
+                'startDate' => $leaveItem->start_date ?? '',
+                'endDate' => $leaveItem->end_date ?? '',
+                'returnDate' => $leaveItem->return_date ?? '',
+                'daysNeeded' => $leaveItem->days_needed ?? '',
+                'status' => $status,
+                'canEditDraft' => $canEditDraft,
+                'canApproveReject' => $canApproveReject,
+                'canBackToDraft' => $canBackToDraft,
+                'urls' => [
+                    'quickView' => $this->adminLink . 'showLeave/' . rawurlencode($hash),
+                    'show' => url_to('leave-show', $hash),
+                    'request' => $this->adminLink . 'request-approvalfrom/' . rawurlencode($hash),
+                    'edit' => $this->adminLink . 'editLeave/' . rawurlencode($hash),
+                    'approve' => $this->adminLink . 'approvalform/' . rawurlencode($hash),
+                    'backToDraft' => $this->adminLink . 'backtodraftform/' . rawurlencode($hash),
+                    'reject' => url_to('leave-rejectedform', $hash),
+                ],
+            ];
+        }
+
+        $search = strtolower(trim((string) $this->request->getGet('search')));
+        $statusFilter = strtolower(trim((string) $this->request->getGet('status')));
+        $leaveTypeFilter = filter_var($this->request->getGet('leave_type'), FILTER_VALIDATE_INT) ?: 0;
+        $startDateFilter = trim((string) $this->request->getGet('start_date'));
+        $endDateFilter = trim((string) $this->request->getGet('end_date'));
+        $requestedDateFilter = trim((string) $this->request->getGet('requested_date'));
+        $validDate = static function (string $value): string {
+            $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+            return $date && $date->format('Y-m-d') === $value ? $value : '';
+        };
+        $startDateFilter = $validDate($startDateFilter);
+        $endDateFilter = $validDate($endDateFilter);
+        $requestedDateFilter = $validDate($requestedDateFilter);
+        $validStatuses = ['draft', 'pending', 'approved', 'rejected'];
+        if (! in_array($statusFilter, $validStatuses, true)) {
+            $statusFilter = '';
+        }
+
+        $rows = array_values(array_filter($rows, static function (array $row) use (
+            $search,
+            $statusFilter,
+            $leaveTypeFilter,
+            $startDateFilter,
+            $endDateFilter,
+            $requestedDateFilter
+        ): bool {
+            if ($statusFilter !== '' && $row['status'] !== $statusFilter) {
+                return false;
+            }
+            if ($leaveTypeFilter > 0 && $row['leaveTypeId'] !== $leaveTypeFilter) {
+                return false;
+            }
+            if ($startDateFilter !== '' && substr((string) $row['startDate'], 0, 10) !== $startDateFilter) {
+                return false;
+            }
+            if ($endDateFilter !== '' && substr((string) $row['endDate'], 0, 10) !== $endDateFilter) {
+                return false;
+            }
+            if ($requestedDateFilter !== '' && substr((string) $row['requestedAt'], 0, 10) !== $requestedDateFilter) {
+                return false;
+            }
+            if ($search === '') {
+                return true;
+            }
+
+            $haystack = strtolower(implode(' ', [
+                $row['employeeName'], $row['phone'], $row['leaveType'], $row['requestedAt'],
+                $row['startDate'], $row['endDate'], $row['returnDate'], $row['daysNeeded'], $row['status'],
+            ]));
+            return str_contains($haystack, $search);
+        }));
+
+        return $this->response->setJSON(['data' => $rows]);
+    }
+
+    /**
+     * Get leave balances, plan and optional rows for the legacy HTMX table.
      *
      * @param object $employee Employee object
      * @param int $userId User ID
+     * @param bool $includeRequestRows Whether to fetch request rows for the HTMX partial
      * @return array Leave-related data
      */
-    protected function getEmployeeLeaveData($employee, $userId): array
+    protected function getEmployeeLeaveData($employee, $userId, bool $includeRequestRows = true): array
     {
         $leaveBalance    = $this->leaveBalanceModel->getLatestBalanceForEmployee($employee->id);
         $Allleavebalance = $this->leaveBalanceModel->getAllBalancesForEmployee($employee->id);
@@ -386,26 +563,27 @@ class LeavesController extends AdminController
             $leavePlan = null;
         }
     
-        $isGeneralManager = auth()->user()->inGroup('general_manager');
-        $haveAllAccess    = auth()->user()->can('leaves.all_access');
-
-        $ownDepartment   = $this->departmentsModel->getEmployeeDepartment($employee->id);
-        $isDepartmentHead = !empty($ownDepartment);
-    
-        if ($isGeneralManager || $haveAllAccess) {
-            $allLeaves    = $this->leavesModel->getAllLeavesForPrivilegedUser($employee->id);
-            $approverRequest = $allLeaves;
-            $leaveRequest    = $allLeaves;
-            $requestName     = $allLeaves;
-    
+        $isDepartmentHead = false;
+        if (! $includeRequestRows) {
+            $approverRequest = [];
+            $leaveRequest = [];
+            $requestName = [];
         } else {
-            // Regular employees / supervisors:
-            //   - requestName  → pending requests directed at this user as approver (with full details)
-            //   - leaveRequest → pending + approved requests where this user is approver
-            //   - approverRequest → same as leaveRequest
-            $approverRequest = $this->leavesModel->getRequestsForApprover($userId, ['pending', 'approved']);
-            $requestName     = $this->leavesModel->getPendingRequestsWithDetails($userId,$employee->id);
-            $leaveRequest    = $this->leavesModel->getRequestsForApprover($userId, ['pending', 'approved']);
+            $isGeneralManager = auth()->user()->inGroup('general_manager');
+            $haveAllAccess = auth()->user()->can('leaves.all_access');
+            $isDepartmentHead = ! empty($this->departmentsModel->getEmployeeDepartment($employee->id));
+
+            if ($isGeneralManager || $haveAllAccess) {
+                $allLeaves = $this->leavesModel->getAllLeavesForPrivilegedUser($employee->id);
+                $approverRequest = $allLeaves;
+                $leaveRequest = $allLeaves;
+                $requestName = $allLeaves;
+            } else {
+                // Regular employees and supervisors see their own requests plus requests assigned to them.
+                $approverRequest = $this->leavesModel->getRequestsForApprover($userId, ['pending', 'approved']);
+                $requestName = $this->leavesModel->getPendingRequestsWithDetails($userId, $employee->id);
+                $leaveRequest = $this->leavesModel->getRequestsForApprover($userId, ['pending', 'approved']);
+            }
         }
     
         return [
@@ -903,21 +1081,16 @@ class LeavesController extends AdminController
      * Get request counts for an employee
      *
      * @param int $employeeId Employee ID
-     * @param int $userId User ID
      * @return array Request count data
      */
-    protected function getRequestCounts($employeeId, $userId): array
+    protected function getRequestCounts($employeeId): array
     {
         $totalPendingRequest = $this->leavesModel->countPendingRequestsForEmployee($employeeId);
         $totalRequest = $this->leavesModel->countRequestsForEmployee($employeeId, ['pending', 'approved']);
         
-        // Get approver request count if needed
-        $approverRequest = $this->leavesModel->getRequestsForApprover($userId, ['pending', 'approved']);
-        
         return [
             'totalPendingRequest' => $totalPendingRequest,
             'totalRequest' => $totalRequest,
-            'approverRequest' => $approverRequest,
         ];
     }
 

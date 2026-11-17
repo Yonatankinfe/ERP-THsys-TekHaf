@@ -153,7 +153,7 @@ foreach ($activities as $activity) {
                             </div>
 
                             <?php if (! empty($activity->from_status) || ! empty($activity->to_status)): ?>
-                                <div class="lv-af-detail">
+                                <div class="lv-af-detail is-status">
                                     <span class="lv-af-status is-<?= esc($fromStatus['tone']) ?>"><?= esc($fromStatus['label']) ?></span>
                                     <i data-lucide="arrow-right"></i>
                                     <span class="lv-af-status is-<?= esc($toStatus['tone']) ?>"><?= esc($toStatus['label']) ?></span>
@@ -186,7 +186,7 @@ foreach ($activities as $activity) {
     .lv-af-day-group[hidden], .lv-af-entry[hidden] { display: none !important; }
     .lv-af-day { display: flex; align-items: center; gap: 10px; margin: 2px 0 12px; }
     .lv-af-day span { flex: 1; height: 1px; background: #f1f5f9; }
-    .lv-af-day time { color: #94a3b8; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
+    .lv-af-day time { color: #94a3b8; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
     .lv-af-entry { position: relative; display: flex; gap: 12px; }
     .lv-af-line { position: absolute; left: 15px; top: 34px; bottom: -2px; width: 2px; background: #f1f5f9; }
     .lv-af-dot { position: relative; z-index: 1; display: grid; place-items: center; width: 32px; height: 32px; flex: 0 0 auto; margin-top: 3px; border-radius: 50%; font-size: 13px; box-shadow: 0 0 0 4px #fff; }
@@ -198,12 +198,14 @@ foreach ($activities as $activity) {
     .lv-af-dot.is-secondary { color: #64748b; background: #eef2f6; }
     .lv-af-content { flex: 1; min-width: 0; padding: 2px 0 19px; }
     .lv-af-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    .lv-af-actor { color: #0f172a; font-size: 13.5px; font-weight: 600; }
-    .lv-af-action { color: #64748b; font-size: 13px; }
-    .lv-af-time { margin-left: auto; color: #94a3b8; font-size: 11.5px; white-space: nowrap; }
-    .lv-af-detail { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; margin-top: 8px; padding: 9px 12px; border: 1px solid #f1f5f9; border-radius: 8px; color: #64748b; background: #f8fafc; font-size: 12px; line-height: 1.55; overflow-wrap: anywhere; }
+    .lv-af-actor, .lv-af-action { font-size: 13px; }
+    .lv-af-actor { color: #0f172a; font-weight: 600; }
+    .lv-af-action { color: #64748b; }
+    .lv-af-time { margin-left: auto; color: #94a3b8; font-size: 12px; white-space: nowrap; }
+    .lv-af-detail { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; margin-top: 8px; padding: 9px 12px; border: 1px solid #f1f5f9; border-radius: 8px; color: #64748b; background: #f8fafc; font-size: 13px; line-height: 1.55; overflow-wrap: anywhere; }
+    .lv-af-detail.is-status { margin-top: 7px; padding: 0; border: 0; border-radius: 0; background: transparent; }
     .lv-af-detail > i { width: 13px; height: 13px; color: #a4adb7; }
-    .lv-af-status { display: inline-flex; align-items: center; min-height: 22px; padding: 1px 9px; border-radius: 6px; font-size: 11.5px; font-weight: 600; }
+    .lv-af-status { display: inline-flex; align-items: center; min-height: 22px; padding: 1px 9px; border-radius: 6px; font-size: 13px; font-weight: 600; }
     .lv-af-status.is-secondary, .lv-af-status.is-muted { color: #5a6472; background: #eef0f3; }
     .lv-af-status.is-warning { color: #8a5b00; background: #fff2d2; }
     .lv-af-status.is-success { color: #166534; background: #dcfce7; }

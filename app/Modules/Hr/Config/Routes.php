@@ -100,6 +100,7 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Hr\Controllers'], static
     $routes->group('hr/leaves', static function ($routes) {
 
         $routes->match(['GET', 'POST'], '/', 'LeavesController::list', ['as' => 'leaves-list']);
+        $routes->get('get-leave-requests-data', 'LeavesController::getLeaveRequestsData');
         $routes->get('new', 'LeavesController::create', ['as' => 'leave-new']);
         $routes->get('addLeaveBalance', 'LeavesController::addLeaveBalance');
         $routes->get('edit/(:any)', 'LeavesController::edit/$1', ['as' => 'leave-edit']);
