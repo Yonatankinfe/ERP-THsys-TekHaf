@@ -3,49 +3,54 @@ use Bonfire\Users\Models\UserModel;
 $userModel = new UserModel();
 ?>
 
-<div class="row mb-3 position-relative">
-<div class="col-12 d-flex justify-content-end mb-3">
-    <div class="d-flex align-items-center gap-2">
-        <button id="filter-toggle-button" class="btn filter-toggle-btn btn-outline-dark d-flex align-items-center rounded-pill" type="button" aria-label="Additional Filters">
-            <i class="fas fa-sliders-h me-2"></i> Filters
-            <span class="badge bg-primary ms-2 d-none" id="activeFilterCount">0</span>
-            <span class="ms-2">
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-chevron-down" viewBox="0 0 16 16">
-                    <path fill-rule="evenodd" d="M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708z"/>
-                </svg>
-            </span>
-        </button>
-    </div>
-
-    <div class="d-flex gap-2 d-none">
-        <button id="exportCustomers" class="btn btn-success btn-sm">
-            <i class="fas fa-file-excel me-1"></i> Export to Excel
-        </button>
-    </div>
+<!-- Filters -->
+<div x-data="{ filtersOpen: false }">
+<!-- Filter Toggle Button -->
+<div class="d-flex justify-content-end mb-3">
+    <button
+        @click="filtersOpen = !filtersOpen"
+        :class="{ 'collapsed': !filtersOpen }"
+        class="btn filter-toggle-btn btn-outline-dark d-flex align-items-center rounded-pill"
+        type="button"
+    >
+        <span x-text="filtersOpen ? 'Hide Filters' : 'Show Filters'"></span>
+        <span class="badge bg-primary ms-2 d-none" id="activeFilterCount">0</span>
+        <span class="ms-2">
+            <svg x-show="!filtersOpen" xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-chevron-down" viewBox="0 0 16 16">
+                <path fill-rule="evenodd" d="M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708z"/>
+            </svg>
+            <svg x-show="filtersOpen" xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-chevron-up" viewBox="0 0 16 16">
+                <path fill-rule="evenodd" d="M7.646 4.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1-.708.708L8 5.707l-5.646 5.647a.5.5 0 0 1-.708-.708l6-6z"/>
+            </svg>
+        </span>
+    </button>
 </div>
 
-<div id="filter-panel" class="d-none position-absolute top-100 start-0 w-100 w-md-75 w-lg-50 mt-2" style="z-index: 10;">
-<div class="card shadow-lg">
-<div class="card-body p-4">
-<h5 class="card-title mb-3"><?= lang('Clients.labelAdvancedSearch') ?> - All customers</h5>
-<form id="clients-filter-form" method="get" hx-get="<?= $adminLink . 'all' ?>" hx-target="#allCustomers" hx-swap="innerHTML" autocomplete="off">
-<div class="row g-3">
+<!-- Filter Section -->
+<div x-show="filtersOpen" x-collapse.duration.300ms class="filter-container">
 
-<div class="col-12">
-<label for="filters_search" class="form-label"><?= lang('Clients.labelSearch') ?></label>
-<input type="text" id="filters_search" name="filters[search]" class="form-control" value="<?= esc($filters['search'] ?? '') ?>" placeholder="<?= lang('Clients.labelSearch') ?>">
+
+<form id="clients-filter-form" method="get" hx-get="<?= $adminLink . 'all' ?>" hx-target="#allCustomers" hx-swap="innerHTML" autocomplete="off">
+
+<div class="row g-4">
+
+<div class="col-12 mb-1">
+ <div class="erp-bom-search">
+    <i class="fas fa-magnifying-glass" aria-hidden="true"></i>
+<input type="search" class="erp-bom-search__input" id="filters_search" name="filters[search]" value="<?= esc($filters['search'] ?? '') ?>" placeholder="<?= lang('Clients.labelSearch') ?>">
+</div>
 </div>
 
 <?php $showAgentFilter = auth()->user()->inGroup('admin', 'superadmin', 'manager', 'marketing', 'customersupport'); ?>
 
-<div class="col-md-<?= $showAgentFilter ? '4' : '6' ?>">
-<label for="filters_region_id" class="form-label"><?= lang('Clients.labelClientRegion') ?></label>
+<div class="col-md-<?= $showAgentFilter ? '4' : '6' ?> mb-1">
+<label for="filters_region_id" class="filter-label"><?= lang('Clients.labelClientRegion') ?></label>
 <select id="filters_region_id" name="filters[region_id]" class="form-select">
-    <option value="">Any</option>
+    <option value=""><?= lang('Clients.labelAny') ?? 'Any' ?></option>
     <?php if (isset($regions) && count($regions)): ?>
         <?php foreach ($regions as $region): ?>
             <option value="<?= $region->id ?>" <?php if (!empty($filters['region_id']) && (int) $filters['region_id'] === (int) $region->id): ?>selected<?php endif; ?>>
-                <?= mb_strtoupper(mb_strtolower($region->title)) ?>
+                <?= standardize_name(esc($region->title)) ?>
             </option>
         <?php endforeach; ?>
     <?php endif; ?>
@@ -53,10 +58,10 @@ $userModel = new UserModel();
 </div>
 
 <?php if ($showAgentFilter): ?>
-<div class="col-md-4">
-<label for="filters_agent_id" class="form-label"><?= lang('Clients.labelClientSalesAgent') ?></label>
+<div class="col-md-4 mb-1">
+<label for="filters_agent_id" class="filter-label"><?= lang('Clients.labelClientSalesAgent') ?></label>
 <select id="filters_agent_id" name="filters[agent_id]" class="form-select">
-    <option value="">Any</option>
+    <option value=""><?= lang('Clients.labelAny') ?? 'Any' ?></option>
     <?php if (isset($agents) && count($agents)): ?>
         <?php foreach ($agents as $agent): ?>
             <?php
@@ -81,38 +86,47 @@ $userModel = new UserModel();
 </div>
 <?php endif; ?>
 
-<div class="col-md-<?= $showAgentFilter ? '4' : '6' ?>">
-<label for="filters_location" class="form-label"><?= lang('Clients.labelClientPlace') ?>/<?= lang('Clients.labelClientCity') ?></label>
-<input type="text" id="filters_location" name="filters[location]" class="form-control" value="<?= esc($filters['location'] ?? '') ?>" placeholder="<?= lang('Clients.labelSearch') ?>">
+<div class="col-md-<?= $showAgentFilter ? '4' : '6' ?> mb-1">
+<label for="filters_location" class="filter-label"><?= lang('Clients.labelClientPlace') ?> / <?= lang('Clients.labelClientCity') ?></label>
+<input type="text" id="filters_location" name="filters[location]" class="form-control form-control-sm" value="<?= esc($filters['location'] ?? '') ?>" placeholder="<?= lang('Clients.labelSearch') ?>">
 </div>
 
-<div class="col-12">
-<label class="form-label"><?= lang('Clients.headingCreated') ?></label>
-<div class="input-group">
-<input type="text" id="filters_created_from" name="filters[created_from]" class="form-control" value="<?= esc($filters['created_from'] ?? '') ?>" placeholder="From" autocomplete="off">
-<span class="input-group-text">to</span>
-<input type="text" id="filters_created_to" name="filters[created_to]" class="form-control" value="<?= esc($filters['created_to'] ?? '') ?>" placeholder="To" autocomplete="off">
+<div class="col-md-6">
+<label class="filter-label"><?= lang('Clients.headingCreated') ?></label>
+<div class="row">
+
+<div class="col-md-6"><input type="text" id="filters_created_from" name="filters[created_from]" class="form-control form-control-sm" value="<?= esc($filters['created_from'] ?? '') ?>" placeholder="From" autocomplete="off"></div>
+
+<div class="col-md-6"><input type="text" id="filters_created_to" name="filters[created_to]" class="form-control form-control-sm" value="<?= esc($filters['created_to'] ?? '') ?>" placeholder="To" autocomplete="off"></div>
+
 </div>
-<div class="mt-2">
+<div class="mt-2 pt-2 border-top">
 <div class="btn-group btn-group-sm" role="group" aria-label="Quick date ranges">
-<button type="button" class="btn btn-outline-secondary" data-range-days="7">Last 7 days</button>
-<button type="button" class="btn btn-outline-secondary" data-range-days="30">Last 30 days</button>
-<button type="button" class="btn btn-outline-secondary" data-range-days="90">Last 3 months</button>
-<button type="button" class="btn btn-outline-secondary" data-range-days="365">Last year</button>
+<button type="button" class="btn btn-outline-secondary btn-sm" data-range-days="7">Last 7 days</button>
+<button type="button" class="btn btn-outline-secondary btn-sm" data-range-days="30">Last 30 days</button>
+<button type="button" class="btn btn-outline-secondary btn-sm" data-range-days="90">Last 3 months</button>
+<button type="button" class="btn btn-outline-secondary btn-sm" data-range-days="365">Last year</button>
 </div>
 </div>
 </div>
 
-<div class="col-12 d-flex justify-content-end gap-2 pt-2">
-<button type="submit" class="btn btn-primary px-4 rounded-pill"><?= lang('Clients.labelSearch') ?></button>
-<button type="button" id="search-filter-clear" class="btn btn-light px-4 rounded-pill"><?= lang('Clients.labelClear') ?></button>
+<div class="col-md-12 mb-2">
+<button type="submit" class="btn btn-dark rounded-pill me-2">
+    <i class="fas fa-search me-1"></i> <?= lang('Clients.labelApply') ?>
+</button>
+<button type="button" id="search-filter-clear" class="btn btn-outline-dark rounded-pill">
+    <i class="fas fa-eraser me-1"></i> <?= lang('Clients.labelClear') ?></button>
 </div>
+
 </div>
+
+
 </form>
+                   
 </div>
 </div>
-</div>
-</div>
+
+
 
 <div class="row">
 <div class="col-12">
@@ -224,19 +238,6 @@ var dataSet = <?= json_encode($rows) ?>;
 
 $(document).ready(function() {
 
-var filterToggleButton = document.getElementById('filter-toggle-button');
-var filterPanel = document.getElementById('filter-panel');
-
-if (filterToggleButton && filterPanel) {
-    filterToggleButton.addEventListener('click', function() {
-        if (filterPanel.classList.contains('d-none')) {
-            filterPanel.classList.remove('d-none');
-        } else {
-            filterPanel.classList.add('d-none');
-        }
-    });
-}
-
 var locationInput = document.getElementById('filters_location');
 var searchInput = document.getElementById('filters_search');
 var createdFromInput = document.getElementById('filters_created_from');
@@ -245,10 +246,11 @@ var regionSelect = document.getElementById('filters_region_id');
 var filterForm = document.getElementById('clients-filter-form');
 var agentSelect = document.getElementById('filters_agent_id');
 var searchClearButton = document.getElementById('search-filter-clear');
+var searchClearButtonMobile = document.getElementById('search-filter-clear-mobile');
 
 if (agentSelect && typeof TomSelect !== 'undefined' && !agentSelect.tomselect) {
     new TomSelect(agentSelect, {
-        controlClass: 'ts-control form-control',
+        controlClass: 'ts-control form-control form-control-sm',
         copyClassesToDropdown: false,
         allowEmptyOption: true,
     });
@@ -327,41 +329,47 @@ if (typeof flatpickr !== 'undefined') {
     });
 }
 
+function clearAllFilters() {
+    if (window.allCustomersTable) {
+        allCustomersTable.search('').draw();
+    }
+    if (searchInput) {
+        searchInput.value = '';
+    }
+    if (regionSelect) {
+        regionSelect.value = '';
+    }
+    if (agentSelect) {
+        if (agentSelect.tomselect) {
+            agentSelect.tomselect.setValue('', true);
+        } else {
+            agentSelect.value = '';
+        }
+    }
+    if (locationInput) {
+        locationInput.value = '';
+    }
+    if (createdFromInput) {
+        createdFromInput.value = '';
+    }
+    if (createdToInput) {
+        createdToInput.value = '';
+    }
+
+    if (filterForm) {
+        filterForm.requestSubmit();
+    }
+}
+
 if (searchClearButton) {
     searchClearButton.addEventListener('click', function() {
-        if (window.allCustomersTable) {
-            allCustomersTable.search('').draw();
-        }
-        if (searchInput) {
-            searchInput.value = '';
-        }
-        if (regionSelect) {
-            regionSelect.value = '';
-        }
-        if (agentSelect) {
-            if (agentSelect.tomselect) {
-                agentSelect.tomselect.setValue('', true);
-            } else {
-                agentSelect.value = '';
-            }
-        }
-        if (locationInput) {
-            locationInput.value = '';
-        }
-        if (createdFromInput) {
-            createdFromInput.value = '';
-        }
-        if (createdToInput) {
-            createdToInput.value = '';
-        }
+        clearAllFilters();
+    });
+}
 
-        if (filterPanel && !filterPanel.classList.contains('d-none')) {
-            filterPanel.classList.add('d-none');
-        }
-
-        if (filterForm) {
-            filterForm.requestSubmit();
-        }
+if (searchClearButtonMobile) {
+    searchClearButtonMobile.addEventListener('click', function() {
+        clearAllFilters();
     });
 }
 
@@ -389,40 +397,6 @@ if (quickRangeButtons && filterForm && createdFromInput && createdToInput) {
     });
 }
 
-});
-
-// Export to Excel
-$('#exportCustomers').on('click', function() {
-    if ($.fn.dataTable.ext.buttons.excelHtml5) {
-        allCustomersTable.button('.buttons-excel').trigger();
-    } else {
-        // Fallback: build a CSV from visible rows
-        var csv = [];
-        var headers = [];
-        allCustomersTable.settings()[0].aoColumns.forEach(function(col) {
-            headers.push(col.sTitle);
-        });
-        csv.push(headers.join(','));
-        allCustomersTable.rows({ search: 'applied' }).every(function(rowIdx) {
-            var data = allCustomersTable.row(rowIdx).data();
-            var row = [];
-            data.forEach(function(cell) {
-                // Strip HTML tags for CSV
-                var text = String(cell).replace(/<[^>]*>/g, '');
-                row.push('"' + text.replace(/"/g, '""') + '"');
-            });
-            csv.push(row.join(','));
-        });
-        var blob = new Blob([csv.join('\n')], { type: 'text/csv' });
-        var url = URL.createObjectURL(blob);
-        var a = document.createElement('a');
-        a.href = url;
-        a.download = 'Customers_list_' + new Date().toISOString().slice(0, 13).replace(/:/g, '-') + '.csv';
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-    }
 });
 
 </script>

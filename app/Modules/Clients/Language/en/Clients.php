@@ -108,7 +108,9 @@ return [
     'labelUpdated'         => 'Updated',
     'labelStatus'         => 'Status',
     'labelSearch'         => 'Search',
+    'labelApply'         => 'Apply',
     'labelClear'         => 'Clear',
+    'labelAny'         => 'Any',
     'labelDate'         => 'Date',
     'labelFeedBackAndRemarks'         => 'Feedback & Remarks',
     'labelPriority'         => 'Priority',
@@ -161,6 +163,8 @@ return [
 
     // Feedback Labels
     'predefinedFeedback' => 'Predefined feedback',
+    'choosePredefinedFeedback' => 'Choose predefined feedback...',
+    'chooseItemCode' => 'Choose item code...',
     'chooseFeedback'     => 'Choose predefined feedback...',
     'saveInterest'       => 'Save interest',
     'labelItemCode'      => 'Item code',
