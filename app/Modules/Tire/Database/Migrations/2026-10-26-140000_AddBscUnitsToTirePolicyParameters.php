@@ -18,8 +18,8 @@ final class AddBscUnitsToTirePolicyParameters extends Migration
 
         $unitFields = [
             'unit_id' => [
-                'type'       => 'INT',
-                'constraint' => 9,
+                'type'       => 'BIGINT',
+                'constraint' => 20,
                 'unsigned'   => true,
                 'null'       => true,
             ],
