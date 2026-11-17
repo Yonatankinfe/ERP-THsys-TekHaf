@@ -1,6 +1,6 @@
 <div id="modal-backdrop" class="modal-backdrop fade" style="display:block;"></div>
 <div class="modal fade lv-application-modal" id="modal" style="display:block;">
-    <div class="modal-dialog modal-xl modal-dialog-scrollable modal-fullscreen-sm-down">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
 
         <form id="rejectForm"
               hx-post="<?= $adminLink . 'request-approval/' . esc($employee->hash_id) ?>"
@@ -38,7 +38,7 @@
                     <?php
                         $status = strtolower((string) (($leave->status ?? null) ?: \App\Modules\Hr\Constants\LeaveConstants::STATUS_DRAFT));
                     ?>
-                    <div class="mb-3 overflow-auto" style="max-width: 100%;">
+                    <div class="mb-3 overflow-auto d-none" style="max-width: 100%;">
                         <ul class="odoo-stepper flex-nowrap" style="min-width: max-content;">
                             <li class="step <?= $status === \App\Modules\Hr\Constants\LeaveConstants::STATUS_DRAFT ? 'active' : '' ?>"><?= lang('Hr.statusDraft') ?></li>
                             <li class="step <?= $status === \App\Modules\Hr\Constants\LeaveConstants::STATUS_PENDING ? 'active' : '' ?>"><?= lang('Hr.pending') ?></li>
@@ -182,7 +182,7 @@
                         <button type="submit" class="btn btn-primary rounded-pill" id="confirmApprovalBtn">
                             <span id="loading-spinner" class="htmx-indicator spinner-border spinner-border-sm me-2"
                                   role="status" aria-hidden="true"></span>
-                            <?= lang('Hr.requestButton') ?>
+                            <?= lang('Hr.save') ?>
                         </button>
                     <?php endif; ?>
                     <button type="button" class="btn btn-light rounded-pill"
