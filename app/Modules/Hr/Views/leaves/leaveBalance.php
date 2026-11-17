@@ -54,7 +54,10 @@ usort($balanceRows, static function (array $left, array $right): int {
                 <p>Review every employee’s leave balance and make updates from one list.</p>
             </div>
             <div class="lv-page-actions">
-                <?php if (auth()->user()->can('employees.create') || auth()->user()->inGroup('superadmin') || auth()->user()->inGroup('admin') || auth()->user()->inGroup('ceo')): ?>
+                <?php if (auth()->user()->can('employees.create')
+                    || auth()->user()->inGroup(\App\Modules\Hr\Constants\LeaveConstants::GROUP_SUPERADMIN)
+                    || auth()->user()->inGroup(\App\Modules\Hr\Constants\LeaveConstants::GROUP_ADMIN)
+                    || auth()->user()->inGroup(\App\Modules\Hr\Constants\LeaveConstants::GROUP_CEO)): ?>
                     <div class="dropdown lv-balance-header-menu">
                         <button class="btn btn-light dropdown-toggle btn-3-dots lv-balance-options-toggle" type="button"
                             id="leaveOptions" data-bs-toggle="dropdown" data-bs-strategy="fixed" data-bs-boundary="viewport"

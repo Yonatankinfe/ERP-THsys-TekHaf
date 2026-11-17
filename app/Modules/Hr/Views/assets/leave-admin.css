@@ -93,10 +93,14 @@
 .lv-overview-leave-calendar .lv-leave-calendar-legend span { display: inline-flex; align-items: center; gap: 6px; }
 .lv-overview-leave-calendar .lv-leave-calendar-legend i,
 .lv-overview-leave-calendar .lv-leave-calendar-event { display: inline-block; width: 9px; height: 9px; border-radius: 50%; }
+.lv-overview-leave-calendar .lv-leave-calendar-legend .is-gray,
+.lv-overview-leave-calendar .lv-leave-calendar-event.is-gray { background: var(--erp-text-disabled); }
 .lv-overview-leave-calendar .lv-leave-calendar-legend .is-amber,
 .lv-overview-leave-calendar .lv-leave-calendar-event.is-amber { background: var(--erp-warning); }
 .lv-overview-leave-calendar .lv-leave-calendar-legend .is-green,
 .lv-overview-leave-calendar .lv-leave-calendar-event.is-green { background: var(--erp-success); }
+.lv-overview-leave-calendar .lv-leave-calendar-legend .is-red,
+.lv-overview-leave-calendar .lv-leave-calendar-event.is-red { background: var(--erp-danger); }
 .lv-overview-leave-calendar .lv-leave-calendar-shell { overflow: hidden; border: 1px solid var(--erp-border); border-radius: var(--erp-radius-md); background: var(--erp-surface); }
 .lv-overview-leave-calendar .lv-leave-calendar-weekdays,
 .lv-overview-leave-calendar .lv-leave-calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
@@ -123,8 +127,10 @@
 .lv-overview-leave-calendar .lv-leave-calendar-entry-main strong { color: var(--erp-text); font-size: .875rem; font-weight: 500; }
 .lv-overview-leave-calendar .lv-leave-calendar-entry-main small { color: var(--erp-text-muted); font-size: .8125rem; }
 .lv-overview-leave-calendar .lv-leave-calendar-status { flex: 0 0 auto; padding: 4px 9px; border-radius: var(--erp-radius-pill); font-size: .75rem; font-weight: 500; }
+.lv-overview-leave-calendar .lv-leave-calendar-status.is-gray { color: var(--erp-text-muted); background: var(--erp-surface-variant); }
 .lv-overview-leave-calendar .lv-leave-calendar-status.is-amber { color: var(--erp-warning); background: var(--erp-warning-tint); }
 .lv-overview-leave-calendar .lv-leave-calendar-status.is-green { color: var(--erp-success); background: var(--erp-success-tint); }
+.lv-overview-leave-calendar .lv-leave-calendar-status.is-red { color: var(--erp-danger); background: var(--erp-danger-tint); }
 .lv-overview-leave-calendar .lv-leave-calendar-empty { padding: 10px 0 2px; color: var(--erp-text-muted); font-size: .875rem; }
 .lv-overview-heatmap { display: grid; gap: 13px; }
 .lv-overview-heatmap-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
@@ -156,10 +162,14 @@
 .lv-overview-heatmap-entry { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 0; border: 0; color: var(--erp-on-surface-variant); background: transparent; text-decoration: none; }
 .lv-overview-heatmap-entry-main { display: grid; gap: 3px; min-width: 0; }
 .lv-overview-heatmap-entry-main strong { color: var(--erp-primary); font-size: .875rem; font-weight: 500; }
+.lv-overview-heatmap-person { color: var(--erp-primary); font-size: .875rem; font-weight: 500; text-decoration: none; }
+.lv-overview-heatmap-person:hover { color: var(--erp-primary-hover); text-decoration: underline; }
 .lv-overview-heatmap-entry-main small { color: var(--erp-text-muted); font-size: .8125rem; }
 .lv-overview-status { flex: 0 0 auto; padding: 4px 9px; border-radius: var(--erp-radius-pill); font-size: .75rem; font-weight: 500; }
-.lv-overview-status.is-approved { color: var(--erp-success); background: var(--erp-success-tint); }
-.lv-overview-status.is-pending { color: var(--erp-warning); background: var(--erp-warning-tint); }
+.lv-overview-status.is-gray { color: var(--erp-text-muted); background: var(--erp-surface-variant); }
+.lv-overview-status.is-amber { color: var(--erp-warning); background: var(--erp-warning-tint); }
+.lv-overview-status.is-green { color: var(--erp-success); background: var(--erp-success-tint); }
+.lv-overview-status.is-red { color: var(--erp-danger); background: var(--erp-danger-tint); }
 
 .lv-request-section-head { padding-bottom: 7px; }
 .lv-requests-surface #leaveTabs { display: flex; gap: 4px; margin: 0; padding: 0 17px; overflow-x: auto; border-bottom: 1px solid var(--lv-admin-line); white-space: nowrap; }
@@ -170,24 +180,27 @@
 .lv-requests-surface #leaveTabs .nav-link.active .lv-tab-count { color: #1b5fa8; background: #eaf3fb; }
 .lv-requests-surface .tab-content { min-width: 0; }
 .lv-requests-surface .tab-pane > .col-md-16 { width: 100%; max-width: none; padding: 13px 17px 8px !important; }
-.lv-requests-surface .tab-pane > .col-md-16 > .position-relative > .d-flex { justify-content: flex-start !important; }
-.lv-requests-surface .input-group { width: min(100%, 610px); min-height: 41px; overflow: hidden; border: 1px solid transparent; border-radius: 999px; background: var(--lv-admin-soft); }
-.lv-requests-surface .input-group:focus-within { border-color: #9bbce0; background: #fff; box-shadow: 0 0 0 3px rgba(29, 102, 179, .08); }
-.lv-requests-surface .input-group-text,
-.lv-requests-surface .input-group .form-control,
-.lv-requests-surface .input-group .btn { border: 0 !important; background: transparent !important; box-shadow: none !important; }
-.lv-requests-surface .input-group-text { padding-left: 15px; color: #7c8996 !important; }
-.lv-requests-surface .input-group .form-control { min-height: 39px; color: var(--lv-admin-ink); font-size: .78rem; }
-.lv-requests-surface .input-group .form-control::placeholder { color: #8793a0; }
-.lv-requests-surface .input-group .btn { color: #718090 !important; }
-.lv-requests-surface [id$="-filter-panel"] { top: calc(100% + 7px) !important; right: auto !important; left: 0 !important; width: min(580px, 100%) !important; }
-.lv-requests-surface [id$="-filter-panel"] .card { overflow: hidden; border: 1px solid var(--lv-admin-line); border-radius: 13px; box-shadow: 0 12px 28px rgba(20, 34, 49, .12) !important; }
-.lv-requests-surface [id$="-filter-panel"] .card-body { padding: 17px !important; }
-.lv-requests-surface [id$="-filter-panel"] .card-title { margin: 0 0 13px; color: var(--lv-admin-ink); font-size: .86rem; font-weight: 600; }
-.lv-requests-surface [id$="-filter-panel"] .form-label { margin-bottom: 5px; color: #566576; font-size: .72rem; font-weight: 500; }
-.lv-requests-surface [id$="-filter-panel"] .form-control,
-.lv-requests-surface [id$="-filter-panel"] .form-select { min-height: 38px; border-color: #dfe5eb; border-radius: 8px; font-size: .75rem; }
-.lv-requests-surface [id$="-filter-panel"] .btn { min-height: 33px; border: 1px solid var(--lv-admin-line); color: #566576; background: #fff; font-size: .72rem; }
+.lv-overview-toolbar { padding-top: 10px !important; padding-bottom: 8px !important; }
+.lv-overview-toolbar-controls { display: flex; align-items: center; gap: 10px; width: 100%; }
+.lv-overview-search { display: flex; flex: 0 1 55%; align-items: center; gap: 10px; width: 55%; max-width: 55%; min-width: 0; min-height: 41px; padding: 0 14px; border: 1px solid transparent; border-radius: var(--erp-radius-pill); background: var(--erp-surface-variant); }
+.lv-overview-search:focus-within { border-color: var(--erp-primary); background: var(--erp-surface); box-shadow: var(--erp-focus-ring); }
+.lv-overview-search i { color: var(--erp-text-muted); font-size: .875rem; }
+.lv-overview-search input { width: 100%; min-width: 0; padding: 0; border: 0; outline: 0; color: var(--erp-text); background: transparent; font: inherit; font-size: .875rem; }
+.lv-overview-search input::placeholder { color: var(--erp-text-disabled); opacity: 1; }
+.lv-overview-filter-toggle { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; gap: 8px; min-height: 41px; margin-left: auto; padding: 6px 16px; border: 1px solid var(--erp-border); border-radius: var(--erp-radius-pill); color: var(--erp-text); background: var(--erp-surface); font-size: .875rem; font-weight: 500; white-space: nowrap; }
+.lv-overview-filter-toggle:hover,
+.lv-overview-filter-toggle[aria-expanded="true"] { border-color: var(--erp-primary-border); color: var(--erp-primary); background: var(--erp-primary-tint); }
+.lv-overview-filter-toggle i { font-size: .875rem; }
+.lv-overview-filter-panel { width: 100%; margin: 8px 0 0; }
+.lv-overview-filter-card { overflow: hidden; border: 1px solid var(--erp-border); border-radius: var(--erp-radius-md); box-shadow: none; }
+.lv-overview-filter-panel .card-body { padding: 16px !important; }
+.lv-overview-filter-panel .card-title { margin: 0 0 14px; color: var(--erp-text); font-size: 1rem; font-weight: 500; }
+.lv-overview-filter-panel .form-label { margin-bottom: 5px; color: var(--erp-text-muted); font-size: .8125rem; font-weight: 500; }
+.lv-overview-filter-panel .form-control,
+.lv-overview-filter-panel .form-select { min-width: 0; min-height: 40px; border-color: var(--erp-border); border-radius: var(--erp-radius-sm); font-size: .875rem; }
+.lv-overview-filter-panel .form-control:focus,
+.lv-overview-filter-panel .form-select:focus { border-color: var(--erp-primary); box-shadow: 0 0 0 3px var(--erp-primary-tint); }
+.lv-overview-filter-panel .btn { min-height: 40px; padding: 6px 15px; border-color: var(--erp-border); color: var(--erp-text); font-size: .875rem; }
 .lv-requests-surface .table-responsive { overflow-x: auto; }
 .lv-requests-surface table.dataTable,
 .lv-requests-surface .table { width: 100% !important; margin: 0 !important; color: var(--lv-admin-ink); font-size: .78rem; }
@@ -359,6 +372,7 @@
     .lv-overview-heatmap-entry { align-items: flex-start; }
     .lv-requests-surface #leaveTabs { padding-right: 10px; padding-left: 10px; }
     .lv-requests-surface .tab-pane > .col-md-16 { padding: 11px 10px 7px !important; }
+    .lv-overview-search { flex: 1 1 auto; width: auto; max-width: none; }
     .lv-requests-surface .table-responsive { overflow: visible; }
     .lv-requests-surface .table { min-width: 0; }
     .lv-requests-surface .table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); clip-path: inset(50%); white-space: nowrap; }

@@ -18,9 +18,6 @@ $userModel = new UserModel();
                 <p>See what’s happening across leave requests, upcoming plans, and team availability.</p>
             </div>
         </div>
-        <?php if (auth()->user()->can('employees.create') || auth()->user()->inGroup('superadmin') || auth()->user()->inGroup('admin') || auth()->user()->inGroup('ceo') || auth()->user()->inGroup('hr_manager') || auth()->user()->inGroup('general_manager') || auth()->user()->inGroup('hr_officer')): ?>
-            <a href="<?= $adminLink . 'addLeaveBalance/' ?>" class="btn btn-primary lv-overview-action"><i class="fas fa-wallet" aria-hidden="true"></i><?= lang('Hr.manageBalance') ?></a>
-        <?php endif; ?>
     </div>
 </x-page-head>
 
@@ -120,12 +117,6 @@ $userModel = new UserModel();
 <section class="lv-overview-surface lv-calendar-surface">
     <div class="lv-overview-section-head">
         <div><h3>Leave calendar</h3><p>View team leave by date, status, and daily activity.</p></div>
-        <div class="lv-calendar-meta">
-            <div class="lv-calendar-legend">
-                <span><i class="is-approved"></i><?= lang('Hr.onLeave') ?></span>
-                <span><i class="is-pending"></i><?= lang('Hr.pending') ?></span>
-            </div>
-        </div>
     </div>
     <div class="px-3 px-md-4">
         <ul class="nav nav-underline lv-overview-calendar-tabs" id="overview-calendar-tabs" role="tablist">
@@ -157,8 +148,10 @@ $userModel = new UserModel();
                     </div>
                 </div>
                 <div class="lv-leave-calendar-legend" aria-label="<?= esc(lang('Hr.status')) ?>">
-                    <span><i class="is-green"></i><?= lang('Hr.onLeave') ?></span>
+                    <span><i class="is-gray"></i><?= lang('Hr.statusDraft') ?></span>
                     <span><i class="is-amber"></i><?= lang('Hr.pending') ?></span>
+                    <span><i class="is-green"></i><?= lang('Hr.approved') ?></span>
+                    <span><i class="is-red"></i><?= lang('Hr.statusRejected') ?></span>
                 </div>
                 <div class="lv-leave-calendar-shell">
                     <div class="lv-leave-calendar-weekdays" id="overview-calendar-weekdays" aria-hidden="true"></div>
@@ -170,7 +163,7 @@ $userModel = new UserModel();
         <div class="tab-pane fade" id="overview-heatmap-pane" role="tabpanel" aria-labelledby="overview-heatmap-tab" tabindex="0">
             <div class="lv-overview-heatmap">
                 <div class="lv-overview-heatmap-heading">
-                    <div><strong>Daily leave activity</strong><span>Each square represents a day. Darker squares mean more employees are on leave or have pending requests.</span></div>
+                    <div><strong>Daily leave activity</strong><span>Each square represents a day. Darker squares mean more employees have leave requests covering that date.</span></div>
                     <div class="lv-overview-heatmap-legend" aria-label="Leave activity intensity">
                         <span>Less</span><i data-level="0"></i><i data-level="1"></i><i data-level="2"></i><i data-level="3"></i><i data-level="4"></i><span>More</span>
                     </div>
@@ -223,22 +216,20 @@ $userModel = new UserModel();
 
         <!-- General Tab (Approved + Pending) -->
         <div class="tab-pane fade show active" id="general-pane" role="tabpanel" aria-labelledby="general-tab" tabindex="0">
-            <div class="col-md-16 pt-3 pb-3">
+            <div class="col-md-16 pt-3 pb-3 lv-overview-toolbar">
                 <div class="position-relative">
-                    <div class="d-flex justify-content-end">
-                        <div class="position-relative w-100 w-sm-50 w-lg-40">
-                            <div class="input-group">
-                                <span class="input-group-text bg-light border-end-0"><i class="fas fa-search text-muted"></i></span>
-                                <input type="search" id="general-search-filter" class="form-control border-start-0" placeholder="Search leaves...">
-                                <button id="general-filter-toggle-button" class="btn btn-light border" type="button" aria-label="Additional Filters" aria-expanded="false" aria-controls="general-filter-panel">
-                                    <i class="fas fa-sliders-h"></i>
-                                </button>
-                            </div>
-                        </div>
+                    <div class="lv-overview-toolbar-controls">
+                        <label class="lv-overview-search" for="general-search-filter">
+                            <i class="fas fa-search" aria-hidden="true"></i>
+                            <input type="search" id="general-search-filter" placeholder="Search leaves..." autocomplete="off">
+                        </label>
+                        <button id="general-filter-toggle-button" class="erp-btn erp-btn--ghost lv-overview-filter-toggle" type="button" aria-expanded="false" aria-controls="general-filter-panel">
+                            <i class="fas fa-sliders-h" aria-hidden="true"></i><span><?= lang('Hr.filters') ?></span>
+                        </button>
                     </div>
 
-                    <div id="general-filter-panel" class="d-none position-absolute top-100 end-0 w-100 w-md-75 w-lg-50 mt-2" style="z-index: 10;">
-                        <div class="card shadow-lg">
+                    <div id="general-filter-panel" class="d-none lv-overview-filter-panel">
+                        <div class="card lv-overview-filter-card">
                             <div class="card-body p-4">
                                 <h5 class="card-title mb-3"><?= lang('Hr.filterOptions') ?></h5>
                                 <div class="row g-3">
@@ -320,22 +311,20 @@ $userModel = new UserModel();
 
         <!-- On Leave Tab (Approved Only) -->
         <div class="tab-pane fade" id="on-leave-pane" role="tabpanel" aria-labelledby="on-leave-tab" tabindex="0">
-            <div class="col-md-16 pt-3 pb-3">
+            <div class="col-md-16 pt-3 pb-3 lv-overview-toolbar">
                 <div class="position-relative">
-                    <div class="d-flex justify-content-end">
-                        <div class="position-relative w-100 w-sm-50 w-lg-40">
-                            <div class="input-group">
-                                <span class="input-group-text bg-light border-end-0"><i class="fas fa-search text-muted"></i></span>
-                                <input type="search" id="on-leave-search-filter" class="form-control border-start-0" placeholder="Search on leave...">
-                                <button id="on-leave-filter-toggle-button" class="btn btn-light border" type="button" aria-label="Additional Filters" aria-expanded="false" aria-controls="on-leave-filter-panel">
-                                    <i class="fas fa-sliders-h"></i>
-                                </button>
-                            </div>
-                        </div>
+                    <div class="lv-overview-toolbar-controls">
+                        <label class="lv-overview-search" for="on-leave-search-filter">
+                            <i class="fas fa-search" aria-hidden="true"></i>
+                            <input type="search" id="on-leave-search-filter" placeholder="Search on leave..." autocomplete="off">
+                        </label>
+                        <button id="on-leave-filter-toggle-button" class="erp-btn erp-btn--ghost lv-overview-filter-toggle" type="button" aria-expanded="false" aria-controls="on-leave-filter-panel">
+                            <i class="fas fa-sliders-h" aria-hidden="true"></i><span><?= lang('Hr.filters') ?></span>
+                        </button>
                     </div>
 
-                    <div id="on-leave-filter-panel" class="d-none position-absolute top-100 end-0 w-100 w-md-75 w-lg-50 mt-2" style="z-index: 10;">
-                        <div class="card shadow-lg">
+                    <div id="on-leave-filter-panel" class="d-none lv-overview-filter-panel">
+                        <div class="card lv-overview-filter-card">
                             <div class="card-body p-4">
                                 <h5 class="card-title mb-3"><?= lang('Hr.filterOptions') ?></h5>
                                 <div class="row g-3">
@@ -417,22 +406,20 @@ $userModel = new UserModel();
 
         <!-- Pending Requests Tab (Pending Only) -->
         <div class="tab-pane fade" id="pending-pane" role="tabpanel" aria-labelledby="pending-tab" tabindex="0">
-            <div class="col-md-16 pt-3 pb-3">
+            <div class="col-md-16 pt-3 pb-3 lv-overview-toolbar">
                 <div class="position-relative">
-                    <div class="d-flex justify-content-end">
-                        <div class="position-relative w-100 w-sm-50 w-lg-40">
-                            <div class="input-group">
-                                <span class="input-group-text bg-light border-end-0"><i class="fas fa-search text-muted"></i></span>
-                                <input type="search" id="pending-search-filter" class="form-control border-start-0" placeholder="Search pending requests...">
-                                <button id="pending-filter-toggle-button" class="btn btn-light border" type="button" aria-label="Additional Filters" aria-expanded="false" aria-controls="pending-filter-panel">
-                                    <i class="fas fa-sliders-h"></i>
-                                </button>
-                            </div>
-                        </div>
+                    <div class="lv-overview-toolbar-controls">
+                        <label class="lv-overview-search" for="pending-search-filter">
+                            <i class="fas fa-search" aria-hidden="true"></i>
+                            <input type="search" id="pending-search-filter" placeholder="Search pending requests..." autocomplete="off">
+                        </label>
+                        <button id="pending-filter-toggle-button" class="erp-btn erp-btn--ghost lv-overview-filter-toggle" type="button" aria-expanded="false" aria-controls="pending-filter-panel">
+                            <i class="fas fa-sliders-h" aria-hidden="true"></i><span><?= lang('Hr.filters') ?></span>
+                        </button>
                     </div>
 
-                    <div id="pending-filter-panel" class="d-none position-absolute top-100 end-0 w-100 w-md-75 w-lg-50 mt-2" style="z-index: 10;">
-                        <div class="card shadow-lg">
+                    <div id="pending-filter-panel" class="d-none lv-overview-filter-panel">
+                        <div class="card lv-overview-filter-card">
                             <div class="card-body p-4">
                                 <h5 class="card-title mb-3"><?= lang('Hr.filterOptions') ?></h5>
                                 <div class="row g-3">
@@ -514,21 +501,19 @@ $userModel = new UserModel();
         <!-- Leave Plan Tab -->
        <!-- Leave Plan Tab -->
         <div class="tab-pane fade" id="leave-plan-pane" role="tabpanel" aria-labelledby="leave-plan-tab" tabindex="0">
-            <div class="col-md-16 pt-3 pb-3">
+            <div class="col-md-16 pt-3 pb-3 lv-overview-toolbar">
                 <div class="position-relative">
-                    <div class="d-flex justify-content-end">
-                        <div class="position-relative w-100 w-sm-50 w-lg-40">
-                            <div class="input-group">
-                                <span class="input-group-text bg-light border-end-0"><i class="fas fa-search text-muted"></i></span>
-                                <input type="search" id="leave-plan-search-filter" class="form-control border-start-0" placeholder="Search leave plans...">
-                                <button id="leave-plan-filter-toggle-button" class="btn btn-light border" type="button" aria-label="Additional Filters" aria-expanded="false" aria-controls="leave-plan-filter-panel">
-                                    <i class="fas fa-sliders-h"></i>
-                                </button>
-                            </div>
-                        </div>
+                    <div class="lv-overview-toolbar-controls">
+                        <label class="lv-overview-search" for="leave-plan-search-filter">
+                            <i class="fas fa-search" aria-hidden="true"></i>
+                            <input type="search" id="leave-plan-search-filter" placeholder="Search leave plans..." autocomplete="off">
+                        </label>
+                        <button id="leave-plan-filter-toggle-button" class="erp-btn erp-btn--ghost lv-overview-filter-toggle" type="button" aria-expanded="false" aria-controls="leave-plan-filter-panel">
+                            <i class="fas fa-sliders-h" aria-hidden="true"></i><span><?= lang('Hr.filters') ?></span>
+                        </button>
                     </div>
-                    <div id="leave-plan-filter-panel" class="d-none position-absolute top-100 end-0 w-100 w-md-75 w-lg-50 mt-2" style="z-index: 10;">
-                        <div class="card shadow-lg">
+                    <div id="leave-plan-filter-panel" class="d-none lv-overview-filter-panel">
+                        <div class="card lv-overview-filter-card">
                             <div class="card-body p-4">
                                 <h5 class="card-title mb-3"><?= lang('Hr.filterOptions') ?></h5>
                                 <div class="row g-3">
@@ -1115,10 +1100,17 @@ $userModel = new UserModel();
             };
             const formatDate = value => new Intl.DateTimeFormat(undefined, { year: 'numeric', month: 'short', day: 'numeric' }).format(parseLocalDate(value));
             const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' })[character]);
+            const leaveStatusLabels = {
+                draft: <?= json_encode(lang('Hr.statusDraft'), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>,
+                pending: <?= json_encode(lang('Hr.pending'), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>,
+                approved: <?= json_encode(lang('Hr.approved'), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>,
+                rejected: <?= json_encode(lang('Hr.statusRejected'), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>,
+            };
+            const leaveStatusTones = { draft: 'gray', pending: 'amber', approved: 'green', rejected: 'red' };
 
             leaves.forEach((leave, index) => {
                 const status = String(leave.status || '').toLowerCase();
-                if (!['approved', 'pending'].includes(status) || !leave.start_date || !leave.end_date) return;
+                if (!status || !leave.start_date || !leave.end_date) return;
 
                 const requestKey = String(leave.id || leave.hash_id || `${leave.employee_id}-${leave.start_date}-${leave.end_date}-${leave.leave_type_id}-${index}`);
                 if (uniqueLeaveRequests.has(requestKey)) return;
@@ -1133,8 +1125,8 @@ $userModel = new UserModel();
                     name: employees[leave.employee_id] || 'Unknown employee',
                     leaveType: leaveTypes[leave.leave_type_id] || 'Leave request',
                     status,
-                    statusLabel: status === 'approved' ? <?= json_encode(lang('Hr.approved'), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?> : <?= json_encode(lang('Hr.pending'), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>,
-                    statusTone: status === 'approved' ? 'green' : 'amber',
+                    statusLabel: leaveStatusLabels[status] || status.charAt(0).toUpperCase() + status.slice(1),
+                    statusTone: leaveStatusTones[status] || 'gray',
                     startDate: String(leave.start_date).slice(0, 10),
                     endDate: String(leave.end_date).slice(0, 10),
                     daysNeeded: leave.days_needed ?? '',
@@ -1179,12 +1171,15 @@ $userModel = new UserModel();
                     const period = request.startDate === request.endDate
                         ? formatDate(request.startDate)
                         : `${formatDate(request.startDate)} – ${formatDate(request.endDate)}`;
+                    const employeeName = request.url
+                        ? `<a class="lv-overview-heatmap-person" href="${escapeHtml(request.url)}">${escapeHtml(request.name)}</a>`
+                        : `<strong>${escapeHtml(request.name)}</strong>`;
                     html += `<div class="lv-overview-heatmap-entry">
                         <div class="lv-overview-heatmap-entry-main">
-                            <strong>${escapeHtml(request.name)}</strong>
+                            ${employeeName}
                             <small>${escapeHtml(request.leaveType)} · ${escapeHtml(period)}${request.daysNeeded !== '' ? ` · ${escapeHtml(request.daysNeeded)} days` : ''}</small>
                         </div>
-                        <span class="lv-overview-status is-${escapeHtml(request.status)}">${request.status === 'approved' ? 'On leave' : 'Pending'}</span>
+                        <span class="lv-overview-status is-${escapeHtml(request.statusTone)}">${escapeHtml(request.statusLabel)}</span>
                     </div>`;
                 });
                 heatmapDetailsEl.innerHTML = html;
@@ -1212,7 +1207,7 @@ $userModel = new UserModel();
                         }
                         const count = uniqueEmployeesForDay(dailyEvents[key] || []).size;
                         const level = activityLevel(count, maxDailyHeadcount);
-                        const label = `${count} ${count === 1 ? 'employee' : 'employees'} on leave or pending on ${key}. Select for details.`;
+                        const label = `${count} ${count === 1 ? 'employee' : 'employees'} with leave requests on ${key}. Select for details.`;
                         cells += `<button type="button" class="lv-overview-heatmap-cell" data-level="${level}" data-day="${key}" title="${escapeHtml(label)}" aria-label="${escapeHtml(label)}" aria-pressed="false"></button>`;
                     }
 

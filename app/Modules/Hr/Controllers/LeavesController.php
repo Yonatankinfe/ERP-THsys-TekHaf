@@ -5,6 +5,7 @@ namespace App\Modules\Hr\Controllers;
 use Config\Services;
 use CodeIgniter\HTTP\RedirectResponse;
 use App\Modules\Hr\Entities\Leave;
+use App\Modules\Hr\Constants\LeaveConstants;
 use App\Modules\Company\Models\LeaveTypeModel;
 use Bonfire\Core\AdminController;
 use App\Modules\Hr\Models\LeaveBalanceModel;
@@ -18,6 +19,8 @@ use App\Modules\Documents\Models\DocumentsModel;
 use App\Modules\Hr\Models\DocumentTypeModel;
 use App\Modules\Hr\Models\LeavePlanModel;
 use App\Modules\Hr\Models\LeaveBalanceYearlyModel;
+use App\Modules\Hr\Services\LeaveService;
+use App\Modules\Hr\Services\LeaveBalanceService;
 use App\Modules\Hr\Models\LeavePlanDateModel;
 use App\Modules\Hr\Models\PositionsModel;
 use Psr\Log\LoggerInterface;
@@ -55,6 +58,12 @@ class LeavesController extends AdminController
      * @var LeaveActivitiesModel
      */
     protected $leaveActivitiesModel;
+
+    /** @var LeaveService */
+    protected $leaveService;
+
+    /** @var LeaveBalanceService */
+    protected $leaveBalanceService;
     
     /**
      * Leave balance model instance
@@ -198,6 +207,21 @@ class LeavesController extends AdminController
         $this->positionsModel = new PositionsModel();
         $this->holidaysModel = new HolidaysModel();
         $this->workSettingsModel = new CompanyWorkSettingsModel();
+        $this->leaveService = new LeaveService(
+            $this->leavesModel,
+            $this->leaveBalanceModel,
+            $this->leaveBalanceYearlyModel,
+            $this->leaveTypeModel,
+            $this->documentsModel,
+            $this->leaveActivitiesModel,
+            $this->userModel
+        );
+        $this->leaveBalanceService = new LeaveBalanceService(
+            $this->leaveBalanceModel,
+            $this->leaveBalanceYearlyModel,
+            $this->leaveTypeModel,
+            $this->employeesModel
+        );
         $this->adminLink = site_url(ADMIN_AREA . '/hr/leaves/');
     }
 
@@ -214,29 +238,22 @@ class LeavesController extends AdminController
      * @param string|null $comment
      * @return void
      */
-    private function recordLeaveActivity($leave, string $action, ?string $fromStatus = null, ?string $toStatus = null, ?string $comment = null): void
-    {
-        try {
-            $leaveId = is_object($leave) ? (int) ($leave->id ?? 0) : (int) $leave;
-
-            if ($leaveId <= 0) {
-                return;
-            }
-
-            $userId    = auth()->user()->id ?? null;
-            $userName  = $userId ? $this->userModel->getUserFullName($userId) : null;
-
-            $this->leaveActivitiesModel->recordActivity($leaveId, [
-                'action'            => $action,
-                'from_status'       => $fromStatus,
-                'to_status'         => $toStatus,
-                'performed_by'      => $userId,
-                'performed_by_name' => $userName ?: null,
-                'comment'           => ($comment !== null && $comment !== '') ? $comment : null,
-            ]);
-        } catch (\Throwable $e) {
-            log_message('error', 'Failed to record leave activity: ' . $e->getMessage());
-        }
+    private function recordLeaveActivity(
+        $leave,
+        string $action,
+        ?string $fromStatus = null,
+        ?string $toStatus = null,
+        ?string $comment = null
+    ): void {
+        $userId = auth()->user()->id ?? null;
+        $this->leaveService->recordActivity(
+            $leave,
+            $action,
+            $fromStatus,
+            $toStatus,
+            $comment,
+            $userId !== null ? (int) $userId : null
+        );
     }
 
     /**
@@ -270,18 +287,18 @@ class LeavesController extends AdminController
             ? $this->employeesModel->getEmployeeByUserId($currentUserId)
             : null;
         $currentEmployeeId = (int) ($viewerEmployee->id ?? 0);
-        $status = strtolower((string) ($leave->status ?? 'draft'));
+        $status = strtolower((string) ($leave->status ?? LeaveConstants::STATUS_DRAFT));
 
         $isOwn = (int) ($leave->employee_id ?? 0) === $currentEmployeeId;
         $isDesignatedApprover = $currentUserId > 0
             && (int) ($leave->approver_id ?? 0) === $currentUserId;
 
-        $isGeneralManager = $viewerUser && $viewerUser->inGroup('general_manager');
-        $isSuperAdmin = $viewerUser && $viewerUser->inGroup('superadmin');
-        $isAdmin = $viewerUser && $viewerUser->inGroup('admin');
-        $isCeo = $viewerUser && $viewerUser->inGroup('ceo');
-        $isHrManager = $viewerUser && $viewerUser->inGroup('hr_manager');
-        $hasAllAccess = $viewerUser && $viewerUser->can('leaves.all_access');
+        $isGeneralManager = $viewerUser && $viewerUser->inGroup(LeaveConstants::GROUP_GENERAL_MANAGER);
+        $isSuperAdmin = $viewerUser && $viewerUser->inGroup(LeaveConstants::GROUP_SUPERADMIN);
+        $isAdmin = $viewerUser && $viewerUser->inGroup(LeaveConstants::GROUP_ADMIN);
+        $isCeo = $viewerUser && $viewerUser->inGroup(LeaveConstants::GROUP_CEO);
+        $isHrManager = $viewerUser && $viewerUser->inGroup(LeaveConstants::GROUP_HR_MANAGER);
+        $hasAllAccess = $viewerUser && $viewerUser->can(LeaveConstants::PERMISSION_ALL_ACCESS);
         $fullControlGroup = $isSuperAdmin || $isAdmin || $isCeo || $isHrManager || $isGeneralManager;
 
         $ownDepartment = $currentEmployeeId > 0
@@ -298,10 +315,10 @@ class LeavesController extends AdminController
             'status' => $status,
             'isOwn' => $isOwn,
             'isApprover' => $isDesignatedApprover,
-            'canApproveReject' => $status === 'pending' && ($isLevelA || $isLevelB || $isLevelC),
-            'canBackToDraft' => $status === 'pending' && ($isLevelA || $isLevelB),
-            'canRequest' => $isOwn && $status === 'draft',
-            'canEdit' => $isOwn && $status === 'draft',
+            'canApproveReject' => $status === LeaveConstants::STATUS_PENDING && ($isLevelA || $isLevelB || $isLevelC),
+            'canBackToDraft' => $status === LeaveConstants::STATUS_PENDING && ($isLevelA || $isLevelB),
+            'canRequest' => $isOwn && $status === LeaveConstants::STATUS_DRAFT,
+            'canEdit' => $isOwn && $status === LeaveConstants::STATUS_DRAFT,
         ];
     }
 
@@ -316,7 +333,7 @@ class LeavesController extends AdminController
      */
     public function list()
     {
-        if (!auth()->user()->can('leaves.list')) {
+        if (!auth()->user()->can(LeaveConstants::PERMISSION_LIST)) {
             return redirect()->to(ADMIN_AREA)->with('error', lang('Bonfire.notAuthorized'));
         }
 
@@ -378,7 +395,7 @@ class LeavesController extends AdminController
      */
     public function getLeaveRequestsData()
     {
-        if (! auth()->user()->can('leaves.list')) {
+        if (! auth()->user()->can(LeaveConstants::PERMISSION_LIST)) {
             return $this->response->setJSON(['data' => []])->setStatusCode(403);
         }
 
@@ -399,7 +416,10 @@ class LeavesController extends AdminController
                 $leaveTypeNames[$leaveType->id] = $leaveType->name;
             }
         }
-        if ($user->inGroup('general_manager') || $user->can('leaves.all_access')) {
+        if (
+            $user->inGroup(LeaveConstants::GROUP_GENERAL_MANAGER)
+            || $user->can(LeaveConstants::PERMISSION_ALL_ACCESS)
+        ) {
             $requestName = $this->leavesModel->getAllLeavesForPrivilegedUser($employee->id);
         } else {
             $requestName = $this->leavesModel->getPendingRequestsWithDetails($user->id, $employee->id);
@@ -440,17 +460,17 @@ class LeavesController extends AdminController
             $allRows[$hash] = $item;
         }
 
-        $isFullControl = $user->inGroup('superadmin')
-            || $user->inGroup('admin')
-            || $user->inGroup('ceo')
-            || $user->inGroup('hr_manager')
-            || $user->inGroup('general_manager');
-        $hasAllAccess = $user->can('leaves.all_access');
+        $isFullControl = $user->inGroup(LeaveConstants::GROUP_SUPERADMIN)
+            || $user->inGroup(LeaveConstants::GROUP_ADMIN)
+            || $user->inGroup(LeaveConstants::GROUP_CEO)
+            || $user->inGroup(LeaveConstants::GROUP_HR_MANAGER)
+            || $user->inGroup(LeaveConstants::GROUP_GENERAL_MANAGER);
+        $hasAllAccess = $user->can(LeaveConstants::PERMISSION_ALL_ACCESS);
         $isDepartmentHead = ! empty($this->departmentsModel->getEmployeeDepartment($employee->id));
         $rows = [];
 
         foreach ($allRows as $leaveItem) {
-            $status = strtolower((string) ($leaveItem->status ?? 'draft'));
+            $status = strtolower((string) ($leaveItem->status ?? LeaveConstants::STATUS_DRAFT));
             $isOwn = (bool) $leaveItem->_is_own;
             $isDesignatedApprover = isset($leaveItem->approver_id)
                 && (int) $leaveItem->approver_id === (int) $user->id;
@@ -458,9 +478,9 @@ class LeavesController extends AdminController
             $isLevelB = ! $isOwn && $hasAllAccess && $isDesignatedApprover;
             $isLevelC = ! $isOwn && ! $isFullControl && ! $isDepartmentHead
                 && ! $hasAllAccess && $isDesignatedApprover;
-            $canApproveReject = $status === 'pending' && ($isLevelA || $isLevelB || $isLevelC);
-            $canBackToDraft = $status === 'pending' && ($isLevelA || $isLevelB);
-            $canEditDraft = $isOwn && $status === 'draft';
+            $canApproveReject = $status === LeaveConstants::STATUS_PENDING && ($isLevelA || $isLevelB || $isLevelC);
+            $canBackToDraft = $status === LeaveConstants::STATUS_PENDING && ($isLevelA || $isLevelB);
+            $canEditDraft = $isOwn && $status === LeaveConstants::STATUS_DRAFT;
             $hash = (string) $leaveItem->hash_id;
 
             $rows[] = [
@@ -503,7 +523,12 @@ class LeavesController extends AdminController
         $startDateFilter = $validDate($startDateFilter);
         $endDateFilter = $validDate($endDateFilter);
         $requestedDateFilter = $validDate($requestedDateFilter);
-        $validStatuses = ['draft', 'pending', 'approved', 'rejected'];
+        $validStatuses = [
+            LeaveConstants::STATUS_DRAFT,
+            LeaveConstants::STATUS_PENDING,
+            LeaveConstants::STATUS_APPROVED,
+            LeaveConstants::STATUS_REJECTED,
+        ];
         if (! in_array($statusFilter, $validStatuses, true)) {
             $statusFilter = '';
         }
@@ -569,8 +594,8 @@ class LeavesController extends AdminController
             $leaveRequest = [];
             $requestName = [];
         } else {
-            $isGeneralManager = auth()->user()->inGroup('general_manager');
-            $haveAllAccess = auth()->user()->can('leaves.all_access');
+            $isGeneralManager = auth()->user()->inGroup(LeaveConstants::GROUP_GENERAL_MANAGER);
+            $haveAllAccess = auth()->user()->can(LeaveConstants::PERMISSION_ALL_ACCESS);
             $isDepartmentHead = ! empty($this->departmentsModel->getEmployeeDepartment($employee->id));
 
             if ($isGeneralManager || $haveAllAccess) {
@@ -580,9 +605,15 @@ class LeavesController extends AdminController
                 $requestName = $allLeaves;
             } else {
                 // Regular employees and supervisors see their own requests plus requests assigned to them.
-                $approverRequest = $this->leavesModel->getRequestsForApprover($userId, ['pending', 'approved']);
+                $approverRequest = $this->leavesModel->getRequestsForApprover(
+                    $userId,
+                    [LeaveConstants::STATUS_PENDING, LeaveConstants::STATUS_APPROVED]
+                );
                 $requestName = $this->leavesModel->getPendingRequestsWithDetails($userId, $employee->id);
-                $leaveRequest = $this->leavesModel->getRequestsForApprover($userId, ['pending', 'approved']);
+                $leaveRequest = $this->leavesModel->getRequestsForApprover(
+                    $userId,
+                    [LeaveConstants::STATUS_PENDING, LeaveConstants::STATUS_APPROVED]
+                );
             }
         }
     
@@ -1086,7 +1117,10 @@ class LeavesController extends AdminController
     protected function getRequestCounts($employeeId): array
     {
         $totalPendingRequest = $this->leavesModel->countPendingRequestsForEmployee($employeeId);
-        $totalRequest = $this->leavesModel->countRequestsForEmployee($employeeId, ['pending', 'approved']);
+        $totalRequest = $this->leavesModel->countRequestsForEmployee(
+            $employeeId,
+            [LeaveConstants::STATUS_PENDING, LeaveConstants::STATUS_APPROVED]
+        );
         
         return [
             'totalPendingRequest' => $totalPendingRequest,
@@ -1105,7 +1139,7 @@ class LeavesController extends AdminController
      */
     public function create()
     {
-        if (! auth()->user()->can('leaves.create')) {
+        if (! auth()->user()->can(LeaveConstants::PERMISSION_CREATE)) {
             return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
         }
 
@@ -1221,11 +1255,11 @@ class LeavesController extends AdminController
         }
     }
 
-        $morningLeave   = $this->leaveTypeModel->getAnnualLeaveTypeByCode('ML');
-        $marriageLeave  = $this->leaveTypeModel->getAnnualLeaveTypeByCode('MA');
+        $morningLeave   = $this->leaveTypeModel->getAnnualLeaveTypeByCode(LeaveConstants::TYPE_CODE_MORNING);
+        $marriageLeave  = $this->leaveTypeModel->getAnnualLeaveTypeByCode(LeaveConstants::TYPE_CODE_MARRIAGE);
         $leaveBalance   = $this->leaveBalanceModel->getLatestBalanceForEmployee($employee->id);
 
-        $annualLeaveType   = $this->leaveTypeModel->getAnnualLeaveTypeByCode('AN');
+        $annualLeaveType   = $this->leaveTypeModel->getAnnualLeaveTypeByCode(LeaveConstants::TYPE_CODE_ANNUAL);
         $showRenewalButton = false;
         if ($annualLeaveType && $leaveBalance) {
             $showRenewalButton = $this->leavesModel->checkRenewalEligibility(
@@ -1323,7 +1357,7 @@ class LeavesController extends AdminController
      * Process leave balance renewal request submission
      * 
      * This method handles the submission of a leave balance renewal request.
-     * It updates the status of the specified leave balance to 'pending'
+     * It updates the status of the specified leave balance to pending.
      * and triggers the approval workflow for the renewal.
      *
      * @param string $hash_id The hash ID of the leave balance
@@ -1337,8 +1371,7 @@ class LeavesController extends AdminController
             return redirect()->to($this->adminLink)->with('error', lang('Hr.leaveBalanceNotFound'));
         }
 
-        // Update the status to "pending"
-        $this->leaveBalanceModel->updateBalanceStatus($hash_id, 'pending');
+        $this->leaveBalanceService->submitBalanceRenewal($hash_id);
 
         return redirect()->to($this->adminLink)->with('message', 'Leave balance status updated to pending.');
     }
@@ -1412,7 +1445,7 @@ class LeavesController extends AdminController
             'reason'           => $this->request->getPost('reason'),
             'kebele_wereda'    => $this->request->getPost('kebele_wereda'),
             'house_number'     => $this->request->getPost('house_number'),
-            'status'           => 'draft',
+            'status'           => LeaveConstants::STATUS_DRAFT,
             'approver_id'      => $this->request->getPost('approver_employee_number'),
             'updated_by'       => $userId,
         ];
@@ -1452,7 +1485,7 @@ class LeavesController extends AdminController
         if ($isHtmx) {
             echo alert('primary', lang('Hr.leaveRequestSaveToDraft'));
 
-            $this->recordLeaveActivity($leaveId, 'created', null, 'draft');
+            $this->recordLeaveActivity($leaveId, LeaveConstants::ACTIVITY_CREATED, null, LeaveConstants::STATUS_DRAFT);
 
             echo '<script>
                 setTimeout(() => {
@@ -1463,7 +1496,7 @@ class LeavesController extends AdminController
             exit(); // Important – stop output here for HTMX
         }
 
-        $this->recordLeaveActivity($leaveId, 'created', null, 'draft');
+        $this->recordLeaveActivity($leaveId, LeaveConstants::ACTIVITY_CREATED, null, LeaveConstants::STATUS_DRAFT);
 
         // Regular (non-HTMX) fallback
         return redirect()->to($this->adminLink)->with('message', lang('Hr.leaveRequestSaveToDraft'));
@@ -1480,7 +1513,7 @@ class LeavesController extends AdminController
      * @return \CodeIgniter\HTTP\Response
      */
     public function createPlan() {
-        if (! auth()->user()->can('leaves.create')) {
+        if (! auth()->user()->can(LeaveConstants::PERMISSION_CREATE)) {
             return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
         }
 
@@ -1659,7 +1692,7 @@ class LeavesController extends AdminController
      */
     public function approvalForm($hash_id)
     {
-        if (! auth()->user()->can('leaves.create')) {
+        if (! auth()->user()->can(LeaveConstants::PERMISSION_CREATE)) {
             return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
         }
 
@@ -1736,12 +1769,10 @@ class LeavesController extends AdminController
             return redirect()->to($this->adminLink)->with('error', lang('Hr.leaveNotFound'));
         }
 
-        // Update the leave status to 'pending'
-        $updated = $this->leavesModel->updateToPending($hash_id);
+        // Submit the leave request through the workflow service.
+        $updated = $this->leaveService->submit($leave, (int) auth()->user()->id);
 
         if ($updated) {
-            $this->recordLeaveActivity($leave, 'submitted', 'draft', 'pending');
-
             $redirectUrl = $this->showRedirectUrl($hash_id);
 
             if ($isHtmx) {
@@ -1777,12 +1808,15 @@ class LeavesController extends AdminController
      */
     public function showAll()
     {
-        if (! auth()->user()->can('leaves.create')) {
+        if (! auth()->user()->can(LeaveConstants::PERMISSION_CREATE)) {
             return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
         }
 
         // Fetch all leaves for pending and approved statuses
-        $leaves = $this->leavesModel->getLeavesByStatuses(['approved', 'pending']);
+        $leaves = $this->leavesModel->getLeavesByStatuses([
+            LeaveConstants::STATUS_APPROVED,
+            LeaveConstants::STATUS_PENDING,
+        ]);
         
         // Fetch active leave plans and their dates
         $plan = $this->leavePlanModel->findAll();
@@ -1799,10 +1833,13 @@ class LeavesController extends AdminController
         }
         
         // Compute leave counts per type for pending + approved (with join)
-        $leaveCounts = $this->leavesModel->getLeaveCountsByType(['approved', 'pending']);
+        $leaveCounts = $this->leavesModel->getLeaveCountsByType([
+            LeaveConstants::STATUS_APPROVED,
+            LeaveConstants::STATUS_PENDING,
+        ]);
         
         // For chart: Compute leave counts only for approved
-        $chartCounts = $this->leavesModel->getLeaveCountsByType(['approved']);
+        $chartCounts = $this->leavesModel->getLeaveCountsByType([LeaveConstants::STATUS_APPROVED]);
         $leaveCountsForChart = [];
         foreach ($chartCounts as $count) {
             $leaveCountsForChart[$count->name] = (int)$count->count;
@@ -1866,7 +1903,7 @@ class LeavesController extends AdminController
      */
     public function rejectedForm($hash_id)
     {
-        if (! auth()->user()->can('leaves.create')) {
+        if (! auth()->user()->can(LeaveConstants::PERMISSION_CREATE)) {
             return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
         }
 
@@ -2085,7 +2122,7 @@ class LeavesController extends AdminController
             'reason'        => $this->request->getPost('reason'),
             'kebele_wereda' => $this->request->getPost('kebele_wereda'),
             'house_number'  => $this->request->getPost('house_number'),
-            'status'        => 'draft',
+            'status'        => LeaveConstants::STATUS_DRAFT,
             'approver_id'   => $this->request->getPost('approver_employee_number'),
             'updated_by'    => $userId,
         ];
@@ -2098,7 +2135,12 @@ class LeavesController extends AdminController
             return redirect()->to($this->adminLink)->with('error', lang('Hr.leaveRequestFailed'));
         }
 
-        $this->recordLeaveActivity($leave, 'edited', 'draft', 'draft');
+        $this->recordLeaveActivity(
+            $leave,
+            LeaveConstants::ACTIVITY_EDITED,
+            LeaveConstants::STATUS_DRAFT,
+            LeaveConstants::STATUS_DRAFT
+        );
 
         // SUCCESS
         $redirectUrl = $this->showRedirectUrl($hash_id);
@@ -2232,7 +2274,7 @@ class LeavesController extends AdminController
     public function requestForm($hash_id)
     {
         // Check authorization
-        if (!auth()->user()->can('leaves.create')) {
+        if (!auth()->user()->can(LeaveConstants::PERMISSION_CREATE)) {
             return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
         }
 
@@ -2305,7 +2347,7 @@ class LeavesController extends AdminController
         $currentUrl = $this->adminLink . ($leaveId ?: 'new');
 
         // Check authorization
-        if (!auth()->user()->can('leaves.edit')) {
+        if (!auth()->user()->can(LeaveConstants::PERMISSION_EDIT)) {
             return redirect()->to($currentUrl)->with('error', lang('Bonfire.notAuthorized'));
         }
 
@@ -2331,7 +2373,7 @@ class LeavesController extends AdminController
         $isHtmx = $this->request->getHeaderLine('HX-Request') === 'true';
 
         // Check authorization
-        if (!auth()->user()->can('leaves.create')) {
+        if (!auth()->user()->can(LeaveConstants::PERMISSION_CREATE)) {
             if ($isHtmx) {
                 echo alert('danger', lang('Bonfire.notAuthorized'));
                 exit();
@@ -2355,10 +2397,10 @@ class LeavesController extends AdminController
         }
 
         // Add new balance through model
-        $result = $this->leaveBalanceModel->addNewBalanceForEmployee(
+        $result = $this->leaveBalanceService->addOpeningBalance(
             $employee,
             $this->request->getPost(),
-            auth()->user()->id
+            (int) auth()->user()->id
         );
 
         $editUrl = $this->adminLink . 'addLeaveBalance';
@@ -2405,7 +2447,7 @@ class LeavesController extends AdminController
     public function addBalance($hashId)
     {
         // Check authorization
-        if (!auth()->user()->can('leaves.create')) {
+        if (!auth()->user()->can(LeaveConstants::PERMISSION_CREATE)) {
             return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
         }
 
@@ -2440,12 +2482,7 @@ class LeavesController extends AdminController
     public function requestLeaveBalance()
     {
         $users = $this->userModel->findAll();
-        // Get comprehensive leave balance data through model
-        $data = $this->leaveBalanceModel->getLeaveBalanceDashboardData(
-            $this->leaveTypeModel,
-            $this->employeesModel,
-            $users
-        );
+        $data = $this->leaveBalanceService->getBalanceDashboardData($users);
 
         helper('form');
 
@@ -2461,7 +2498,7 @@ class LeavesController extends AdminController
     public function approvalRequestForm($hash_id)
     {
         // Check authorization
-        if (!auth()->user()->can('leaves.create')) {
+        if (!auth()->user()->can(LeaveConstants::PERMISSION_CREATE)) {
             return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
         }
 
@@ -2498,8 +2535,7 @@ class LeavesController extends AdminController
             return redirect()->back()->with('error', 'Leave request not found.');
         }
 
-        // Approve renewal through model
-        if ($this->leaveBalanceModel->approveRenewalRequest($leaveBalance)) {
+        if ($this->leaveBalanceService->approveRenewal($leaveBalance)) {
             return redirect()->to($this->adminLink . 'requestLeaveBalance')
                 ->with('message', lang('Hr.successfullApproved'));
         }
@@ -2523,8 +2559,7 @@ class LeavesController extends AdminController
             ]);
         }
 
-        // Process bulk renewal through model
-        $result = $this->leaveBalanceModel->processBulkRenewal(
+        $result = $this->leaveBalanceService->processBulkRenewal(
             $this->request->getPost('rows') ?? []
         );
 
@@ -2540,7 +2575,7 @@ class LeavesController extends AdminController
     public function rejectRequestForm($hash_id)
     {
         // Check authorization
-        if (!auth()->user()->can('leaves.create')) {
+        if (!auth()->user()->can(LeaveConstants::PERMISSION_CREATE)) {
             return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
         }
 
@@ -2574,10 +2609,16 @@ class LeavesController extends AdminController
      */
     private function canEditLeave(object $leave): bool
     {
-        $restrictedStatuses = ['approved', 'rejected', 'pending', 'ceo_pending', 'hr_pending'];
+        $restrictedStatuses = [
+            LeaveConstants::STATUS_APPROVED,
+            LeaveConstants::STATUS_REJECTED,
+            LeaveConstants::STATUS_PENDING,
+            LeaveConstants::STATUS_CEO_PENDING,
+            LeaveConstants::STATUS_HR_PENDING,
+        ];
         
         if (in_array($leave->approval_status ?? $leave->status, $restrictedStatuses)) {
-            return auth()->user()->inGroup('superadmin');
+            return auth()->user()->inGroup(LeaveConstants::GROUP_SUPERADMIN);
         }
         
         return true;
@@ -2666,8 +2707,7 @@ class LeavesController extends AdminController
             return redirect()->back()->with('error', 'Leave request not found.');
         }
 
-        // Reject renewal request through model
-        if ($this->leaveBalanceModel->rejectRenewalRequest($leaveBalance)) {
+        if ($this->leaveBalanceService->rejectRenewal($leaveBalance)) {
             return redirect()->to($this->adminLink . 'requestLeaveBalance')
                 ->with('message', lang('Hr.successfullRejected'));
         }
@@ -2815,7 +2855,7 @@ class LeavesController extends AdminController
         $isHtmx = $this->request->getHeaderLine('HX-Request') === 'true';
 
         // Check authorization (matches the pattern used in addNewBalance)
-        if (!auth()->user()->can('leaves.edit')) {
+        if (!auth()->user()->can(LeaveConstants::PERMISSION_EDIT)) {
             if ($isHtmx) {
                 echo alert('danger', lang('Bonfire.notAuthorized'));
                 exit();
@@ -2874,41 +2914,25 @@ class LeavesController extends AdminController
                 ->with('error', $errorMsg);
         }
 
-        // 3. Prepare update data for the main leave_balances table
-        $updateData = [
-            'current_balance' => (float) $this->request->getPost('currentBalance'),
-            'note'            => trim($this->request->getPost('updateNote') ?? '')
-        ];
+        $result = $this->leaveBalanceService->updateBalance(
+            $leaveBalance,
+            $this->request->getPost(),
+            (int) auth()->user()->id
+        );
 
-        // 4. Perform the main update
-        $this->leaveBalanceModel->update($leaveBalance->id, $updateData);
-        $this->leaveBalanceYearlyModel->where('leave_balance_id', $leaveBalance->id)->delete();
-
-        $years   = $this->request->getPost('breakdown_year') ?? [];
-        $amounts = $this->request->getPost('breakdown_amount') ?? [];
-
-        if (is_array($years) && is_array($amounts)) {
-            $count = min(count($years), count($amounts));
-            for ($i = 0; $i < $count; $i++) {
-                $year   = (int) trim($years[$i] ?? 0);
-                $amount = (float) trim($amounts[$i] ?? 0);
-
-                // Basic sanity check (same range used in your JS)
-                if ($year >= 2000 && $year <= 2100 && $amount >= 0) {
-                    $this->leaveBalanceYearlyModel->createYearlyBalance(
-                        $leaveBalance->id,
-                        $year,
-                        $amount,
-                        null   
-                    );
-                }
+        if (! $result['success']) {
+            if ($isHtmx) {
+                echo alert('danger', $result['message']);
+                exit();
             }
+
+            return redirect()->back()->withInput()->with('error', $result['message']);
         }
 
         // SUCCESS
         if ($isHtmx) {
             // Matches your work experience / medical attachment / addNewBalance pattern exactly
-            echo alert('primary', "Leave balance and yearly breakdown successfully updated");
+            echo alert('primary', $result['message']);
 
             echo '<script>
                 setTimeout(() => {
@@ -2922,7 +2946,7 @@ class LeavesController extends AdminController
         // Non-HTMX fallback
         return redirect()
             ->to($editUrl)
-            ->with('message', "Leave balance and yearly breakdown successfully updated");
+            ->with('message', $result['message']);
     }
 
    /**
@@ -2946,19 +2970,9 @@ class LeavesController extends AdminController
             return redirect()->to($this->adminLink)->with('error', 'Leave not found.');
         }
 
-        // Approve leave through model
-        $result = $this->leavesModel->approveLeaveRequest(
-            $leave, 
-            auth()->user()->id,
-            $this->leaveBalanceModel,
-            $this->leaveTypeModel,
-            $this->documentsModel,
-            $this->leaveBalanceYearlyModel
-        );
+        $result = $this->leaveService->approve($leave, (int) auth()->user()->id);
 
         if ($result['success']) {
-            $this->recordLeaveActivity($leave, 'approved', 'pending', 'approved');
-
             $redirectUrl = $this->showRedirectUrl($hashId);
 
             if ($isHtmx) {
@@ -3004,10 +3018,7 @@ class LeavesController extends AdminController
             return redirect()->to($this->adminLink)->with('error', 'Leave not found.');
         }
 
-        // Reject leave through model
-        if ($this->leavesModel->rejectLeave($leave)) {
-            $this->recordLeaveActivity($leave, 'rejected', 'pending', 'rejected');
-
+        if ($this->leaveService->reject($leave, (int) auth()->user()->id)) {
             $redirectUrl = $this->showRedirectUrl($hashId);
 
             if ($isHtmx) {
@@ -3055,10 +3066,11 @@ class LeavesController extends AdminController
 
         $comment = $this->request->getPost('comment_back-to-draft');
 
-        // Revert to draft through model
-        if ($this->leavesModel->revertToDraft($leave, $comment, auth()->user()->id)) {
-            $this->recordLeaveActivity($leave, 'back_to_draft', 'pending', 'draft', $comment);
-
+        if ($this->leaveService->returnToDraft(
+            $leave,
+            $comment !== null ? (string) $comment : null,
+            (int) auth()->user()->id
+        )) {
             $redirectUrl = $this->showRedirectUrl($hashId);
 
             if ($isHtmx) {
@@ -3092,7 +3104,7 @@ class LeavesController extends AdminController
     public function delete(int $leaveId)
     {
         // Check authorization
-        if (!auth()->user()->can('leaves.delete')) {
+        if (!auth()->user()->can(LeaveConstants::PERMISSION_DELETE)) {
             return redirect()->back()->with('error', lang('Bonfire.notAuthorized'));
         }
 
@@ -3119,7 +3131,7 @@ class LeavesController extends AdminController
     public function deleteBatch()
     {
         // Check authorization
-        if (!auth()->user()->can('leaves.delete')) {
+        if (!auth()->user()->can(LeaveConstants::PERMISSION_DELETE)) {
             return redirect()->back()->with('error', lang('Bonfire.notAuthorized'));
         }
 

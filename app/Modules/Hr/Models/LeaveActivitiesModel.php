@@ -2,6 +2,7 @@
 
 namespace App\Modules\Hr\Models;
 
+use App\Modules\Hr\Constants\LeaveConstants;
 use CodeIgniter\Model;
 
 /**
@@ -66,7 +67,7 @@ class LeaveActivitiesModel extends Model
         $payload = [
             'hash_id'           => bin2hex(random_bytes(9)),
             'leave_id'          => $leaveId,
-            'action'            => $data['action'] ?? 'updated',
+            'action'            => $data['action'] ?? LeaveConstants::ACTIVITY_UPDATED,
             'from_status'       => $data['from_status'] ?? null,
             'to_status'         => $data['to_status'] ?? null,
             'performed_by'      => $data['performed_by'] ?? null,

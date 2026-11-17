@@ -18,16 +18,16 @@
                     <?= lang('Hr.applicationForm') ?>
                 </button>
 
-                <?php if (auth()->user()->inGroup('superadmin') ||
-                          auth()->user()->inGroup('admin') ||
-                          auth()->user()->inGroup('ceo') ||
-                          auth()->user()->inGroup('hr_manager') ||
-                          auth()->user()->inGroup('general_manager') ||
-                          auth()->user()->inGroup('hr_officer')): ?>
+                <?php if (auth()->user()->inGroup(\App\Modules\Hr\Constants\LeaveConstants::GROUP_SUPERADMIN) ||
+                          auth()->user()->inGroup(\App\Modules\Hr\Constants\LeaveConstants::GROUP_ADMIN) ||
+                          auth()->user()->inGroup(\App\Modules\Hr\Constants\LeaveConstants::GROUP_CEO) ||
+                          auth()->user()->inGroup(\App\Modules\Hr\Constants\LeaveConstants::GROUP_HR_MANAGER) ||
+                          auth()->user()->inGroup(\App\Modules\Hr\Constants\LeaveConstants::GROUP_GENERAL_MANAGER) ||
+                          auth()->user()->inGroup(\App\Modules\Hr\Constants\LeaveConstants::GROUP_HR_OFFICER)): ?>
                     <a href="<?= $adminLink . 'addLeaveBalance/' ?>" class="erp-btn erp-btn--ghost"><?= lang('Hr.manageBalance') ?></a>
                     <a href="<?= $adminLink . 'show/' ?>" class="erp-btn erp-btn--ghost"><?= lang('Hr.overview') ?></a>
                     <a href="<?= $adminLink . 'requestLeaveBalance' ?>" class="erp-btn erp-btn--ghost"><?= lang('Hr.renewal') ?></a>
-                <?php elseif (auth()->user()->can('leaves.all_access')): ?>
+                <?php elseif (auth()->user()->can(\App\Modules\Hr\Constants\LeaveConstants::PERMISSION_ALL_ACCESS)): ?>
                     <a href="<?= $adminLink . 'show/' ?>" class="erp-btn erp-btn--ghost"><?= lang('Hr.overview') ?></a>
                 <?php endif; ?>
             </div>
