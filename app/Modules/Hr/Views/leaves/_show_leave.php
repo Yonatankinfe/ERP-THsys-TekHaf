@@ -28,7 +28,7 @@ $leaveConstant = static function (string $name) use ($leaveConstantsClass) {
                     <?php
                         $status = strtolower((string) (($leave->status ?? null) ?: $leaveConstant('STATUS_DRAFT')));
                     ?>
-                    <div class="mb-3 overflow-auto" style="max-width: 100%;">
+                    <div class="mb-3 overflow-auto d-none" style="max-width: 100%;">
                         <ul class="odoo-stepper lv-odoo-stepper flex-nowrap" style="min-width: max-content;">
                             
                             <li class="step <?= $status === $leaveConstant('STATUS_DRAFT') ? 'active' : '' ?>">

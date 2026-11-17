@@ -181,7 +181,25 @@ $leaveCalendarStartMonth = date('Y-m-01', $currentLeaveStartTimestamp === false 
 
 <div class="lv-show-page">
 <!-- ════════════════ Hero: request identity ════════════════ -->
-<div class="card erp-card mb-4 lv-hero">
+
+        <div class="lv-hero-lower mb-3">
+            <!-- Keep the approval stepper aligned on the right of the employee summary. -->
+            <div class="lv-hero-stepper lv-odoo-stepper-wrap">
+                <ul class="odoo-stepper flex-nowrap lv-odoo-stepper" aria-label="<?= esc(lang('Hr.leaveStatus')) ?>">
+                    <li class="step <?= $status === $defaultLeaveStatus ? 'active' : '' ?>"><?= lang('Hr.statusDraft') ?></li>
+                    <li class="step <?= $status === \App\Modules\Hr\Constants\LeaveConstants::STATUS_PENDING ? 'active' : '' ?>"><?= lang('Hr.pending') ?></li>
+                    <?php if ($status === \App\Modules\Hr\Constants\LeaveConstants::STATUS_APPROVED): ?>
+                        <li class="step active"><?= lang('Hr.approved') ?></li>
+                    <?php elseif ($status === \App\Modules\Hr\Constants\LeaveConstants::STATUS_REJECTED): ?>
+                        <li class="step rejected"><?= lang('Hr.rejected') ?></li>
+                    <?php else: ?>
+                        <li class="step"><?= lang('Hr.approvalOrReject') ?></li>
+                    <?php endif; ?>
+                </ul>
+            </div>
+        </div>
+
+<div class="card erp-card mb-4 lv-hero0">
     <div class="card-body p-4">
         <div class="lv-hero-top">
             <div class="lv-hero-person">
@@ -216,22 +234,7 @@ $leaveCalendarStartMonth = date('Y-m-01', $currentLeaveStartTimestamp === false 
             </div>
         </div>
 
-        <div class="lv-hero-lower">
-            <!-- Keep the approval stepper aligned on the right of the employee summary. -->
-            <div class="lv-hero-stepper lv-odoo-stepper-wrap">
-                <ul class="odoo-stepper flex-nowrap lv-odoo-stepper" aria-label="<?= esc(lang('Hr.leaveStatus')) ?>">
-                    <li class="step <?= $status === $defaultLeaveStatus ? 'active' : '' ?>"><?= lang('Hr.statusDraft') ?></li>
-                    <li class="step <?= $status === \App\Modules\Hr\Constants\LeaveConstants::STATUS_PENDING ? 'active' : '' ?>"><?= lang('Hr.pending') ?></li>
-                    <?php if ($status === \App\Modules\Hr\Constants\LeaveConstants::STATUS_APPROVED): ?>
-                        <li class="step active"><?= lang('Hr.approved') ?></li>
-                    <?php elseif ($status === \App\Modules\Hr\Constants\LeaveConstants::STATUS_REJECTED): ?>
-                        <li class="step rejected"><?= lang('Hr.rejected') ?></li>
-                    <?php else: ?>
-                        <li class="step"><?= lang('Hr.approvalOrReject') ?></li>
-                    <?php endif; ?>
-                </ul>
-            </div>
-        </div>
+
     </div>
 </div>
 
