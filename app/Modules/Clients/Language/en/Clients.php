@@ -198,4 +198,24 @@ return [
     'cancel' => 'Cancel',
 
 
+    // Client form hints & placeholders (added for redesigned form)
+    'subGeneralInformation' => "The customer's registered identity and tax details.",
+    'subLocationDetails' => 'Geographic breakdown for billing, routing and follow-ups.',
+    'subContactDetails' => 'Who to reach for orders, invoices, and follow-ups.',
+    'subWebNotes' => 'Website and free-form remarks about this customer.',
+    'placeholderClientName' => 'Enter client name or person',
+    'placeholderClientTIN' => 'Enter TIN',
+    'placeholderClientCity' => 'Enter city',
+    'placeholderClientPlace' => 'Enter place',
+    'placeholderClientZone' => 'Enter zone',
+    'placeholderClientWereda' => 'Enter wereda',
+    'placeholderClientKebele' => 'Enter kebele',
+    'placeholderClientAddress' => 'Enter address',
+    'placeholderClientContactPerson' => 'Enter contact person',
+    'placeholderClientPhone' => 'Enter phone number',
+    'placeholderClientPhoneSecondary' => 'Enter secondary phone',
+    'placeholderClientEmail' => 'Enter email',
+    'placeholderClientWeb' => 'Enter website',
+    'placeholderClientNotes' => 'Enter notes',
+
 ];

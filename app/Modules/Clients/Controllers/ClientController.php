@@ -30,6 +30,23 @@ class ClientController extends AdminController
     protected $salesRepFirstName;
     protected $salesRepLastName;
 
+    private const FOLLOWED_VIEW_GROUPS = [
+        'admin', 'superadmin', 'manager', 'general_manager',
+        'general_management', 'marketing', 'customersupport', 'auditor',
+    ];
+
+    private const FOLLOWED_ALL_ACCESS_GROUPS = [
+        'admin', 'superadmin', 'manager', 'general_manager',
+        'general_management', 'marketing', 'customersupport',
+        'after_sales', 'auditor',
+    ];
+
+    private const UNFOLLOWED_ALL_ACCESS_GROUPS = [
+        'admin', 'superadmin', 'manager', 'general_manager',
+        'general_management', 'marketing', 'customersupport', 'auditor',
+    ];
+    
+
     protected $theme = 'Admin';
     protected $viewPrefix = 'App\Modules\Clients\Views\\';
     protected $modelPrefix = 'App\Modules\Clients\Models\\';
@@ -999,8 +1016,7 @@ public function save()
     /**
      *
      */
-    public function allClients()
-{
+    public function allClients() {
     $currentUser = auth()->user();
     $userId      = auth()->id();
 
@@ -1076,7 +1092,7 @@ public function save()
     // Both branches previously pointed at the same view name (dead check) —
     // confirm whether $this->render() already strips the layout for
     // HX-Request itself, or whether a dedicated partial view file is needed.
-    $view = $this->viewPrefix . '_all_customers_list';
+    $view = $this->viewPrefix . 'clients/_all_customers_list';
 
     return $this->render($view, [
         'client'            => $client,
@@ -1091,520 +1107,153 @@ public function save()
     ]);
 }
 
-    /*
-    
-    */
-    public function followedUpList()
-    {
-        $itsMe = auth()->user()->can('clients.list') && auth()->id() > 0;
-        $userId = auth()->id();
-        $currentUser = auth()->user();
-        $hasListPermission = $currentUser->can('clients.list');
-        $hasAllAccess      = $currentUser->can('clients.all_access');          
+  public function followedUpList() 
+  {
+    $user   = auth()->user();
+    $userId = auth()->id();
+    $itsMe  = $user->can('clients.list') && $userId > 0;
 
-        //$clientModel = model($this->modelPrefix . 'ClientModel');
+    if (!$itsMe && !$user->inGroup(...self::FOLLOWED_VIEW_GROUPS)) {
+        return redirect()
+            ->to(ADMIN_AREA)
+            ->with('error', lang('Bonfire.notAuthorized'));
+    }
 
-        $users = new UserModel();
-        $statusTrackerModel = new StatusTrackerModel();
+    $users = new UserModel();
 
-        $user = $users->find($userId);
+    $groups = cache()->remember('auth_groups_sorted', 300, function () {
         $groups = setting('AuthGroups.groups');
         asort($groups);
+        return $groups;
+    });
 
-        $agents = $users
+    $agents = cache()->remember('client_list_agents', 300, function () use ($users) {
+        return $users
             ->select('users.*')
             ->join('clients', 'clients.user_id = users.id', 'inner')
             ->where('clients.user_id >', 0)
             ->groupBy('users.id')
             ->orderBy('users.first_name', 'asc')
             ->findAll();
-        $user = $users->find($userId);
+    });
 
-        $filters = $this->request->getGet('filters') ?? [];
+    $filters = $this->request->getGet('filters');
+    $filters = is_array($filters) ? $filters : [];
 
-        //$clients = $clientModel->where('user_id', $userId)->findAll();
+    $statusTrackerModel = new StatusTrackerModel();
+
+    // Filtering (search, region, agent, status, dates, failed/completed
+    // exclusion) now happens inside the model's SQL.
+    if ($user->inGroup(...self::FOLLOWED_ALL_ACCESS_GROUPS)) {
+        $rows              = $statusTrackerModel->getFollowedUp('client', $userId, $filters);
+        $salesRepFirstName = 0;
+        $salesRepLastName  = 0;
+    } else {
+        $rows              = $statusTrackerModel->getFollowedUpByAgent('client', $userId, $filters);
         $salesRepFirstName = esc($user->first_name);
-        $salesRepLastName = esc($user->last_name);
-
-       if (
-            !$user->inGroup(
-                'admin',
-                'superadmin',
-                'manager',
-                'general_manager',
-                'general_management',
-                'marketing',
-                'customersupport',
-                'auditor',
-            ) &&
-            !$itsMe
-        ) {
-            return redirect()
-                ->to(ADMIN_AREA)
-                ->with('error', lang('Bonfire.notAuthorized'));
-        }
-
-        if (
-            $user->inGroup(
-                'admin',
-                'superadmin',
-                'manager',
-                'general_manager',
-                'general_management',
-                'marketing',
-                'customersupport',
-                'after_sales',
-                'auditor',
-            )
-        ) {
-            // $client = $clientModel->findAll();
-            $customersFollowedUp = $statusTrackerModel->getFollowedUp(
-                'client',
-                $userId,
-            );
-
-            $result = $users->where('id', 1)->first();
-            $salesRepFirstName = 0;
-            $salesRepLastName = 0;
-        } else {
-            // $client = $clientModel->where('user_id', $userId)->findAll();
-            $customersFollowedUp = $statusTrackerModel->getFollowedUpByAgent(
-                'client',
-                $userId,
-            );
-
-            $salesRepFirstName = esc($user->first_name);
-            $salesRepLastName = esc($user->last_name);
-        }
-
-        if (
-            $user->inGroup('salesrepresentative') &&
-            !empty($customersFollowedUp)
-        ) {
-            $financialDocumentModel = new FinancialDocumentModel();
-            $salesDocumentTypes = [
-                'cash_sales_invoice',
-                'credit_sales_invoice',
-            ];
-
-            $customersFollowedUp = array_filter($customersFollowedUp, function (
-                $row,
-            ) use ($financialDocumentModel, $salesDocumentTypes) {
-                $clientId = $row->id ?? null;
-                if (empty($clientId)) {
-                    return true;
-                }
-
-                $salesDocs = $financialDocumentModel->getFinancialDocumentByClientId(
-                    $salesDocumentTypes,
-                    $clientId,
-                );
-
-                return empty($salesDocs);
-            });
-
-            $customersFollowedUp = array_values($customersFollowedUp);
-        }
-
-        if (!empty($customersFollowedUp)) {
-            $customersFollowedUp = array_filter($customersFollowedUp, function (
-                $row,
-            ) {
-                $statusRaw = (string) ($row->status ?? '');
-                $statusKey = strtolower(trim($statusRaw));
-
-                return !in_array($statusKey, ['failed', 'completed'], true);
-            });
-
-            $customersFollowedUp = array_values($customersFollowedUp);
-        }
-
-        if (!empty($filters) && !empty($customersFollowedUp)) {
-            $clientModel = model($this->modelPrefix . 'ClientModel');
-
-            $searchTerm = isset($filters['search'])
-                ? trim((string) $filters['search'])
-                : '';
-            $searchTermLower = strtolower($searchTerm);
-
-            $regionFilter = isset($filters['region_id'])
-                ? trim((string) $filters['region_id'])
-                : '';
-            $dateFrom = isset($filters['date_from'])
-                ? trim((string) $filters['date_from'])
-                : '';
-            $dateTo = isset($filters['date_to'])
-                ? trim((string) $filters['date_to'])
-                : '';
-
-            $agentFilter = isset($filters['agent_id'])
-                ? trim((string) $filters['agent_id'])
-                : '';
-            $statusFilter = isset($filters['status'])
-                ? trim((string) $filters['status'])
-                : '';
-
-            $clientCache = [];
-
-            $customersFollowedUp = array_filter($customersFollowedUp, function (
-                $row,
-            ) use (
-                $clientModel,
-                &$clientCache,
-                $searchTermLower,
-                $regionFilter,
-                $dateFrom,
-                $dateTo,
-                $agentFilter,
-                $statusFilter,
-            ) {
-                $title = $row->title ?? '';
-                $tin = $row->tin ?? '';
-                $contactPerson = $row->contact_person ?? '';
-                $phone = $row->phone ?? '';
-                $phone2 = $row->phone2 ?? '';
-                $phone3 = $row->phone3 ?? '';
-                $status = $row->status ?? '';
-                $feedbackText = $row->feedback_text ?? '';
-
-                if ($searchTermLower !== '') {
-                    $haystack = strtolower(
-                        $title .
-                            ' ' .
-                            $tin .
-                            ' ' .
-                            $contactPerson .
-                            ' ' .
-                            $phone .
-                            ' ' .
-                            $phone2 .
-                            ' ' .
-                            $phone3 .
-                            ' ' .
-                            $status .
-                            ' ' .
-                            $feedbackText,
-                    );
-
-                    if (strpos($haystack, $searchTermLower) === false) {
-                        return false;
-                    }
-                }
-
-                if ($regionFilter !== '') {
-                    $clientId = $row->id ?? null;
-                    if (empty($clientId)) {
-                        return false;
-                    }
-
-                    if (!array_key_exists($clientId, $clientCache)) {
-                        $clientCache[$clientId] = $clientModel->find($clientId);
-                    }
-
-                    $client = $clientCache[$clientId];
-                    $rowRegionId = $client->region_id ?? null;
-
-                    if ((int) $rowRegionId !== (int) $regionFilter) {
-                        return false;
-                    }
-                }
-
-                if ($agentFilter !== '') {
-                    $rowAgentId = (int) ($row->user_id ?? 0);
-                    if ($rowAgentId !== (int) $agentFilter) {
-                        return false;
-                    }
-                }
-
-                if ($statusFilter !== '') {
-                    $rowStatusKey = strtolower(trim((string) ($row->status ?? '')));
-                    if ($rowStatusKey !== strtolower(trim($statusFilter))) {
-                        return false;
-                    }
-                }
-
-                if ($dateFrom !== '' || $dateTo !== '') {
-                    $nextFollowUpDate =
-                        (string) ($row->next_follow_up_date ?? '');
-                    $rowDate = substr($nextFollowUpDate, 0, 10);
-
-                    if ($rowDate === '') {
-                        return false;
-                    }
-
-                    if ($dateFrom !== '' && $rowDate < $dateFrom) {
-                        return false;
-                    }
-                    if ($dateTo !== '' && $rowDate > $dateTo) {
-                        return false;
-                    }
-                }
-
-                return true;
-            });
-
-            $customersFollowedUp = array_values($customersFollowedUp);
-        }
-
-        $view = $this->request->is('post')
-            ? $this->viewPrefix . '_table'
-            : $this->viewPrefix . '_followed_up_list';
-
-        return $this->render($view, [
-            'salesRepFirstName' => $salesRepFirstName,
-            'salesRepLastName ' => $salesRepLastName,
-            'groups' => $groups,
-            'itsMe' => $itsMe,
-            'customersFollowedUp' => $customersFollowedUp,
-            'adminLink' => $this->adminLink,
-            'filters' => $filters,
-            'agents' => $agents,
-        ]);
+        $salesRepLastName  = esc($user->last_name);
     }
 
-    /**
-     *
-     */
-    public function unFollowedList()
-    {
-        $itsMe = auth()->user()->can('clients.list') && auth()->id() > 0;
-        $userId = auth()->id();
-        $currentUser = auth()->user();
-        $hasListPermission = $currentUser->can('clients.list');
-        $hasAllAccess      = $currentUser->can('clients.all_access');  
+    $rows = $rows ?: [];
 
-        $users = new UserModel();
-        $statusTrackerModel = new StatusTrackerModel();
+    // Sales reps: hide clients that already have a sales invoice (one query)
+    if ($rows && $user->inGroup('salesrepresentative')) {
+        $ids = [];
+        foreach ($rows as $row) {
+            if (!empty($row->id)) {
+                $ids[] = (int) $row->id;
+            }
+        }
 
-        $agents = $users
+        $invoiced = (new FinancialDocumentModel())->getClientIdsWithDocuments(
+            ['cash_sales_invoice', 'credit_sales_invoice'],
+            array_values(array_unique($ids)),
+        );
+
+        $rows = array_values(array_filter(
+            $rows,
+            static fn($row) => empty($row->id) || !isset($invoiced[(int) $row->id]),
+        ));
+    }
+
+    $view = $this->request->is('post')
+        ? $this->viewPrefix . '_table'
+        : $this->viewPrefix . 'status_follow_up/_followed_up_list';
+
+    return $this->render($view, [
+        'salesRepFirstName'   => $salesRepFirstName,
+        'salesRepLastName'    => $salesRepLastName,
+        'groups'              => $groups,
+        'itsMe'               => $itsMe,
+        'customersFollowedUp' => $rows,
+        'adminLink'           => $this->adminLink,
+        'filters'             => $filters,
+        'agents'              => $agents,
+    ]);
+}
+
+  
+public function unFollowedList()
+{
+    $user   = auth()->user();
+    $userId = auth()->id();
+    $itsMe  = $user->can('clients.list') && $userId > 0;
+
+    if (!$itsMe && !$user->inGroup(...self::UNFOLLOWED_ALL_ACCESS_GROUPS)) {
+        return redirect()
+            ->to(ADMIN_AREA)
+            ->with('error', lang('Bonfire.notAuthorized'));
+    }
+
+    $users = new UserModel();
+
+    $groups = cache()->remember('auth_groups_sorted', 300, function () {
+        $groups = setting('AuthGroups.groups');
+        asort($groups);
+        return $groups;
+    });
+
+    $agents = cache()->remember('client_list_agents', 300, function () use ($users) {
+        return $users
             ->select('users.*')
             ->join('clients', 'clients.user_id = users.id', 'inner')
             ->where('clients.user_id >', 0)
             ->groupBy('users.id')
             ->orderBy('users.first_name', 'asc')
             ->findAll();
+    });
 
-        $regionsModel = new RegionsModel();
-        $regions = $regionsModel->orderBy('title', 'asc')->findAll();
+    $regions = cache()->remember('client_list_regions', 300, function () {
+        return (new RegionsModel())->orderBy('title', 'asc')->findAll();
+    });
 
-        $user = $users->find($userId);
-        $groups = setting('AuthGroups.groups');
-        asort($groups);
+    $filters = $this->request->getGet('filters');
+    $filters = is_array($filters) ? $filters : [];
 
-        $filters = $this->request->getGet('filters') ?? [];
+    $statusTrackerModel = new StatusTrackerModel();
 
+    if ($user->inGroup(...self::UNFOLLOWED_ALL_ACCESS_GROUPS)) {
+        $rows              = $statusTrackerModel->getCustomersWithoutFollowUp('client', $userId, $filters);
+        $salesRepFirstName = 0;
+        $salesRepLastName  = 0;
+    } else {
+        $rows              = $statusTrackerModel->getCustomersNotFollowedUpByAgent($userId, $filters);
         $salesRepFirstName = esc($user->first_name);
-        $salesRepLastName = esc($user->last_name);
-
-         if (
-            !$user->inGroup(
-                'admin',
-                'superadmin',
-                'manager',
-                'general_manager',
-                'general_management',
-                'marketing',
-                'customersupport',
-                'auditor',
-            ) &&
-            !$itsMe
-        ) {
-            return redirect()
-                ->to(ADMIN_AREA)
-                ->with('error', lang('Bonfire.notAuthorized'));
-        }
-
-         if (
-            $user->inGroup(
-                'admin',
-                'superadmin',
-                'manager',
-                'general_manager',
-                'general_management',
-                'marketing',
-                'customersupport',
-                'auditor',
-            )
-        ) {
-            $customersNotFollowedUp = $statusTrackerModel->getCustomersWithoutFollowUp(
-                'client',
-                $userId,
-            );
-
-            $result = $users->where('id', 1)->first();
-            $salesRepFirstName = 0;
-            $salesRepLastName = 0;
-        } else {
-            $customersNotFollowedUp = $statusTrackerModel->getCustomersNotFollowedUpByAgent(
-                $userId,
-            );
-        }
-
-        if (!empty($filters) && !empty($customersNotFollowedUp)) {
-            $clientModel = model($this->modelPrefix . 'ClientModel');
-
-            $searchTerm = isset($filters['search'])
-                ? trim((string) $filters['search'])
-                : '';
-            $searchTermLower = strtolower($searchTerm);
-
-            $regionFilter = isset($filters['region_id'])
-                ? trim((string) $filters['region_id'])
-                : '';
-            $agentFilter = isset($filters['agent_id'])
-                ? trim((string) $filters['agent_id'])
-                : '';
-            $locationFilter = isset($filters['location'])
-                ? trim((string) $filters['location'])
-                : '';
-            $locationFilterLower = strtolower($locationFilter);
-
-            $createdFrom = isset($filters['created_from'])
-                ? trim((string) $filters['created_from'])
-                : '';
-            $createdTo = isset($filters['created_to'])
-                ? trim((string) $filters['created_to'])
-                : '';
-
-            $clientCache = [];
-
-            $customersNotFollowedUp = array_filter(
-                $customersNotFollowedUp,
-                function ($row) use (
-                    $clientModel,
-                    &$clientCache,
-                    $searchTermLower,
-                    $regionFilter,
-                    $agentFilter,
-                    $locationFilterLower,
-                    $createdFrom,
-                    $createdTo,
-                ) {
-                    $title = (string) ($row['title'] ?? '');
-                    $tin = (string) ($row['tin'] ?? '');
-                    $contactPerson = (string) ($row['contact_person'] ?? '');
-                    $phone = (string) ($row['phone'] ?? '');
-
-                    if ($searchTermLower !== '') {
-                        $haystack = strtolower(
-                            $title .
-                                ' ' .
-                                $tin .
-                                ' ' .
-                                $contactPerson .
-                                ' ' .
-                                $phone,
-                        );
-
-                        if (strpos($haystack, $searchTermLower) === false) {
-                            return false;
-                        }
-                    }
-
-                    $needsClient =
-                        $regionFilter !== '' ||
-                        $locationFilterLower !== '' ||
-                        $createdFrom !== '' ||
-                        $createdTo !== '';
-
-                    $client = null;
-
-                    if ($needsClient) {
-                        $clientId = $row['id'] ?? null;
-                        if (empty($clientId)) {
-                            return false;
-                        }
-
-                        if (!array_key_exists($clientId, $clientCache)) {
-                            $clientCache[$clientId] = $clientModel->find(
-                                $clientId,
-                            );
-                        }
-
-                        $client = $clientCache[$clientId];
-                    }
-
-                    if ($regionFilter !== '' && $client) {
-                        $rowRegionId = $client->region_id ?? null;
-                        if ((int) $rowRegionId !== (int) $regionFilter) {
-                            return false;
-                        }
-                    }
-
-                    if ($agentFilter !== '') {
-                        $rowAgentId = (int) ($row['user_id'] ?? 0);
-                        if ($rowAgentId !== (int) $agentFilter) {
-                            return false;
-                        }
-                    }
-
-                    if ($locationFilterLower !== '' && $client) {
-                        $place = strtolower((string) ($client->place ?? ''));
-                        $city = strtolower((string) ($client->city ?? ''));
-                        $zone = strtolower((string) ($client->zone ?? ''));
-                        $wereda = strtolower((string) ($client->wereda ?? ''));
-                        $kebele = strtolower((string) ($client->kebele ?? ''));
-                        $address = strtolower(
-                            (string) ($client->address ?? ''),
-                        );
-
-                        $combined =
-                            $place .
-                            ' ' .
-                            $city .
-                            ' ' .
-                            $zone .
-                            ' ' .
-                            $wereda .
-                            ' ' .
-                            $kebele .
-                            ' ' .
-                            $address;
-                        if (strpos($combined, $locationFilterLower) === false) {
-                            return false;
-                        }
-                    }
-
-                    if (($createdFrom !== '' || $createdTo !== '') && $client) {
-                        $createdAt = (string) ($client->created_at ?? '');
-                        $createdDate = substr($createdAt, 0, 10);
-
-                        if ($createdDate === '') {
-                            return false;
-                        }
-
-                        if (
-                            $createdFrom !== '' &&
-                            $createdDate < $createdFrom
-                        ) {
-                            return false;
-                        }
-                        if ($createdTo !== '' && $createdDate > $createdTo) {
-                            return false;
-                        }
-                    }
-
-                    return true;
-                },
-            );
-
-            $customersNotFollowedUp = array_values($customersNotFollowedUp);
-        }
-
-        $view = $this->viewPrefix . '_un_followed_list';
-
-        return $this->render($view, [
-            'salesRepFirstName' => $salesRepFirstName,
-            'salesRepLastName ' => $salesRepLastName,
-            'groups' => $groups,
-            'itsMe' => $itsMe,
-            'customersNotFollowedUp' => $customersNotFollowedUp,
-            'adminLink' => $this->adminLink,
-            'filters' => $filters,
-            'agents' => $agents,
-            'regions' => $regions,
-        ]);
+        $salesRepLastName  = esc($user->last_name);
     }
+
+    return $this->render($this->viewPrefix . 'status_follow_up/_un_followed_list', [
+        'salesRepFirstName'      => $salesRepFirstName,
+        'salesRepLastName'       => $salesRepLastName,
+        'groups'                 => $groups,
+        'itsMe'                  => $itsMe,
+        'customersNotFollowedUp' => $rows ?: [],
+        'adminLink'              => $this->adminLink,
+        'filters'                => $filters,
+        'agents'                 => $agents,
+        'regions'                => $regions,
+    ]);
+}
 
     /**
      * Get TinyMCE

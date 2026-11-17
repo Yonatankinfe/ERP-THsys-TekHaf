@@ -4,10 +4,24 @@ $userModel = new UserModel();
 ?>
 
 <div class="row mb-3 position-relative">
-<div class="col-12 d-flex justify-content-end ">
-<button id="filter-toggle-button" class="btn filter-toggle-btn btn-outline-dark d-flex align-items-center rounded-pill" type="button" aria-label="Additional Filters">
-<i class="fas fa-sliders-h me-2"></i> Show filters
-</button>
+<div class="col-12 d-flex justify-content-between align-items-center mb-3">
+    <div class="d-flex align-items-center gap-2">
+        <button id="filter-toggle-button" class="btn filter-toggle-btn btn-outline-dark d-flex align-items-center rounded-pill" type="button" aria-label="Additional Filters">
+            <i class="fas fa-sliders-h me-2"></i> Show filters
+            <span class="badge bg-primary ms-2 d-none" id="activeFilterCount">0</span>
+            <span class="ms-2">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-chevron-down" viewBox="0 0 16 16">
+                    <path fill-rule="evenodd" d="M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708z"/>
+                </svg>
+            </span>
+        </button>
+    </div>
+
+    <div class="d-flex gap-2">
+        <button id="exportCustomers" class="btn btn-success btn-sm">
+            <i class="fas fa-file-excel me-1"></i> Export to Excel
+        </button>
+    </div>
 </div>
 
 <div id="filter-panel" class="d-none position-absolute top-100 start-0 w-100 w-md-75 w-lg-50 mt-2" style="z-index: 10;">
@@ -99,16 +113,30 @@ $userModel = new UserModel();
 </div>
 </div>
 </div>
-</div>
-</div>
 
 <div class="row">
 <div class="col-12">
 <div class="table-responsive">
-<table id="allCustomersDatatable" class="table table-hover align-middle" width="100%" style="width:100%"></table>
+<div class="erp-table-wrap border-0">
+<table id="allCustomersDatatable" class="erp-table nowrap" width="100%" style="width:100%">
+    <thead>
+        <tr>
+            <th scope="col"><?= lang('Clients.labelClientNameOrPerson') ?></th>
+            <th scope="col"><?= lang('Clients.labelClientTIN') ?></th>
+            <th scope="col"><?= lang('Clients.labelClientContactPerson') ?></th>
+            <th scope="col"><?= lang('Clients.phone') ?></th>
+            <th scope="col"><?= lang('Clients.labelClientSalesAgent') ?></th>
+            <th scope="col"><?= lang('Clients.headingCreated') ?></th>
+            <th scope="col" class="text-end"><span class="visually-hidden"><?= lang('Clients.labelAction') ?></span></th>
+        </tr>
+    </thead>
+</table>
 </div>
 </div>
 </div>
+</div>
+
+
 
 <script>
 
@@ -171,9 +199,6 @@ if (isset($client) && count($client)) {
         if (!empty($c->wereda)) {
             $locationParts[] = standardize_name(esc($c->wereda));
         }
-        if (!empty($c->kebele)) {
-            $locationParts[] = standardize_name(esc($c->kebele));
-        }
         if (!empty($c->address)) {
             $locationParts[] = esc($c->address);
         }
@@ -196,7 +221,6 @@ if (isset($client) && count($client)) {
 ?>
 
 var dataSet = <?= json_encode($rows) ?>;
-
 
 $(document).ready(function() {
 
@@ -247,24 +271,40 @@ var allCustomersTable = new DataTable('#allCustomersDatatable', {
         { title: '<?= lang('Clients.phone') ?>' },
         { title: '<?= lang('Clients.labelClientSalesAgent') ?>' },
         { title: '<?= lang('Clients.headingCreated') ?>' },
-        { title: 'Action' },
+        { title: '<?= lang('Clients.labelAction') ?>', orderable: false, className: 'text-end' },
         { visible: false, searchable: false },
         { visible: false, searchable: false }
     ],
     pageLength: 25,
     layout: {
         topStart: {
-            search: {
-                placeholder: 'Search'
+            div: {
+                html: '<div class="erp-bom-search">'
+                    + '<i class="fas fa-magnifying-glass" aria-hidden="true"></i>'
+                    + '<input type="text" id="customers_search" class="erp-bom-search__input" '
+                    + 'placeholder="Search customers…" autocomplete="off" '
+                    + 'aria-label="Search customers">'
+                    + '</div>'
             }
         },
-        topEnd: 'pageLength',
+        topEnd: ['pageLength'],
+        bottomStart: 'info',
+        bottomEnd: 'paging'
     },
     autoWidth: false,
     data: dataSet
 });
 
 window.allCustomersTable = allCustomersTable;
+
+// Client-side search (debounced) over the inline data set
+var searchTimer;
+$('#customers_search').on('input', function() {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(function() {
+        allCustomersTable.search($('#customers_search').val()).draw();
+    }, 350);
+});
 
 // Enhance created date range with flatpickr-style pickers (similar to store requisitions filter)
 if (typeof flatpickr !== 'undefined') {
@@ -349,6 +389,40 @@ if (quickRangeButtons && filterForm && createdFromInput && createdToInput) {
     });
 }
 
+});
+
+// Export to Excel
+$('#exportCustomers').on('click', function() {
+    if ($.fn.dataTable.ext.buttons.excelHtml5) {
+        allCustomersTable.button('.buttons-excel').trigger();
+    } else {
+        // Fallback: build a CSV from visible rows
+        var csv = [];
+        var headers = [];
+        allCustomersTable.settings()[0].aoColumns.forEach(function(col) {
+            headers.push(col.sTitle);
+        });
+        csv.push(headers.join(','));
+        allCustomersTable.rows({ search: 'applied' }).every(function(rowIdx) {
+            var data = allCustomersTable.row(rowIdx).data();
+            var row = [];
+            data.forEach(function(cell) {
+                // Strip HTML tags for CSV
+                var text = String(cell).replace(/<[^>]*>/g, '');
+                row.push('"' + text.replace(/"/g, '""') + '"');
+            });
+            csv.push(row.join(','));
+        });
+        var blob = new Blob([csv.join('\n')], { type: 'text/csv' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = 'Customers_list_' + new Date().toISOString().slice(0, 13).replace(/:/g, '-') + '.csv';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    }
 });
 
 </script>

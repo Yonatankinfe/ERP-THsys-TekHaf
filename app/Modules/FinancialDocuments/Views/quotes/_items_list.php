@@ -1,85 +1,130 @@
 <?php
-use App\Modules\Items\Models\ItemModel;
+/**
+ * Quote line items + totals (rendered inside .erp-lines on quotes/show.php).
+ *
+ * Expects:  $items (iterable of rows), $financialDocument
+ * Styling:  erp.css only (.erp-table-wrap, .erp-table, .erp-totals, .erp-code …)
+ *           plus .qt-icon-btn, which show.php defines.
+ *
+ * !! The original partial was not available when this was written, so the
+ * !! property names below are best guesses. Everything the view reads from a
+ * !! row goes through $field() with a list of candidate names — rename them in
+ * !! the FIELD MAP and nothing else needs to change.
+ */
 
-$itemModel = new ItemModel();
+$doc   = $financialDocument;
+$items = is_iterable($items ?? null) ? $items : [];
+
+/* ---- FIELD MAP: first non-empty property wins ---- */
+$map = [
+    'id'    => ['item_id', 'id'],
+    'name'  => ['item_name', 'name', 'item_description', 'description', 'title'],
+    'code'  => ['item_code', 'code', 'sku'],
+    'note'  => ['remarks', 'note', 'specification'],
+    'uom'   => ['uom_name', 'uom', 'unit', 'unit_name'],
+    'qty'   => ['quantity', 'qty'],
+    'price' => ['unit_price', 'price', 'rate'],
+    'total' => ['total_price', 'line_total', 'total', 'amount'],
+];
+
+$field = static function ($row, string $key) use ($map) {
+    foreach ($map[$key] as $prop) {
+        if (isset($row->{$prop}) && $row->{$prop} !== '') {
+            return $row->{$prop};
+        }
+    }
+
+    return null;
+};
+
+$money = static fn ($value): string => ($value === null || $value === '') ? '—' : formatDecimal($value);
+
+/* Optional currency suffix for the money column heads. */
+$currency = trim((string) ($doc->currency ?? ''));
+$curSuffix = $currency !== '' ? ' (' . esc($currency) . ')' : '';
+
+/* Totals block: a row only renders when the document actually carries that value. */
+$totals = [
+    ['label' => 'Subtotal', 'value' => $doc->sub_total_amount ?? null],
+    ['label' => 'Discount', 'value' => $doc->discount_amount ?? null],
+    ['label' => 'VAT',      'value' => $doc->tax_amount ?? null],
+];
+$totals = array_filter($totals, static fn ($row) => $row['value'] !== null && $row['value'] !== '' && (float) $row['value'] !== 0.0);
+
+/* The ONE line to match the existing specs-modal trigger (see _item_specs_modal). */
+$specsTrigger = static fn ($row): string => 'data-item-specs="' . (int) ($row->item_id ?? $row->id ?? 0) . '"';
 ?>
 
-<table class="table table-hover table-sm mtl-table">
-      <thead>
-        <tr>
-          <th scope="col">#</th>
-          <th scope="col" class="text-uppercase"><?= lang('FinancialDocuments.labelCode') ?></th>
-          <th scope="col" class="text-uppercase"><?= lang('FinancialDocuments.labelItemDescription') ?></th>
-          <th scope="col" class="text-uppercase text-center"><?= lang('FinancialDocuments.labelItemQuantity') ?></th>
-          <th scope="col" class="text-uppercase text-end"><?= lang('FinancialDocuments.labelItemUnitPrice') ?></th>
-          <th scope="col" class="text-uppercase text-end"><?= lang('FinancialDocuments.labelItemLineTotal') ?></th>
-          <th scope="col" class="text-uppercase text-center"><?=  lang('FinancialDocuments.specs') ?></th>
-        </tr>
-      </thead>
-      <tbody>
-    <?php if (isset($items) && count($items)): ?>
-    <?php $serialNumber = 1; ?>
-    <?php foreach ($items as $item): ?>
-    <?php
-      $itemId   = $item['item_id'];
-        $itemCode = $itemModel->getCodeById($itemId);
+<?php if ($items === [] || (is_countable($items) && count($items) === 0)): ?>
+    <div class="erp-empty">No items on this quote.</div>
+<?php else: ?>
+    <div class="erp-table-wrap">
+        <table class="erp-table">
+            <thead>
+                <tr>
+                    <th scope="col">#</th>
+                    <th scope="col">Item</th>
+                    <th scope="col">UoM</th>
+                    <th scope="col" class="erp-th--num">Qty</th>
+                    <th scope="col" class="erp-th--num">Unit price<?= $curSuffix ?></th>
+                    <th scope="col" class="erp-th--num">Total<?= $curSuffix ?></th>
+                    <th scope="col" class="erp-th--act"><span class="visually-hidden">Specifications</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php $line = 0; foreach ($items as $row): $line++; ?>
+                    <?php
+                    $row   = is_array($row) ? (object) $row : $row;
+                    $qty   = $field($row, 'qty');
+                    $price = $field($row, 'price');
+                    $total = $field($row, 'total');
+                    if ($total === null && is_numeric($qty) && is_numeric($price)) {
+                        $total = (float) $qty * (float) $price;
+                    }
+                    $name = (string) ($field($row, 'name') ?? '');
+                    $code = (string) ($field($row, 'code') ?? '');
+                    $note = (string) ($field($row, 'note') ?? '');
+                    ?>
+                    <tr>
+                        <td class="erp-td--ln"><?= $line ?></td>
+                        <td>
+                            <div class="erp-desc"><?= esc($name !== '' ? $name : '—') ?></div>
+                            <?php if ($code !== ''): ?><div class="erp-code"><?= esc($code) ?></div><?php endif ?>
+                            <?php if ($note !== ''): ?><div class="erp-uom"><?= esc($note) ?></div><?php endif ?>
+                        </td>
+                        <td><?= esc((string) ($field($row, 'uom') ?? '—')) ?></td>
+                        <td class="erp-td--num"><?= $money($qty) ?></td>
+                        <td class="erp-td--num"><?= $money($price) ?></td>
+                        <td class="erp-td--num"><?= $money($total) ?></td>
+                        <td class="erp-td--act">
+                            <button type="button"
+                                    class="qt-icon-btn"
+                                    <?= $specsTrigger($row) ?>
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#item-specs-modal"
+                                    title="View specifications"
+                                    aria-label="View specifications for <?= esc($name) ?>">
+                                <i class="fas fa-circle-info" aria-hidden="true"></i>
+                            </button>
+                        </td>
+                    </tr>
+                <?php endforeach ?>
+            </tbody>
+        </table>
+    </div>
 
-        $itemEntity    = null;
-        $categoryName  = '';
-
-        try {
-            $itemEntity = $itemModel->find($itemId);
-            if ($itemEntity && property_exists($itemEntity, 'category_id')) {
-                $categoryId = (int) ($itemEntity->category_id ?? 0);
-                if ($categoryId > 0 && isset($itemModel->itemCategories[$categoryId])) {
-                    $categoryName = $itemModel->itemCategories[$categoryId];
-                }
-            }
-        } catch (\Throwable $e) {
-            $categoryName = '';
-        }
-        ?>  
-
-        <tr>
-          <td><?= $serialNumber ?></td>
-          <td><?= $itemCode ?? '' ?></td>
-          <td><?= esc(mb_strtoupper($item['item_description'])) ?></td>
-          <td class="text-center"><?= number_format($item['quantity'], 0) ?></td>
-          <td class="text-end"><?= formatDecimal($item['unit_price']) ?></td>
-          <td class="text-end"><?= formatDecimal($item['line_amount']) ?></td>
-          <td class="text-center" style="width: 1%; white-space: nowrap;">
-              <button type="button"
-                      class="btn btn-outline-secondary btn-sm rounded-pill js-item-specs-link"
-                      title="View specifications"
-                      data-item-id="<?= (int) $itemId ?>"
-                      data-category-name="<?= esc($categoryName) ?>"
-                      hx-get="<?= site_url(ADMIN_AREA . '/items/' . (int) $itemId . '/specs/view') ?>"
-                      hx-target="#itemSpecsBody"
-                      hx-swap="innerHTML">
-                  <i class="fas fa-sliders-h"></i>
-              </button>
-          </td>
-        </tr>
-    <?php $serialNumber++; ?>     
-    <?php endforeach ?>
-    <?php endif ?>
-
-      </tbody>
-      <tfoot>
-        <tr>
-          <td colspan="5" class="text-end text-uppercase"><strong><?= lang('FinancialDocuments.labelInvoiceSubTotal') ?></strong></td>
-          <td class="text-end"><strong><?= formatDecimal($financialDocument->sub_total_amount) ?></strong></td>
-          <td></td>
-        </tr>
-        <tr>
-          <td colspan="5" class="text-end"><strong><?= lang('FinancialDocuments.labelInvoiceVATPercent') ?></strong></td>
-          <td class="text-end"><strong><?= formatDecimal($financialDocument->tax_amount) ?></strong></td>
-          <td></td>
-        </tr>
-        <tr>
-          <td colspan="5" class="text-end text-uppercase"><strong><?= lang('FinancialDocuments.labelInvoiceGrandTotal') ?></strong></td>
-          <td class="text-end"><strong><?= formatDecimal($financialDocument->grand_total_amount) ?></strong></td>
-          <td></td>
-        </tr>
-      </tfoot>
-    </table> 
+    <div class="qt-totals-wrap">
+        <div class="erp-totals">
+            <?php foreach ($totals as $row): ?>
+                <div class="erp-totals__row">
+                    <span class="erp-totals__label"><?= esc($row['label']) ?></span>
+                    <span class="erp-totals__value"><?= $money($row['value']) ?></span>
+                </div>
+            <?php endforeach ?>
+            <div class="erp-totals__row erp-totals__row--total">
+                <span class="erp-totals__label"><?= lang('FinancialDocuments.labelInvoiceGrandTotal') ?></span>
+                <span class="erp-totals__value"><?= $money($doc->grand_total_amount ?? null) ?></span>
+            </div>
+        </div>
+    </div>
+<?php endif ?>

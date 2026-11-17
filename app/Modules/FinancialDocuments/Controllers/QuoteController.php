@@ -333,6 +333,7 @@ class QuoteController extends AdminController
             $creator = !empty($record->creator_first_name)
                 ? $record->creator_first_name . ' ' . $record->creator_last_name
                 : 'Undefined';
+                $creator = standardize_name($creator);
 
             $clientName = !empty($record->client_with_bank)
                 ? mb_strtoupper(shorten_title($record->client_with_bank, 45))
@@ -427,9 +428,9 @@ class QuoteController extends AdminController
             $isPending = ($status === QuoteStatus::PENDING);
 
             // Set properties based on workflow step
-            $label  = $isPending ? 'Approve Proforma' : 'Submit for Approval';
-            $icon   = $isPending ? 'fa-check-circle' : 'fa-paper-plane';
-            $color  = $isPending ? 'text-success' : 'text-primary';
+            $label  = $isPending ? 'Approve' : 'Submit for Approval';
+            $icon   = $isPending ? 'fa-check-double' : 'fa-paper-plane';
+            $color  = $isPending ? 'text-dark' : 'text-dark';
             $action = $isPending ? 'approve' : 'submit';
 
             $actions[] = sprintf(
@@ -724,7 +725,7 @@ class QuoteController extends AdminController
         return $this->response
             ->setHeader(
                 'HX-Redirect',
-                $this->adminLink . 'edit/' . $result['hash_id'],
+                $this->adminLink . 'show/' . $result['hash_id'],
             )
             ->setJSON(['success' => true]);
     }
@@ -891,9 +892,11 @@ class QuoteController extends AdminController
 
         session()->setFlashdata('primary', $result['message']);
 
-        return $this->response
-            ->setHeader('HX-Redirect', $this->adminLink)
-            ->setJSON(['success' => true]);
+       return redirect()
+            ->to($this->adminLink . 'show/' . $result['hash_id'])
+            ->with('primary', 'Proforma duplicated successfully.');
+
+
     }
 
     /**
@@ -1029,9 +1032,9 @@ class QuoteController extends AdminController
 
         session()->setFlashdata('primary', $result['message']);
 
-        return $this->response
-            ->setHeader('HX-Redirect', $this->adminLink)
-            ->setJSON(['success' => true]);
+       return redirect()
+            ->to($this->adminLink . 'show/' . $result['hash_id'])
+            ->with('primary', 'Proforma duplicated successfully.');
     }
 
 
@@ -1210,8 +1213,9 @@ class QuoteController extends AdminController
         session()->setFlashdata('primary', $result['message']);
 
         return $this->response
-            ->setHeader('HX-Redirect', $this->adminLink)
+            ->setHeader('HX-Redirect', $this->adminLink . 'show/' . $hashId)
             ->setJSON(['success' => true]);
+
     }
 
 
@@ -1244,9 +1248,7 @@ class QuoteController extends AdminController
                 'id' => $client->id,
                 'value' => mb_strtoupper(trim($client->title)),
                 'title' =>
-                    mb_strtoupper(trim($client->title)) .
-                    ' ' .
-                    ($client->phone ?? ''),
+                    mb_strtoupper(trim($client->title)),
                 'tin' => $client->tin ?? '',
                 'phone' => $client->phone ?? '',
             ];

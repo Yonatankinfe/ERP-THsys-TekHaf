@@ -66,7 +66,7 @@ if (!function_exists("getApprovalBadge")) {
             "requested" => "bg-info text-bg-info", // Added for Maintenance Flow
             "pending" => "bg-warning text-bg-warning",
             "pending_supervisor" => "bg-warning text-bg-warning",
-            "pending_procurement" => "bg-warning text-bg-warning",
+            "pending_procurement" => "bg-primary text-bg-primary",
             "in_progress" => "bg-warning text-bg-warning", // Added for Maintenance Flow
             "ready_for_inspection" => "bg-info text-bg-info", // Added for Maintenance Flow
             "rework_required" => "bg-danger text-bg-danger", // Added for Maintenance Flow
@@ -627,25 +627,43 @@ if (!function_exists("renderStepper")) {
 
         $steps = $workflows[$type] ?? $workflows["purchase_requisitions"];
 
-        $html = '<div class="table-responsive">';
-        $html .= '<ul class="odoo-stepper">';
+        $currentStatus  = (string) $currentStatus;
+        $terminalStates = ['rejected', 'cancelled', 'declined'];
+        $isTerminal     = in_array($currentStatus, $terminalStates, true);
 
-        foreach ($steps as $key => $label) {
-            $class = "";
+        $stepKeys     = array_keys($steps);
+        $currentIndex = $isTerminal ? false : array_search($currentStatus, $stepKeys, true);
 
-            if ($currentStatus == $key) {
-                // If the status is 'rejected', use the red class
-                // Otherwise, use the standard 'active' class
-                $class = $key == "rejected" ? "active" : "active";
+        // One <li>. $hint is read-only text for screen readers.
+        $item = static function (string $class, string $label, string $icon = '', string $hint = '', bool $current = false): string {
+            return '<li class="step' . ($class !== '' ? ' ' . $class : '') . '"'
+                . ($current ? ' aria-current="step"' : '') . '>'
+                . ($icon !== '' ? '<i class="fas ' . $icon . '" aria-hidden="true"></i>' : '')
+                . '<span>' . esc($label) . '</span>'
+                . ($hint !== '' ? '<span class="visually-hidden"> (' . $hint . ')</span>' : '')
+                . '</li>';
+        };
+
+        $html = '<nav class="odoo-stepper-wrap" aria-label="Document status"><ol class="odoo-stepper">';
+
+        $i = 0;
+        foreach ($steps as $label) {
+            if ($currentIndex !== false && $i < $currentIndex) {
+                $html .= $item('completed', $label, 'fa-check', 'completed');
+            } elseif ($currentIndex !== false && $i === $currentIndex) {
+                $html .= $item('active', $label, '', 'current step', true);
+            } else {
+                $html .= $item('', $label);
             }
-
-            $html .= '<li class="step ' . $class . '">' . $label . "</li>";
+            $i++;
         }
 
-        $html .= "</ul>";
-        $html .= "</div>";
+        // Rejected / cancelled / declined are not workflow steps, so show them as a final step
+        if ($isTerminal) {
+            $html .= $item('rejected', ucfirst($currentStatus), 'fa-xmark', 'current status', true);
+        }
 
-        return $html;
+        return $html . '</ol></nav>';
     }
 }
 
