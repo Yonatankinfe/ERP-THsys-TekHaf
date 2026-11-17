@@ -127,7 +127,20 @@ final class ClientService
             if ($customerStatus === Constants::STATUS_CUSTOMER) {
                 $result = $this->clientModel->updateClient($clientId, $postData);
             } else {
-                $result = $this->clientModel->save($client);
+                // ONLY SAVE IF CHANGED
+                $hasChanged = false;
+                foreach ($this->clientModel->allowedFields as $field) {
+                    if ($client->hasChanged($field)) {
+                        $hasChanged = true;
+                        break;
+                    }
+                }
+                
+                if ($hasChanged) {
+                    $result = $this->clientModel->save($client);
+                } else {
+                    $result = true; // Nothing to save, treat as successful
+                }
             }
             
             if (! $result) {
@@ -190,7 +203,7 @@ final class ClientService
         }
 
         return ServiceResult::ok(['hash_id' => $client->hash_id], lang('Bonfire.resourceSaved', [lang('Clients.client')]));
-    }
+    }    
 
     // =========================================================================
     // Delete Logic
