@@ -113,6 +113,7 @@
 .lv-table a:hover { color: var(--lv-primary); text-decoration: underline; text-underline-offset: 3px; }
 .lv-cell-sub { display: block; margin-top: 3px; color: var(--erp-text-muted); font-size: .8125rem; font-weight: 400; }
 .lv-table td:nth-child(n+3):nth-child(-n+6) { white-space: nowrap; }
+.lv-table tbody td:last-child .dropdown { display: flex; justify-content: flex-end; }
 .lv-period { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .lv-period span { padding: 0 3px; color: var(--erp-text-disabled); }
 .lv-row-status { white-space: nowrap; }

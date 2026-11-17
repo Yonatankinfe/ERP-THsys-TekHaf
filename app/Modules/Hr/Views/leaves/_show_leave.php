@@ -1,3 +1,9 @@
+<?php
+$leaveConstantsClass = \App\Modules\Hr\Constants\LeaveConstants::class;
+$leaveConstant = static function (string $name) use ($leaveConstantsClass) {
+    return constant($leaveConstantsClass . '::' . $name);
+};
+?>
             <div class="modal-header border-0">
                 <h5 class="modal-title" id="leaveQuickViewTitle"><?= lang('Hr.requestDetails') ?></h5>
                 <button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" data-bs-dismiss="modal" aria-label="<?= lang('Branches.close') ?>"></button>
@@ -20,25 +26,25 @@
                         }
                     </style>
                     <?php
-                        $status = strtolower((string) (($leave->status ?? null) ?: \App\Modules\Hr\Constants\LeaveConstants::STATUS_DRAFT));
+                        $status = strtolower((string) (($leave->status ?? null) ?: $leaveConstant('STATUS_DRAFT')));
                     ?>
                     <div class="mb-3 overflow-auto" style="max-width: 100%;">
                         <ul class="odoo-stepper lv-odoo-stepper flex-nowrap" style="min-width: max-content;">
                             
-                            <li class="step <?= $status === \App\Modules\Hr\Constants\LeaveConstants::STATUS_DRAFT ? 'active' : '' ?>">
+                            <li class="step <?= $status === $leaveConstant('STATUS_DRAFT') ? 'active' : '' ?>">
                                 <?= lang('Hr.statusDraft') ?>
                             </li>
 
-                            <li class="step <?= $status === \App\Modules\Hr\Constants\LeaveConstants::STATUS_PENDING ? 'active' : '' ?>">
+                            <li class="step <?= $status === $leaveConstant('STATUS_PENDING') ? 'active' : '' ?>">
                                 <?= lang('Hr.pending') ?>
                             </li>
 
-                            <?php if ($status === \App\Modules\Hr\Constants\LeaveConstants::STATUS_APPROVED): ?>
+                            <?php if ($status === $leaveConstant('STATUS_APPROVED')): ?>
                                 <li class="step active">
                                     <?= lang('Hr.approved') ?>
                                 </li>
 
-                            <?php elseif ($status === \App\Modules\Hr\Constants\LeaveConstants::STATUS_REJECTED): ?>
+                            <?php elseif ($status === $leaveConstant('STATUS_REJECTED')): ?>
                                 <li class="step rejected">
                                     <?= lang('Hr.rejected') ?>
                                 </li>

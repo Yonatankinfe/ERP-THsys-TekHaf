@@ -1,5 +1,13 @@
 <?php 
 use Bonfire\Users\Models\UserModel;
+$leaveConstantsClass = \App\Modules\Hr\Constants\LeaveConstants::class;
+$leaveConstant = static function (string $name) use ($leaveConstantsClass) {
+    return constant($leaveConstantsClass . '::' . $name);
+};
+$leaveViewConstantsClass = \App\Modules\Hr\Constants\LeaveViewConstants::class;
+$leaveViewMethod = static function (string $name) use ($leaveViewConstantsClass) {
+    return call_user_func([$leaveViewConstantsClass, $name]);
+};
 $userModel = new UserModel();
 ?>
 
@@ -279,7 +287,7 @@ $userModel = new UserModel();
         <li class="nav-item" role="presentation">
             <button class="nav-link text-secondary fw-medium" id="pending-tab" data-bs-toggle="tab" 
                 data-bs-target="#pending-pane" type="button" role="tab" aria-controls="pending-pane" aria-selected="false">
-                <i data-lucide="clock" class="me-1 text-muted" style="width:16px;"></i> <?= lang('Hr.pendingRequests') ?> <span class="lv-tab-count"><?= number_format(count(array_filter($leaves ?? [], static fn ($leave) => $leave->status === \App\Modules\Hr\Constants\LeaveConstants::STATUS_PENDING))) ?></span>
+                <i data-lucide="clock" class="me-1 text-muted" style="width:16px;"></i> <?= lang('Hr.pendingRequests') ?> <span class="lv-tab-count"><?= number_format(count(array_filter($leaves ?? [], static fn ($leave) => $leave->status === $leaveConstant('STATUS_PENDING')))) ?></span>
             </button>
         </li>
         <li class="nav-item" role="presentation">
@@ -353,8 +361,8 @@ $userModel = new UserModel();
                     <tbody>
                         <?php foreach ($leaves as $leave) : ?>
                             <?php if (in_array($leave->status, [
-                                \App\Modules\Hr\Constants\LeaveConstants::STATUS_APPROVED,
-                                \App\Modules\Hr\Constants\LeaveConstants::STATUS_PENDING,
+                                $leaveConstant('STATUS_APPROVED'),
+                                $leaveConstant('STATUS_PENDING'),
                             ], true)) : ?>
                                 <?php
                                 $employeeName = $employees[$leave->employee_id] ?? 'N/A';
@@ -450,7 +458,7 @@ $userModel = new UserModel();
                     </thead>
                     <tbody>
                         <?php foreach ($leavesForChart as $leave) : ?>
-                            <?php if ($leave->status === \App\Modules\Hr\Constants\LeaveConstants::STATUS_APPROVED) : ?>
+                            <?php if ($leave->status === $leaveConstant('STATUS_APPROVED')) : ?>
                                 <?php
                                 $employeeName = $employees[$leave->employee_id] ?? 'N/A';
                                 $leaveTypeName = $leaveTypes[$leave->leave_type_id] ?? 'N/A';
@@ -545,7 +553,7 @@ $userModel = new UserModel();
                     </thead>
                     <tbody>
                         <?php foreach ($leaves as $leave) : ?>
-                            <?php if ($leave->status === \App\Modules\Hr\Constants\LeaveConstants::STATUS_PENDING) : ?>
+                            <?php if ($leave->status === $leaveConstant('STATUS_PENDING')) : ?>
                                 <?php
                                 $employeeName = $employees[$leave->employee_id] ?? 'N/A';
                                 $leaveTypeName = $leaveTypes[$leave->leave_type_id] ?? 'N/A';
@@ -1145,11 +1153,11 @@ $userModel = new UserModel();
                     if (startDate.isAfter(startOfMonth) && startDate.isBefore(endOfMonth)) {
                         requestsMonth++;
                     }
-                    if (leave.status === <?= json_encode(\App\Modules\Hr\Constants\LeaveConstants::STATUS_PENDING) ?>) {
+                    if (leave.status === <?= json_encode($leaveConstant('STATUS_PENDING')) ?>) {
                         pendingRequests++;
                     }
                     const endDate = dayjs(leave.end_date).tz("Etc/UTC");
-                    if (leave.status === <?= json_encode(\App\Modules\Hr\Constants\LeaveConstants::STATUS_APPROVED) ?> && today.isAfter(startDate.subtract(1, 'day')) && today.isBefore(endDate.add(1, 'day'))) {
+                    if (leave.status === <?= json_encode($leaveConstant('STATUS_APPROVED')) ?> && today.isAfter(startDate.subtract(1, 'day')) && today.isBefore(endDate.add(1, 'day'))) {
                         onLeaveToday++;
                     }
                 });
@@ -1188,11 +1196,11 @@ $userModel = new UserModel();
             const formatDate = value => new Intl.DateTimeFormat(undefined, { year: 'numeric', month: 'short', day: 'numeric' }).format(parseLocalDate(value));
             const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' })[character]);
             const leaveStatusLabels = <?= json_encode(
-                \App\Modules\Hr\Constants\LeaveViewConstants::overviewStatusLabels(),
+                $leaveViewMethod('overviewStatusLabels'),
                 JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT
             ) ?>;
             const leaveStatusTones = <?= json_encode(
-                \App\Modules\Hr\Constants\LeaveViewConstants::statusTones(),
+                $leaveViewMethod('statusTones'),
                 JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT
             ) ?>;
 
@@ -1321,7 +1329,7 @@ $userModel = new UserModel();
             renderOverviewHeatmap();
 
             const overviewCalendarLabels = <?= json_encode(
-                \App\Modules\Hr\Constants\LeaveViewConstants::calendarLabels(),
+                $leaveViewMethod('calendarLabels'),
                 JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT
             ) ?>;
             let visibleMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);

@@ -3,6 +3,13 @@ $leaveConstantsClass = \App\Modules\Hr\Constants\LeaveConstants::class;
 $leaveConstant = static function (string $name) use ($leaveConstantsClass) {
     return constant($leaveConstantsClass . '::' . $name);
 };
+$leaveViewConstantsClass = \App\Modules\Hr\Constants\LeaveViewConstants::class;
+$leaveViewConstant = static function (string $name) use ($leaveViewConstantsClass) {
+    return constant($leaveViewConstantsClass . '::' . $name);
+};
+$leaveViewMethod = static function (string $name) use ($leaveViewConstantsClass) {
+    return call_user_func([$leaveViewConstantsClass, $name]);
+};
 $this->extend('master');
 ?>
 <?php $this->section('styles') ?>
@@ -280,15 +287,15 @@ $this->extend('master');
 <?php $this->section('scripts') ?>
 <script>
     const leaveListLabels = <?= json_encode(
-        \App\Modules\Hr\Constants\LeaveViewConstants::listLabels(),
+        $leaveViewMethod('listLabels'),
         JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT
     ) ?>;
     const leaveStatusCodes = <?= json_encode(
-        \App\Modules\Hr\Constants\LeaveViewConstants::statusCodes(),
+        $leaveViewMethod('statusCodes'),
         JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT
     ) ?>;
     const defaultLeaveStatus = <?= json_encode(
-        \App\Modules\Hr\Constants\LeaveViewConstants::DEFAULT_STATUS,
+        $leaveViewConstant('DEFAULT_STATUS'),
         JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT
     ) ?>;
 
@@ -390,7 +397,7 @@ $this->extend('master');
                 { data: 'returnDate', render: (value) => displayLeaveValue(value), createdCell: (td) => td.dataset.label = leaveListLabels.returnDate },
                 { data: 'daysNeeded', render: (value) => displayLeaveValue(value), createdCell: (td) => td.dataset.label = leaveListLabels.days },
                 { data: null, render: (_value, _type, row) => renderLeaveStatus(row), createdCell: (td) => td.dataset.label = leaveListLabels.status },
-                { data: null, render: (_value, _type, row) => renderLeaveActions(row), createdCell: (td) => td.dataset.label = leaveListLabels.actions },
+                { data: null, render: (_value, _type, row) => renderLeaveActions(row), createdCell: (td) => { td.dataset.label = leaveListLabels.actions; td.classList.add('text-end'); } },
             ],
             "columnDefs": [{
                 "orderable": false,
