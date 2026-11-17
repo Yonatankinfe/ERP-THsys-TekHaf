@@ -381,7 +381,17 @@ class Services extends BaseService
         return new \App\Modules\Tire\Services\TireMasterService(
             model('App\Modules\Tire\Models\TiresModel'),
             model('App\Modules\Tire\Models\TireStatusHistoryModel'),
-            service('tireSpecificationService')
+            service('tireSpecificationService'),
+            service('tireAssignmentService')
         );
+    }
+
+    public static function tireAssignmentService($getShared = true)
+    {
+        if ($getShared) {
+            return static::getSharedInstance('tireAssignmentService');
+        }
+
+        return new \App\Modules\Tire\Services\TireAssignmentService();
     }
 }

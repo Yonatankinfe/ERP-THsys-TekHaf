@@ -1,516 +1,342 @@
 <?php $this->extend('master') ?>
+<?php $this->section('styles') ?>
+<style>
+<?= file_get_contents(APPPATH . 'Modules/Hr/Views/assets/leave-list.css') ?>
+<?= file_get_contents(APPPATH . 'Modules/Hr/Views/assets/leave-admin.css') ?>
+</style>
+<?php $this->endSection() ?>
 <?php $this->section('main') ?>
-<x-page-head>
-    <div class="row align-items-center">
-        <a href="<?= $adminLink ?>" class="back">&larr; <?= lang('Hr.leaveTitle') ?></a>
-        <div class="col">
-            <h2><?= lang('Hr.manageBalance') ?></h2> 
-    
-        </div>
-        <?php if (auth()->user()->can('employees.create') || 
-                    auth()->user()->inGroup('superadmin') ||
-                    auth()->user()->inGroup('admin') || 
-                    auth()->user()->inGroup('ceo')): 
-                ?>
-                <div class="col-auto">
-                    <div class="d-flex align-items-center gap-2">
-                        <!-- New button -->
-                        
-                        <div class="dropdown">
-                            <button class="btn btn-outline-secondary border-0 rounded-pill px-3 py-2"
-                                    type="button"
-                                    id="leaveOptions"
-                                    data-bs-toggle="dropdown"
-                                    aria-expanded="false">
-                                <i class="fas fa-ellipsis-v"></i>
-                            </button>
-
-                            <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="leaveOptions">
-                                <li>
-                                    <button class="dropdown-item cursor-pointer"
-                                        hx-get="<?= url_to('leave-import') ?>"
-                                        hx-target="#modals-container"
-                                        hx-trigger="click"
-                                        hx-swap="innerHTML"
-                                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                        <?= lang('Hr.import') ?>
-                                    </button>
-                                </li>
-                            </ul>
-                        </div>
-                    </div>
-                </div>
-            <?php endif; ?>
-        </div>
-</x-page-head>
-
 <?php
-// Precompute unique values for filters
-$jobTitles = [];
-$hireYears = [];
-if (!empty($employees)) {
-    $jobTitles = array_unique(array_column($employees, 'job_title'));
-    $hireYears = array_unique(array_map(function($emp) {
-        return $emp->hire_date ? date('Y', strtotime($emp->hire_date)) : null;
-    }, $employees));
-    $hireYears = array_filter($hireYears);
-    sort($hireYears);
+$balanceRows = [];
+foreach (($employees ?? []) as $employee) {
+    $balanceRows[] = [
+        'employee_id' => $employee->id ?? $employee->hash_id ?? uniqid('employee-', false),
+        'first_name' => $employee->first_name ?? '',
+        'last_name' => $employee->last_name ?? '',
+        'employee_code' => $employee->employee_code ?? '',
+        'cell_phone' => $employee->cell_phone ?? '',
+        'position_title' => $employee->position_title ?? '',
+        'employment_status' => $employee->employment_status ?? 'N/A',
+        'current_balance' => null,
+        'balance_note' => '',
+        'has_balance' => false,
+        'employee_hash_id' => $employee->hash_id ?? '',
+        'balance_hash_id' => '',
+    ];
 }
+foreach (($existingBalances ?? []) as $balance) {
+    $balanceRows[] = [
+        'employee_id' => $balance->employee_id ?? $balance->id ?? uniqid('balance-', false),
+        'first_name' => $balance->first_name ?? '',
+        'last_name' => $balance->last_name ?? '',
+        'employee_code' => $balance->employee_code ?? '',
+        'cell_phone' => $balance->cell_phone ?? '',
+        'position_title' => $balance->position_title ?? '',
+        'employment_status' => $balance->employment_status ?? 'N/A',
+        'current_balance' => $balance->current_balance ?? 0,
+        'balance_note' => $balance->note ?? '',
+        'has_balance' => true,
+        'employee_hash_id' => '',
+        'balance_hash_id' => $balance->hash_id ?? '',
+    ];
+}
+usort($balanceRows, static function (array $left, array $right): int {
+    return strnatcasecmp(trim($left['first_name'] . ' ' . $left['last_name']), trim($right['first_name'] . ' ' . $right['last_name']));
+});
 ?>
 
-<x-admin-box title="Leave Balance Management">
-
-    <!-- Tabs -->
-    <ul class="nav nav-underline mb-4" id="leaveBalanceTab" role="tablist">
-        
-        <!-- Add Balance Tab (active by default) -->
-        <li class="nav-item" role="presentation">
-            <button class="nav-link active fw-normal" id="add-tab"
-                    data-bs-toggle="tab" data-bs-target="#add-tab-pane"
-                    type="button" role="tab" aria-controls="add-tab-pane" aria-selected="true">
-                <i data-lucide="plus-circle"></i> <?= lang('Hr.addLeaveBalance') ?>
-            </button>
-        </li>
-
-        <!-- Modify Balance Tab -->
-        <li class="nav-item" role="presentation">
-            <button class="nav-link fw-normal" id="modify-tab"
-                    data-bs-toggle="tab" data-bs-target="#modify-tab-pane"
-                    type="button" role="tab" aria-controls="modify-tab-pane" aria-selected="false">
-                <i data-lucide="edit-3"></i> <?= lang('Hr.modifyExistingBalances') ?>
-            </button>
-        </li>
-    </ul>
-
-    <div class="tab-content" id="leaveBalanceTabContent">
-
-        <!-- ====================== TAB 1: ADD LEAVE BALANCE ====================== -->
-        <div class="tab-pane fade show active" id="add-tab-pane" role="tabpanel" aria-labelledby="add-tab">
-
-            <div class="col-md-16 py-4">
-                <div class="position-relative">
-                    <!-- Main filter bar -->
-                    <div class="d-flex justify-content-end">
-                        <!-- Combined Search Input with Integrated Filter Button -->
-                        <div class="position-relative w-100 w-sm-50 w-lg-40">
-                            <div class="input-group">
-                                <span class="input-group-text bg-light border-end-0"><i class="fas fa-search text-muted"></i></span>
-                                <input type="search" id="search-filter-add" class="form-control border-start-0" 
-                                       placeholder="Search by name, code, etc...">
-                                <button id="filter-toggle-button-add" class="btn btn-light border" type="button" aria-label="Additional Filters">
-                                    <i class="fas fa-sliders-h"></i>
-                                </button>
-                            </div>
-                        </div>
+<div class="lv-balance-page lv-list-page">
+    <x-page-head>
+        <div class="lv-page-header">
+            <div class="lv-balance-heading">
+                <a href="<?= $adminLink ?>" class="lv-back-link"><i class="fas fa-arrow-left" aria-hidden="true"></i><?= lang('Hr.leaveTitle') ?></a>
+                <h2><?= lang('Hr.manageBalance') ?></h2>
+                <p>Review every employee’s leave balance and make updates from one list.</p>
+            </div>
+            <div class="lv-page-actions">
+                <?php if (auth()->user()->can('employees.create')
+                    || auth()->user()->inGroup(\App\Modules\Hr\Constants\LeaveConstants::GROUP_SUPERADMIN)
+                    || auth()->user()->inGroup(\App\Modules\Hr\Constants\LeaveConstants::GROUP_ADMIN)
+                    || auth()->user()->inGroup(\App\Modules\Hr\Constants\LeaveConstants::GROUP_CEO)): ?>
+                    <div class="dropdown lv-balance-header-menu">
+                        <button class="btn btn-light dropdown-toggle btn-3-dots lv-balance-options-toggle" type="button"
+                            id="leaveOptions" data-bs-toggle="dropdown" data-bs-strategy="fixed" data-bs-boundary="viewport"
+                            aria-expanded="false" aria-haspopup="true" aria-label="Leave balance options"><i class="fas fa-ellipsis-h" aria-hidden="true"></i></button>
+                        <ul class="dropdown-menu dropdown-menu-end lv-balance-options-menu" aria-labelledby="leaveOptions">
+                            <li><button class="dropdown-item" type="button"
+                                hx-get="<?= url_to('leave-import') ?>"
+                                hx-target="#modals-container"
+                                hx-trigger="click"
+                                hx-swap="innerHTML"
+                                _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                                <i class="fas fa-file-import" aria-hidden="true"></i><?= lang('Hr.import') ?>
+                            </button></li>
+                        </ul>
                     </div>
+                <?php endif; ?>
+            </div>
+        </div>
+    </x-page-head>
 
-                    <!-- Hidden Filter Panel (only Position - Hire Year removed to match your current data) -->
-                    <div id="filter-panel-add" class="d-none position-absolute top-100 end-0 w-100 w-md-75 w-lg-50 mt-2" style="z-index: 10;">
-                        <div class="card shadow-lg">
-                            <div class="card-body p-4">
-                                <div class="row g-3">
-                                    <!-- Job Title / Position Filter -->
-                                    <div class="col-md-12">
-                                        <label for="job-title-filter-add" class="form-label"><?= lang('Hr.jobTitle') ?? 'Position' ?></label>
-                                        <select id="job-title-filter-add" class="form-select">
-                                            <option value=""><?= lang('Hr.any') ?? 'Any' ?></option>
-                                            <?php foreach ($listOfPosition as $position): ?>
-                                                <option value="<?= esc($position->title) ?>"><?= esc(ucwords(str_replace('_', ' ', $position->title))) ?></option>
-                                            <?php endforeach; ?>
-                                        </select>
-                                    </div>
-                                </div>
-                                <div class="d-flex justify-content-end gap-2 p-2">
-                                    <button id="clear-filters-button-add" class="btn btn-light rounded-pill"><?= lang('Hr.clear') ?></button>
-                                </div>
-                            </div>
+    <section class="lv-balance-summary" aria-label="Leave balance summary">
+        <article class="lv-balance-stat">
+            <div><span class="lv-balance-stat-label">Employees without a balance</span><strong><?= number_format(count($employees ?? [])) ?></strong></div>
+        </article>
+        <article class="lv-balance-stat">
+            <div><span class="lv-balance-stat-label">Balances on record</span><strong><?= number_format(count($existingBalances ?? [])) ?></strong></div>
+        </article>
+        <article class="lv-balance-stat">
+            <div><span class="lv-balance-stat-label">Positions available</span><strong><?= number_format(count($listOfPosition ?? [])) ?></strong></div>
+        </article>
+    </section>
+
+    <section class="lv-balance-surface" aria-labelledby="leave-balance-list-title">
+        <div class="lv-balance-surface-head">
+            <div>
+                <h3 id="leave-balance-list-title">Employee balances</h3>
+                <p>Add a balance for a new employee or edit an existing record.</p>
+            </div>
+        </div>
+
+        <div class="lv-toolbar">
+            <div class="lv-toolbar-controls">
+                <label class="lv-search" for="balance-search-filter">
+                    <i class="fas fa-search" aria-hidden="true"></i>
+                    <input type="search" id="balance-search-filter" placeholder="Search by name, employee code, or position..." autocomplete="off">
+                </label>
+                <button id="balance-filter-toggle" class="btn btn-light border rounded-pill lv-filter-toggle" type="button"
+                    aria-expanded="false" aria-controls="balance-filter-panel">
+                    <i class="fas fa-sliders-h" aria-hidden="true"></i><span><?= lang('Hr.filters') ?></span>
+                </button>
+            </div>
+            <div id="balance-filter-panel" class="lv-filter-panel d-none" hidden>
+                <div class="card lv-filter-card">
+                    <div class="card-body">
+                        <h5 class="card-title"><?= lang('Hr.filterOptions') ?></h5>
+                        <div class="lv-filter-grid">
+                            <label class="lv-filter-field" for="balance-position-filter">
+                                <span><?= lang('Hr.position') ?></span>
+                                <select id="balance-position-filter" class="form-select">
+                                    <option value="">All positions</option>
+                                    <?php foreach (($listOfPosition ?? []) as $position): ?>
+                                        <?php $positionLabel = ucwords(str_replace('_', ' ', $position->title ?? '')); ?>
+                                        <option value="<?= esc($positionLabel) ?>"><?= esc($positionLabel) ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </label>
+                            <label class="lv-filter-field" for="balance-setup-filter">
+                                <span>Balance status</span>
+                                <select id="balance-setup-filter" class="form-select">
+                                    <option value="">All records</option>
+                                    <option value="Needs setup">Needs setup</option>
+                                    <option value="Set up">Set up</option>
+                                </select>
+                            </label>
+                        </div>
+                        <div class="lv-filter-actions">
+                            <button id="balance-clear-filters" class="btn btn-light rounded-pill" type="button"><?= lang('Hr.clearFilters') ?></button>
                         </div>
                     </div>
                 </div>
             </div>
-
-            <!-- Table Container -->
-            <div class="table-responsive" id="list-employees-container">
-                
-                <table class="table table-border-1 table-hover align-middle" id="employees-table">
-                    <thead>
-                        <tr>
-                            <th class="px-3 py-2"><?= lang('Hr.employee') ?? 'Employee' ?></th>
-                            <th class="px-3 py-2"><?= lang('Hr.employeeCode') ?? 'Code' ?></th>
-                            <th class="px-3 py-2"><?= lang('Hr.jobTitle') ?? 'Position' ?></th>
-                            <th class="px-3 py-2"><?= lang('Hr.hiredDate') ?? 'Hired Date' ?></th>
-                            <th class="px-3 py-2"><?= lang('Hr.status') ?? 'Status' ?></th>
-                            <th class="px-3 py-2 text-end"><?= lang('Hr.actions') ?? 'Actions' ?></th>
-                        </tr>
-                    </thead>
-                    <tbody class="p-2">
-                        <?php if (!empty($employees)): ?>
-                            <?php foreach ($employees as $emp): ?>
-                                <?php
-                                    $firstName = $emp->first_name ?? '';
-                                    $lastName = $emp->last_name ?? '';
-                                    $fullName = trim(esc($firstName . ' ' . $lastName));
-                                    $initials = substr($firstName, 0, 1) . substr($lastName, 0, 1);
-                                    $formattedHireDate = $emp->hire_date ? (new DateTime($emp->hire_date))->format('M j, Y') : 'N/A';
-                                ?>
-                                <tr>
-                                    <td class="px-3 py-2">
-                                        <div class="d-flex align-items-center">
-                                            <div class="d-inline-flex align-items-center justify-content-center rounded-circle fw-medium bg-light text-secondary"
-                                                style="width: 48px; height:48px; font-size:1.1rem; me-3"><?= esc($initials) ?></div>
-                                            <div>
-                                                <div class="fw-bold px-2">
-                                                    <?= $fullName ?: 'N/A' ?>
-                                                </div>
-                                                <div class="small text-muted px-2">
-                                                    <?php if (!empty($emp->cell_phone)): ?>
-                                                        +251 <?= esc($emp->cell_phone ?? 'N/A') ?>
-                                                    <?php endif; ?>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <span style="display: none;">
-                                            <?= esc($fullName) ?>
-                                            <?= esc($emp->employee_code ?? '') ?>
-                                            <?= esc($emp->position_title ?? '') ?>
-                                        </span>
-                                    </td>
-                                    
-                                    <td class="px-3 py-2 fw-medium" data-code="<?= esc($emp->employee_code ?? '') ?>">
-                                        <?= esc($emp->employee_code ?? 'N/A') ?>
-                                    </td>
-                                    <td class="px-3 py-2" data-job-title="<?= esc($emp->position_title ?? '') ?>">
-                                        <div class="fw-medium"><?= esc(ucwords(str_replace('_', ' ', $emp->position_title ?? 'N/A'))) ?></div>
-                                    </td>
-                                    <td class="px-3 py-2">
-                                        <div class="fw-medium"><?= $formattedHireDate ?></div>
-                                    </td>
-                                    
-                                    <?php
-                                        $status = $emp->employment_status ?? 'N/A';
-                                        $statusClass = 'badge rounded-pill bg-secondary';
-                                        switch (strtolower(trim($status))) {
-                                            case 'active':
-                                                $statusClass = 'badge rounded-pill bg-success';
-                                                break;
-                                            case 'terminated':
-                                                $statusClass = 'badge rounded-pill bg-danger';
-                                                break;
-                                            case 'probation':
-                                            case 'probationary':
-                                                $statusClass = 'badge rounded-pill bg-info';
-                                                break;
-                                        }
-                                    ?>
-                                    <td class="px-3 py-2 fw-medium" data-code="<?= esc($emp->employee_code ?? '') ?>">
-                                        <span class="<?= esc($statusClass) ?>"><?= esc(strtoupper($status)) ?></span>
-                                    </td>
-                                    
-                                    <td class="text-end px-3 py-2">
-                                        <div class="dropdown">
-                                            <button class="btn btn-sm btn-light" type="button" id="actionDropdown<?= esc($emp->id) ?>" data-bs-toggle="dropdown" aria-expanded="false">
-                                                <i class="fas fa-ellipsis-h"></i>
-                                            </button>
-                                            <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="actionDropdown<?= esc($emp->id) ?>">
-                                                <li>
-                                                    <a class="dropdown-item"
-                                                        hx-get="<?= $adminLink . 'addbalance/' . esc($emp->hash_id) ?>"
-                                                        hx-target="#modals-container"
-                                                        hx-trigger="click"
-                                                        hx-swap="innerHTML"
-                                                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                        <i class="fas fa-plus"></i>
-                                                        <?= lang('Hr.add') ?? 'Add' ?>
-                                                    </a>
-                                                </li>
-                                            </ul>
-                                        </div>
-                                    </td>
-                                </tr>
-                            <?php endforeach; ?>
-                        <?php endif; ?>
-                    </tbody>
-                </table>
-                <!-- DataTable + Filter Script (Add Tab) - Unique IDs -->
-            <script>
-            // ================== REFRESH ADD TAB TABLE (employees-table) ON SUCCESS ==================
-            document.body.addEventListener('leaveBalanceUpdated', function () {
-                setTimeout(() => {
-                    const container = $('#list-employees-container');
-                    container.css('opacity', '0.6');
-
-                    $.ajax({
-                        url: window.location.href,
-                        type: 'GET',
-                        dataType: 'html',
-                        success: function (fullPageHTML) {
-                            const tempDiv = document.createElement('div');
-                            tempDiv.innerHTML = fullPageHTML;
-                            const newContainer = tempDiv.querySelector('#list-employees-container');
-
-                            if (newContainer) {
-                                container.html(newContainer.innerHTML);
-                                htmx.process(container[0]);
-                            }
-
-                            reInitAddEmployeesDataTable();
-                            container.css('opacity', '1');
-                        },
-                        error: function () {
-                            container.css('opacity', '1');
-                            console.error('Add table refresh failed');
-                        }
-                    });
-                }, 400);
-            });
-
-            // ================== RE-INIT ADD TAB DATATABLE ==================
-            function reInitAddEmployeesDataTable() {
-                const tableSelector = '#employees-table';
-
-                if ($.fn.DataTable.isDataTable(tableSelector)) {
-                    $(tableSelector).DataTable().destroy();
-                }
-
-                const tableAdd = $(tableSelector).DataTable({
-                    "searching": true,
-                    "dom": 'lrtip', 
-                    "responsive": true,
-                    "autoWidth": false,
-                    "columnDefs": [
-                        { "orderable": false, "targets": 4 }
-                    ],
-                });
-
-                // Re-attach filters
-                $('#search-filter-add').off('keyup').on('keyup', function() {
-                    tableAdd.search(this.value).draw();
-                });
-
-                $('#job-title-filter-add').off('change').on('change', function() {
-                    const jobTitle = $(this).val();
-                    tableAdd.column(2).search(jobTitle).draw();
-                });
-
-                const filterPanelAdd = $('#filter-panel-add');
-                $('#filter-toggle-button-add').off('click').on('click', function(e) {
-                    e.stopPropagation();
-                    filterPanelAdd.toggleClass('d-none');
-                });
-
-                $('#clear-filters-button-add').off('click').on('click', function() {
-                    $('#search-filter-add').val('');
-                    $('#job-title-filter-add').val('');
-                    tableAdd.columns().search('').draw();
-                    filterPanelAdd.addClass('d-none');
-                });
-            }
-
-            // ================== EXISTING MODIFY TABLE REFRESH (unchanged) ==================
-            document.body.addEventListener('leaveBalanceUpdateTable:refresh', function () {
-                setTimeout(() => {
-                    const container = $('#list-employees-update-container');
-                    container.css('opacity', '0.6');
-
-                    $.ajax({
-                        url: window.location.href,
-                        type: 'GET',
-                        dataType: 'html',
-                        success: function (fullPageHTML) {
-                            const tempDiv = document.createElement('div');
-                            tempDiv.innerHTML = fullPageHTML;
-                            const newContainer = tempDiv.querySelector('#list-employees-update-container');
-
-                            if (newContainer) {
-                                container.html(newContainer.innerHTML);
-                                htmx.process(container[0]);
-                            }
-
-                            reInitLeaveBalanceDataTable();
-                            container.css('opacity', '1');
-                        },
-                        error: function () {
-                            container.css('opacity', '1');
-                            console.error('Table refresh failed');
-                        }
-                    });
-                }, 350);
-            });
-
-            function reInitLeaveBalanceDataTable() {
-                const tableSelector = '#leaveBalanceUpdateTable';
-
-                if ($.fn.DataTable.isDataTable(tableSelector)) {
-                    $(tableSelector).DataTable().destroy();
-                }
-
-                const table = $(tableSelector).DataTable({
-                    "searching": true,
-                    "dom": 'lrtip',
-                    "responsive": true,
-                    "autoWidth": false,
-                    "pageLength": 25,
-                    "order": [[0, 'asc']]
-                });
-
-                $('#search-filter-balance').off('keyup').on('keyup', function () {
-                    table.search(this.value).draw();
-                });
-
-                $('#position-filter').off('change').on('change', function () {
-                    const val = $(this).val();
-                    table.column(1).search(val ? '^' + $.fn.dataTable.util.escapeRegex(val) + '$' : '', true, false).draw();
-                });
-
-                $('#clear-filters-button-balance').off('click').on('click', function () {
-                    $('#search-filter-balance').val('');
-                    $('#position-filter').val('');
-                    table.columns().search('').draw();
-                    $('#filter-panel-balance').addClass('d-none');
-                });
-            }
-
-            // Initial load
-            $(document).ready(function () {
-                reInitAddEmployeesDataTable();
-                reInitLeaveBalanceDataTable();
-            });
-            </script>
-            </div>
-
-            
-
         </div>
 
-        <!-- ====================== TAB 2: MODIFY EXISTING BALANCES ====================== -->
-        <div class="tab-pane fade" id="modify-tab-pane" role="tabpanel" aria-labelledby="modify-tab">
-
-            <!-- Search + Filter Bar (same beautiful style) -->
-            <div class="col-md-16 py-4">
-                <div class="position-relative">
-                    <div class="d-flex justify-content-end">
-                        <div class="position-relative w-100 w-sm-50 w-lg-40">
-                            <div class="input-group">
-                                <span class="input-group-text bg-light border-end-0"><i class="fas fa-search text-muted"></i></span>
-                                <input type="search" id="search-filter-balance" class="form-control border-start-0" 
-                                       placeholder="Search by employee name or leave type...">
-                                
-                            </div>
-                        </div>
-                    </div>
+        <div class="lv-table-wrap is-loading" id="leave-balance-table-container" aria-busy="true">
+            <div class="lv-table-skeleton lv-balance-table-skeleton" role="status" aria-label="Loading employee leave balances">
+                <div class="lv-balance-skeleton-head" aria-hidden="true">
+                    <span class="lv-skeleton"></span><span class="lv-skeleton"></span><span class="lv-skeleton"></span><span class="lv-skeleton"></span><span class="lv-skeleton"></span><span class="lv-skeleton"></span>
                 </div>
+                <?php for ($skeletonRow = 0; $skeletonRow < 5; $skeletonRow++): ?>
+                    <div class="lv-balance-skeleton-row" aria-hidden="true">
+                        <div class="lv-balance-skeleton-employee"><span class="lv-skeleton"></span><span class="lv-skeleton"></span></div>
+                        <span class="lv-skeleton"></span>
+                        <span class="lv-skeleton is-balance"></span>
+                        <span class="lv-skeleton is-status"></span>
+                        <span class="lv-skeleton is-setup"></span>
+                        <span class="lv-skeleton is-action"></span>
+                    </div>
+                <?php endfor; ?>
             </div>
-
-            
-
-
-            <!-- Employees with Leave Balance DataTable -->
-            <div class="table-responsive" id="list-employees-update-container">
-                <table class="table table-border-1 table-hover align-middle" id="leaveBalanceUpdateTable">
-                    <thead>
+            <table class="table align-middle lv-table" id="leave-balance-table">
+                <thead>
+                    <tr>
+                        <th><?= lang('Hr.employee') ?></th>
+                        <th><?= lang('Hr.position') ?></th>
+                        <th><?= lang('Hr.currentBalance') ?></th>
+                        <th><?= lang('Hr.status') ?></th>
+                        <th>Balance setup</th>
+                        <th class="text-end"><?= lang('Hr.actions') ?></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($balanceRows as $row): ?>
+                        <?php
+                            $fullName = trim($row['first_name'] . ' ' . $row['last_name']);
+                            $positionLabel = ucwords(str_replace('_', ' ', $row['position_title'] ?: '—'));
+                            $employmentStatus = trim((string) $row['employment_status']);
+                            $employmentTone = match (strtolower($employmentStatus)) {
+                                'active' => 'is-green',
+                                'terminated' => 'is-red',
+                                'probation', 'probationary' => 'is-blue',
+                                default => 'is-gray',
+                            };
+                        ?>
                         <tr>
-                            <th class="px-3 py-2"><?= lang('Hr.employee') ?></th>
-                            <th class="px-3 py-2"><?= lang('Hr.position') ?></th>
-                            <th class="px-3 py-2 text-center"><?= lang('Hr.currentBalance') ?></th>
-                            <th class="px-3 py-2"><?= lang('Hr.note') ?></th>
-                            <th class="px-3 py-2"><?= lang('Hr.status') ?></th>
-                            <th class="px-3 py-2 text-end"><?= lang('Hr.actions') ?></th>
+                            <td data-label="<?= esc(lang('Hr.employee')) ?>">
+                                <div class="lv-balance-person">
+                                    <span class="lv-balance-person-name"><?= esc($fullName ?: 'N/A') ?></span>
+                                    <span class="lv-cell-sub"><?php if ($row['employee_code'] !== ''): ?><?= esc($row['employee_code']) ?><?php endif; ?><?php if ($row['cell_phone'] !== ''): ?><?= $row['employee_code'] !== '' ? ' · ' : '' ?>+251 <?= esc($row['cell_phone']) ?><?php endif; ?></span>
+                                    <?php if ($row['balance_note'] !== ''): ?><span class="lv-cell-sub lv-balance-note"><?= esc($row['balance_note']) ?></span><?php endif; ?>
+                                </div>
+                            </td>
+                            <td data-label="<?= esc(lang('Hr.position')) ?>" data-position="<?= esc($positionLabel) ?>"><?= esc($positionLabel) ?></td>
+                            <td data-label="<?= esc(lang('Hr.currentBalance')) ?>">
+                                <?php if ($row['has_balance']): ?>
+                                    <strong class="lv-balance-value"><?= esc(number_format((float) $row['current_balance'], 1)) ?></strong><span class="lv-balance-days">days</span>
+                                <?php else: ?>
+                                    <span class="lv-balance-unset">—</span>
+                                <?php endif; ?>
+                            </td>
+                            <td data-label="<?= esc(lang('Hr.status')) ?>"><span class="lv-status-badge lv-employment-badge <?= $employmentTone ?>"><?= esc($employmentStatus !== '' ? ucwords(strtolower($employmentStatus)) : 'N/A') ?></span></td>
+                            <td data-label="Balance setup" data-setup="<?= $row['has_balance'] ? 'Set up' : 'Needs setup' ?>">
+                                <span class="lv-status-badge lv-setup-badge <?= $row['has_balance'] ? 'is-green' : 'is-gray' ?>"><?= $row['has_balance'] ? 'Set up' : 'Needs setup' ?></span>
+                            </td>
+                            <td class="text-end" data-label="<?= esc(lang('Hr.actions')) ?>">
+                                <?php $actionMenuId = 'balance-actions-' . preg_replace('/[^A-Za-z0-9_-]/', '-', (string) $row['employee_id']); ?>
+                                <div class="dropdown">
+                                    <button class="btn btn-default btn-sm dropdown-toggle btn-3-dots lv-balance-menu-toggle" type="button"
+                                        id="<?= esc($actionMenuId) ?>"
+                                        data-bs-toggle="dropdown" data-bs-strategy="fixed" data-bs-boundary="viewport"
+                                        aria-expanded="false" aria-haspopup="true"
+                                        aria-label="<?= esc(lang('Hr.actions') . ' — ' . ($fullName ?: 'employee')) ?>"></button>
+                                    <ul class="dropdown-menu dropdown-menu-end lv-balance-action-menu" aria-labelledby="<?= esc($actionMenuId) ?>">
+                                        <?php if ($row['has_balance']): ?>
+                                            <li><button class="dropdown-item" type="button"
+                                                hx-get="<?= $adminLink . 'edit-Balance-From/' . esc($row['balance_hash_id']) ?>"
+                                                hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML"
+                                                _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                                                <i class="fas fa-pen" aria-hidden="true"></i><?= lang('Hr.edit') ?> balance
+                                            </button></li>
+                                        <?php else: ?>
+                                            <li><button class="dropdown-item" type="button"
+                                                hx-get="<?= $adminLink . 'addbalance/' . esc($row['employee_hash_id']) ?>"
+                                                hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML"
+                                                _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                                                <i class="fas fa-plus" aria-hidden="true"></i><?= lang('Hr.add') ?> balance
+                                            </button></li>
+                                        <?php endif; ?>
+                                    </ul>
+                                </div>
+                            </td>
                         </tr>
-                    </thead>
-                    <tbody>
-                        <?php if (!empty($existingBalances)): ?>
-                            <?php foreach ($existingBalances as $balance): 
-                                $firstName = $balance->first_name ?? '';
-                                $lastName  = $balance->last_name ?? '';
-                                $fullName  = trim($firstName . ' ' . $lastName);
-                                $initials  = strtoupper(substr($firstName, 0, 1) . substr($lastName, 0, 1));
-                            ?>
-                            <tr>
-                                <td class="px-3 py-2">
-                                    <div class="d-flex align-items-center">
-                                        <div class="d-inline-flex align-items-center justify-content-center rounded-circle fw-medium bg-light text-secondary"
-                                             style="width: 48px; height:48px; font-size:1.1rem; margin-right: 12px;">
-                                            <?= esc($initials ?: '??') ?>
-                                        </div>
-                                        <div>
-                                            <div class="fw-bold"><?= esc($fullName ?: 'N/A') ?></div>
-                                        </div>
-                                    </div>
-                                    <span style="display: none;">
-                                        <?= esc($fullName) ?> 
-                                        <?= esc($balance->position_title ?? '') ?> 
-                                    </span>
-                                </td>
-                                <td class="px-3 py-2" data-position="<?= esc($balance->position_title ?? '') ?>">
-                                    <?= esc(ucwords(str_replace('_', ' ', $balance->position_title ?? '—'))) ?>
-                                </td>
-                               
-                                <td class="px-3 py-2 text-center">
-                                    <strong class="text-primary fs-5"><?= esc($balance->current_balance) ?></strong>
-                                </td>
-                                <td class="px-3 py-2 text-muted small">
-                                    <?= esc($balance->note ?? '—') ?>
-                                </td>
-                                <td class="px-3 py-2" data-status="<?= esc($balance->employment_status ?? 'N/A') ?>">
-                                    <?php
-                                        $status = $balance->employment_status ?? 'N/A';
-                                        $statusClass = 'badge rounded-pill bg-secondary';
-                                        switch (strtolower(trim($status))) {
-                                            case 'active':
-                                                $statusClass = 'badge rounded-pill bg-success';
-                                                break;
-                                            case 'terminated':
-                                                $statusClass = 'badge rounded-pill bg-danger';
-                                                break;
-                                            case 'probation':
-                                            case 'probationary':
-                                                $statusClass = 'badge rounded-pill bg-info';
-                                                break;
-                                        }
-                                    ?>
-                                    <span class="<?= esc($statusClass) ?>"><?= esc(strtoupper($status)) ?></span>
-                                </td>
-                                <td class="text-end px-3 py-2">
-                                    <div class="dropdown">
-                                        <button class="btn btn-sm btn-light" type="button" id="actionDropdown<?= esc($balance->hash_id) ?>" data-bs-toggle="dropdown" aria-expanded="false">
-                                            <i class="fas fa-ellipsis-h"></i>
-                                        </button>
-                                        <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="actionDropdown<?= esc($balance->hash_id) ?>">
-                                            <li>
-                                                <a class="dropdown-item"
-                                                    hx-get="<?= $adminLink . 'edit-Balance-From/' . esc($balance->hash_id) ?>"
-                                                    hx-target="#modals-container"
-                                                    hx-trigger="click"
-                                                    hx-swap="innerHTML"
-                                                    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                    <?= lang('Hr.edit') ?? 'Edit' ?>
-                                                </a>
-                                            </li>
-                                        </ul>
-                                    </div>
-                                </td>
-                            </tr>
-                            <?php endforeach; ?>
-                        <?php else: ?>
-                            <tr>
-                                <td colspan="6" class="text-center py-4 text-muted">No leave balances recorded yet.</td>
-                            </tr>
-                        <?php endif; ?>
-                    </tbody>
-                </table>
-                
-            </div>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
         </div>
-        
-    </div>
-    
-</x-admin-box>
-
-
+    </section>
+</div>
 <?php $this->endSection() ?>
 
 <?php $this->section('scripts') ?>
+<script>
+    (() => {
+        const tableSelector = '#leave-balance-table';
+        const initLeaveBalanceTable = () => {
+            const container = document.getElementById('leave-balance-table-container');
+            if (!window.jQuery || !$.fn.DataTable) {
+                container?.classList.remove('is-loading');
+                container?.setAttribute('aria-busy', 'false');
+                return;
+            }
+            if ($.fn.DataTable.isDataTable(tableSelector)) $(tableSelector).DataTable().destroy();
 
+            const positionFilter = document.getElementById('balance-position-filter');
+            if (positionFilter && window.TomSelect && !positionFilter.tomselect) {
+                new TomSelect(positionFilter, {
+                    create: false,
+                    allowEmptyOption: true,
+                    placeholder: 'All positions',
+                    dropdownParent: 'body',
+                    maxOptions: 500,
+                });
+            }
 
+            const table = $(tableSelector).DataTable({
+                searching: true,
+                dom: 'lrtip',
+                responsive: false,
+                autoWidth: false,
+                pageLength: 10,
+                order: [[0, 'asc']],
+                columnDefs: [{ orderable: false, targets: 5 }],
+            });
 
+            $('#balance-search-filter').off('input.leaveBalance').on('input.leaveBalance', function () {
+                table.search(this.value).draw();
+            });
+            $('#balance-position-filter').off('change.leaveBalance').on('change.leaveBalance', function () {
+                const value = this.value;
+                const exact = value ? '^' + $.fn.dataTable.util.escapeRegex(value) + '$' : '';
+                table.column(1).search(exact, true, false).draw();
+            });
+            $('#balance-setup-filter').off('change.leaveBalance').on('change.leaveBalance', function () {
+                const value = this.value;
+                const exact = value ? '^' + $.fn.dataTable.util.escapeRegex(value) + '$' : '';
+                table.column(4).search(exact, true, false).draw();
+            });
+            $('#balance-clear-filters').off('click.leaveBalance').on('click.leaveBalance', function () {
+                $('#balance-search-filter').val('');
+                if (positionFilter?.tomselect) positionFilter.tomselect.clear(true);
+                else $('#balance-position-filter').val('');
+                $('#balance-setup-filter').val('');
+                table.search('').columns().search('').draw();
+                $('#balance-filter-toggle').attr('aria-expanded', 'false');
+                $('#balance-filter-panel').addClass('d-none').attr('hidden', true);
+            });
+            container?.classList.remove('is-loading');
+            container?.setAttribute('aria-busy', 'false');
+        };
+
+        const refreshLeaveBalanceTable = () => {
+            if (!window.jQuery) return;
+            const container = $('#leave-balance-table-container');
+            container.addClass('is-loading');
+            container.attr('aria-busy', 'true');
+            $.ajax({ url: window.location.href, type: 'GET', dataType: 'html' }).done((html) => {
+                const parsed = new DOMParser().parseFromString(html, 'text/html');
+                const freshContainer = parsed.querySelector('#leave-balance-table-container');
+                if (freshContainer) {
+                    if ($.fn.DataTable.isDataTable(tableSelector)) $(tableSelector).DataTable().destroy();
+                    container.html(freshContainer.innerHTML);
+                    if (window.htmx) htmx.process(container[0]);
+                    initLeaveBalanceTable();
+                }
+            }).always(() => {
+                container.removeClass('is-loading');
+                container.attr('aria-busy', 'false');
+            });
+        };
+
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initLeaveBalanceTable);
+        else initLeaveBalanceTable();
+        document.body.addEventListener('leaveBalanceUpdated', refreshLeaveBalanceTable);
+        document.body.addEventListener('leaveBalanceUpdateTable:refresh', refreshLeaveBalanceTable);
+
+        document.body.addEventListener('click', (event) => {
+            const toggle = event.target.closest('#balance-filter-toggle');
+            const panel = document.getElementById('balance-filter-panel');
+            if (toggle && panel) {
+                event.preventDefault();
+                const opening = panel.classList.contains('d-none');
+                panel.classList.toggle('d-none', !opening);
+                panel.hidden = !opening;
+                toggle.setAttribute('aria-expanded', opening ? 'true' : 'false');
+            } else if (panel && !panel.classList.contains('d-none') && !panel.contains(event.target)) {
+                panel.classList.add('d-none');
+                panel.hidden = true;
+                document.getElementById('balance-filter-toggle')?.setAttribute('aria-expanded', 'false');
+            }
+        });
+    })();
+</script>
 <?php $this->endSection() ?>

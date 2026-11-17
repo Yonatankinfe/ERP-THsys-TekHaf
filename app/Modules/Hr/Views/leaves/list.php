@@ -1,75 +1,38 @@
-<?php 
-use Bonfire\Users\Models\UserModel;
-$userModel = new UserModel();
-
-// Determine viewer's role once — used throughout the view
-$user = auth()->user();
-$currentUserId = $user->id;
-
-$isGeneralManager = $user->inGroup('general_manager');
-$hasAllAccess     = $user->can('leaves.all_access');
-$isSuperAdmin     = $user->inGroup('superadmin');
-$isAdmin          = $user->inGroup('admin');
-$isCeo            = $user->inGroup('ceo');
-$isHrManager      = $user->inGroup('hr_manager');
-
-// Full control group (can act on any leave)
-$fullControlGroup = $isSuperAdmin || $isAdmin || $isCeo || $isHrManager || $isGeneralManager;
-
-$isDepartmentHead = $isDepartmentHead ?? false;
-?>
-
 <?php $this->extend('master') ?>
+<?php $this->section('styles') ?>
+<style><?= file_get_contents(APPPATH . 'Modules/Hr/Views/assets/leave-list.css') ?></style>
+<?php $this->endSection() ?>
 <?php $this->section('main') ?>
-<x-page-head>
-    <div class="row align-items-center mb-4">
-        <div class="col">
-            <h2 class="mb-0"><?= lang('Hr.leaveTitle') ?></h2>
-        </div>
-        
-        <div class="col-auto">
-            <div class="btn-group" role="group">
-                <button 
-                    class="btn btn-outline-primary d-flex align-items-center gap-2"
+<div class="lv-list-page">
+    <x-page-head>
+        <div class="erp-page-head lv-page-header mb-0">
+            <div class="erp-page-head__main">
+                <h2 class="erp-page-head__title mb-0"><?= lang('Hr.leaveTitle') ?></h2>
+                <p class="erp-page-head__sub mb-0"><?= lang('Hr.leaveListSubtitle') ?></p>
+            </div>
+            <div class="erp-page-head__actions lv-page-actions">
+                <button type="button" class="erp-btn erp-btn--primary"
                     hx-get="<?= url_to('leave-requestLeave', $employee->hash_id) ?>"
-                    hx-target="#modals-container"
-                    hx-trigger="click"
-                    hx-swap="innerHTML"
+                    hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML"
                     _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                    <i data-lucide="calendar-plus" class="w-4 h-4"></i>
                     <?= lang('Hr.applicationForm') ?>
                 </button>
-                
-                <?php if (auth()->user()->inGroup('superadmin') || 
-                          auth()->user()->inGroup('admin') || 
-                          auth()->user()->inGroup('ceo') || 
-                          auth()->user()->inGroup('hr_manager') || 
-                          auth()->user()->inGroup('general_manager') || 
-                          auth()->user()->inGroup('hr_officer') 
-                    ): ?>
-                    <a href="<?= $adminLink . 'addLeaveBalance/' ?>" class="btn btn-outline-primary d-flex align-items-center gap-2" role="button">
-                        <i data-lucide="plus-circle" class="w-4 h-4"></i>
-                        <?= lang('Hr.manageBalance') ?>
 
-                    </a>
-                    <a href="<?= $adminLink . 'show/' ?>" class="btn btn-outline-primary d-flex align-items-center gap-2" role="button">
-                        <i data-lucide="eye" class="w-4 h-4"></i>
-                        <?= lang('Hr.overview') ?>
-                    </a>
-                    <a href="<?= $adminLink . 'requestLeaveBalance' ?>" class="btn btn-outline-primary d-flex align-items-center gap-2" role="button">
-                        <i data-lucide="paper-plane" class="w-4 h-4"></i>
-                        <?= lang('Hr.renewal') ?>
-                    </a>
-                    <?php elseif(auth()->user()->can('leaves.all_access')): ?>
-                    <a href="<?= $adminLink . 'show/' ?>" class="btn btn-outline-primary d-flex align-items-center gap-2" role="button">
-                        <i data-lucide="eye" class="w-4 h-4"></i>
-                        <?= lang('Hr.overview') ?>
-                    </a>
+                <?php if (auth()->user()->inGroup(\App\Modules\Hr\Constants\LeaveConstants::GROUP_SUPERADMIN) ||
+                          auth()->user()->inGroup(\App\Modules\Hr\Constants\LeaveConstants::GROUP_ADMIN) ||
+                          auth()->user()->inGroup(\App\Modules\Hr\Constants\LeaveConstants::GROUP_CEO) ||
+                          auth()->user()->inGroup(\App\Modules\Hr\Constants\LeaveConstants::GROUP_HR_MANAGER) ||
+                          auth()->user()->inGroup(\App\Modules\Hr\Constants\LeaveConstants::GROUP_GENERAL_MANAGER) ||
+                          auth()->user()->inGroup(\App\Modules\Hr\Constants\LeaveConstants::GROUP_HR_OFFICER)): ?>
+                    <a href="<?= $adminLink . 'addLeaveBalance/' ?>" class="erp-btn erp-btn--ghost"><?= lang('Hr.manageBalance') ?></a>
+                    <a href="<?= $adminLink . 'show/' ?>" class="erp-btn erp-btn--ghost"><?= lang('Hr.overview') ?></a>
+                    <a href="<?= $adminLink . 'requestLeaveBalance' ?>" class="erp-btn erp-btn--ghost"><?= lang('Hr.renewal') ?></a>
+                <?php elseif (auth()->user()->can(\App\Modules\Hr\Constants\LeaveConstants::PERMISSION_ALL_ACCESS)): ?>
+                    <a href="<?= $adminLink . 'show/' ?>" class="erp-btn erp-btn--ghost"><?= lang('Hr.overview') ?></a>
                 <?php endif; ?>
             </div>
         </div>
-    </div>
-</x-page-head>
+    </x-page-head>
 
 <?php
     if (empty($leaveBalance) || empty($leaveBalance->current_balance)) {
@@ -79,118 +42,75 @@ $isDepartmentHead = $isDepartmentHead ?? false;
     }
 ?>
 
-<div class="row">
+<section class="row g-2 lv-metrics" aria-label="<?= esc(lang('Hr.leaveTitle')) ?>">
     <!-- Annual Leave Balance Card -->
-    <div class="col-md-4 pb-4">
-        <div class="card h-100">
-            <div class="card-body d-flex align-items-center">
-                <div class="p-3 bg-success-subtle text-success rounded-circle me-4">
-                    <i data-lucide="calendar-check"></i>
-                </div>
-                <div>
-                    <h5 class="fs-2 text-dark mb-0"><?= $currentBalance ?></h5>
-                    <h5 class="text-muted mb-1"><?= lang('Hr.annualLeaveBalance') ?></h5>
-                </div>
-            </div>
-        </div>
+    <div class="col-12 col-md-4">
+        <article class="erp-kpi lv-metric">
+            <div class="erp-kpi__label"><?= lang('Hr.annualLeaveBalance') ?></div>
+            <div class="erp-kpi__value"><?= esc($currentBalance) ?></div>
+        </article>
     </div>
 
     <!-- Total Leave Requested This Year Card -->
-    <div class="col-md-4 pb-4">
-        <div class="card h-100">
-            <div class="card-body d-flex align-items-center">
-                <div class="p-3 bg-info-subtle text-info rounded-circle me-4">
-                    <i data-lucide="file-text"></i>
-                </div>
-                <div>
-                    <h5 class="fs-2 text-dark mb-0"><?= $totalRequest ?></h5>
-                    <h5 class="text-muted mb-1"><?= lang('Hr.totalRequested') ?></h5>
-                </div>
-            </div>
-        </div>
+    <div class="col-12 col-md-4">
+        <article class="erp-kpi lv-metric">
+            <div class="erp-kpi__label"><?= lang('Hr.totalRequested') ?></div>
+            <div class="erp-kpi__value"><?= number_format((int) $totalRequest) ?></div>
+        </article>
     </div>
 
     <!-- Pending Requests Card -->
-    <div class="col-md-4 pb-4">
-        <div class="card h-100">
-            <div class="card-body d-flex align-items-center">
-                <div class="p-3 bg-warning-subtle text-warning rounded-circle me-4">
-                    <i data-lucide="clock"></i>
-                </div>
-                <div>
-                    <h5 class="fs-2 text-dark mb-0"><?= $totalPendingRequest ?></h5>
-                    <h5 class="text-muted mb-1"><?= lang('Hr.pendingRequests') ?></h5>
-                </div>
-            </div>
-        </div>
+    <div class="col-12 col-md-4">
+        <article class="erp-kpi lv-metric">
+            <div class="erp-kpi__label"><?= lang('Hr.pendingRequests') ?></div>
+            <div class="erp-kpi__value"><?= number_format((int) $totalPendingRequest) ?></div>
+        </article>
     </div>
-</div>
+</section>
 
-
-<x-admin-box>
-    <div class="row">
-        <div class="col-12">
-            <div class="d-flex flex-row align-items-center justify-content-between rounded-3 overflow-hidden">
-                <div class="d-flex align-items-center">
-                    <div class="bg-success-subtle text-success rounded-circle me-4 p-3" style="min-width: 60px; min-height: 60px;">
-                        <i data-lucide="calendar-range" style="width: 36px; height: 36px;"></i>
-                    </div>
-                    <div>
-                        <h5 class="text-dark mb-0"><?= lang('Hr.viewYearlyPlan') ?></h5>
-                        <small class="text-muted"><?= lang('Hr.viewAllRequests') ?></small>
-                    </div>
-                </div>
-                   
-                <?php if($leavePlan && $leaveType->renewed_date != date('m')): ?>
-                    <button 
-                        class="d-inline-flex align-items-center btn btn-primary px-4 py-2 rounded-pill"
-                        hx-get="<?= $adminLink . 'showPlan/' . $employee->hash_id ?>"
-                        hx-target="#modals-container"
-                        hx-trigger="click"
-                        hx-swap="innerHTML"
-                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                        <?= lang('Hr.view') ?>
-                    </button>
-                <?php else: ?>
-                    <?php if($employee->supervisor == 'Yes' && $leaveType->renewed_date == date('m')): ?>
-                        <button 
-                            class="d-inline-flex align-items-center btn btn-primary px-4 py-2 rounded-pill"
-                            hx-get="<?= $adminLink . 'createPlan/' . $employee->hash_id ?>"
-                            hx-target="#modals-container"
-                            hx-trigger="click"
-                            hx-swap="innerHTML"
-                            _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                            <?= lang('Hr.createPlan') ?>
-                        </button>
-                    <?php else: ?>
-                        <span class="text-muted"><?= lang('Hr.noYearlyLeavePlanAvailable') ?></span>
-                    <?php endif; ?>
-                <?php endif; ?>
-            </div>
-        </div>
+<section class="erp-card lv-plan-card mb-3">
+    <div class="lv-plan-copy">
+        <h3><?= lang('Hr.viewYearlyPlan') ?></h3>
+        <p><?= lang('Hr.viewAllRequests') ?></p>
     </div>
-</x-admin-box>
+    <?php if ($leavePlan && $leaveType->renewed_date != date('m')): ?>
+        <button type="button" class="erp-btn erp-btn--primary"
+            hx-get="<?= $adminLink . 'showPlan/' . $employee->hash_id ?>"
+            hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML"
+            _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+            <?= lang('Hr.view') ?>
+        </button>
+    <?php elseif ($employee->supervisor == 'Yes' && $leaveType->renewed_date == date('m')): ?>
+        <button type="button" class="erp-btn erp-btn--primary"
+            hx-get="<?= $adminLink . 'createPlan/' . $employee->hash_id ?>"
+            hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML"
+            _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+            <?= lang('Hr.createPlan') ?>
+        </button>
+    <?php else: ?>
+        <span class="lv-plan-empty"><?= lang('Hr.noYearlyLeavePlanAvailable') ?></span>
+    <?php endif; ?>
+</section>
 
+<!-- Tabs sit above the card, matching the Tire Master form navigation. -->
+<ul class="nav nav-underline lv-list-tabs" id="myTab" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link active" id="requests-tab"
+                data-bs-toggle="tab" data-bs-target="#requests-tab-pane"
+                type="button" role="tab" aria-controls="requests-tab-pane" aria-selected="true">
+            <?= lang('Hr.requests') ?>
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="balance-tab"
+                data-bs-toggle="tab" data-bs-target="#balance-tab-pane"
+                type="button" role="tab" aria-controls="balance-tab-pane" aria-selected="false">
+            <?= lang('Hr.myBalance') ?>
+        </button>
+    </li>
+</ul>
 
-<x-admin-box>
-    <!-- Tabs -->
-    <ul class="nav nav-underline mb-3" id="myTab" role="tablist">
-        <li class="nav-item-active" role="presentation">
-            <button class="nav-link active fw-normal" id="requests-tab"
-                    data-bs-toggle="tab" data-bs-target="#requests-tab-pane"
-                    type="button" role="tab" aria-controls="requests-tab-pane" aria-selected="true">
-                <i data-lucide="file-text"></i> <?= lang('Hr.leaveRequests') ?>
-            </button>
-        </li>
-        <li class="nav-item" role="presentation">
-            <button class="nav-link fw-normal" id="balance-tab"
-                    data-bs-toggle="tab" data-bs-target="#balance-tab-pane"
-                    type="button" role="tab" aria-controls="balance-tab-pane" aria-selected="false">
-                <i data-lucide="wallet"></i> <?= lang('Hr.myBalance') ?>
-            </button>
-        </li>
-    </ul>
-
+<section class="erp-card lv-list-surface">
     <!-- Tab Panes -->
     <div class="tab-content" id="myTabContent">
 
@@ -207,13 +127,11 @@ $isDepartmentHead = $isDepartmentHead ?? false;
                             $transactionData  = json_decode($transaction->data);
                             $isCredit         = $change > 0;
                             $reason           = $isCredit ? 'Added' : 'Subtracted';
-                            $icon             = $isCredit ? 'bi-plus-circle-fill' : 'bi-dash-circle-fill';
                             $color            = $isCredit ? 'text-success' : 'text-warning';
                             $sign             = $isCredit ? '+' : '';
                         ?>
                             <li class="list-group-item d-flex justify-content-between align-items-center px-0 py-3">
                                 <div class="d-flex align-items-center">
-                                    <i class="bi <?= $icon ?> <?= $color ?> fs-4 me-3"></i>
                                     <div>
                                         <p class="fw-bold mb-0"><?= esc($reason) ?></p>
                                         <small class="text-muted"><?= esc(date('F d, Y', strtotime($transaction->created_at))) ?></small>
@@ -227,11 +145,9 @@ $isDepartmentHead = $isDepartmentHead ?? false;
                     </ul>
                 <?php else: ?>
                     <div class="text-center p-3">
-                        <i class="fas fa-folder-open fa-3x text-muted mb-3"></i>
                         <h5 class="mt-3"><?= lang('Hr.noHistoryYet') ?></h5>
                         <p class="text-muted">When you take leave or earn new days, your transaction history will appear here.</p>
                     </div>
-                    <style>.fa-3x { font-size: 4em; }</style>
                 <?php endif; ?>
             </div>
         </div>
@@ -239,305 +155,498 @@ $isDepartmentHead = $isDepartmentHead ?? false;
 
         <!-- Leave Requests Tab -->
         <div class="tab-pane fade show active" id="requests-tab-pane" role="tabpanel" aria-labelledby="requests-tab" tabindex="0">
+            <div class="lv-list-surface-head">
+                <span class="lv-list-count"><strong id="leave-request-count">—</strong> <?= lang('Hr.matchingRequests') ?></span>
+            </div>
 
-            <!-- Search & Filter Bar -->
-            <div class="pt-3 pb-3">
-                <div class="position-relative">
-                    <div class="d-flex justify-content-end">
-                        <div class="position-relative w-100 w-sm-50 w-lg-40">
-                            <div class="input-group">
-                                <span class="input-group-text bg-light border-end-0"><i class="fas fa-search text-muted"></i></span>
-                                <input type="search" id="search-filter" class="form-control border-start-0" placeholder="Search leave requests...">
-                                <button id="filter-toggle-button" class="btn btn-light border" type="button" aria-label="Additional Filters">
-                                    <i class="fas fa-sliders-h"></i>
-                                </button>
+            <div class="lv-toolbar" x-data="{ open: false }">
+                <div class="lv-toolbar-controls">
+                <label class="lv-search" for="search-filter">
+                    <i class="fas fa-search" aria-hidden="true"></i>
+                    <input type="search" id="search-filter" placeholder="<?= esc(lang('Hr.searchLeaveRequests')) ?>" autocomplete="off">
+                </label>
+                    <button id="filter-toggle-button" class="erp-btn erp-btn--ghost lv-filter-toggle" type="button"
+                        @click="open = !open" :aria-expanded="open" aria-controls="filter-panel">
+                        <i class="fas fa-sliders-h" aria-hidden="true"></i><span><?= lang('Hr.filters') ?></span>
+                    </button>
+                </div>
+                <div id="filter-panel" class="lv-filter-panel" x-show="open" x-cloak>
+                    <div class="card lv-filter-card">
+                        <div class="card-body p-3 p-md-4">
+                            <h5 class="card-title"><?= lang('Hr.filterOptions') ?></h5>
+                            <div class="lv-filter-grid">
+                                <label class="lv-filter-field" for="start-date-filter">
+                                    <span class="erp-field__label"><?= lang('Hr.leaveStartDate') ?></span>
+                                    <input type="text" id="start-date-filter" class="form-control lv-date-filter" placeholder="YYYY-MM-DD" autocomplete="off">
+                                </label>
+                                <label class="lv-filter-field" for="end-date-filter">
+                                    <span class="erp-field__label"><?= lang('Hr.leaveEndDate') ?></span>
+                                    <input type="text" id="end-date-filter" class="form-control lv-date-filter" placeholder="YYYY-MM-DD" autocomplete="off">
+                                </label>
+                                <label class="lv-filter-field" for="requested-date-filter">
+                                    <span class="erp-field__label"><?= lang('Hr.requestedDate') ?></span>
+                                    <input type="text" id="requested-date-filter" class="form-control lv-date-filter" placeholder="YYYY-MM-DD" autocomplete="off">
+                                </label>
+                                <label class="lv-filter-field" for="leave-type-filter">
+                                    <span class="erp-field__label"><?= lang('Hr.leaveType') ?></span>
+                                    <select id="leave-type-filter" class="form-select">
+                                        <option value=""><?= lang('Hr.allLeaveTypes') ?></option>
+                                        <?php foreach (($leaveTypes ?? []) as $type): ?>
+                                            <option value="<?= (int) $type->id ?>"><?= esc($type->name) ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </label>
+                                <label class="lv-filter-field" for="status-filter">
+                                    <span class="erp-field__label"><?= lang('Hr.approvalStatus') ?></span>
+                                    <select id="status-filter" class="form-select">
+                                        <option value=""><?= lang('Hr.anyStatus') ?></option>
+                                        <option value="draft"><?= lang('Hr.draft') ?></option>
+                                        <option value="pending"><?= lang('Hr.pending') ?></option>
+                                        <option value="approved"><?= lang('Hr.approved') ?></option>
+                                        <option value="rejected"><?= lang('Hr.rejected') ?></option>
+                                    </select>
+                                </label>
                             </div>
-                        </div>
-                    </div>
-
-                    <div id="filter-panel" class="d-none position-absolute top-100 end-0 w-100 w-md-75 w-lg-50 mt-2" style="z-index: 10;">
-                        <div class="card shadow-lg">
-                            <div class="card-body p-4">
-                                <h5 class="card-title mb-3"><?= lang('Hr.filterOptions') ?></h5>
-                                <div class="row g-3">
-                                    <div class="col-md-12">
-                                        <label for="status-filter" class="form-label"><?= lang('Hr.approvalStatus') ?></label>
-                                        <select id="status-filter" class="form-select">
-                                            <option value=""><?= lang('Hr.anyStatus') ?></option>
-                                            <option value="draft"><?= lang('Hr.draft') ?></option>
-                                            <option value="pending"><?= lang('Hr.pending') ?></option>
-                                            <option value="approved"><?= lang('Hr.approved') ?></option>
-                                            <option value="rejected"><?= lang('Hr.rejected') ?></option>
-                                        </select>
-                                    </div>
-                                </div>
-                                <div class="d-flex justify-content-end gap-2 pt-4">
-                                    <button id="clear-filters-button" class="btn btn-light rounded-pill"><?= lang('Hr.clearFilters') ?></button>
-                                </div>
+                            <div class="lv-filter-actions">
+                                <button id="clear-filters-button" class="btn btn-light rounded-pill" type="button"><?= lang('Hr.clearFilters') ?></button>
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <div class="table-responsive">
-                <table class="table table-border-1 table-hover align-middle" id="leaves-table">
+            <div class="lv-table-wrap is-loading" id="leave-table-wrap" aria-busy="true">
+                <div class="lv-table-skeleton" role="status" aria-live="polite" aria-label="<?= esc(lang('Hr.loading')) ?>">
+                    <div class="lv-skeleton-table-head">
+                        <span class="lv-skeleton lv-skeleton-label"></span><span class="lv-skeleton lv-skeleton-label"></span>
+                        <span class="lv-skeleton lv-skeleton-label"></span><span class="lv-skeleton lv-skeleton-label"></span>
+                        <span class="lv-skeleton lv-skeleton-label"></span><span class="lv-skeleton lv-skeleton-label"></span>
+                        <span class="lv-skeleton lv-skeleton-label"></span><span class="lv-skeleton lv-skeleton-label"></span>
+                    </div>
+                    <?php for ($skeletonRow = 0; $skeletonRow < 5; $skeletonRow++): ?>
+                        <div class="lv-skeleton-row">
+                            <div class="lv-skeleton-employee">
+                                <span class="lv-skeleton lv-skeleton-cell is-employee"></span>
+                                <span class="lv-skeleton lv-skeleton-cell is-employee-sub"></span>
+                            </div>
+                            <span class="lv-skeleton lv-skeleton-cell"></span>
+                            <span class="lv-skeleton lv-skeleton-cell"></span>
+                            <span class="lv-skeleton lv-skeleton-cell is-period"></span>
+                            <span class="lv-skeleton lv-skeleton-cell"></span>
+                            <span class="lv-skeleton lv-skeleton-cell is-short"></span>
+                            <span class="lv-skeleton lv-skeleton-pill"></span>
+                            <span class="lv-skeleton lv-skeleton-action"></span>
+                        </div>
+                    <?php endfor; ?>
+                </div>
+                <table class="table align-middle erp-table lv-table" id="leaves-table">
                     <thead>
                         <tr>
-                            <th class="px-4 py-3"><?= lang('Hr.name') ?></th>
-                            <th class="px-4 py-3"><?= lang('Hr.type') ?></th>
-                            <th class="px-4 py-3"><?= lang('Hr.requestedAt') ?></th>
-                            <th class="px-4 py-3"><?= lang('Hr.startDate') ?></th>
-                            <th class="px-4 py-3"><?= lang('Hr.endDate') ?></th>
-                            <th class="px-4 py-3"><?= lang('Hr.returningDate') ?></th>
-                            <th class="px-4 py-3"><?= lang('Hr.totalDaysNeeded') ?></th>
-                            <th class="px-4 py-3"><?= lang('Hr.status') ?></th>
-                            <th class="px-4 py-3 text-end"><?= lang('Hr.actions') ?></th>
+                            <th><?= lang('Hr.name') ?></th>
+                            <th><?= lang('Hr.type') ?></th>
+                            <th><?= lang('Hr.requestedAt') ?></th>
+                            <th><?= lang('Hr.leavePeriod') ?></th>
+                            <th><?= lang('Hr.returningDate') ?></th>
+                            <th><?= lang('Hr.totalDaysNeeded') ?></th>
+                            <th><?= lang('Hr.status') ?></th>
+                            <th class="text-end"><?= lang('Hr.actions') ?></th>
                         </tr>
                     </thead>
-                    <tbody>
-
-                    <?php
-                    /**
-                     * Build one unified, deduplicated list keyed by hash_id.
-                     *
-                     * Own rows ($leave) are inserted first so the _is_own flag is set correctly
-                     * even when GM/all_access causes the same row to appear in $requestName too.
-                     */
-                    $allRows = [];
-
-                    // ── Step 1: own rows (simple getByEmployee() result, no JOINs) ──
-                    foreach ($leave as $item) {
-                        $hash = $item->hash_id;
-                        if (isset($allRows[$hash])) continue;
-
-                        $item->_is_own        = true;
-                        $item->_display_name  = esc(ucfirst($employeeName));
-                        $item->_display_phone = esc($employee->cell_phone ?? '');
-
-                        // getByEmployee() has no JOIN so leave_type_name is absent; use the map
-                        if (empty($item->leave_type_name)) {
-                            $item->leave_type_name = $leaveTypeNames[$item->id] ?? 'N/A';
-                        }
-
-                        $allRows[$hash] = $item;
-                    }
-
-                    // ── Step 2: subordinate / all-access rows (JOINed, has first_name etc.) ──
-                    foreach (($requestName ?? []) as $item) {
-                        $hash = $item->hash_id;
-                        if (isset($allRows[$hash])) continue; // own row already added above
-
-                        $item->_is_own = ((int)($item->employee_id ?? 0) === (int)$currentEmployeeId);
-
-                        if (!empty($item->first_name) || !empty($item->last_name)) {
-                            $item->_display_name = esc(trim(($item->first_name ?? '') . ' ' . ($item->last_name ?? '')));
-                        } elseif (!empty($item->employee_id)) {
-                            $item->_display_name = 'Employee ID: ' . esc($item->employee_id);
-                        } else {
-                            $item->_display_name = 'N/A';
-                        }
-
-                        $item->_display_phone = esc($item->cell_phone ?? '');
-                        $allRows[$hash] = $item;
-                    }
-                    ?>
-
-                    <?php foreach ($allRows as $leaveItem): ?>
-                        <?php
-                        $status  = $leaveItem->status ?? 'draft';
-                        $isOwn   = $leaveItem->_is_own;
-                        $hashId  = esc($leaveItem->hash_id);
-
-                        $statusBadge = match ($status) {
-                            'approved' => 'bg-success',
-                            'rejected' => 'bg-danger',
-                            'pending'  => 'bg-warning text-dark',
-                            'draft'    => 'bg-secondary',
-                            default    => 'bg-light text-dark',
-                        };
-                        ?>
-                        <tr>
-                            <!-- Name -->
-                            <td class="px-4 py-2">
-                                <?= $leaveItem->_display_name ?>
-                                <?php if (!empty($leaveItem->_display_phone)): ?>
-                                    <div class="small text-muted">+251 <?= $leaveItem->_display_phone ?></div>
-                                <?php endif; ?>
-                            </td>
-
-                            <!-- Leave Type -->
-                            <td class="px-4 py-2"><?= esc($leaveItem->leave_type_name ?? 'N/A') ?></td>
-
-                            <!-- Requested At -->
-                            <td class="px-4 py-2">
-                                <?= !empty($leaveItem->submitted_at) ? $leaveItem->submitted_at : 'N/A' ?>
-                            </td>
-
-                            <!-- Start Date -->
-                            <td class="px-4 py-2">
-                                <?= !empty($leaveItem->start_date) ? $leaveItem->start_date : 'N/A' ?>
-                            </td>
-
-                            <!-- End Date -->
-                            <td class="px-4 py-2">
-                                <?= !empty($leaveItem->end_date) ? $leaveItem->end_date : 'N/A' ?>
-                            </td>
-
-                            <!-- Return Date -->
-                            <td class="px-4 py-2">
-                                <?= !empty($leaveItem->return_date) ? $leaveItem->return_date : 'N/A' ?>
-                            </td>
-
-                            <!-- Days Needed -->
-                            <td class="px-4 py-2"><?= esc($leaveItem->days_needed ?? 'N/A') ?></td>
-
-                            <!-- Status Badge -->
-                            <td class="px-4 py-2">
-                                <span class="badge <?= $statusBadge ?> rounded-pill">
-                                    <?= esc(ucfirst($status)) ?>
-                                </span>
-                            </td>
-
-                            <!-- ── Actions ── -->
-                            <td class="text-end px-4 py-2">
-                                <div class="dropdown">
-                                    <button class="btn btn-default btn-sm dropdown-toggle btn-3-dots" data-bs-toggle="dropdown"></button>
-                                    <ul class="dropdown-menu dropdown-menu-end">
-                                    <?php
-                                        
-                                        $isDesignatedApprover = isset($leaveItem->approver_id)
-                                                            && $leaveItem->approver_id == $currentUserId;
-
-                                        $isLevelA = !$isOwn && ($fullControlGroup || $isDepartmentHead);
-                                        $isLevelB = !$isOwn && $hasAllAccess && $isDesignatedApprover;
-                                        $isLevelC = !$isOwn && !$fullControlGroup && !$isDepartmentHead
-                                                            && !$hasAllAccess && $isDesignatedApprover;
-
-                                        $canApproveReject = $status === 'pending' && ($isLevelA || $isLevelB || $isLevelC);
-                                        $canBackToDraft   = $status === 'pending' && ($isLevelA || $isLevelB);
-                                    ?>
-
-                                        <li><a class="dropdown-item" style="cursor:pointer;"
-                                            hx-get="<?= $adminLink . 'showLeave/' . $hashId ?>"
-                                            hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML"
-                                            _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                            <?= lang('Hr.show') ?>
-                                        </a></li>
-
-                                        <?php if ($isOwn && $status === 'draft'): ?>
-                                            <li><hr class="dropdown-divider"></li>
-                                            <li><a class="dropdown-item" style="cursor:pointer;"
-                                                hx-get="<?= $adminLink . 'editLeave/' . $hashId ?>"
-                                                hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML"
-                                                _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                <?= lang('Hr.edit') ?>
-                                            </a></li>
-                                            <li><hr class="dropdown-divider"></li>
-                                            <li><a class="dropdown-item" style="cursor:pointer;"
-                                                hx-get="<?= $adminLink . 'request-approvalfrom/' . $hashId ?>"
-                                                hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML"
-                                                _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                <?= lang('Hr.request') ?>
-                                            </a></li>
-                                        <?php endif; ?>
-
-                                        <?php if ($canApproveReject): ?>
-                                            <li><hr class="dropdown-divider"></li>
-                                            <li><a class="dropdown-item" style="cursor:pointer;"
-                                                hx-get="<?= $adminLink . 'approvalform/' . $hashId ?>"
-                                                hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML"
-                                                _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                <?= lang('Hr.approve') ?>
-                                            </a></li>
-
-                                            <?php if ($canBackToDraft): ?>
-                                                <li><hr class="dropdown-divider"></li>
-                                                <li><a class="dropdown-item" style="cursor:pointer;"
-                                                    hx-get="<?= $adminLink . 'backtodraftform/' . $hashId ?>"
-                                                    hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML"
-                                                    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                    <?= lang('Hr.backToDraft') ?>
-                                                </a></li>
-                                            <?php endif; ?>
-
-                                            <li><hr class="dropdown-divider"></li>
-                                            <li><a class="dropdown-item" style="cursor:pointer;"
-                                                hx-get="<?= url_to('leave-rejectedform', $hashId) ?>"
-                                                hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML"
-                                                _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                <?= lang('Hr.reject') ?>
-                                            </a></li>
-                                        <?php endif; ?>
-                                    </ul>
-                                </div>
-                            </td>
-                    <?php endforeach; ?>
-
-                    </tbody>
+                    <tbody></tbody>
                 </table>
             </div>
         </div><!-- /Leave Requests Tab -->
 
     </div><!-- /tab-content -->
-</x-admin-box>
+</section>
+</div>
+
+<div class="modal fade" id="leave-quickview-modal" tabindex="-1" aria-labelledby="leaveQuickViewTitle" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable modal-dialog-centered modal-fullscreen-sm-down">
+        <div class="modal-content" id="leave-quickview-modal-content"></div>
+    </div>
+</div>
+<div id="leave-modal-response" class="d-none" aria-hidden="true"></div>
 
 
 <?php $this->endSection() ?>
 
 <?php $this->section('scripts') ?>
 <script>
-    lucide.createIcons();
+    const leaveListLabels = <?= json_encode([
+        'quickView' => lang('Hr.quickView'),
+        'showRequest' => lang('Hr.showRequest'),
+        'request' => lang('Hr.request'),
+        'edit' => lang('Hr.edit'),
+        'approve' => lang('Hr.approve'),
+        'backToDraft' => lang('Hr.backToDraft'),
+        'reject' => lang('Hr.reject'),
+        'moreActions' => lang('Hr.moreActions'),
+        'draft' => lang('Hr.draft'),
+        'pending' => lang('Hr.pending'),
+        'approved' => lang('Hr.approved'),
+        'rejected' => lang('Hr.rejected'),
+        'notAvailable' => lang('Hr.notAvailable'),
+        'employee' => lang('Hr.name'),
+        'type' => lang('Hr.type'),
+        'requested' => lang('Hr.requestedAt'),
+        'period' => lang('Hr.leavePeriod'),
+        'returnDate' => lang('Hr.returningDate'),
+        'days' => lang('Hr.totalDaysNeeded'),
+        'status' => lang('Hr.status'),
+        'actions' => lang('Hr.actions'),
+        'loading' => lang('Hr.loading'),
+    ], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;
+
+    const escapeLeaveHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
+    }[char]));
+    const displayLeaveValue = (value) => {
+        const text = String(value ?? '').trim();
+        return escapeLeaveHtml(text || leaveListLabels.notAvailable);
+    };
+
+    const renderLeaveName = (row) => {
+        const name = escapeLeaveHtml(row.employeeName || leaveListLabels.notAvailable);
+        const phone = row.phone ? `<span class="lv-cell-sub">${escapeLeaveHtml(row.phone)}</span>` : '';
+        return `<a href="${escapeLeaveHtml(row.urls.show)}">${name}</a>${phone}`;
+    };
+
+    const renderLeavePeriod = (row) => {
+        const start = String(row.startDate || '').trim();
+        const end = String(row.endDate || '').trim();
+        if (!start && !end) return escapeLeaveHtml(leaveListLabels.notAvailable);
+        if (!start || !end) return escapeLeaveHtml(start || end);
+        return `<span class="lv-period">${escapeLeaveHtml(start)} <span aria-hidden="true">→</span> ${escapeLeaveHtml(end)}</span>`;
+    };
+
+    const renderLeaveStatus = (row) => {
+        const status = String(row.status || 'draft').toLowerCase();
+        const label = leaveListLabels[status] || status.charAt(0).toUpperCase() + status.slice(1);
+        const badgeStatus = ['draft', 'pending', 'approved', 'rejected'].includes(status) ? status : 'draft';
+        return `<span class="status-badge ${badgeStatus} lv-status-badge">${escapeLeaveHtml(label)}</span>`;
+    };
+
+    const renderLeaveActions = (row) => {
+        const modalAction = (label, url, isDanger = false) => `<button class="dropdown-item${isDanger ? ' text-danger' : ''}" type="button" data-leave-modal-url="${escapeLeaveHtml(url)}">${escapeLeaveHtml(label)}</button>`;
+        const quickViewAction = `<button class="dropdown-item lv-quick-view-btn" type="button" data-leave-quickview-url="${escapeLeaveHtml(row.urls.quickView)}">${escapeLeaveHtml(leaveListLabels.quickView)}</button>`;
+        const items = [
+            quickViewAction,
+            `<a class="dropdown-item" href="${escapeLeaveHtml(row.urls.show)}">${escapeLeaveHtml(leaveListLabels.showRequest)}</a>`,
+        ];
+
+        if (row.canEditDraft) {
+            items.push(modalAction(leaveListLabels.request, row.urls.request));
+            items.push(modalAction(leaveListLabels.edit, row.urls.edit));
+        }
+        if (row.canApproveReject) {
+            items.push(modalAction(leaveListLabels.approve, row.urls.approve));
+            if (row.canBackToDraft) items.push(modalAction(leaveListLabels.backToDraft, row.urls.backToDraft));
+            items.push(modalAction(leaveListLabels.reject, row.urls.reject, true));
+        }
+
+        const accessibleName = `${leaveListLabels.moreActions}: ${row.employeeName || ''}`;
+        const separators = '<li><hr class="dropdown-divider mx-2 my-1"></li>';
+        const menuItems = items.map((item) => `<li>${item}</li>`).join(separators);
+        return `<div class="dropdown"><button type="button" class="btn btn-default btn-sm dropdown-toggle btn-3-dots" data-bs-toggle="dropdown" data-bs-strategy="fixed" data-bs-boundary="viewport" aria-expanded="false" aria-haspopup="true" title="${escapeLeaveHtml(leaveListLabels.moreActions)}" aria-label="${escapeLeaveHtml(accessibleName)}"></button><ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">${menuItems}</ul></div>`;
+    };
 
     $(document).ready(function() {
-        const leavesTable = $('#leaves-table').DataTable({
-            "searching": true,
+        const leavesTableElement = $('#leaves-table');
+        const leaveTableWrap = document.getElementById('leave-table-wrap');
+        const setLeaveTableLoading = (loading) => {
+            leaveTableWrap?.classList.toggle('is-loading', loading);
+            leaveTableWrap?.setAttribute('aria-busy', loading ? 'true' : 'false');
+        };
+        setLeaveTableLoading(true);
+        leavesTableElement
+            .on('preXhr.dt', () => setLeaveTableLoading(true))
+            .on('draw.dt', () => setLeaveTableLoading(false))
+            .on('error.dt', () => setLeaveTableLoading(false));
+
+        const leavesTable = leavesTableElement.DataTable({
+            processing: false,
+            serverSide: false,
+            searching: false,
             "dom": 'lrtip',
             "responsive": false,
             "autoWidth": false,
             "pageLength": 10,
+            ajax: {
+                url: '<?= $adminLink ?>get-leave-requests-data',
+                dataSrc: function(response) {
+                    const rows = Array.isArray(response.data) ? response.data : [];
+                    $('#leave-request-count').text(rows.length.toLocaleString());
+                    return rows;
+                },
+                data: function(request) {
+                    request.search = $('#search-filter').val() || '';
+                    request.status = $('#status-filter').val() || '';
+                    request.leave_type = $('#leave-type-filter').val() || '';
+                    request.start_date = $('#start-date-filter').val() || '';
+                    request.end_date = $('#end-date-filter').val() || '';
+                    request.requested_date = $('#requested-date-filter').val() || '';
+                },
+            },
+            columns: [
+                { data: null, render: (_value, _type, row) => renderLeaveName(row), createdCell: (td) => td.dataset.label = leaveListLabels.employee },
+                { data: 'leaveType', render: (value) => displayLeaveValue(value), createdCell: (td) => td.dataset.label = leaveListLabels.type },
+                { data: 'requestedAt', render: (value) => displayLeaveValue(value), createdCell: (td) => td.dataset.label = leaveListLabels.requested },
+                { data: null, render: (_value, _type, row) => renderLeavePeriod(row), createdCell: (td) => td.dataset.label = leaveListLabels.period },
+                { data: 'returnDate', render: (value) => displayLeaveValue(value), createdCell: (td) => td.dataset.label = leaveListLabels.returnDate },
+                { data: 'daysNeeded', render: (value) => displayLeaveValue(value), createdCell: (td) => td.dataset.label = leaveListLabels.days },
+                { data: null, render: (_value, _type, row) => renderLeaveStatus(row), createdCell: (td) => td.dataset.label = leaveListLabels.status },
+                { data: null, render: (_value, _type, row) => renderLeaveActions(row), createdCell: (td) => td.dataset.label = leaveListLabels.actions },
+            ],
             "columnDefs": [{
-                //"orderable": false,
-                "targets": 8   // Actions column
+                "orderable": false,
+                "searchable": false,
+                "targets": [7]
             }],
-            order: [[2, 'desc']] // Default sort by Transaction Date descending
+            order: [[2, 'desc']],
+            drawCallback: function() {
+                const tableBody = this.api().table().body();
+                if (window.htmx) htmx.process(tableBody);
+                if (window._hyperscript?.processNode) window._hyperscript.processNode(tableBody);
+            },
         });
 
-        const filterToggleButton = $('#filter-toggle-button');
-        const filterPanel        = $('#filter-panel');
-        const clearButton        = $('#clear-filters-button');
+        const quickViewModal = document.getElementById('leave-quickview-modal');
+        const responseContainer = document.getElementById('leave-modal-response');
+        const initialQuickViewDialog = quickViewModal?.querySelector('.modal-dialog')?.cloneNode(true);
+        let leaveModalRequestMode = null;
+        let pendingActionModalContent = null;
+        let actionModalReady = false;
 
-        // Real-time global search
-        $('#search-filter').on('keyup', function() {
-            leavesTable.search(this.value).draw();
+        const actionContainer = document.getElementById('modals-container');
+        const transitionLoaderMarkup = `<div id="leave-transition-backdrop" class="modal-backdrop fade" style="display:none;"></div>
+            <div id="leave-transition-modal" class="modal fade" style="display:none;" tabindex="-1" aria-modal="true" role="dialog">
+                <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+                    <div class="modal-content">
+                        <div class="modal-header border-0 pb-0">
+                            <h5 class="modal-title fw-semibold">${escapeLeaveHtml(leaveListLabels.loading)}</h5>
+                            <button type="button" class="btn-close" aria-label="Close" onclick="cancelLeaveActionModalLoading()"></button>
+                        </div>
+                        <div class="modal-body">
+                            <div class="lv-modal-transition-loader" role="status" aria-live="polite">
+                                <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                                <span class="lv-modal-transition-message">${escapeLeaveHtml(leaveListLabels.loading)}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>`;
+
+        const showActionContainerModal = (container) => {
+            if (!container) return;
+            if (window.htmx) window.htmx.process(container);
+            if (window._hyperscript?.processNode) window._hyperscript.processNode(container);
+            if (window.lucide?.createIcons) window.lucide.createIcons();
+
+            const modal = container.querySelector('#modal, #leave-transition-modal');
+            const backdrop = container.querySelector('#modal-backdrop, #leave-transition-backdrop');
+            if (!modal) return;
+
+            document.body.classList.add('modal-open');
+            document.body.style.overflow = 'hidden';
+            document.body.style.paddingRight = '15px';
+
+            requestAnimationFrame(() => {
+                modal.style.display = 'block';
+                modal.classList.add('show');
+                if (backdrop) {
+                    backdrop.style.display = 'block';
+                    backdrop.classList.add('show');
+                }
+            });
+        };
+
+        const showPendingActionModal = () => {
+            if (leaveModalRequestMode !== 'action' || !actionModalReady || !pendingActionModalContent || !actionContainer) return;
+            actionContainer.replaceChildren(pendingActionModalContent);
+            pendingActionModalContent = null;
+            leaveModalRequestMode = null;
+            showActionContainerModal(actionContainer);
+        };
+
+        window.cancelLeaveActionModalLoading = function() {
+            leaveModalRequestMode = null;
+            pendingActionModalContent = null;
+            actionModalReady = false;
+            if (responseContainer && window.htmx) window.htmx.trigger(responseContainer, 'htmx:abort');
+            if (typeof window.closeModal === 'function') window.closeModal();
+        };
+
+        window.openLeaveModalFromQuickView = function(url) {
+            if (!url || !window.htmx) return;
+
+            const modalApi = window.bootstrap?.Modal;
+            if (quickViewModal && quickViewModal.classList.contains('show') && modalApi && actionContainer) {
+                leaveModalRequestMode = 'action';
+                pendingActionModalContent = null;
+                actionModalReady = false;
+                actionContainer.innerHTML = transitionLoaderMarkup;
+
+                quickViewModal.addEventListener('hidden.bs.modal', () => {
+                    actionModalReady = true;
+                    showActionContainerModal(actionContainer);
+                    showPendingActionModal();
+                }, { once: true });
+
+                window.htmx.ajax('GET', url, {
+                    target: '#leave-modal-response',
+                    swap: 'innerHTML',
+                });
+                modalApi.getOrCreateInstance(quickViewModal).hide();
+                return;
+            }
+
+            window.htmx.ajax('GET', url, {
+                target: '#modals-container',
+                swap: 'innerHTML',
+            });
+        };
+
+        $(document).on('click', '.lv-quick-view-btn', function(event) {
+            event.preventDefault();
+            event.stopPropagation();
+
+            const url = this.getAttribute('data-leave-quickview-url');
+            if (!url || !window.htmx) return;
+
+            leaveModalRequestMode = 'quick-view';
+            window.htmx.ajax('GET', url, {
+                target: '#leave-modal-response',
+                swap: 'innerHTML',
+            });
         });
 
-        // Filter by status badge text (column 7)
-        $('#status-filter').on('change', function() {
-            leavesTable.column(7).search(this.value).draw();
+        document.body.addEventListener('click', (event) => {
+            const clickTarget = event.target instanceof Element ? event.target : null;
+            const trigger = clickTarget?.closest('[data-leave-modal-url]');
+            if (!trigger) return;
+
+            event.preventDefault();
+            const url = trigger.getAttribute('data-leave-modal-url');
+            if (!url || !window.htmx) return;
+
+            window.openLeaveModalFromQuickView(url);
         });
 
-        // Toggle filter panel
-        filterToggleButton.on('click', function(e) {
-            e.stopPropagation();
-            filterPanel.toggleClass('d-none');
+        document.body.addEventListener('htmx:afterSwap', (event) => {
+            const target = event.detail?.target || event.target;
+            if (target?.id === 'leave-modal-response') {
+                if (!leaveModalRequestMode || !quickViewModal || !responseContainer) {
+                    responseContainer?.replaceChildren();
+                    return;
+                }
+
+                if (leaveModalRequestMode === 'action') {
+                    pendingActionModalContent = document.createDocumentFragment();
+                    while (responseContainer.firstChild) {
+                        pendingActionModalContent.appendChild(responseContainer.firstChild);
+                    }
+                    showPendingActionModal();
+                    return;
+                }
+
+                const incomingModal = responseContainer.querySelector('#modal');
+                const incomingDialog = incomingModal?.querySelector('.modal-dialog');
+                const currentDialog = quickViewModal.querySelector('.modal-dialog');
+
+                if (incomingDialog && currentDialog) {
+                    currentDialog.replaceWith(incomingDialog);
+                    const labelledBy = incomingModal.getAttribute('aria-labelledby');
+                    if (labelledBy) quickViewModal.setAttribute('aria-labelledby', labelledBy);
+                } else {
+                    const content = quickViewModal.querySelector('.modal-content');
+                    if (content) content.innerHTML = responseContainer.innerHTML;
+                }
+
+                responseContainer.replaceChildren();
+                leaveModalRequestMode = null;
+                if (window.htmx) window.htmx.process(quickViewModal);
+                if (window._hyperscript?.processNode) window._hyperscript.processNode(quickViewModal);
+                if (window.lucide?.createIcons) window.lucide.createIcons();
+
+                const modalApi = window.bootstrap?.Modal;
+                if (modalApi && quickViewModal) modalApi.getOrCreateInstance(quickViewModal).show();
+                return;
+            }
+
+            if (target?.id === 'modals-container') showActionContainerModal(target);
         });
 
-        // Clear filters
-        clearButton.on('click', function() {
+        ['htmx:responseError', 'htmx:sendError', 'htmx:timeout'].forEach((eventName) => {
+            document.body.addEventListener(eventName, (event) => {
+                const target = event.detail?.target;
+                if (target?.id === 'leave-modal-response') {
+                    responseContainer?.replaceChildren();
+                    if (leaveModalRequestMode === 'action') {
+                        leaveModalRequestMode = null;
+                        pendingActionModalContent = null;
+                        if (actionModalReady && actionContainer) {
+                            const message = actionContainer.querySelector('.lv-modal-transition-message');
+                            const spinner = actionContainer.querySelector('.lv-modal-transition-loader .spinner-border');
+                            if (spinner) spinner.remove();
+                            if (message) message.textContent = 'Unable to load this leave action. Close this window and try again.';
+                        } else if (actionContainer) {
+                            actionContainer.replaceChildren();
+                        }
+                    } else {
+                        leaveModalRequestMode = null;
+                    }
+                }
+            });
+        });
+
+        if (quickViewModal && initialQuickViewDialog) {
+            quickViewModal.addEventListener('hidden.bs.modal', () => {
+                if (leaveModalRequestMode === 'quick-view') leaveModalRequestMode = null;
+                const currentDialog = quickViewModal.querySelector('.modal-dialog');
+                if (currentDialog) currentDialog.replaceWith(initialQuickViewDialog.cloneNode(true));
+                quickViewModal.setAttribute('aria-labelledby', 'leaveQuickViewTitle');
+                responseContainer?.replaceChildren();
+            });
+        }
+
+        let leaveSearchTimer;
+        let isClearingFilters = false;
+        $('#search-filter').on('input', function() {
+            window.clearTimeout(leaveSearchTimer);
+            leaveSearchTimer = window.setTimeout(() => {
+                if (!isClearingFilters) leavesTable.ajax.reload();
+            }, 250);
+        });
+        $('#status-filter, #leave-type-filter').on('change', function() {
+            if (!isClearingFilters) leavesTable.ajax.reload();
+        });
+
+        $('.lv-date-filter').on('change', function() {
+            if (!isClearingFilters) leavesTable.ajax.reload();
+        });
+
+        if (window.flatpickr) {
+            document.querySelectorAll('.lv-date-filter').forEach((input) => {
+                window.flatpickr(input, { dateFormat: 'Y-m-d', allowInput: true, disableMobile: true });
+            });
+        }
+
+        $('#clear-filters-button').on('click', function() {
+            isClearingFilters = true;
+            window.clearTimeout(leaveSearchTimer);
+            $('.lv-date-filter').each(function() {
+                if (this._flatpickr) this._flatpickr.clear();
+                else $(this).val('');
+            });
             $('#search-filter').val('');
             $('#status-filter').val('');
-            leavesTable.search('').columns().search('').draw();
-            filterPanel.addClass('d-none');
-        });
-
-        // Close panel on outside click
-        $(window).on('click', function(e) {
-            const insidePanel  = filterPanel.is(e.target)  || filterPanel.has(e.target).length  > 0;
-            const insideToggle = filterToggleButton.is(e.target) || filterToggleButton.has(e.target).length > 0;
-            if (!filterPanel.hasClass('d-none') && !insidePanel && !insideToggle) {
-                filterPanel.addClass('d-none');
-            }
+            $('#leave-type-filter').val('');
+            isClearingFilters = false;
+            leavesTable.ajax.reload();
+            const panel = document.getElementById('filter-panel');
+            const alpineData = panel && window.Alpine?.$data(panel);
+            if (alpineData) alpineData.open = false;
         });
     });
 </script>

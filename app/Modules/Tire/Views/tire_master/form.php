@@ -2,6 +2,7 @@
 
 <?php $this->section('styles') ?>
 <style><?= file_get_contents(APPPATH . 'Modules/Tire/Views/assets/tire-master.css') ?></style>
+<style><?= file_get_contents(APPPATH . 'Modules/Tire/Views/assets/tire-assignment.css') ?></style>
 <?php $this->endSection() ?>
 
 <?php $this->section('main') ?>
@@ -16,10 +17,10 @@ if ($currentCondition === 'USED') {
     $currentCondition = 'USED_USABLE';
 }
 $conditionDefaultStatus = match ($currentCondition) {
-    'USED_USABLE' => 'USABLE_STORE',
+    'USED_USABLE' => 'AVAILABLE',
     'REPAIRABLE' => 'UNDER_REPAIR',
     'SCRAP' => 'SCRAP',
-    default => 'IN_STOCK',
+    default => 'AVAILABLE',
 };
 $currentStatus = old('lifecycle_status', $tire->lifecycle_status ?? $conditionDefaultStatus);
 $currentSource = old('source_type', $tire->source_type ?? ($editing ? 'OPENING' : ''));
@@ -41,6 +42,8 @@ $conditionLabels = [
 ];
 $statusLabels = [
     'DRAFT' => lang('Tire.statusDraft'),
+    'AVAILABLE' => lang('Tire.statusAvailable'),
+    'IN_USE' => lang('Tire.statusInUse'),
     'IN_STOCK' => lang('Tire.statusInStock'),
     'ISSUED' => lang('Tire.statusIssued'),
     'INSTALLED' => lang('Tire.statusInstalled'),
@@ -100,13 +103,18 @@ $hasRemarks = trim((string) $remarksValue) !== '';
 $hasAdvancedDetails = $hasRemarks || $activeValue !== '1';
 $currentStatusLabel = $statusLabels[$currentStatus] ?? ucwords(strtolower(str_replace('_', ' ', $currentStatus)));
 $currentStatusTone = match ($currentStatus) {
-    'IN_STOCK', 'USABLE_STORE' => 'green',
-    'ISSUED', 'INSTALLED' => 'blue',
+    'AVAILABLE', 'IN_STOCK', 'USABLE_STORE' => 'green',
+    'IN_USE', 'ISSUED', 'INSTALLED' => 'blue',
     'UNDER_REPAIR', 'DRAFT' => 'amber',
     'SCRAP', 'LOST' => 'red',
     default => 'gray',
 };
 $availableTypeCount = count(array_filter($tireTypes, static fn ($type): bool => (bool) ($type->is_selectable ?? false)));
+$statusesForForm = array_values(array_unique([
+    ...$statuses,
+    ...(in_array($currentStatus, \App\Modules\Tire\Constants\TireMasterValues::LEGACY_LIFECYCLE_STATUSES, true) ? [$currentStatus] : []),
+]));
+$currentAssignment = $currentAssignment ?? null;
 ?>
 
 <main class="tm-master tm-form-page">
@@ -144,12 +152,14 @@ $availableTypeCount = count(array_filter($tireTypes, static fn ($type): bool => 
     <?php endif; ?>
 
     <div id="tire-form-feedback" hidden></div>
+    <div id="modals-container"></div>
     <?= form_open($action, [
         'id' => 'tire-master-form',
         'hx-post' => $action,
         'hx-target' => '#tire-form-feedback',
         'hx-swap' => 'none',
         'novalidate' => 'novalidate',
+        'data-active-assignment' => $currentAssignment !== null ? '1' : '0',
     ]) ?>
     <?= csrf_field() ?>
     <div class="tm-form-layout">
@@ -253,16 +263,44 @@ $availableTypeCount = count(array_filter($tireTypes, static fn ($type): bool => 
                 <div class="tm-panel-body">
                     <div class="row g-3">
                         <div class="col-md-4"><label class="form-label" for="condition-status"><?= esc(lang('Tire.condition')) ?> <span class="tm-required-mark" aria-hidden="true">*</span></label><select class="form-select" name="condition_status" id="condition-status" aria-required="true" data-required="<?= esc(lang('Tire.condition')) ?>"><?php foreach ($conditions as $condition): ?><option value="<?= esc($condition) ?>" <?= $currentCondition === $condition ? 'selected' : '' ?>><?= esc($conditionLabels[$condition] ?? ucwords(strtolower(str_replace('_', ' ', $condition)))) ?></option><?php endforeach; ?></select></div>
-                        <div class="col-md-4"><label class="form-label" for="lifecycle-status"><?= esc(lang('Tire.status')) ?> <span class="tm-required-mark" aria-hidden="true">*</span></label><select class="form-select" name="lifecycle_status" id="lifecycle-status" aria-required="true" data-required="<?= esc(lang('Tire.status')) ?>"><?php foreach ($statuses as $status): ?><option value="<?= esc($status) ?>" <?= $currentStatus === $status ? 'selected' : '' ?>><?= esc($statusLabels[$status] ?? ucwords(strtolower(str_replace('_', ' ', $status)))) ?></option><?php endforeach; ?></select></div>
+                        <div class="col-md-4"><label class="form-label" for="lifecycle-status"><?= esc(lang('Tire.status')) ?> <span class="tm-required-mark" aria-hidden="true">*</span></label><select class="form-select" name="lifecycle_status" id="lifecycle-status" aria-required="true" data-required="<?= esc(lang('Tire.status')) ?>"><?php foreach ($statusesForForm as $status): ?><option value="<?= esc($status) ?>" <?= $currentStatus === $status ? 'selected' : '' ?>><?= esc($statusLabels[$status] ?? ucwords(strtolower(str_replace('_', ' ', $status)))) ?></option><?php endforeach; ?></select></div>
                     </div>
-                    <div class="row g-3 mt-1 <?= in_array($currentStatus, ['IN_STOCK', 'USABLE_STORE', 'UNDER_REPAIR', 'SCRAP'], true) ? '' : 'd-none' ?>" id="warehouse-location-row">
-                        <div class="col-12" id="warehouse-location-group"><label class="form-label" for="warehouse-location"><?= esc(lang('Tire.storeLocation')) ?> <span class="tm-required-mark <?= in_array($currentStatus, ['IN_STOCK', 'USABLE_STORE', 'UNDER_REPAIR'], true) ? '' : 'd-none' ?>" id="warehouse-location-required-mark" aria-hidden="true">*</span></label><select class="form-select" name="warehouse_location_id" id="warehouse-location" aria-required="<?= in_array($currentStatus, ['IN_STOCK', 'USABLE_STORE', 'UNDER_REPAIR'], true) ? 'true' : 'false' ?>" data-required="<?= esc(lang('Tire.storeLocation')) ?>"><option value=""><?= esc(lang('Tire.chooseLocation')) ?></option><?php foreach ($locations as $location): ?><option value="<?= (int) $location->id ?>" <?= $selectedLocationId === (string) $location->id ? 'selected' : '' ?> data-warehouse-name="<?= esc($location->warehouse_name ?? '') ?>" data-zone-identifier="<?= esc($location->zone_identifier ?? '') ?>" data-location-type="<?= esc($location->location_type ?? '') ?>" data-capacity="<?= esc($location->capacity ?? '') ?>" data-current-occupancy="<?= esc($location->current_occupancy ?? '') ?>" data-is-active="<?= esc(isset($location->is_active) ? ((bool) $location->is_active ? '1' : '0') : '') ?>"><?= esc(trim(($location->warehouse_name ?? '') . ' · ' . $location->name, ' ·')) ?></option><?php endforeach; ?></select></div>
+                    <div class="row g-3 mt-1 <?= in_array($currentStatus, ['AVAILABLE', 'IN_STOCK', 'USABLE_STORE', 'UNDER_REPAIR', 'SCRAP'], true) ? '' : 'd-none' ?>" id="warehouse-location-row">
+                        <div class="col-12" id="warehouse-location-group"><label class="form-label" for="warehouse-location"><?= esc(lang('Tire.storeLocation')) ?> <span class="tm-required-mark <?= in_array($currentStatus, ['AVAILABLE', 'IN_STOCK', 'USABLE_STORE', 'UNDER_REPAIR'], true) ? '' : 'd-none' ?>" id="warehouse-location-required-mark" aria-hidden="true">*</span></label><select class="form-select" name="warehouse_location_id" id="warehouse-location" aria-required="<?= in_array($currentStatus, ['AVAILABLE', 'IN_STOCK', 'USABLE_STORE', 'UNDER_REPAIR'], true) ? 'true' : 'false' ?>" data-required="<?= esc(lang('Tire.storeLocation')) ?>"><option value=""><?= esc(lang('Tire.chooseLocation')) ?></option><?php foreach ($locations as $location): ?><option value="<?= (int) $location->id ?>" <?= $selectedLocationId === (string) $location->id ? 'selected' : '' ?> data-warehouse-name="<?= esc($location->warehouse_name ?? '') ?>" data-zone-identifier="<?= esc($location->zone_identifier ?? '') ?>" data-location-type="<?= esc($location->location_type ?? '') ?>" data-capacity="<?= esc($location->capacity ?? '') ?>" data-current-occupancy="<?= esc($location->current_occupancy ?? '') ?>" data-is-active="<?= esc(isset($location->is_active) ? ((bool) $location->is_active ? '1' : '0') : '') ?>"><?= esc(trim(($location->warehouse_name ?? '') . ' · ' . $location->name, ' ·')) ?></option><?php endforeach; ?></select></div>
                     </div>
-                    <div class="row g-3 mt-1 <?= $currentStatus === 'INSTALLED' ? '' : 'd-none' ?>" id="installed-details">
-                        <div class="col-md-6"><label class="form-label" for="current-vehicle"><?= esc(lang('Tire.currentVehicleTrailer')) ?></label><select class="form-select" id="current-vehicle" name="current_vehicle_id"><option value=""><?= esc(lang('Tire.chooseVehicle')) ?></option><?php foreach ($vehicles as $vehicle): ?><option value="<?= (int) $vehicle->id ?>" <?= (string) old('current_vehicle_id', $tire->current_vehicle_id ?? '') === (string) $vehicle->id ? 'selected' : '' ?>><?= esc(trim(($vehicle->plate_number ?? '') . ' · ' . ($vehicle->brand ?? '') . ' ' . ($vehicle->model ?? ''), ' ·')) ?></option><?php endforeach; ?></select></div>
-                        <div class="col-md-6"><label class="form-label" for="current-position"><?= esc(lang('Tire.currentPosition')) ?></label><select class="form-select" id="current-position" name="current_position_id"><option value=""><?= esc(lang('Tire.choosePosition')) ?></option><?php foreach ($positions as $position): ?><option value="<?= (int) $position->id ?>" <?= (string) old('current_position_id', $tire->current_position_id ?? '') === (string) $position->id ? 'selected' : '' ?>><?= esc(ucfirst((string) $position->asset_type) . ' · ' . $position->position_code . ' · ' . ucfirst((string) $position->axle_type)) ?></option><?php endforeach; ?></select></div>
-                        <div class="col-md-6"><label class="form-label" for="installed-date"><?= esc(lang('Tire.installedDate')) ?></label><input class="form-control tm-date-picker" type="text" id="installed-date" name="installed_date" value="<?= esc(old('installed_date', $tire->installed_date ?? '')) ?>" placeholder="<?= esc(lang('Tire.selectDate')) ?>" autocomplete="off" readonly></div>
-                        <div class="col-md-6"><label class="form-label" for="installed-odometer"><?= esc(lang('Tire.installedOdometer')) ?></label><div class="input-group"><input class="form-control" type="number" min="0" step="0.01" id="installed-odometer" name="installed_odometer_km" value="<?= esc(old('installed_odometer_km', $tire->installed_odometer_km ?? '')) ?>" placeholder="km"><span class="input-group-text">km</span></div></div>
+                    <?php $isTireInUse = in_array($currentStatus, ['IN_USE', 'INSTALLED'], true); ?>
+                    <div class="tm-assignment-fields <?= $isTireInUse ? '' : 'd-none' ?>" id="installed-details">
+                        <div class="tm-assignment-fields-head"><div><strong><?= esc(lang('Tire.assignmentDetails')) ?></strong><small><?= esc(lang('Tire.assignmentOnSaveHint')) ?></small></div><span class="badge rounded-pill text-bg-primary-subtle text-primary-emphasis"><?= esc(lang('Tire.inUse')) ?></span></div>
+                        <?php if ($currentAssignment !== null): ?>
+                            <div class="tm-alert d-none" id="status-assignment-guard"><strong class="d-block"><?= esc(lang('Tire.statusAwayRemoveTitle')) ?></strong><span class="d-block"><?= esc(lang('Tire.statusAwayRemoveHint')) ?></span><button type="button" class="btn btn-sm btn-outline-warning rounded-pill mt-1" hx-get="<?= url_to('tire-assignment-remove-modal', $currentAssignment->hash_id) ?>" hx-target="#modals-container" hx-swap="innerHTML"><?= esc(lang('Tire.removeTire')) ?></button></div>
+                        <?php endif; ?>
+                        <?php if ($currentAssignment !== null): ?>
+                            <div class="tm-assignment-current">
+                                <strong><?= esc($currentAssignment->plate_number ?? lang('Tire.sparePosition')) ?> &middot; <?= esc($currentAssignment->position_code) ?></strong>
+                                <span><?= esc($currentAssignment->installed_date . ' &middot; ' . ($currentAssignment->installed_odometer === null ? '-' : number_format((float) $currentAssignment->installed_odometer, 2) . ' km')) ?></span>
+                                <span class="d-block"><?= esc(lang('Tire.segmentKm')) ?>: <strong><?= esc(number_format((float) $currentAssignment->active_segment_km, 2)) ?> km</strong> &middot; <?= esc(lang('Tire.totalLife')) ?>: <strong><?= esc(number_format((float) $currentAssignment->display_total_life_km, 2)) ?> km</strong></span>
+                                <small><?= esc(lang('Tire.useAssignmentActionsToMove')) ?></small>
+                                <?php $canRemoveAssignment = auth()->user()?->can(\App\Modules\Tire\Constants\TireAssignmentPermissions::REMOVE) ?? false; $canReassignAssignment = auth()->user()?->can(\App\Modules\Tire\Constants\TireAssignmentPermissions::REASSIGN) ?? false; ?>
+                                <div class="d-flex flex-wrap gap-2 mt-2">
+                                <?php if ($canRemoveAssignment): ?><button type="button" class="btn btn-sm btn-outline-warning rounded-pill" hx-get="<?= url_to('tire-assignment-remove-modal', $currentAssignment->hash_id) ?>" hx-target="#modals-container" hx-swap="innerHTML"><?= esc(lang('Tire.removeTire')) ?></button><?php endif; ?>
+                                <?php if ($canReassignAssignment): ?><button type="button" class="btn btn-sm btn-outline-primary rounded-pill" hx-get="<?= url_to('tire-assignment-reassign-modal', $currentAssignment->hash_id) ?>" hx-target="#modals-container" hx-swap="innerHTML"><?= esc(lang('Tire.reassignTire')) ?></button><?php endif; ?>
+                                </div>
+                            </div>
+                            <input type="hidden" name="current_vehicle_id" value="<?= esc($currentAssignment->vehicle_id ?? '') ?>"><input type="hidden" name="current_position_id" value="<?= (int) $currentAssignment->position_id ?>"><input type="hidden" name="installed_date" value="<?= esc($currentAssignment->installed_date) ?>"><input type="hidden" name="installed_odometer" value="<?= esc($currentAssignment->installed_odometer ?? '') ?>">
+                        <?php else: ?>
+                            <div class="row g-3">
+                                <div class="col-md-6"><label class="form-label" for="current-vehicle"><?= esc(lang('Tire.vehicle')) ?></label><select class="form-select" id="current-vehicle" name="current_vehicle_id"><option value=""><?= esc(lang('Tire.spareWithoutVehicle')) ?></option><?php foreach ($vehicles as $vehicle): ?><option value="<?= (int) $vehicle->id ?>" data-type="<?= esc($vehicle->vehicle_type ?? '') ?>" data-odometer="<?= esc($vehicle->current_odometer ?? '') ?>" <?= (string) old('current_vehicle_id', $tire->current_vehicle_id ?? '') === (string) $vehicle->id ? 'selected' : '' ?>><?= esc(trim(($vehicle->plate_number ?? '') . ' · ' . ($vehicle->brand ?? '') . ' ' . ($vehicle->model ?? ''), ' ·')) ?></option><?php endforeach; ?></select></div>
+                                <div class="col-md-6"><label class="form-label" for="current-position"><?= esc(lang('Tire.position')) ?> <span class="tm-required-mark" aria-hidden="true">*</span></label><select class="form-select" id="current-position" name="current_position_id" data-position-url="<?= url_to('tire-vehicle-positions', 0) ?>" required><option value=""><?= esc(lang('Tire.choosePosition')) ?></option><?php foreach ($positions as $position): ?><option value="<?= (int) $position->id ?>" data-asset="<?= esc($position->asset_type) ?>" <?= (string) old('current_position_id', $tire->current_position_id ?? '') === (string) $position->id ? 'selected' : '' ?>><?= esc(ucfirst((string) $position->asset_type) . ' · ' . $position->position_code . ' · ' . ucfirst((string) $position->axle_type)) ?></option><?php endforeach; ?></select></div>
+                                <div class="col-md-6"><label class="form-label" for="installed-date"><?= esc(lang('Tire.installedDate')) ?> <span class="tm-required-mark" aria-hidden="true">*</span></label><input class="form-control tm-date-picker" type="text" id="installed-date" name="installed_date" value="<?= esc(old('installed_date', date('Y-m-d'))) ?>" placeholder="<?= esc(lang('Tire.selectDate')) ?>" autocomplete="off" readonly required></div>
+                                <div class="col-md-6"><label class="form-label" for="installed-odometer"><?= esc(lang('Tire.installedOdometer')) ?> <span class="tm-required-mark" id="installed-odometer-required" aria-hidden="true">*</span></label><div class="input-group"><input class="form-control" type="number" min="0" step="0.01" id="installed-odometer" name="installed_odometer" value="<?= esc(old('installed_odometer', $tire->installed_odometer_km ?? '')) ?>" placeholder="km"><span class="input-group-text">km</span></div></div>
+                                <div class="col-md-4"><label class="form-label" for="pressure-at-install"><?= esc(lang('Tire.pressureAtInstallation')) ?></label><div class="input-group"><input class="form-control" type="number" min="0" step="0.01" id="pressure-at-install" name="pressure_at_install" value="<?= esc(old('pressure_at_install', $tire->latest_pressure_bar ?? '')) ?>"><span class="input-group-text">bar</span></div></div>
+                                <div class="col-md-4"><label class="form-label" for="tread-at-install"><?= esc(lang('Tire.treadAtInstallation')) ?></label><div class="input-group"><input class="form-control" type="number" min="0" step="0.01" id="tread-at-install" name="tread_at_install" value="<?= esc(old('tread_at_install', $tire->latest_tread_depth ?? $tire->initial_tread_depth ?? '')) ?>"><span class="input-group-text">mm</span></div></div>
+                                <div class="col-md-4"><label class="form-label" for="assignment-reason"><?= esc(lang('Tire.assignmentReason')) ?></label><input class="form-control" id="assignment-reason" name="assignment_reason" maxlength="255" value="<?= esc(old('assignment_reason')) ?>"></div>
+                            </div>
+                            <div class="form-check mt-3 d-none" id="tire-master-long-storage-approval"><input class="form-check-input" type="checkbox" value="1" name="long_storage_approved" id="tire-master-long-storage-approved"><label class="form-check-label" for="tire-master-long-storage-approved"><?= esc(lang('Tire.longStorageTrailerApproval')) ?></label></div>
+                            <div class="form-check mt-2 d-none" id="tire-master-axle-ack"><input class="form-check-input" type="checkbox" value="1" name="axle_mismatch_ack" id="tire-master-axle-mismatch-ack"><label class="form-check-label" for="tire-master-axle-mismatch-ack"><?= esc(lang('Tire.axleMismatchConfirm')) ?></label></div>
+                            <div class="ta-live" id="tire-master-live" role="status" aria-live="polite" hidden></div>
+                        <?php endif; ?>
                     </div>
                 </div>
             </div>
@@ -570,15 +608,15 @@ $availableTypeCount = count(array_filter($tireTypes, static fn ($type): bool => 
         const conditionValue = condition?.value || '';
         const isPurchase = source === 'PURCHASE';
         const isReceiptSource = ['OPENING', 'PURCHASE', 'RETURN'].includes(source);
-        const isStockStatus = ['IN_STOCK', 'USABLE_STORE'].includes(lifecycle);
-        const locationRequired = ['IN_STOCK', 'USABLE_STORE', 'UNDER_REPAIR'].includes(lifecycle);
+        const isStockStatus = ['AVAILABLE', 'IN_STOCK', 'USABLE_STORE'].includes(lifecycle);
+        const locationRequired = ['AVAILABLE', 'IN_STOCK', 'USABLE_STORE', 'UNDER_REPAIR'].includes(lifecycle);
         const locationVisible = locationRequired || lifecycle === 'SCRAP';
         const receivedRequired = isStockStatus || isReceiptSource;
         const receivedVisible = receivedRequired;
         const costApplicable = ['PURCHASE', 'OPENING'].includes(source);
         const initialTreadRequired = ['USED_USABLE', 'REPAIRABLE'].includes(conditionValue);
         const remarksRequired = ['SCRAP', 'LOST'].includes(lifecycle);
-        const isInstalled = lifecycle === 'INSTALLED';
+        const isInstalled = ['IN_USE', 'INSTALLED'].includes(lifecycle);
 
         setRequired(serial, true);
         setRequired(type, true);
@@ -610,7 +648,7 @@ $availableTypeCount = count(array_filter($tireTypes, static fn ($type): bool => 
         if (!locationVisible && location_?.value) setSelectValue(location_, '');
         setVisible(locationCard, locationVisible);
         setVisible(installedDetails, isInstalled);
-        if (!isInstalled) {
+        if (!isInstalled && !$('current-vehicle')?.dataset.keepAssignment) {
             setSelectValue($('current-vehicle'), '');
             setSelectValue($('current-position'), '');
             if ($('installed-date')) { $('installed-date').value = ''; $('installed-date')._flatpickr?.clear(); }
@@ -713,7 +751,7 @@ $availableTypeCount = count(array_filter($tireTypes, static fn ($type): bool => 
     };
     const updateStatusCard = () => {
         if (!statusBadge || !status) return;
-        const tones = { IN_STOCK: 'green', USABLE_STORE: 'green', ISSUED: 'blue', INSTALLED: 'blue', UNDER_REPAIR: 'amber', DRAFT: 'amber', SCRAP: 'red', LOST: 'red' };
+        const tones = { AVAILABLE: 'green', IN_STOCK: 'green', USABLE_STORE: 'green', ISSUED: 'blue', IN_USE: 'blue', INSTALLED: 'blue', UNDER_REPAIR: 'amber', DRAFT: 'amber', SCRAP: 'red', LOST: 'red' };
         statusBadge.textContent = L.statusLabels[status.value] || status.value;
         statusBadge.classList.remove('green', 'blue', 'amber', 'red', 'gray');
         statusBadge.classList.add(tones[status.value] || 'gray');
@@ -826,6 +864,58 @@ $availableTypeCount = count(array_filter($tireTypes, static fn ($type): bool => 
     initSearchableSelect(status, L.searchStatus, false);
     initSearchableSelect(condition, L.searchCondition, false);
     updatePreview();
+
+    const assignmentVehicle = $('current-vehicle');
+    const assignmentPosition = $('current-position');
+    const assignmentOdometer = $('installed-odometer');
+    const loadAssignmentPositions = async (preserve = false) => {
+        if (!assignmentPosition?.dataset.positionUrl) return;
+        const previous = preserve ? assignmentPosition.value : '';
+        const vehicleId = assignmentVehicle?.value || '0';
+        const positionsUrl = assignmentPosition.dataset.positionUrl.replace(/\/0\/positions$/, `/${vehicleId}/positions`);
+        try {
+            const response = await fetch(positionsUrl, {headers: {Accept: 'application/json'}});
+            if (!response.ok) return;
+            const payload = await response.json();
+            const options = (payload.positions || []).map((position) => ({
+                value: String(position.id),
+                text: position.code + ' · ' + position.axle + (position.occupied ? ' — ' + position.serial : ''),
+                disabled: position.occupied,
+            }));
+            if (assignmentPosition.tomselect) {
+                assignmentPosition.tomselect.clear(true);
+                assignmentPosition.tomselect.clearOptions();
+                options.forEach((option) => assignmentPosition.tomselect.addOption(option));
+                if (previous && options.some((option) => option.value === previous && !option.disabled)) assignmentPosition.tomselect.setValue(previous, true);
+            } else {
+                assignmentPosition.innerHTML = '';
+                const placeholder = new Option(L.searchPositions, '');
+                assignmentPosition.add(placeholder);
+                options.forEach((option) => { const item = new Option(option.text, option.value); item.disabled = option.disabled; assignmentPosition.add(item); });
+                if (previous && options.some((option) => option.value === previous && !option.disabled)) assignmentPosition.value = previous;
+            }
+            updateAssignmentOdometerRequirement();
+        } catch (error) {
+            console.warn('Could not load tire positions for the selected vehicle.', error);
+        }
+    };
+    const updateAssignmentOdometerRequirement = () => {
+        const option = assignmentPosition?.selectedOptions[0];
+        const isSpare = option?.dataset.asset === 'spare' || option?.textContent?.includes('spare');
+        if (assignmentOdometer) assignmentOdometer.required = !isSpare;
+        $('installed-odometer-required')?.classList.toggle('d-none', isSpare);
+        if (assignmentVehicle?.value && assignmentOdometer && !assignmentOdometer.value) {
+            assignmentOdometer.value = assignmentVehicle.selectedOptions[0]?.dataset.odometer || '';
+        }
+        const approval = $('tire-master-long-storage-approval');
+        const longStored = Boolean(document.getElementById('long-storage-warning') && !document.getElementById('long-storage-warning').classList.contains('d-none'));
+        const newTire = condition?.value === 'NEW';
+        const trailer = assignmentVehicle?.selectedOptions[0]?.dataset.type === 'trailer';
+        approval?.classList.toggle('d-none', !(longStored && newTire && trailer));
+    };
+    assignmentVehicle?.addEventListener('change', () => loadAssignmentPositions(false));
+    assignmentPosition?.addEventListener('change', updateAssignmentOdometerRequirement);
+    loadAssignmentPositions(true);
 
     /* --------------------------------------------------------------- *
      * Suggested status when condition changes
@@ -981,4 +1071,41 @@ $availableTypeCount = count(array_filter($tireTypes, static fn ($type): bool => 
 
 })();
 </script>
+
+<script>
+function closeTireAssignmentModal(){document.querySelector('#modals-container #modal')?.classList.remove('show');document.querySelector('#modal-backdrop')?.classList.remove('show');setTimeout(()=>{document.getElementById('modals-container').innerHTML='';},150);}
+</script>
+<script>
+(() => {
+ const form = document.getElementById('tire-master-form');
+ const status = document.getElementById('lifecycle-status');
+ const guard = document.getElementById('status-assignment-guard');
+ if (form && status && guard && form.dataset.activeAssignment === '1') {
+  const mounted = ['IN_USE', 'INSTALLED'];
+  const enforce = () => {
+   if (mounted.includes(status.value)) { guard.classList.add('d-none'); return; }
+   if (status.tomselect) status.tomselect.setValue('IN_USE', true); else status.value = 'IN_USE';
+   guard.classList.remove('d-none');
+   status.dispatchEvent(new Event('change'));
+  };
+  status.addEventListener('change', enforce);
+  document.getElementById('condition-status')?.addEventListener('change', () => setTimeout(enforce, 0));
+ }
+})();
+</script>
+<?php if ($editing): ?>
+<script><?= file_get_contents(APPPATH . 'Modules/Tire/Views/assets/tire-assignment-live.js') ?></script>
+<script>
+(() => {
+ window.tireLiveValidate({
+  form: document.getElementById('tire-master-form'), url: <?= json_encode(url_to('tire-assignment-validate')) ?>,
+  fixedTireId: <?= (int) $tire->id ?>,
+  names: { vehicle_id: 'current_vehicle_id', position_id: 'current_position_id' },
+  feedback: document.getElementById('tire-master-live'), ackWrap: document.getElementById('tire-master-axle-ack'),
+  gate: () => ['IN_USE', 'INSTALLED'].includes(document.getElementById('lifecycle-status')?.value || ''),
+  labels: {ready: <?= json_encode(lang('Tire.liveChecksPassed')) ?>, axle: <?= json_encode(lang('Tire.liveSameAxle')) ?>},
+ });
+})();
+</script>
+<?php endif; ?>
 <?php $this->endSection() ?>

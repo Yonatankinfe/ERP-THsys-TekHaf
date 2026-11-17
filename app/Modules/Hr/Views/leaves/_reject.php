@@ -15,6 +15,7 @@
             </div>
             <div class="modal-body">
                 <p><?= lang('Hr.rejectLeaveConfirm') ?></p>
+                <input type="hidden" name="return_to" value="<?= esc($returnTo ?? '') ?>">
             </div>
             <div class="modal-footer border-0">
                 <button type="submit" id="rejectBtn" class="btn btn-danger rounded-pill">

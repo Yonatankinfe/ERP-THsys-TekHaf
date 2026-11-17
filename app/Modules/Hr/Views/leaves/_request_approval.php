@@ -15,6 +15,7 @@
             </div>
             <div class="modal-body">
                 <p>Are you sure you want to request approval for this leave ?</p>
+                <input type="hidden" name="return_to" value="<?= esc($returnTo ?? '') ?>">
             </div>
             
 

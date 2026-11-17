@@ -3,6 +3,7 @@
 namespace App\Modules\Hr\Models;
 
 use App\Modules\Hr\Entities\Leave;
+use App\Modules\Hr\Constants\LeaveConstants;
 use CodeIgniter\Model;
 
 class LeavesModel extends Model
@@ -68,189 +69,13 @@ class LeavesModel extends Model
     }
 
     /**
-     * Approve a leave request
-     *
-     * @param object $leave Leave object
-     * @param int $userId User ID who approved
-     * @param object $leaveBalanceModel Leave balance model
-     * @param object $leaveTypeModel Leave type model
-     * @param object $documentsModel Documents model
-     * @param object $leaveBalanceYearlyModel LeaveBalanceYearlyModel (NEW)
-     * @return array Result with success status and message
-     */
-    public function approveLeaveRequest($leave, $userId, $leaveBalanceModel, $leaveTypeModel, $documentsModel, $leaveBalanceYearlyModel): array
-    {
-        $now = date('Y-m-d');
-
-        // Start transaction
-        $this->db->transBegin();
-
-        try {
-            // Update leave status
-            $this->where('id', $leave->id)
-                 ->set([
-                     'status' => 'approved',
-                     'approved_at' => $now,
-                     'updated_at' => $now
-                 ])
-                 ->update();
-
-            // Update related documents
-            $documentsModel
-                ->where('document_types', 'leaves')
-                ->where('type_id', $leave->id)
-                ->where('deleted_at', null)
-                ->set(['status' => 'approved'])
-                ->update();
-
-            // Get leave type to check if it's annual leave
-            $leaveType = $leaveTypeModel->where('id', $leave->leave_type_id)->first();
-            
-            // Update balance for annual leave only
-            if ($leaveType && strtolower($leaveType->name) === 'annual leave') {
-                $this->updateLeaveBalance($leave, $leaveBalanceModel,$leaveBalanceYearlyModel, $now);
-
-      
-                //
-            }
-
-            $this->db->transCommit();
-            
-            return [
-                'success' => true,
-                'message' => 'Leave approved successfully.'
-            ];
-
-        } catch (\Exception $e) {
-            $this->db->transRollback();
-            
-            log_message('error', 'Error approving leave: ' . $e->getMessage());
-            
-            return [
-                'success' => false,
-                'message' => 'Failed to approve leave: ' . $e->getMessage()
-            ];
-        }
-    }
-
-    /**
-     * Update leave balance for annual leave + handle yearly breakdown correctly
-     */
-    private function updateLeaveBalance($leave, $leaveBalanceModel, $leaveBalanceYearlyModel, $now): bool
-    {
-        // Get the latest balance record
-        $latestBalance = $leaveBalanceModel
-            ->where('employee_id', $leave->employee_id)
-            ->where('leave_type_id', $leave->leave_type_id)
-            ->orderBy('updated_at', 'DESC')
-            ->first();
-
-        if (!$latestBalance) {
-            return false;
-        }
-
-        $oldLeaveBalanceId = $latestBalance->id;
-
-        $previousBalance = (float) $latestBalance->current_balance;
-        $daysRequested   = (float) ($leave->days_needed ?? 0);
-
-        $newBalance = $previousBalance - $daysRequested;
-        if ($newBalance < 0) {
-            $newBalance = 0;
-        }
-
-        $actualDeducted = $previousBalance - $newBalance;
-
-        // Create new balance snapshot (audit/history)
-        $insertSuccess = $leaveBalanceModel->insert([
-            'hash_id'         => bin2hex(random_bytes(9)),
-            'employee_id'     => $leave->employee_id,
-            'leave_type_id'   => $leave->leave_type_id,
-            'current_balance' => $newBalance,
-            'created_at'      => $now,
-            'updated_at'      => $now,
-        ]);
-
-        if (!$insertSuccess) {
-            return false;
-        }
-
-        $newLeaveBalanceId = $leaveBalanceModel->db->insertID();
-
-        // === YEARLY BREAKDOWN DEDUCTION (FIXED) ===
-        if ($actualDeducted > 0 && $leaveBalanceYearlyModel) {
-            // This now correctly spills over to next years
-            $leaveBalanceYearlyModel->deductFromYearlyBalances(
-                $oldLeaveBalanceId,
-                $actualDeducted
-            );
-
-            // Copy the updated (post-deduction) yearly breakdown to the new record
-            $allYearly = $leaveBalanceYearlyModel
-                ->where('leave_balance_id', $oldLeaveBalanceId)
-                ->findAll();
-
-            foreach ($allYearly as $y) {
-                $leaveBalanceYearlyModel->createYearlyBalance(
-                    $newLeaveBalanceId,
-                    $y->year,
-                    (float)$y->balance,
-                    $y->note ?? null
-                );
-            }
-        }
-
-        return true;
-    }
-
-    /**
-     * Reject a leave request
-     *
-     * @param object $leave Leave object
-     * @return bool Save result
-     */
-    public function rejectLeave($leave): bool
-    {
-        $now = date('Y-m-d');
-        
-        return $this->where('id', $leave->id)
-                    ->set([
-                        'status' => 'rejected',
-                        'updated_at' => $now
-                    ])
-                    ->update();
-    }
-
-    /**
-     * Revert a leave to draft status
-     *
-     * @param object $leave Leave object
-     * @param string $comment Revert comment
-     * @param int $userId User ID who reverted
-     * @return bool Save result
-     */
-    public function revertToDraft($leave, $comment, $userId): bool
-    {
-        $now = date('Y-m-d');
-        
-        return $this->where('id', $leave->id)
-                    ->set([
-                        'status' => 'draft',
-                        'comment' => $comment,
-                        'commented_at' => $now,
-                        'updated_at' => $now
-                    ])
-                    ->update();
-    }
-
-    /**
-     * Get all leaves with approval_status = 'approved'
+     * Get all leaves with approved status.
      *
      * @return array|Leave[]
      */
     public function getApprovedLeaves(): array
     {
-        return $this->where('status', 'approved')->findAll();
+        return $this->where('status', LeaveConstants::STATUS_APPROVED)->findAll();
     }
 
     /**
@@ -262,6 +87,43 @@ class LeavesModel extends Model
     public function getByEmployee($employeeId): array
     {
         return $this->where('employee_id', $employeeId)->findAll();
+    }
+
+    /**
+     * Get requests submitted before a selected request for the same employee.
+     * These entries form the employee's previous-request history.
+     *
+     * @param int $employeeId
+     * @param int $beforeLeaveId Current request to exclude
+     * @param string|null $createdAt Current request's creation timestamp
+     * @return array
+     */
+    public function getPastRequestsForEmployee(int $employeeId, int $beforeLeaveId, ?string $createdAt): array
+    {
+        $builder = $this->db->table('leaves l')
+            ->select('l.id, l.hash_id, l.leave_type_id, l.start_date, l.end_date, l.return_date, l.days_needed, l.status, l.created_at, l.submitted_at, lt.name AS leave_type_name')
+            ->join('leave_types lt', 'lt.id = l.leave_type_id', 'left')
+            ->where('l.employee_id', $employeeId)
+            ->where('l.submitted_at IS NOT NULL', null, false)
+            ->where('l.deleted_at', null);
+
+        if ($createdAt !== null && $createdAt !== '') {
+            $builder->groupStart()
+                ->where('l.created_at <', $createdAt)
+                ->orGroupStart()
+                    ->where('l.created_at', $createdAt)
+                    ->where('l.id <', $beforeLeaveId)
+                ->groupEnd()
+            ->groupEnd();
+        } else {
+            $builder->where('l.id <', $beforeLeaveId);
+        }
+
+        return $builder
+            ->orderBy('l.created_at', 'DESC')
+            ->orderBy('l.id', 'DESC')
+            ->get()
+            ->getResult();
     }
 
     /**
@@ -306,20 +168,6 @@ class LeavesModel extends Model
     }
 
     /**
-     * Update leave status to pending
-     *
-     * @param string $hashId Leave hash ID
-     * @return bool Update result
-     */
-    public function updateToPending($hashId): bool
-    {
-        $now = date('Y-m-d H:i:s');
-        return $this->where('hash_id', $hashId)
-                    ->set(['status' => 'pending', 'submitted_at' => $now, 'updated_at' => $now])
-                    ->update();
-    }
-
-    /**
      * Get leaves by statuses
      *
      * @param array $statuses Array of statuses
@@ -353,7 +201,7 @@ class LeavesModel extends Model
     public function getMonthlyLeaveCounts(): array
     {
         return $this->select("DATE_FORMAT(start_date, '%Y-%m') as month, COUNT(id) as count")
-                    ->whereIn('status', ['approved'])
+                    ->whereIn('status', [LeaveConstants::STATUS_APPROVED])
                     ->where('start_date >=', date('Y-m-d', strtotime('-12 months')))
                     ->groupBy('month')
                     ->orderBy('month', 'ASC')
@@ -415,7 +263,11 @@ class LeavesModel extends Model
             ->join('employees', 'employees.id = leaves.employee_id', 'LEFT')
             ->join('users', 'users.id = employees.user_id', 'LEFT')
             ->join('leave_types', 'leave_types.id = leaves.leave_type_id', 'LEFT')
-            ->whereIn('leaves.status', ['pending', 'approved', 'rejected']);
+            ->whereIn('leaves.status', [
+                LeaveConstants::STATUS_PENDING,
+                LeaveConstants::STATUS_APPROVED,
+                LeaveConstants::STATUS_REJECTED,
+            ]);
 
         if (!empty($department)) {
             $builder->where('employees.department_id', $department->id);
@@ -453,7 +305,11 @@ class LeavesModel extends Model
             ->join('employees',   'employees.id = leaves.employee_id',     'left')
             ->join('users',       'users.id = employees.user_id',          'left')
             ->join('leave_types', 'leave_types.id = leaves.leave_type_id', 'left')
-            ->whereIn('leaves.status', ['pending', 'approved', 'rejected'])
+            ->whereIn('leaves.status', [
+                LeaveConstants::STATUS_PENDING,
+                LeaveConstants::STATUS_APPROVED,
+                LeaveConstants::STATUS_REJECTED,
+            ])
             ->orderBy('leaves.created_at', 'DESC')
             ->get()
             ->getResultObject();
@@ -469,7 +325,7 @@ class LeavesModel extends Model
             ->join('employees',   'employees.id = leaves.employee_id',     'left')
             ->join('users',       'users.id = employees.user_id',          'left')
             ->join('leave_types', 'leave_types.id = leaves.leave_type_id', 'left')
-            ->where('leaves.status',      'draft')
+            ->where('leaves.status',      LeaveConstants::STATUS_DRAFT)
             ->where('leaves.employee_id', $currentEmployeeId)
             ->orderBy('leaves.created_at', 'DESC')
             ->get()
@@ -489,7 +345,7 @@ class LeavesModel extends Model
                     ->join('employees', 'employees.id = leaves.employee_id', 'LEFT')
                     ->join('users', 'users.id = employees.user_id', 'LEFT')
                     ->join('leave_types', 'leave_types.id = leaves.leave_type_id', 'LEFT')
-                    ->whereIn('leaves.status', ['pending'])
+                    ->whereIn('leaves.status', [LeaveConstants::STATUS_PENDING])
                     ->orderBy('leaves.created_at', 'desc')
                     ->findAll();
     }
@@ -503,7 +359,7 @@ class LeavesModel extends Model
     public function countPendingRequestsForEmployee($employeeId): int
     {
         return $this->where('employee_id', $employeeId)
-                    ->where('status', 'pending')
+                    ->where('status', LeaveConstants::STATUS_PENDING)
                     ->countAllResults();
     }
 
@@ -534,7 +390,7 @@ class LeavesModel extends Model
         return $this->where('employee_id', $employeeId)
                     ->where('leave_type_id', $leaveTypeId)
                     ->where('start_date >=', $expiryDate)
-                    ->whereIn('status', ['approved', 'pending'])
+                    ->whereIn('status', [LeaveConstants::STATUS_APPROVED, LeaveConstants::STATUS_PENDING])
                     ->selectSum('days_needed')
                     ->first();
     }
@@ -588,7 +444,7 @@ class LeavesModel extends Model
     // Condition 4: Last entry status should not be pending
     //$lastLeaveEntry = $this->getLastLeaveEntry($employeeId, $annualLeaveType->id);
     
-    // if ($lastLeaveEntry && $lastLeaveEntry->status === 'pending') {
+    // if ($lastLeaveEntry && $lastLeaveEntry->status === LeaveConstants::STATUS_PENDING) {
     //  return false;
     //}
 
