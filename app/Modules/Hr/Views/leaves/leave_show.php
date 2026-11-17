@@ -20,6 +20,7 @@ $stLabel = [
     'approved' => lang('Hr.approved'),
     'rejected' => lang('Hr.rejected'),
 ][$status] ?? ucfirst($status);
+$statusBadgeState = in_array($status, ['draft', 'pending', 'approved', 'rejected'], true) ? $status : 'draft';
 
 // ── Helpers ───────────────────────────────────────────────────────────────
 $fmtDate = static function ($value, bool $withTime = false): string {
@@ -133,19 +134,19 @@ $leaveCalendarStartMonth = date('Y-m-01', $currentLeaveStartTimestamp === false 
 <x-page-head class="lv-show-head">
     <div class="row align-items-end g-3">
         <div class="col">
-            <a href="<?= $adminLink ?>" class="back">&larr; <?= lang('Hr.leaveTitle') ?></a>
-            <h2 class="mb-0 mt-1"><?= lang('Hr.leaveRequest') ?></h2>
-            <p class="text-muted small mb-0 mt-1"><?= lang('Hr.leaveRequestSubtitle') ?></p>
+            <a href="<?= $adminLink ?>" class="back erp-link-btn">&larr; <?= lang('Hr.leaveTitle') ?></a>
+            <h2 class="erp-page-head__title mb-0 mt-1"><?= lang('Hr.leaveRequest') ?></h2>
+            <p class="erp-page-head__sub mb-0 mt-1"><?= lang('Hr.leaveRequestSubtitle') ?></p>
         </div>
-        <div class="col-auto d-flex flex-wrap gap-2 align-items-center">
+        <div class="col-auto erp-page-head__actions d-flex flex-wrap gap-2 align-items-center">
             <?php if ($canApproveReject): ?>
-                <button type="button" class="btn btn-primary rounded-pill px-3 d-flex align-items-center gap-2"
+                <button type="button" class="erp-btn erp-btn--success px-3"
                         hx-get="<?= $adminLink . 'approvalform/' . $hashId ?>?return=show"
                         hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML"
                         _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
                     <i data-lucide="check" style="width:16px;height:16px;"></i> <?= lang('Hr.approve') ?>
                 </button>
-                <button type="button" class="btn btn-outline-danger rounded-pill px-3 d-flex align-items-center gap-2"
+                <button type="button" class="erp-btn erp-btn--danger px-3"
                         hx-get="<?= url_to('leave-rejectedform', $hashId) ?>?return=show"
                         hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML"
                         _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
@@ -154,7 +155,7 @@ $leaveCalendarStartMonth = date('Y-m-01', $currentLeaveStartTimestamp === false 
             <?php endif; ?>
 
             <?php if ($canBackToDraft): ?>
-                <button type="button" class="btn btn-outline-secondary rounded-pill px-3 d-flex align-items-center gap-2"
+                <button type="button" class="erp-btn erp-btn--ghost px-3"
                         hx-get="<?= $adminLink . 'backtodraftform/' . $hashId ?>?return=show"
                         hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML"
                         _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
@@ -163,7 +164,7 @@ $leaveCalendarStartMonth = date('Y-m-01', $currentLeaveStartTimestamp === false 
             <?php endif; ?>
 
             <?php if ($canRequest): ?>
-                <button type="button" class="btn btn-primary rounded-pill px-3 d-flex align-items-center gap-2"
+                <button type="button" class="erp-btn erp-btn--primary px-3"
                         hx-get="<?= $adminLink . 'request-approvalfrom/' . $hashId ?>?return=show"
                         hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML"
                         _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
@@ -172,7 +173,7 @@ $leaveCalendarStartMonth = date('Y-m-01', $currentLeaveStartTimestamp === false 
             <?php endif; ?>
 
             <?php if ($canEdit): ?>
-                <button type="button" class="btn btn-outline-secondary rounded-pill px-3 d-flex align-items-center gap-2"
+                <button type="button" class="erp-btn erp-btn--ghost px-3"
                         hx-get="<?= $adminLink . 'editLeave/' . $hashId ?>?return=show"
                         hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML"
                         _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
@@ -185,7 +186,7 @@ $leaveCalendarStartMonth = date('Y-m-01', $currentLeaveStartTimestamp === false 
 
 <div class="lv-show-page">
 <!-- ════════════════ Hero: request identity ════════════════ -->
-<div class="card border-0 shadow-sm rounded-4 mb-4 lv-hero">
+<div class="card erp-card mb-4 lv-hero">
     <div class="card-body p-4">
         <div class="lv-hero-top">
             <div class="lv-hero-person">
@@ -210,7 +211,7 @@ $leaveCalendarStartMonth = date('Y-m-01', $currentLeaveStartTimestamp === false 
                 </div>
             </div>
             <div class="lv-hero-state text-md-end">
-                <span class="badge rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2 lv-status-chip is-<?= esc($statusTone) ?>">
+                <span class="status-badge <?= esc($statusBadgeState) ?> lv-status-chip d-inline-flex align-items-center gap-2">
                     <i data-lucide="<?= $statusIcon ?>" style="width:15px;height:15px;"></i>
                     <?= esc($stLabel) ?>
                 </span>
@@ -244,7 +245,7 @@ $leaveCalendarStartMonth = date('Y-m-01', $currentLeaveStartTimestamp === false 
     <div class="col-lg-8">
 
         <!-- Leave details -->
-        <div class="card border-0 shadow-sm rounded-4 mb-4 lv-details-card">
+        <div class="card erp-card mb-4 lv-details-card">
             <section class="lv-details-section">
                 <div class="lv-details-heading">
                     <span class="lv-details-heading-icon"><i data-lucide="circle-dot" aria-hidden="true"></i></span>
@@ -273,7 +274,7 @@ $leaveCalendarStartMonth = date('Y-m-01', $currentLeaveStartTimestamp === false 
 
         <!-- Approval or rejection comment -->
         <?php if ($hasComment): ?>
-            <div class="card border-0 shadow-sm rounded-4 mb-4">
+            <div class="card erp-card mb-4">
                 <div class="card-header bg-transparent border-0 pt-4 px-4 pb-0 d-flex align-items-center gap-2">
                     <span class="lv-card-icon rounded-3 d-inline-flex align-items-center justify-content-center">
                         <i data-lucide="message-square-text" style="width:18px;height:18px;"></i>
@@ -298,7 +299,7 @@ $leaveCalendarStartMonth = date('Y-m-01', $currentLeaveStartTimestamp === false 
 
         <!-- Balance -->
         <?php if (! empty($leaveBalance)): ?>
-            <div class="card border-0 shadow-sm rounded-4 mb-4">
+            <div class="card erp-card mb-4">
                 <div class="card-body p-4 d-flex align-items-center">
                     <span class="lv-card-icon rounded-circle d-inline-flex align-items-center justify-content-center me-3" style="width:48px;height:48px;">
                         <i data-lucide="wallet" style="width:22px;height:22px;"></i>
@@ -312,7 +313,7 @@ $leaveCalendarStartMonth = date('Y-m-01', $currentLeaveStartTimestamp === false 
         <?php endif; ?>
 
         <!-- People -->
-        <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card erp-card mb-4">
             <div class="card-header bg-transparent border-0 pt-4 px-4 pb-0 d-flex align-items-center gap-2">
                 <span class="lv-card-icon rounded-3 d-inline-flex align-items-center justify-content-center">
                     <i data-lucide="users" style="width:18px;height:18px;"></i>
@@ -344,7 +345,7 @@ $leaveCalendarStartMonth = date('Y-m-01', $currentLeaveStartTimestamp === false 
 </div>
 
 <!-- Past requests: searchable at a glance in a table, or browsable by date. -->
-<section class="card border-0 shadow-sm rounded-4 mb-4 lv-history-card" aria-labelledby="lv-past-requests-title">
+<section class="card erp-card mb-4 lv-history-card" aria-labelledby="lv-past-requests-title">
     <div class="card-header bg-transparent border-0 pt-4 px-4 pb-3 d-flex align-items-center gap-3">
         <span class="lv-card-icon rounded-3 d-inline-flex align-items-center justify-content-center">
             <i data-lucide="history" style="width:18px;height:18px;"></i>
@@ -386,7 +387,7 @@ $leaveCalendarStartMonth = date('Y-m-01', $currentLeaveStartTimestamp === false 
                 </div>
             <?php else: ?>
                 <div class="table-responsive">
-                    <table class="table align-middle mb-0 lv-history-table">
+                    <table class="table align-middle erp-table mb-0 lv-history-table">
                         <thead>
                             <tr>
                                 <th><?= lang('Hr.leaveType') ?></th>
@@ -402,10 +403,7 @@ $leaveCalendarStartMonth = date('Y-m-01', $currentLeaveStartTimestamp === false 
                             <?php foreach ($pastRequests as $pastRequest): ?>
                                 <?php
                                     $pastStatus = strtolower((string) ($pastRequest->status ?? 'draft'));
-                                    $pastStatusTone = [
-                                        'draft' => 'gray', 'pending' => 'amber',
-                                        'approved' => 'green', 'rejected' => 'red',
-                                    ][$pastStatus] ?? 'gray';
+                                    $pastStatusBadge = in_array($pastStatus, ['draft', 'pending', 'approved', 'rejected'], true) ? $pastStatus : 'draft';
                                     $pastStatusLabel = [
                                         'draft' => lang('Hr.statusDraft'), 'pending' => lang('Hr.pending'),
                                         'approved' => lang('Hr.approved'), 'rejected' => lang('Hr.rejected'),
@@ -426,8 +424,8 @@ $leaveCalendarStartMonth = date('Y-m-01', $currentLeaveStartTimestamp === false 
                                     <td class="text-nowrap text-muted"><?= esc($fmtDate($pastRequest->return_date ?? null)) ?></td>
                                     <td class="text-end fw-semibold"><?= esc($pastRequest->days_needed ?? '—') ?></td>
                                     <td class="text-nowrap text-muted"><?= esc($fmtDate($historyDate)) ?></td>
-                                    <td><span class="badge rounded-pill lv-history-status is-<?= esc($pastStatusTone) ?>"><?= esc($pastStatusLabel) ?></span></td>
-                                    <td class="text-end"><a class="btn btn-sm btn-light rounded-pill px-3" href="<?= url_to('leave-show', $pastRequest->hash_id) ?>"><?= lang('Hr.show') ?></a></td>
+                                    <td><span class="status-badge <?= esc($pastStatusBadge) ?> lv-history-status"><?= esc($pastStatusLabel) ?></span></td>
+                                    <td class="text-end"><a class="erp-btn erp-btn--ghost px-3" href="<?= url_to('leave-show', $pastRequest->hash_id) ?>"><?= lang('Hr.show') ?></a></td>
                                 </tr>
                             <?php endforeach; ?>
                         </tbody>
@@ -485,7 +483,7 @@ $leaveCalendarStartMonth = date('Y-m-01', $currentLeaveStartTimestamp === false 
 </section>
 
 <!-- Activity history spans the page so its status transitions stay readable. -->
-<div class="card border-0 shadow-sm rounded-4 mb-4 lv-activity-card">
+<div class="card erp-card mb-4 lv-activity-card">
     <div class="card-header bg-transparent border-0 pt-4 px-4 pb-0 d-flex align-items-center gap-2">
         <span class="lv-card-icon rounded-3 d-inline-flex align-items-center justify-content-center">
             <i data-lucide="activity" style="width:18px;height:18px;"></i>
@@ -507,18 +505,18 @@ $leaveCalendarStartMonth = date('Y-m-01', $currentLeaveStartTimestamp === false 
 <style>
     /* ── Leave show page scoped styles ─────────────────────────────── */
     .lv-show-page {
-        --lv-ink: #162033; --lv-body: #3b4658; --lv-muted: #6b7686; --lv-line: #e6ebf1; --lv-wash: #f6f8fb;
-        --lv-blue: #1b5fa8; --lv-blue-soft: #eaf2fb; --erp-primary: #1b5fa8;
-        color: var(--lv-ink); font-family: Inter, "Segoe UI", sans-serif; font-size: .875rem; -webkit-font-smoothing: antialiased;
+        --lv-ink: var(--erp-text); --lv-body: var(--erp-on-surface-variant); --lv-muted: var(--erp-text-muted);
+        --lv-line: var(--erp-border); --lv-wash: var(--erp-surface-variant); --lv-blue: var(--erp-primary);
+        --lv-blue-soft: var(--erp-primary-tint-strong);
+        color: var(--erp-text); font-family: inherit; font-size: .875rem; -webkit-font-smoothing: antialiased;
     }
-    .lv-show-head { font-family: Inter, "Segoe UI", sans-serif; }
-    .lv-show-head h2 { color: #202124; font-size: 1.375rem; font-weight: 500; line-height: 1.75rem; letter-spacing: -.01em; }
-    .lv-show-head p { font-size: .8125rem; line-height: 1.2rem; }
-    .lv-show-head .btn-primary, .lv-show-page .btn-primary { --bs-btn-bg: #1b5fa8; --bs-btn-border-color: #1b5fa8; --bs-btn-hover-bg: #1b5fa8; --bs-btn-hover-border-color: #1b5fa8; --bs-btn-active-bg: #124173; --bs-btn-active-border-color: #124173; }
-    .lv-show-page h4 { font-size: 1.05rem; font-weight: 600; }
-    .lv-show-page h5 { font-size: .86rem; font-weight: 600; }
-    .lv-show-page .btn { font-size: .8125rem; font-weight: 500; }
-    .lv-show-page .card { border-color: var(--lv-line) !important; border-radius: 15px !important; box-shadow: 0 1px 2px rgba(22, 32, 51, .04), 0 14px 34px -18px rgba(22, 32, 51, .14) !important; }
+    .lv-show-head { font-family: inherit; }
+    .lv-show-head h2 { color: var(--erp-text); font-size: 1.5rem; font-weight: 500; line-height: 1.2; letter-spacing: -.01em; }
+    .lv-show-head p { color: var(--erp-text-muted); font-size: .875rem; line-height: 1.35; }
+    .lv-show-page h4 { font-size: 1.125rem; font-weight: 500; }
+    .lv-show-page h5 { font-size: 1rem; font-weight: 500; }
+    .lv-show-page .erp-btn { font-size: .875rem; font-weight: 500; }
+    .lv-show-page .card { border-color: var(--erp-border); border-radius: var(--erp-radius-md); box-shadow: var(--erp-shadow-sm); }
     .lv-show-page .card-header { border-color: var(--lv-line) !important; }
 
     .lv-avatar {
@@ -526,15 +524,15 @@ $leaveCalendarStartMonth = date('Y-m-01', $currentLeaveStartTimestamp === false 
         background: var(--lv-blue-soft);
         color: var(--lv-blue); font-weight: 700; font-size: 1rem; letter-spacing: .02em;
     }
-    .lv-avatar-sm { width: 40px; height: 40px; font-size: .82rem; }
-    .lv-avatar-approver { background: #edf0f5; color: #58637a; }
+    .lv-avatar-sm { width: 40px; height: 40px; font-size: .8125rem; }
+    .lv-avatar-approver { background: var(--erp-surface-variant); color: var(--erp-text-muted); }
     .min-w-0 { min-width: 0; }
 
     .lv-card-icon { width: 38px; height: 38px; flex-shrink: 0; color: var(--lv-blue); background: var(--lv-blue-soft); }
 
     .lv-hero {
-        background: linear-gradient(180deg, #f4f8fd 0%, #fff 100%);
-        border: 1px solid var(--lv-line) !important;
+        background: linear-gradient(180deg, var(--erp-primary-tint) 0%, var(--erp-surface) 100%);
+        border: 1px solid var(--erp-border);
     }
     .lv-hero .badge { white-space: nowrap; }
     .lv-hero-top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }
@@ -545,154 +543,146 @@ $leaveCalendarStartMonth = date('Y-m-01', $currentLeaveStartTimestamp === false 
     .lv-hero-stepper .lv-odoo-stepper .step { flex: 1 0 120px; }
     .lv-hero-person { display: flex; align-items: flex-start; gap: 1rem; min-width: 0; }
     .lv-hero-meta { display: grid; gap: .28rem; margin-top: .55rem; }
-    .lv-hero-meta > span { display: flex; align-items: center; gap: .4rem; color: var(--lv-muted); font-size: .78rem; line-height: 1.3; }
+    .lv-hero-meta > span { display: flex; align-items: center; gap: .4rem; color: var(--erp-text-muted); font-size: .8125rem; line-height: 1.35; }
     .lv-hero-meta [data-lucide] { width: 14px; height: 14px; flex: 0 0 auto; color: var(--lv-blue); }
-    .lv-neutral-badge { border: 1px solid #cfe0f2; color: #1d4e89; background: var(--lv-blue-soft); }
-    .lv-status-chip { border: 1px solid transparent; font-size: .78rem; font-weight: 600; }
-    .lv-status-chip.is-gray { border-color: #dbe0e7; color: #5a6472; background: #eef0f3; }
-    .lv-status-chip.is-amber { border-color: #f3d48d; color: #8a5b00; background: #fff2d2; }
-    .lv-status-chip.is-green { border-color: #b8e6c6; color: #166534; background: #dcfce7; }
-    .lv-status-chip.is-red { border-color: #f1c2c0; color: #a12b2b; background: #fcebea; }
+    .lv-neutral-badge { border: 1px solid var(--erp-primary-border); color: var(--erp-primary); background: var(--erp-primary-tint-strong); }
+    .lv-status-chip { font-size: .75rem; font-weight: 500; }
 
     .lv-details-section { padding: 22px 24px; }
     .lv-details-section + .lv-details-section { border-top: 1px solid var(--lv-line); }
     .lv-details-heading { display: flex; align-items: center; gap: 10px; margin: 0 0 16px; }
     .lv-details-heading-icon { display: grid; place-items: center; width: 28px; height: 28px; flex: 0 0 auto; border-radius: 8px; color: var(--lv-blue); background: var(--lv-blue-soft); }
     .lv-details-heading-icon i { width: 14px; height: 14px; }
-    .lv-details-heading h5 { margin: 0; color: var(--lv-ink); font-size: .95rem; font-weight: 650; }
+    .lv-details-heading h5 { margin: 0; color: var(--erp-text); font-size: 1rem; font-weight: 500; }
     .lv-details-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 28px; margin: 0; }
     .lv-details-field { min-width: 0; }
-    .lv-details-field dt { margin: 0 0 4px; color: var(--lv-muted); font-size: .76rem; font-weight: 500; }
-    .lv-details-field dd { margin: 0; color: var(--lv-ink); font-size: .92rem; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
-    .lv-details-field dd small { margin-left: 4px; color: var(--lv-muted); font-size: .74rem; font-weight: 400; }
-    .lv-details-field dd.is-status.is-gray { color: #5a6472; }
-    .lv-details-field dd.is-status.is-amber { color: #8a5b00; }
-    .lv-details-field dd.is-status.is-green { color: #166534; }
-    .lv-details-field dd.is-status.is-red { color: #a12b2b; }
-    .lv-details-reason { color: var(--lv-body); font-size: .86rem; font-weight: 400; line-height: 1.6; overflow-wrap: anywhere; }
+    .lv-details-field dt { margin: 0 0 4px; color: var(--erp-text-muted); font-size: .8125rem; font-weight: 500; }
+    .lv-details-field dd { margin: 0; color: var(--erp-text); font-size: .875rem; font-weight: 500; line-height: 1.45; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+    .lv-details-field dd small { margin-left: 4px; color: var(--erp-text-muted); font-size: .8125rem; font-weight: 400; }
+    .lv-details-field dd.is-status.is-gray { color: var(--erp-text-muted); }
+    .lv-details-field dd.is-status.is-amber { color: var(--erp-warning); }
+    .lv-details-field dd.is-status.is-green { color: var(--erp-success); }
+    .lv-details-field dd.is-status.is-red { color: var(--erp-danger); }
+    .lv-details-reason { color: var(--erp-on-surface-variant); font-size: .875rem; font-weight: 400; line-height: 1.6; overflow-wrap: anywhere; }
 
-    .lv-reason { padding: .75rem 1rem; border-left: 3px solid #cfe0f2; background: var(--lv-wash); border-radius: 0 .6rem .6rem 0; color: var(--lv-body); font-size: .875rem; }
+    .lv-reason { padding: .75rem 1rem; border-left: 3px solid var(--erp-primary-border); background: var(--erp-surface-variant); border-radius: 0 var(--erp-radius-sm) var(--erp-radius-sm) 0; color: var(--erp-on-surface-variant); font-size: .875rem; }
 
-    .lv-history-card { overflow: hidden; border: 1px solid var(--lv-line) !important; }
-    .lv-history-tabs { display: flex; flex-wrap: wrap; gap: 0 8px; margin: 0; padding: 0 15px; overflow: visible; border: 0; border-bottom: 1px solid var(--lv-line); border-radius: 0; background: #fff; }
+    .lv-history-card { overflow: hidden; }
+    .lv-history-tabs { display: flex; flex-wrap: wrap; gap: 0 8px; margin: 0; padding: 0 15px; overflow: visible; border: 0; border-bottom: 1px solid var(--erp-border); border-radius: 0; background: var(--erp-surface); }
     .lv-history-tabs .nav-item { flex: 0 0 auto; margin-bottom: -1px; }
-    .lv-history-tabs .nav-link { display: inline-flex; align-items: center; min-height: 39px; padding: 7px 10px 9px; border: 0; border-bottom: 2px solid transparent; border-radius: 0 !important; color: #667085; background: transparent; font-size: .77rem; font-weight: 500; white-space: nowrap; transition: color .15s ease, border-color .15s ease; }
-    .lv-history-tabs .nav-link:hover { color: var(--lv-blue); }
-    .lv-history-tabs .nav-link.active { color: var(--lv-ink); border-color: var(--lv-blue); background: transparent; font-weight: 600; }
-    .lv-history-tabs .nav-link:focus-visible { outline: 2px solid #93b8e0; outline-offset: -3px; }
+    .lv-history-tabs .nav-link { display: inline-flex; align-items: center; min-height: 42px; padding: 7px 10px 9px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; color: var(--erp-text-muted); background: transparent; font-size: .875rem; font-weight: 500; white-space: nowrap; transition: color .15s ease, border-color .15s ease; }
+    .lv-history-tabs .nav-link:hover { color: var(--erp-primary); }
+    .lv-history-tabs .nav-link.active { color: var(--erp-text); border-color: var(--erp-primary); background: transparent; font-weight: 600; }
+    .lv-history-tabs .nav-link:focus-visible { outline: 2px solid var(--erp-primary); outline-offset: -3px; }
     .lv-history-content { padding: 0 1.5rem 1.5rem; }
     .lv-history-table { min-width: 780px; }
-    .lv-history-table thead th { padding: .85rem .8rem; border-bottom: 1px solid var(--lv-line); color: var(--lv-muted); background: var(--lv-wash); font-size: .7rem; font-weight: 600; letter-spacing: .015em; text-transform: none; white-space: nowrap; }
-    .lv-history-table tbody td { padding: .8rem .75rem; border-color: #edf0f4; font-size: .8125rem; }
-    .lv-history-status { border: 1px solid transparent; font-size: .72rem; font-weight: 600; }
-    .lv-history-status.is-gray { border-color: #dbe0e7; color: #5a6472; background: #eef0f3; }
-    .lv-history-status.is-amber { border-color: #f3d48d; color: #8a5b00; background: #fff2d2; }
-    .lv-history-status.is-green { border-color: #b8e6c6; color: #166534; background: #dcfce7; }
-    .lv-history-status.is-red { border-color: #f1c2c0; color: #a12b2b; background: #fcebea; }
+    .lv-history-table thead th { padding: .75rem .875rem; border-bottom: 1px solid var(--erp-border); color: var(--erp-text-muted); background: var(--erp-surface-variant); font-size: .6875rem; font-weight: 500; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
+    .lv-history-table tbody td { padding: .75rem .875rem; border-color: var(--erp-border); font-size: .875rem; }
+    .lv-history-status { display: inline-flex; align-items: center; font-size: .75rem; font-weight: 500; }
     .lv-history-table tbody tr:last-child td { border-bottom: 0; }
-    .lv-history-type { color: var(--lv-blue); font-weight: 600; text-decoration: none; }
-    .lv-history-type:hover { color: #174a7e; text-decoration: underline; }
-    .lv-history-empty { display: grid; justify-items: center; gap: .5rem; padding: 3rem 1rem; text-align: center; color: var(--lv-muted); }
+    .lv-history-type { color: var(--erp-primary); font-weight: 500; text-decoration: none; }
+    .lv-history-type:hover { color: var(--erp-primary-hover); text-decoration: underline; }
+    .lv-history-empty { display: grid; justify-items: center; gap: .5rem; padding: 3rem 1rem; text-align: center; color: var(--erp-text-muted); }
     .lv-history-empty > span { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: var(--lv-blue); background: var(--lv-blue-soft); }
     .lv-history-empty > span i { width: 22px; height: 22px; }
-    .lv-history-empty strong { color: var(--lv-ink); font-size: .95rem; }
-    .lv-history-empty small { font-size: .82rem; }
+    .lv-history-empty strong { color: var(--erp-text); font-size: .9375rem; }
+    .lv-history-empty small { font-size: .875rem; }
     .lv-leave-calendar { padding-top: 1rem; }
     .lv-leave-calendar-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; margin-bottom: 1rem; }
     .lv-leave-calendar-header > div:first-child { display: grid; gap: 4px; }
-    .lv-leave-calendar-header > div:first-child strong { color: var(--lv-ink); font-size: 1rem; font-weight: 650; }
-    .lv-leave-calendar-header > div:first-child span { color: var(--lv-muted); font-size: .78rem; }
+    .lv-leave-calendar-header > div:first-child strong { color: var(--erp-text); font-size: 1rem; font-weight: 500; }
+    .lv-leave-calendar-header > div:first-child span { color: var(--erp-text-muted); font-size: .8125rem; }
     .lv-leave-calendar-controls { display: flex; align-items: center; gap: 8px; }
-    .lv-leave-calendar-controls > strong { min-width: 145px; color: var(--lv-ink); font-size: .92rem; text-align: center; }
-    .lv-leave-calendar-nav, .lv-leave-calendar-today { display: inline-flex; align-items: center; justify-content: center; height: 36px; border: 1px solid var(--lv-line); border-radius: 9px; color: var(--lv-body); background: #fff; }
+    .lv-leave-calendar-controls > strong { min-width: 145px; color: var(--erp-text); font-size: .9375rem; font-weight: 500; text-align: center; }
+    .lv-leave-calendar-nav, .lv-leave-calendar-today { display: inline-flex; align-items: center; justify-content: center; height: 40px; border: 1px solid var(--erp-border); border-radius: var(--erp-radius-sm); color: var(--erp-text); background: var(--erp-surface); }
     .lv-leave-calendar-nav { width: 36px; padding: 0; }
     .lv-leave-calendar-nav i { width: 16px; height: 16px; }
-    .lv-leave-calendar-today { padding: 0 12px; font-size: .76rem; font-weight: 600; }
-    .lv-leave-calendar-nav:hover, .lv-leave-calendar-today:hover { border-color: #bfd3ea; color: var(--lv-blue); background: var(--lv-blue-soft); }
-    .lv-leave-calendar-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 0 12px; color: var(--lv-muted); font-size: .74rem; }
+    .lv-leave-calendar-today { padding: 0 12px; font-size: .875rem; font-weight: 500; }
+    .lv-leave-calendar-nav:hover, .lv-leave-calendar-today:hover { border-color: var(--erp-primary-border); color: var(--erp-primary); background: var(--erp-primary-tint); }
+    .lv-leave-calendar-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 0 12px; color: var(--erp-text-muted); font-size: .8125rem; }
     .lv-leave-calendar-legend span { display: inline-flex; align-items: center; gap: 6px; }
     .lv-leave-calendar-legend i, .lv-leave-calendar-event { display: inline-block; width: 9px; height: 9px; border-radius: 50%; }
-    .lv-leave-calendar-legend .is-gray, .lv-leave-calendar-event.is-gray { background: #94a3b8; }
-    .lv-leave-calendar-legend .is-amber, .lv-leave-calendar-event.is-amber { background: #f59e0b; }
-    .lv-leave-calendar-legend .is-green, .lv-leave-calendar-event.is-green { background: #22a45a; }
-    .lv-leave-calendar-legend .is-red, .lv-leave-calendar-event.is-red { background: #e05252; }
-    .lv-leave-calendar-shell { overflow: hidden; border: 1px solid var(--lv-line); border-radius: 14px; background: #fff; }
+    .lv-leave-calendar-legend .is-gray, .lv-leave-calendar-event.is-gray { background: var(--erp-text-disabled); }
+    .lv-leave-calendar-legend .is-amber, .lv-leave-calendar-event.is-amber { background: var(--erp-warning); }
+    .lv-leave-calendar-legend .is-green, .lv-leave-calendar-event.is-green { background: var(--erp-success); }
+    .lv-leave-calendar-legend .is-red, .lv-leave-calendar-event.is-red { background: var(--erp-danger); }
+    .lv-leave-calendar-shell { overflow: hidden; border: 1px solid var(--erp-border); border-radius: var(--erp-radius-md); background: var(--erp-surface); }
     .lv-leave-calendar-weekdays, .lv-leave-calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
-    .lv-leave-calendar-weekdays { border-bottom: 1px solid var(--lv-line); background: #f7f9fc; }
-    .lv-leave-calendar-weekdays span { padding: 10px 8px; color: #74819a; font-size: .69rem; font-weight: 650; text-align: center; text-transform: uppercase; letter-spacing: .04em; }
-    .lv-leave-calendar-day { position: relative; display: flex; min-width: 0; min-height: 88px; flex-direction: column; align-items: flex-start; gap: 8px; padding: 9px; border: 0; border-right: 1px solid #edf0f4; border-bottom: 1px solid #edf0f4; color: var(--lv-body); background: #fff; font: inherit; text-align: left; cursor: pointer; transition: background-color .15s ease, box-shadow .15s ease; }
+    .lv-leave-calendar-weekdays { border-bottom: 1px solid var(--erp-border); background: var(--erp-surface-variant); }
+    .lv-leave-calendar-weekdays span { padding: 10px 8px; color: var(--erp-text-muted); font-size: .6875rem; font-weight: 500; text-align: center; text-transform: uppercase; letter-spacing: .04em; }
+    .lv-leave-calendar-day { position: relative; display: flex; min-width: 0; min-height: 88px; flex-direction: column; align-items: flex-start; gap: 8px; padding: 9px; border: 0; border-right: 1px solid var(--erp-border); border-bottom: 1px solid var(--erp-border); color: var(--erp-on-surface-variant); background: var(--erp-surface); font: inherit; text-align: left; cursor: pointer; transition: background-color .15s ease, box-shadow .15s ease; }
     .lv-leave-calendar-day:nth-child(7n) { border-right: 0; }
-    .lv-leave-calendar-day:hover { background: #f7faff; }
-    .lv-leave-calendar-day.is-outside { color: #aab3c0; background: #fafbfd; }
-    .lv-leave-calendar-day.is-selected { z-index: 1; box-shadow: inset 0 0 0 2px #2d72b8; background: #f4f8fd; }
-    .lv-leave-calendar-day.is-today .lv-leave-calendar-number { color: #fff; background: var(--lv-blue); }
-    .lv-leave-calendar-number { display: grid; place-items: center; width: 27px; height: 27px; border-radius: 50%; color: inherit; font-size: .77rem; font-weight: 600; }
-    .lv-leave-calendar-day.is-selected:not(.is-today) .lv-leave-calendar-number { color: var(--lv-blue); background: var(--lv-blue-soft); }
+    .lv-leave-calendar-day:hover { background: var(--erp-primary-tint); }
+    .lv-leave-calendar-day.is-outside { color: var(--erp-text-disabled); background: var(--erp-surface-variant); }
+    .lv-leave-calendar-day.is-selected { z-index: 1; box-shadow: inset 0 0 0 2px var(--erp-primary); background: var(--erp-primary-tint); }
+    .lv-leave-calendar-day.is-today .lv-leave-calendar-number { color: var(--erp-surface); background: var(--erp-primary); }
+    .lv-leave-calendar-number { display: grid; place-items: center; width: 27px; height: 27px; border-radius: 50%; color: inherit; font-size: .8125rem; font-weight: 500; }
+    .lv-leave-calendar-day.is-selected:not(.is-today) .lv-leave-calendar-number { color: var(--erp-primary); background: var(--erp-primary-tint-strong); }
     .lv-leave-calendar-events { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; min-height: 10px; }
     .lv-leave-calendar-event { width: 10px; height: 10px; }
-    .lv-leave-calendar-count { color: var(--lv-muted); font-size: .65rem; line-height: 1; }
-    .lv-leave-calendar-details { display: grid; gap: 8px; margin-top: 12px; padding: 13px; border: 1px solid var(--lv-line); border-radius: 12px; background: #f7f9fc; }
+    .lv-leave-calendar-count { color: var(--erp-text-muted); font-size: .6875rem; line-height: 1; }
+    .lv-leave-calendar-details { display: grid; gap: 8px; margin-top: 12px; padding: 13px; border: 1px solid var(--erp-border); border-radius: var(--erp-radius-md); background: var(--erp-surface-variant); }
     .lv-leave-calendar-details-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 6px 12px; padding-bottom: 8px; border-bottom: 1px solid var(--lv-line); }
     .lv-leave-calendar-details-heading strong { color: var(--lv-ink); font-size: .86rem; }
-    .lv-leave-calendar-details-heading span { color: var(--lv-muted); font-size: .74rem; }
-    .lv-leave-calendar-entry { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 12px; border: 1px solid var(--lv-line); border-radius: 10px; color: var(--lv-body); background: #fff; text-decoration: none; transition: border-color .15s ease, transform .15s ease; }
-    .lv-leave-calendar-entry:hover { transform: translateY(-1px); border-color: #b8d0eb; }
+    .lv-leave-calendar-details-heading span { color: var(--erp-text-muted); font-size: .8125rem; }
+    .lv-leave-calendar-entry { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 12px; border: 1px solid var(--erp-border); border-radius: var(--erp-radius-sm); color: var(--erp-on-surface-variant); background: var(--erp-surface); text-decoration: none; transition: border-color .15s ease, transform .15s ease; }
+    .lv-leave-calendar-entry:hover { transform: translateY(-1px); border-color: var(--erp-primary-border); }
     .lv-leave-calendar-entry-main { display: grid; gap: 4px; min-width: 0; }
-    .lv-leave-calendar-entry-main strong { color: var(--lv-ink); font-size: .82rem; font-weight: 650; }
-    .lv-leave-calendar-entry-main small { color: var(--lv-muted); font-size: .72rem; }
-    .lv-leave-calendar-status { flex: 0 0 auto; padding: 4px 9px; border-radius: 999px; font-size: .7rem; font-weight: 650; }
-    .lv-leave-calendar-status.is-gray { color: #586579; background: #edf1f5; }
-    .lv-leave-calendar-status.is-amber { color: #885800; background: #fff1cc; }
-    .lv-leave-calendar-status.is-green { color: #166534; background: #dcfce7; }
-    .lv-leave-calendar-status.is-red { color: #a12b2b; background: #fcebea; }
-    .lv-leave-calendar-empty { padding: 10px 0 2px; color: var(--lv-muted); font-size: .78rem; }
+    .lv-leave-calendar-entry-main strong { color: var(--erp-text); font-size: .875rem; font-weight: 500; }
+    .lv-leave-calendar-entry-main small { color: var(--erp-text-muted); font-size: .8125rem; }
+    .lv-leave-calendar-status { flex: 0 0 auto; padding: 4px 9px; border-radius: var(--erp-radius-pill); font-size: .75rem; font-weight: 500; }
+    .lv-leave-calendar-status.is-gray { color: var(--erp-text-muted); background: var(--erp-surface-variant); }
+    .lv-leave-calendar-status.is-amber { color: var(--erp-warning); background: var(--erp-warning-tint); }
+    .lv-leave-calendar-status.is-green { color: var(--erp-success); background: var(--erp-success-tint); }
+    .lv-leave-calendar-status.is-red { color: var(--erp-danger); background: var(--erp-danger-tint); }
+    .lv-leave-calendar-empty { padding: 10px 0 2px; color: var(--erp-text-muted); font-size: .875rem; }
     .lv-calendar-wrap { padding-top: 1rem; }
     .lv-heatmap-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; margin-bottom: .9rem; }
     .lv-heatmap-heading > div:first-child { display: grid; gap: 3px; }
-    .lv-heatmap-heading strong { color: var(--lv-ink); font-size: .88rem; font-weight: 600; }
-    .lv-heatmap-heading span { color: var(--lv-muted); font-size: .76rem; }
-    .lv-heatmap-legend { display: flex; align-items: center; gap: 4px; color: #8792a6; font-size: .64rem; white-space: nowrap; }
-    .lv-heatmap-legend i { display: block; width: 12px; height: 12px; border-radius: 3px; background: #eef2f7; }
-    .lv-heatmap-legend i[data-level="1"] { background: #d6e5f6; }
-    .lv-heatmap-legend i[data-level="2"] { background: #a8c8eb; }
-    .lv-heatmap-legend i[data-level="3"] { background: #6f9fd5; }
-    .lv-heatmap-legend i[data-level="4"] { background: #2d66a7; }
+    .lv-heatmap-heading strong { color: var(--erp-text); font-size: .9375rem; font-weight: 500; }
+    .lv-heatmap-heading span { color: var(--erp-text-muted); font-size: .8125rem; }
+    .lv-heatmap-legend { display: flex; align-items: center; gap: 4px; color: var(--erp-text-muted); font-size: .6875rem; white-space: nowrap; }
+    .lv-heatmap-legend i { display: block; width: 12px; height: 12px; border-radius: 3px; background: var(--erp-surface-variant); }
+    .lv-heatmap-legend i[data-level="1"] { background: color-mix(in srgb, var(--erp-primary) 12%, var(--erp-surface)); }
+    .lv-heatmap-legend i[data-level="2"] { background: color-mix(in srgb, var(--erp-primary) 26%, var(--erp-surface)); }
+    .lv-heatmap-legend i[data-level="3"] { background: color-mix(in srgb, var(--erp-primary) 48%, var(--erp-surface)); }
+    .lv-heatmap-legend i[data-level="4"] { background: var(--erp-primary); }
     .lv-heatmap-scroll { overflow-x: auto; padding: 12px 0; border: 0; border-radius: 0; background: transparent; }
     .lv-activity-heatmap { min-width: 830px; }
-    .lv-activity-heatmap .ch-domain-text { fill: #5f6d84; font-size: 10px; font-weight: 650; }
-    .lv-activity-heatmap .ch-subdomain { stroke: #fff; stroke-width: 1px; }
+    .lv-activity-heatmap .ch-domain-text { fill: var(--erp-text-muted); font-size: 10px; font-weight: 500; }
+    .lv-activity-heatmap .ch-subdomain { stroke: var(--erp-surface); stroke-width: 1px; }
     .lv-heatmap-fallback { display: flex; min-width: 840px; align-items: flex-start; gap: 8px; padding: 2px 0 5px; }
-    .lv-heatmap-weekdays { display: grid; grid-template-rows: 14px repeat(7, 10px); gap: 3px; width: 28px; padding-top: 17px; color: #78859b; font-size: 9px; line-height: 10px; }
+    .lv-heatmap-weekdays { display: grid; grid-template-rows: 14px repeat(7, 10px); gap: 3px; width: 28px; padding-top: 17px; color: var(--erp-text-muted); font-size: .6875rem; line-height: 10px; }
     .lv-heatmap-weeks { display: flex; gap: 3px; }
     .lv-heatmap-week { display: grid; grid-template-rows: 14px repeat(7, 10px); gap: 3px; flex: 0 0 10px; }
-    .lv-heatmap-month { overflow: visible; color: #64728a; font-size: 9px; line-height: 14px; white-space: nowrap; }
-    .lv-heatmap-cell { display: block; width: 10px; height: 10px; padding: 0; border: 0; border-radius: 3px; background: #eef2f7; cursor: pointer; }
-    .lv-heatmap-cell[data-level="1"] { background: #d6e5f6; }
-    .lv-heatmap-cell[data-level="2"] { background: #a8c8eb; }
-    .lv-heatmap-cell[data-level="3"] { background: #6f9fd5; }
-    .lv-heatmap-cell[data-level="4"] { background: #2d66a7; }
-    .lv-heatmap-cell:hover, .lv-heatmap-cell:focus-visible { outline: 2px solid #1d66b3; outline-offset: 1px; }
-    .lv-activity-heatmap .ch-subdomain[data-lv-selected="true"] { stroke: #164e86; stroke-width: 2px; }
-    .lv-heatmap-cell[data-lv-selected="true"] { outline: 2px solid #164e86; outline-offset: 1px; }
-    .lv-heatmap-details { display: grid; gap: 8px; margin-top: 12px; padding: 12px 0; border: 0; border-radius: 0; color: var(--lv-muted); background: transparent; font-size: .78rem; }
+    .lv-heatmap-month { overflow: visible; color: var(--erp-text-muted); font-size: .6875rem; line-height: 14px; white-space: nowrap; }
+    .lv-heatmap-cell { display: block; width: 10px; height: 10px; padding: 0; border: 0; border-radius: 3px; background: var(--erp-surface-variant); cursor: pointer; }
+    .lv-heatmap-cell[data-level="1"] { background: color-mix(in srgb, var(--erp-primary) 12%, var(--erp-surface)); }
+    .lv-heatmap-cell[data-level="2"] { background: color-mix(in srgb, var(--erp-primary) 26%, var(--erp-surface)); }
+    .lv-heatmap-cell[data-level="3"] { background: color-mix(in srgb, var(--erp-primary) 48%, var(--erp-surface)); }
+    .lv-heatmap-cell[data-level="4"] { background: var(--erp-primary); }
+    .lv-heatmap-cell:hover, .lv-heatmap-cell:focus-visible { outline: 2px solid var(--erp-primary); outline-offset: 1px; }
+    .lv-activity-heatmap .ch-subdomain[data-lv-selected="true"] { stroke: var(--erp-primary); stroke-width: 2px; }
+    .lv-heatmap-cell[data-lv-selected="true"] { outline: 2px solid var(--erp-primary); outline-offset: 1px; }
+    .lv-heatmap-details { display: grid; gap: 8px; margin-top: 12px; padding: 12px 0; border: 0; border-radius: 0; color: var(--erp-text-muted); background: transparent; font-size: .875rem; }
     .lv-heatmap-selection { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; padding-bottom: 0; border-bottom: 0; }
-    .lv-heatmap-selection strong { color: var(--lv-ink); font-size: .86rem; font-weight: 650; }
-    .lv-heatmap-selection span { color: var(--lv-muted); font-size: .74rem; }
+    .lv-heatmap-selection strong { color: var(--erp-text); font-size: .875rem; font-weight: 500; }
+    .lv-heatmap-selection span { color: var(--erp-text-muted); font-size: .8125rem; }
     .lv-heatmap-request { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 0; border: 0; border-radius: 0; color: var(--lv-body); background: transparent; text-decoration: none; }
-    .lv-heatmap-request:hover { background: #f7f8fa; }
+    .lv-heatmap-request:hover { background: var(--erp-surface-variant); }
     .lv-heatmap-request-main { display: grid; gap: 3px; min-width: 0; }
-    .lv-heatmap-request strong { color: var(--lv-blue); font-size: .8rem; font-weight: 600; }
-    .lv-heatmap-request small { color: var(--lv-muted); font-size: .7rem; }
-    .lv-heatmap-request .lv-heatmap-open-label { margin-top: 2px; color: var(--lv-blue); font-weight: 600; }
-    .lv-heatmap-status { flex: 0 0 auto; padding: 3px 8px; border-radius: 999px; font-size: .67rem; font-weight: 600; }
-    .lv-heatmap-status.is-gray { color: #5a6472; background: #eef0f3; }
-    .lv-heatmap-status.is-amber { color: #8a5b00; background: #fff2d2; }
-    .lv-heatmap-status.is-green { color: #166534; background: #dcfce7; }
-    .lv-heatmap-status.is-red { color: #a12b2b; background: #fcebea; }
-    .lv-calendar-empty { margin-bottom: 1rem; padding: .75rem 1rem; border-radius: .75rem; color: var(--lv-muted); background: var(--lv-wash); font-size: .85rem; }
+    .lv-heatmap-request strong { color: var(--erp-primary); font-size: .875rem; font-weight: 500; }
+    .lv-heatmap-request small { color: var(--erp-text-muted); font-size: .8125rem; }
+    .lv-heatmap-request .lv-heatmap-open-label { margin-top: 2px; color: var(--erp-primary); font-weight: 500; }
+    .lv-heatmap-status { flex: 0 0 auto; padding: 4px 9px; border-radius: var(--erp-radius-pill); font-size: .75rem; font-weight: 500; }
+    .lv-heatmap-status.is-gray { color: var(--erp-text-muted); background: var(--erp-surface-variant); }
+    .lv-heatmap-status.is-amber { color: var(--erp-warning); background: var(--erp-warning-tint); }
+    .lv-heatmap-status.is-green { color: var(--erp-success); background: var(--erp-success-tint); }
+    .lv-heatmap-status.is-red { color: var(--erp-danger); background: var(--erp-danger-tint); }
+    .lv-calendar-empty { margin-bottom: 1rem; padding: .75rem 1rem; border-radius: var(--erp-radius-md); color: var(--erp-text-muted); background: var(--erp-surface-variant); font-size: .875rem; }
 
     /* Stepper */
-    .lv-odoo-stepper-wrap { overflow-x: auto; scrollbar-width: thin; scrollbar-color: #d3dbe4 transparent; }
+    .lv-odoo-stepper-wrap { overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--erp-border) transparent; }
     .lv-odoo-stepper { width: max-content; min-width: 100%; margin: 0; }
     .lv-odoo-stepper .step { font-family: inherit; font-size: .8125rem; }
     @media (max-width: 991.98px) {

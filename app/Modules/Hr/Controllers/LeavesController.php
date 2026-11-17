@@ -1574,7 +1574,6 @@ class LeavesController extends AdminController
             'employee' => $employee,
             'employeeName' => $employeeName,
             'approver' => $approver,
-            'leaveActivities' => $this->leaveActivitiesModel->getForLeave((int) $leave->id),
             'adminLink' => $this->adminLink,
         ] + $viewerContext;
         return $this->render($view,$data);
@@ -1976,6 +1975,10 @@ class LeavesController extends AdminController
         $holidays     = $this->holidaysModel->findAll();
         $holidayDates = array_map(fn($h) => $h->date, $holidays);
         $workingDays  = $this->workSettingsModel->getWorkingDaysArray();
+        $workSettings = $this->workSettingsModel->getWorkSettings();
+        $halfDaySettings = $workSettings && $workSettings->half_day_settings
+            ? json_decode($workSettings->half_day_settings, true)
+            : [];
     
         helper('form');
     
@@ -1988,6 +1991,7 @@ class LeavesController extends AdminController
             'leave'                  => $leave,
             'workingDays'            => $workingDays,
             'holidayDates'           => $holidayDates,
+            'halfDaySettings'        => $halfDaySettings,
             'departmentHeadFullname' => $departmentHeadFullname, 
             'departmentHeadFullnameEmployeeIdNumber' => $departmentHeadEmployeeIdNumber,
             'leaveTypes'             => $leaveTypes,

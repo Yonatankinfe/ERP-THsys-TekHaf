@@ -556,6 +556,8 @@ return [
     'save' => 'Save',
     'applicationForm' => 'Application form',
     'leaveApplicationForm' => 'Leave application form',
+    'calculatedLeaveDays' => 'Calculated leave days',
+    'halfDayLeave' => 'Half-day leave',
     'cancelButton' => 'Cancel',
     'phoneNumber' => 'Phone number',
     'createPlan' => 'Create plan',

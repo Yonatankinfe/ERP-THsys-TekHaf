@@ -6,8 +6,8 @@
                 
                  <style>
                         .lv-odoo-stepper .step {
-                            font-family: Inter, "Segoe UI", sans-serif;
-                            font-size: .8125rem;
+                            font-family: inherit;
+                            font-size: .875rem;
                         }
                         @media (max-width: 576px) {
                             .lv-odoo-stepper {
@@ -104,15 +104,9 @@
                     
                 </div>
 
-                <!-- Activity trail -->
-                <h6 class="mb-3 mt-4"><?= lang('Hr.activity') ?></h6>
-                <?= $this->include('App\Modules\Hr\Views\leaves\_leave_activity', ['activities' => $leaveActivities ?? [], 'compact' => true]) ?>
-
             </div>
             <div class="modal-footer border-0 flex-wrap gap-2">
-                <a href="<?= url_to('leave-show', $leave->hash_id) ?>" class="btn btn-outline-primary rounded-pill me-auto">
-                    <i data-lucide="eye" class="me-1" style="width:14px;height:14px;"></i><?= lang('Hr.viewDetails') ?>
-                </a>
+                <div class="d-flex flex-wrap gap-2 me-auto">
                 <?php if (! empty($canEdit)): ?>
                     <button type="button" class="btn btn-outline-secondary rounded-pill"
                         onclick="openLeaveModalFromQuickView('<?= esc($adminLink . 'editLeave/' . $leave->hash_id, 'js') ?>')">
@@ -135,5 +129,11 @@
                         <i data-lucide="x" class="me-1" style="width:14px;height:14px;"></i><?= lang('Hr.reject') ?>
                     </button>
                 <?php endif; ?>
-                <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal"><?= lang('Branches.close') ?></button>
+                </div>
+                <div class="d-flex flex-nowrap gap-2 ms-auto">
+                    <a href="<?= url_to('leave-show', $leave->hash_id) ?>" class="btn btn-outline-primary rounded-pill">
+                        <i data-lucide="eye" class="me-1" style="width:14px;height:14px;"></i><?= lang('Hr.show') ?>
+                    </a>
+                    <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal"><?= lang('Hr.cancel') ?></button>
+                </div>
             </div>

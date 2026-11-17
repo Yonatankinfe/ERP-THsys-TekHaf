@@ -1,6 +1,6 @@
 <div id="modal-backdrop" class="modal-backdrop fade" style="display:block;"></div>
 
-<div class="modal fade" id="modal" style="display:block;">
+<div class="modal fade lv-application-modal" id="modal" style="display:block;">
     <div class="modal-dialog modal-xl modal-dialog-scrollable modal-fullscreen-sm-down">
 
         <form id="rejectForm"
@@ -52,14 +52,18 @@
 
                     <div class="row g-3 mb-4">
                         <div class="col-md-6">
-                            <label for="name"><?= lang('Hr.name') ?> <span class="text-danger">*</span></label>
-                            <input type="text" class="form-control" id="name" name="name"
-                                   readonly value="<?= old('name', $fullName ?? '') ?>" required>
+                            <div class="lv-person-field">
+                                <label class="lv-person-label" for="name"><i data-lucide="user-round" aria-hidden="true"></i><?= lang('Hr.name') ?> <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control lv-person-input" id="name" name="name"
+                                       readonly value="<?= old('name', $fullName ?? '') ?>" required>
+                            </div>
                         </div>
                         <div class="col-md-6">
-                            <label for="approver_name"><?= lang('Hr.directoryApprover') ?> <span class="text-danger">*</span></label>
-                            <input type="text" class="form-control" id="approver_name"
-                                   value="<?= old('approver_name', $departmentHeadFullname ?? '') ?>" readonly required>
+                            <div class="lv-person-field">
+                                <label class="lv-person-label" for="approver_name"><i data-lucide="user-check" aria-hidden="true"></i><?= lang('Hr.directoryApprover') ?> <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control lv-person-input" id="approver_name"
+                                       value="<?= old('approver_name', $departmentHeadFullname ?? '') ?>" readonly required>
+                            </div>
                             <input type="hidden"  name="approver_employee_number" id="approver_employee_number"
                                    value="<?= old('approver_employee_number', $departmentHeadFullnameEmployeeIdNumber ?? '') ?>">
                             <input type="hidden" id="gender" name="gender"
@@ -88,7 +92,7 @@
                             <div id="halfDayBadge" class="mt-1" style="display:none;">
                                 <span class="badge bg-info text-dark">
                                     <i data-lucide="clock" style="width:12px;height:12px;"></i>
-                                    Half-day leave
+                                    <?= lang('Hr.halfDayLeave') ?>
                                 </span>
                             </div>
                         </div>
@@ -113,7 +117,7 @@
                         <div class="col-12">
                             <div id="dateInfo" style="display:none;">
                                 <i data-lucide="info" class="me-1"></i>
-                                <span>Calculated Leave Days (inclusive):</span>
+                                <span><?= lang('Hr.calculatedLeaveDays') ?>:</span>
                                 <span id="calcDays">-</span>
                                 <span id="dayStatus" style="display:none;"></span>
                             </div>
@@ -204,50 +208,143 @@
     </div>
 </div>
 
+<style>
+    .lv-application-modal .modal-content {
+        font-family: 'Roboto', 'Segoe UI', Arial, sans-serif;
+        font-size: .875rem;
+    }
+    .lv-application-modal .modal-title {
+        color: var(--erp-text, #202124);
+        font-size: 1rem;
+        font-weight: 600;
+    }
+    .lv-person-field {
+        height: 100%;
+        padding: .7rem .85rem;
+        border: 1px solid var(--erp-border, #eceff1);
+        border-radius: var(--erp-radius-md, 12px);
+        background: var(--erp-surface, #fff);
+    }
+    .lv-person-label {
+        display: flex;
+        align-items: center;
+        gap: .4rem;
+        margin-bottom: .4rem;
+        color: var(--erp-text-muted, #5f6368);
+        font-size: .75rem;
+        font-weight: 500;
+    }
+    .lv-person-label [data-lucide] {
+        width: 14px;
+        height: 14px;
+        color: var(--erp-primary, #0b57d0);
+    }
+    .lv-person-input,
+    .lv-person-input[readonly] {
+        min-height: 0;
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        color: var(--erp-text, #202124);
+        background: transparent;
+        box-shadow: none;
+        font-size: .95rem;
+        font-weight: 600;
+        line-height: 1.4;
+    }
+</style>
+
 <script>
     lucide.createIcons();
 
     // ── Working Day Config ──────────────────────────────────────────────────────
-    const workingDays  = <?= json_encode($workingDays) ?>;
-    const holidayDates = <?= json_encode($holidayDates ?? []) ?>;
+    const workingDays     = <?= json_encode($workingDays ?? []) ?>;
+    const holidayDates    = <?= json_encode($holidayDates ?? []) ?>;
+    const halfDaySettings = <?= json_encode($halfDaySettings ?? []) ?>;
 
     const dayNameToIndex = {
         'Sun': 0, 'Mon': 1, 'Tue': 2, 'Wed': 3,
         'Thu': 4, 'Fri': 5, 'Sat': 6
     };
 
-    const workingDayIndexes = new Set(workingDays.map(d => dayNameToIndex[d]));
+    const workingDayIndexes = new Set(
+        (Array.isArray(workingDays) ? workingDays : [])
+            .map(day => String(day).trim())
+            .filter(Boolean)
+            .map(day => day.charAt(0).toUpperCase() + day.slice(1, 3).toLowerCase())
+            .map(code => dayNameToIndex[code])
+            .filter(index => index !== undefined)
+    );
+    if (workingDayIndexes.size === 0) {
+        [1, 2, 3, 4, 5].forEach(index => workingDayIndexes.add(index));
+    }
+
+    const dayIndexToCode = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const halfDayCodes = new Set(
+        (halfDaySettings && typeof halfDaySettings === 'object' && !Array.isArray(halfDaySettings))
+            ? Object.entries(halfDaySettings)
+                .filter(([, settings]) => [true, 1, '1', 'true'].includes(settings?.is_half_day))
+                .map(([day]) => day.charAt(0).toUpperCase() + day.slice(1, 3).toLowerCase())
+                .filter(code => dayNameToIndex[code] !== undefined)
+            : []
+    );
+
+    function isHalfDayDate(date) {
+        return halfDayCodes.has(dayIndexToCode[date.getDay()]);
+    }
+
+    function toHalfDayUnits(value) {
+        if (value === '' || value === null || value === undefined) return null;
+        const numericValue = Number(value);
+        if (!Number.isFinite(numericValue)) return null;
+        const units = Math.round(numericValue * 2);
+        return Math.abs((numericValue * 2) - units) < 0.000001 ? units : null;
+    }
+
+    function formatHalfDayUnits(units) {
+        return Number.isInteger(units / 2) ? String(units / 2) : (units / 2).toFixed(1);
+    }
+
+    const holidaySet = new Set(
+        (Array.isArray(holidayDates) ? holidayDates : [])
+            .map(date => {
+                if (!date) return '';
+                if (typeof date === 'string') return date.slice(0, 10);
+                if (typeof date === 'object') return String(date.date ?? date.start_date ?? '').slice(0, 10);
+                return '';
+            })
+            .filter(Boolean)
+    );
+
+    function toLocalDateString(date) {
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+    }
+
+    function parseLocalDate(value) {
+        const [year, month, day] = String(value).split('-').map(Number);
+        return new Date(year, month - 1, day);
+    }
 
     function isDisabledDate(date) {
         if (!workingDayIndexes.has(date.getDay())) return true;
-        const dateStr = date.toISOString().split('T')[0];
-        return holidayDates.includes(dateStr);
+        return holidaySet.has(toLocalDateString(date));
     }
 
-    function countWorkingDays(startDate, endDate) {
+    function countWorkingDayUnits(startDate, endDate) {
         if (!startDate || !endDate) return 0;
-        let count   = 0;
-        let current = new Date(startDate);
+        const current = startDate instanceof Date ? new Date(startDate) : parseLocalDate(startDate);
+        const end = endDate instanceof Date ? new Date(endDate) : parseLocalDate(endDate);
         current.setHours(0, 0, 0, 0);
-        const end = new Date(endDate);
         end.setHours(0, 0, 0, 0);
+        let units = 0;
         while (current <= end) {
-            if (!isDisabledDate(current)) count++;
+            if (!isDisabledDate(current)) units += isHalfDayDate(current) ? 1 : 2;
             current.setDate(current.getDate() + 1);
         }
-        return count;
-    }
-
-    function addWorkingDays(startDate, daysToAdd) {
-        let date  = new Date(startDate);
-        date.setHours(0, 0, 0, 0);
-        let added = 0;
-        const fullDays = Math.ceil(daysToAdd);
-        while (added < fullDays) {
-            date.setDate(date.getDate() + 1);
-            if (!isDisabledDate(date)) added++;
-        }
-        return date;
+        return units;
     }
 
     function nextWorkingDay(date) {
@@ -264,6 +361,7 @@
         dateFormat : "Y-m-d",
         locale     : { firstDayOfWeek: 1 },
         disable    : [date => isDisabledDate(date)],
+        disableMobile: true,
     };
 
     const startDatePicker = flatpickr("#start_date", {
@@ -279,8 +377,7 @@
                     returnDatePicker.clear();
                 }
 
-                const days = parseFloat(daysNeeded.value);
-                if (!isNaN(days) && days >= 0.5) autoFillEndAndReturn();
+                if ((toHalfDayUnits(daysNeeded.value) ?? 0) >= 1) autoFillEndAndReturn();
             }
             updateDateCalculation();
         }
@@ -306,23 +403,32 @@
     });
 
     // ── Auto-fill end & return dates ────────────────────────────────────────────
+    function getEndDate(startDate, days) {
+        const current = startDate instanceof Date ? new Date(startDate) : parseLocalDate(startDate);
+        current.setHours(0, 0, 0, 0);
+        const targetUnits = toHalfDayUnits(days);
+        if (targetUnits === null || targetUnits < 1) return current;
+
+        let accumulatedUnits = 0;
+        let safety = 0;
+        while (safety++ < 1500) {
+            if (!isDisabledDate(current)) {
+                accumulatedUnits += isHalfDayDate(current) ? 1 : 2;
+                if (accumulatedUnits >= targetUnits) return current;
+            }
+            current.setDate(current.getDate() + 1);
+        }
+        return current;
+    }
+
     function autoFillEndAndReturn() {
-        const days  = parseFloat(daysNeeded.value);
-        if (isNaN(days) || days < 0.5) return;
+        const daysUnits = toHalfDayUnits(daysNeeded.value);
+        if (daysUnits === null || daysUnits < 1) return;
 
         const start = startDatePicker.selectedDates[0];
         if (!start) return;
 
-        let end;
-
-        if (days <= 0.5) {
-            end = new Date(start);
-        } else if (days % 1 === 0.5) {
-            end = addWorkingDays(start, days - 1);
-        } else {
-            end = days === 1 ? new Date(start) : addWorkingDays(start, days - 1);
-        }
-
+        const end = getEndDate(start, daysUnits / 2);
         endDatePicker.setDate(end);
         returnDatePicker.setDate(nextWorkingDay(end));
     }
@@ -337,8 +443,8 @@
         const dayStatusEl  = document.getElementById('dayStatus');
         const halfDayBadge = document.getElementById('halfDayBadge');
 
-        const daysValue = parseFloat(daysNeeded.value) || 0;
-        const isHalfDay = (daysValue % 1 === 0.5);
+        const requestedUnits = toHalfDayUnits(daysNeeded.value);
+        const isHalfDay = requestedUnits !== null && requestedUnits % 2 === 1;
 
         halfDayBadge.style.display = isHalfDay ? 'block' : 'none';
         if (isHalfDay) lucide.createIcons();
@@ -349,23 +455,29 @@
             return;
         }
 
-        const calcDays    = countWorkingDays(new Date(startVal), new Date(endVal));
-        const requiredSpan = Math.ceil(daysValue);
+        const calendarUnits = countWorkingDayUnits(parseLocalDate(startVal), parseLocalDate(endVal));
+        const calculatedUnits = requestedUnits !== null && calendarUnits === requestedUnits + 1
+            ? requestedUnits
+            : calendarUnits;
+        const diffUnits = requestedUnits === null ? 0 : calculatedUnits - requestedUnits;
+        const isExact = requestedUnits !== null && diffUnits === 0;
 
-        calcDaysEl.textContent   = isHalfDay
-            ? `${calcDays} day(s) span (${daysValue} days requested — last/only day is a half day)`
-            : calcDays;
+        calcDaysEl.textContent = requestedUnits === null
+            ? `${formatHalfDayUnits(calendarUnits)} work day(s) in range`
+            : `${formatHalfDayUnits(calculatedUnits)} of ${formatHalfDayUnits(requestedUnits)} day(s)`;
         dayStatusEl.style.display = 'inline';
 
-        if (calcDays > requiredSpan) {
-            dayStatusEl.innerHTML = ` (Exceeds by ${calcDays - requiredSpan} day(s) — adjust dates or days needed)`;
-            dayStatusEl.className = 'text-danger fw-bold';
-        } else if (calcDays === requiredSpan) {
-            dayStatusEl.innerHTML = ' <span class="text-success">✓ Matches required span</span>';
-            dayStatusEl.className = 'text-success fw-bold';
+        if (requestedUnits === null) {
+            dayStatusEl.innerHTML = ' <span class="text-muted">Enter a duration in 0.5-day increments.</span>';
+        } else if (isExact) {
+            dayStatusEl.innerHTML = ' <span class="text-success fw-semibold">✓ Correct</span>';
+            dayStatusEl.className = '';
+        } else if (diffUnits > 0) {
+            dayStatusEl.innerHTML = ` <span class="text-warning fw-semibold">↑ ${formatHalfDayUnits(diffUnits)} day(s) over the date range. You can still submit this request.</span>`;
+            dayStatusEl.className = '';
         } else {
-            dayStatusEl.innerHTML = ` (${requiredSpan - calcDays} day(s) short)`;
-            dayStatusEl.className = 'text-warning fw-bold';
+            dayStatusEl.innerHTML = ` <span class="text-warning fw-semibold">↓ ${formatHalfDayUnits(Math.abs(diffUnits))} day(s) short of the date range. You can still submit this request.</span>`;
+            dayStatusEl.className = '';
         }
 
         dateInfoEl.style.display = 'block';
@@ -382,41 +494,26 @@
     const confirmBtn = document.getElementById('confirmApprovalBtn');
     const leaveType  = document.getElementById('leave_type');
     const daysNeeded = document.getElementById('days_needed');
-    const gender     = document.getElementById('gender').value;
+    const gender     = document.getElementById('gender')?.value ?? '';
 
-    confirmBtn.disabled = true;
+    if (confirmBtn) confirmBtn.disabled = true;
 
     // ── Validation (no document requirement) ─────────────────────────────────────
     function validateRequest() {
+        if (!confirmBtn) return;
+
         const typeSelected = leaveType.value.trim() !== '';
-        const daysValue    = parseFloat(daysNeeded.value);
-        const daysEntered  = !isNaN(daysValue) && daysValue >= 0.5;
+        const daysValue    = Number(daysNeeded.value);
+        const daysInHalfUnits = toHalfDayUnits(daysNeeded.value);
+        const daysEntered  = Number.isFinite(daysValue) && daysInHalfUnits !== null && daysInHalfUnits >= 1;
 
         if (!typeSelected || !daysEntered) {
             confirmBtn.disabled = true;
             return;
         }
 
-        // Must be a multiple of 0.5
-        if ((daysValue * 2) % 1 !== 0) {
-            confirmBtn.disabled = true;
-            return;
-        }
-
         const selectedText      = leaveType.options[leaveType.selectedIndex]?.text.toLowerCase() ?? '';
         const selectedLeaveType = leaveTypes.find(t => t.id == leaveType.value);
-
-        // Block if calendar span exceeds requested days
-        const startVal = startDatePicker.element.value;
-        const endVal   = endDatePicker.element.value;
-        if (startVal && endVal) {
-            const calcDays     = countWorkingDays(new Date(startVal), new Date(endVal));
-            const requiredSpan = Math.ceil(daysValue);
-            if (calcDays > requiredSpan) {
-                confirmBtn.disabled = true;
-                return;
-            }
-        }
 
         // Maternity
         if (selectedText.includes('maternity')) {

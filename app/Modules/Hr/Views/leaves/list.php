@@ -5,13 +5,13 @@
 <?php $this->section('main') ?>
 <div class="lv-list-page">
     <x-page-head>
-        <div class="lv-page-header">
-            <div>
-                <h2><?= lang('Hr.leaveTitle') ?></h2>
-                <p><?= lang('Hr.leaveListSubtitle') ?></p>
+        <div class="erp-page-head lv-page-header mb-0">
+            <div class="erp-page-head__main">
+                <h2 class="erp-page-head__title mb-0"><?= lang('Hr.leaveTitle') ?></h2>
+                <p class="erp-page-head__sub mb-0"><?= lang('Hr.leaveListSubtitle') ?></p>
             </div>
-            <div class="lv-page-actions">
-                <button type="button" class="btn btn-primary"
+            <div class="erp-page-head__actions lv-page-actions">
+                <button type="button" class="erp-btn erp-btn--primary"
                     hx-get="<?= url_to('leave-requestLeave', $employee->hash_id) ?>"
                     hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML"
                     _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
@@ -24,11 +24,11 @@
                           auth()->user()->inGroup('hr_manager') ||
                           auth()->user()->inGroup('general_manager') ||
                           auth()->user()->inGroup('hr_officer')): ?>
-                    <a href="<?= $adminLink . 'addLeaveBalance/' ?>" class="btn btn-light"><?= lang('Hr.manageBalance') ?></a>
-                    <a href="<?= $adminLink . 'show/' ?>" class="btn btn-light"><?= lang('Hr.overview') ?></a>
-                    <a href="<?= $adminLink . 'requestLeaveBalance' ?>" class="btn btn-light"><?= lang('Hr.renewal') ?></a>
+                    <a href="<?= $adminLink . 'addLeaveBalance/' ?>" class="erp-btn erp-btn--ghost"><?= lang('Hr.manageBalance') ?></a>
+                    <a href="<?= $adminLink . 'show/' ?>" class="erp-btn erp-btn--ghost"><?= lang('Hr.overview') ?></a>
+                    <a href="<?= $adminLink . 'requestLeaveBalance' ?>" class="erp-btn erp-btn--ghost"><?= lang('Hr.renewal') ?></a>
                 <?php elseif (auth()->user()->can('leaves.all_access')): ?>
-                    <a href="<?= $adminLink . 'show/' ?>" class="btn btn-light"><?= lang('Hr.overview') ?></a>
+                    <a href="<?= $adminLink . 'show/' ?>" class="erp-btn erp-btn--ghost"><?= lang('Hr.overview') ?></a>
                 <?php endif; ?>
             </div>
         </div>
@@ -42,44 +42,46 @@
     }
 ?>
 
-<section class="row g-3 lv-metrics" aria-label="<?= esc(lang('Hr.leaveTitle')) ?>">
+<section class="row g-2 lv-metrics" aria-label="<?= esc(lang('Hr.leaveTitle')) ?>">
     <!-- Annual Leave Balance Card -->
     <div class="col-12 col-md-4">
-        <article class="lv-metric">
-            <div><div class="lv-metric-label"><?= lang('Hr.annualLeaveBalance') ?></div><div class="lv-metric-value"><?= esc($currentBalance) ?></div></div>
+        <article class="erp-kpi lv-metric">
+            <div class="erp-kpi__label"><?= lang('Hr.annualLeaveBalance') ?></div>
+            <div class="erp-kpi__value"><?= esc($currentBalance) ?></div>
         </article>
     </div>
 
     <!-- Total Leave Requested This Year Card -->
     <div class="col-12 col-md-4">
-        <article class="lv-metric">
-            <div><div class="lv-metric-label"><?= lang('Hr.totalRequested') ?></div><div class="lv-metric-value"><?= number_format((int) $totalRequest) ?></div></div>
+        <article class="erp-kpi lv-metric">
+            <div class="erp-kpi__label"><?= lang('Hr.totalRequested') ?></div>
+            <div class="erp-kpi__value"><?= number_format((int) $totalRequest) ?></div>
         </article>
     </div>
 
     <!-- Pending Requests Card -->
     <div class="col-12 col-md-4">
-        <article class="lv-metric">
-            <div><div class="lv-metric-label"><?= lang('Hr.pendingRequests') ?></div><div class="lv-metric-value"><?= number_format((int) $totalPendingRequest) ?></div></div>
+        <article class="erp-kpi lv-metric">
+            <div class="erp-kpi__label"><?= lang('Hr.pendingRequests') ?></div>
+            <div class="erp-kpi__value"><?= number_format((int) $totalPendingRequest) ?></div>
         </article>
     </div>
 </section>
 
-
-<section class="lv-plan-card mb-3">
+<section class="erp-card lv-plan-card mb-3">
     <div class="lv-plan-copy">
         <h3><?= lang('Hr.viewYearlyPlan') ?></h3>
         <p><?= lang('Hr.viewAllRequests') ?></p>
     </div>
     <?php if ($leavePlan && $leaveType->renewed_date != date('m')): ?>
-        <button type="button" class="btn btn-primary"
+        <button type="button" class="erp-btn erp-btn--primary"
             hx-get="<?= $adminLink . 'showPlan/' . $employee->hash_id ?>"
             hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML"
             _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
             <?= lang('Hr.view') ?>
         </button>
     <?php elseif ($employee->supervisor == 'Yes' && $leaveType->renewed_date == date('m')): ?>
-        <button type="button" class="btn btn-primary"
+        <button type="button" class="erp-btn erp-btn--primary"
             hx-get="<?= $adminLink . 'createPlan/' . $employee->hash_id ?>"
             hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML"
             _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
@@ -108,7 +110,7 @@
     </li>
 </ul>
 
-<section class="lv-list-surface">
+<section class="erp-card lv-list-surface">
     <!-- Tab Panes -->
     <div class="tab-content" id="myTabContent">
 
@@ -163,7 +165,7 @@
                     <i class="fas fa-search" aria-hidden="true"></i>
                     <input type="search" id="search-filter" placeholder="<?= esc(lang('Hr.searchLeaveRequests')) ?>" autocomplete="off">
                 </label>
-                    <button id="filter-toggle-button" class="btn btn-light border rounded-pill lv-filter-toggle" type="button"
+                    <button id="filter-toggle-button" class="erp-btn erp-btn--ghost lv-filter-toggle" type="button"
                         @click="open = !open" :aria-expanded="open" aria-controls="filter-panel">
                         <i class="fas fa-sliders-h" aria-hidden="true"></i><span><?= lang('Hr.filters') ?></span>
                     </button>
@@ -174,19 +176,19 @@
                             <h5 class="card-title"><?= lang('Hr.filterOptions') ?></h5>
                             <div class="lv-filter-grid">
                                 <label class="lv-filter-field" for="start-date-filter">
-                                    <span><?= lang('Hr.leaveStartDate') ?></span>
+                                    <span class="erp-field__label"><?= lang('Hr.leaveStartDate') ?></span>
                                     <input type="text" id="start-date-filter" class="form-control lv-date-filter" placeholder="YYYY-MM-DD" autocomplete="off">
                                 </label>
                                 <label class="lv-filter-field" for="end-date-filter">
-                                    <span><?= lang('Hr.leaveEndDate') ?></span>
+                                    <span class="erp-field__label"><?= lang('Hr.leaveEndDate') ?></span>
                                     <input type="text" id="end-date-filter" class="form-control lv-date-filter" placeholder="YYYY-MM-DD" autocomplete="off">
                                 </label>
                                 <label class="lv-filter-field" for="requested-date-filter">
-                                    <span><?= lang('Hr.requestedDate') ?></span>
+                                    <span class="erp-field__label"><?= lang('Hr.requestedDate') ?></span>
                                     <input type="text" id="requested-date-filter" class="form-control lv-date-filter" placeholder="YYYY-MM-DD" autocomplete="off">
                                 </label>
                                 <label class="lv-filter-field" for="leave-type-filter">
-                                    <span><?= lang('Hr.leaveType') ?></span>
+                                    <span class="erp-field__label"><?= lang('Hr.leaveType') ?></span>
                                     <select id="leave-type-filter" class="form-select">
                                         <option value=""><?= lang('Hr.allLeaveTypes') ?></option>
                                         <?php foreach (($leaveTypes ?? []) as $type): ?>
@@ -195,7 +197,7 @@
                                     </select>
                                 </label>
                                 <label class="lv-filter-field" for="status-filter">
-                                    <span><?= lang('Hr.approvalStatus') ?></span>
+                                    <span class="erp-field__label"><?= lang('Hr.approvalStatus') ?></span>
                                     <select id="status-filter" class="form-select">
                                         <option value=""><?= lang('Hr.anyStatus') ?></option>
                                         <option value="draft"><?= lang('Hr.draft') ?></option>
@@ -213,8 +215,31 @@
                 </div>
             </div>
 
-            <div class="lv-table-wrap">
-                <table class="table align-middle lv-table" id="leaves-table">
+            <div class="lv-table-wrap is-loading" id="leave-table-wrap" aria-busy="true">
+                <div class="lv-table-skeleton" role="status" aria-live="polite" aria-label="<?= esc(lang('Hr.loading')) ?>">
+                    <div class="lv-skeleton-table-head">
+                        <span class="lv-skeleton lv-skeleton-label"></span><span class="lv-skeleton lv-skeleton-label"></span>
+                        <span class="lv-skeleton lv-skeleton-label"></span><span class="lv-skeleton lv-skeleton-label"></span>
+                        <span class="lv-skeleton lv-skeleton-label"></span><span class="lv-skeleton lv-skeleton-label"></span>
+                        <span class="lv-skeleton lv-skeleton-label"></span><span class="lv-skeleton lv-skeleton-label"></span>
+                    </div>
+                    <?php for ($skeletonRow = 0; $skeletonRow < 5; $skeletonRow++): ?>
+                        <div class="lv-skeleton-row">
+                            <div class="lv-skeleton-employee">
+                                <span class="lv-skeleton lv-skeleton-cell is-employee"></span>
+                                <span class="lv-skeleton lv-skeleton-cell is-employee-sub"></span>
+                            </div>
+                            <span class="lv-skeleton lv-skeleton-cell"></span>
+                            <span class="lv-skeleton lv-skeleton-cell"></span>
+                            <span class="lv-skeleton lv-skeleton-cell is-period"></span>
+                            <span class="lv-skeleton lv-skeleton-cell"></span>
+                            <span class="lv-skeleton lv-skeleton-cell is-short"></span>
+                            <span class="lv-skeleton lv-skeleton-pill"></span>
+                            <span class="lv-skeleton lv-skeleton-action"></span>
+                        </div>
+                    <?php endfor; ?>
+                </div>
+                <table class="table align-middle erp-table lv-table" id="leaves-table">
                     <thead>
                         <tr>
                             <th><?= lang('Hr.name') ?></th>
@@ -297,37 +322,50 @@
 
     const renderLeaveStatus = (row) => {
         const status = String(row.status || 'draft').toLowerCase();
-        const tone = ({ approved: 'green', pending: 'amber', rejected: 'red', draft: 'gray' })[status] || 'gray';
         const label = leaveListLabels[status] || status.charAt(0).toUpperCase() + status.slice(1);
-        return `<span class="lv-status-badge is-${tone}">${escapeLeaveHtml(label)}</span>`;
+        const badgeStatus = ['draft', 'pending', 'approved', 'rejected'].includes(status) ? status : 'draft';
+        return `<span class="status-badge ${badgeStatus} lv-status-badge">${escapeLeaveHtml(label)}</span>`;
     };
 
     const renderLeaveActions = (row) => {
         const modalAction = (label, url, isDanger = false) => `<button class="dropdown-item${isDanger ? ' text-danger' : ''}" type="button" data-leave-modal-url="${escapeLeaveHtml(url)}">${escapeLeaveHtml(label)}</button>`;
         const quickViewAction = `<button class="dropdown-item lv-quick-view-btn" type="button" data-leave-quickview-url="${escapeLeaveHtml(row.urls.quickView)}">${escapeLeaveHtml(leaveListLabels.quickView)}</button>`;
         const items = [
-            `<li>${quickViewAction}</li>`,
-            `<li><a class="dropdown-item" href="${escapeLeaveHtml(row.urls.show)}">${escapeLeaveHtml(leaveListLabels.showRequest)}</a></li>`,
+            quickViewAction,
+            `<a class="dropdown-item" href="${escapeLeaveHtml(row.urls.show)}">${escapeLeaveHtml(leaveListLabels.showRequest)}</a>`,
         ];
 
-        if (row.canEditDraft || row.canApproveReject || row.canBackToDraft) items.push('<li><hr class="dropdown-divider mx-2"></li>');
         if (row.canEditDraft) {
-            items.push(`<li>${modalAction(leaveListLabels.request, row.urls.request)}</li>`);
-            items.push(`<li>${modalAction(leaveListLabels.edit, row.urls.edit)}</li>`);
+            items.push(modalAction(leaveListLabels.request, row.urls.request));
+            items.push(modalAction(leaveListLabels.edit, row.urls.edit));
         }
         if (row.canApproveReject) {
-            items.push(`<li>${modalAction(leaveListLabels.approve, row.urls.approve)}</li>`);
-            if (row.canBackToDraft) items.push(`<li>${modalAction(leaveListLabels.backToDraft, row.urls.backToDraft)}</li>`);
-            items.push(`<li>${modalAction(leaveListLabels.reject, row.urls.reject, true)}</li>`);
+            items.push(modalAction(leaveListLabels.approve, row.urls.approve));
+            if (row.canBackToDraft) items.push(modalAction(leaveListLabels.backToDraft, row.urls.backToDraft));
+            items.push(modalAction(leaveListLabels.reject, row.urls.reject, true));
         }
 
         const accessibleName = `${leaveListLabels.moreActions}: ${row.employeeName || ''}`;
-        return `<div class="dropdown"><button type="button" class="btn btn-default btn-sm dropdown-toggle btn-3-dots" data-bs-toggle="dropdown" data-bs-strategy="fixed" data-bs-boundary="viewport" aria-expanded="false" aria-haspopup="true" title="${escapeLeaveHtml(leaveListLabels.moreActions)}" aria-label="${escapeLeaveHtml(accessibleName)}"></button><ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">${items.join('')}</ul></div>`;
+        const separators = '<li><hr class="dropdown-divider mx-2 my-1"></li>';
+        const menuItems = items.map((item) => `<li>${item}</li>`).join(separators);
+        return `<div class="dropdown"><button type="button" class="btn btn-default btn-sm dropdown-toggle btn-3-dots" data-bs-toggle="dropdown" data-bs-strategy="fixed" data-bs-boundary="viewport" aria-expanded="false" aria-haspopup="true" title="${escapeLeaveHtml(leaveListLabels.moreActions)}" aria-label="${escapeLeaveHtml(accessibleName)}"></button><ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">${menuItems}</ul></div>`;
     };
 
     $(document).ready(function() {
-        const leavesTable = $('#leaves-table').DataTable({
-            processing: true,
+        const leavesTableElement = $('#leaves-table');
+        const leaveTableWrap = document.getElementById('leave-table-wrap');
+        const setLeaveTableLoading = (loading) => {
+            leaveTableWrap?.classList.toggle('is-loading', loading);
+            leaveTableWrap?.setAttribute('aria-busy', loading ? 'true' : 'false');
+        };
+        setLeaveTableLoading(true);
+        leavesTableElement
+            .on('preXhr.dt', () => setLeaveTableLoading(true))
+            .on('draw.dt', () => setLeaveTableLoading(false))
+            .on('error.dt', () => setLeaveTableLoading(false));
+
+        const leavesTable = leavesTableElement.DataTable({
+            processing: false,
             serverSide: false,
             searching: false,
             "dom": 'lrtip',
@@ -385,24 +423,16 @@
             <div id="leave-transition-modal" class="modal fade" style="display:none;" tabindex="-1" aria-modal="true" role="dialog">
                 <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
                     <div class="modal-content">
-                        <div class="modal-header border-0">
-                            <h5 class="modal-title fw-semibold" aria-label="${escapeLeaveHtml(leaveListLabels.loading)}"><span class="lv-skeleton lv-skeleton-line is-wide"></span><span class="visually-hidden">${escapeLeaveHtml(leaveListLabels.loading)}</span></h5>
+                        <div class="modal-header border-0 pb-0">
+                            <h5 class="modal-title fw-semibold">${escapeLeaveHtml(leaveListLabels.loading)}</h5>
                             <button type="button" class="btn-close" aria-label="Close" onclick="cancelLeaveActionModalLoading()"></button>
                         </div>
                         <div class="modal-body">
-                            <div class="lv-modal-transition-loader" role="status" aria-live="polite" aria-label="${escapeLeaveHtml(leaveListLabels.loading)}">
-                                <div class="lv-skeleton-summary">
-                                    <span class="lv-skeleton lv-skeleton-avatar"></span>
-                                    <span class="lv-skeleton-summary-copy"><span class="lv-skeleton lv-skeleton-line is-wide"></span><span class="lv-skeleton lv-skeleton-line is-short"></span></span>
-                                </div>
-                                <div class="lv-skeleton-fields">
-                                    <div class="lv-skeleton-field"><span class="lv-skeleton lv-skeleton-label"></span><span class="lv-skeleton lv-skeleton-input"></span></div>
-                                    <div class="lv-skeleton-field"><span class="lv-skeleton lv-skeleton-label"></span><span class="lv-skeleton lv-skeleton-input"></span></div>
-                                    <div class="lv-skeleton-field is-full"><span class="lv-skeleton lv-skeleton-label"></span><span class="lv-skeleton lv-skeleton-textarea"></span></div>
-                                </div>
+                            <div class="lv-modal-transition-loader" role="status" aria-live="polite">
+                                <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                                <span class="lv-modal-transition-message">${escapeLeaveHtml(leaveListLabels.loading)}</span>
                             </div>
                         </div>
-                        <div class="lv-skeleton-footer"><span class="lv-skeleton lv-skeleton-button"></span><span class="lv-skeleton lv-skeleton-button"></span></div>
                     </div>
                 </div>
             </div>`;
@@ -432,7 +462,7 @@
         };
 
         const showPendingActionModal = () => {
-            if (!actionModalReady || !pendingActionModalContent || !actionContainer) return;
+            if (leaveModalRequestMode !== 'action' || !actionModalReady || !pendingActionModalContent || !actionContainer) return;
             actionContainer.replaceChildren(pendingActionModalContent);
             pendingActionModalContent = null;
             leaveModalRequestMode = null;
@@ -556,11 +586,10 @@
                         leaveModalRequestMode = null;
                         pendingActionModalContent = null;
                         if (actionModalReady && actionContainer) {
-                            const modalTitle = actionContainer.querySelector('#leave-transition-modal .modal-title');
-                            const modalBody = actionContainer.querySelector('#leave-transition-modal .modal-body');
-                            if (modalTitle) modalTitle.textContent = 'Unable to load';
-                            if (modalBody) modalBody.innerHTML = '<div class="alert alert-warning mb-0" role="alert">Unable to load this leave action. Close this window and try again.</div>';
-                            actionContainer.querySelector('.lv-skeleton-footer')?.remove();
+                            const message = actionContainer.querySelector('.lv-modal-transition-message');
+                            const spinner = actionContainer.querySelector('.lv-modal-transition-loader .spinner-border');
+                            if (spinner) spinner.remove();
+                            if (message) message.textContent = 'Unable to load this leave action. Close this window and try again.';
                         } else if (actionContainer) {
                             actionContainer.replaceChildren();
                         }
