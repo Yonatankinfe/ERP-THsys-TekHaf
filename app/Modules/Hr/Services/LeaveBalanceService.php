@@ -46,7 +46,7 @@ class LeaveBalanceService
         $db->transBegin();
 
         try {
-            if (! $this->leaveBalanceModel->insert([
+            $balanceData = [
                 'hash_id' => bin2hex(random_bytes(9)),
                 'employee_id' => (int) $employee->id,
                 'leave_type_id' => (int) $annualLeaveType->id,
@@ -54,8 +54,13 @@ class LeaveBalanceService
                 'data' => $dataDate,
                 'note' => $postData['reason'] ?? null,
                 'status' => LeaveConstants::BALANCE_STATUS_ACTIVE,
-                'created_by' => $userId,
-            ])) {
+            ];
+
+            if ($db->fieldExists('created_by', 'leave_balances')) {
+                $balanceData['created_by'] = $userId;
+            }
+
+            if (! $this->leaveBalanceModel->insert($balanceData)) {
                 $errorMessage = implode(', ', $this->leaveBalanceModel->errors());
                 throw new RuntimeException($errorMessage ?: 'Database error while adding the leave balance.');
             }
@@ -95,12 +100,17 @@ class LeaveBalanceService
         $db->transBegin();
 
         try {
-            if (! $this->leaveBalanceModel->update((int) $leaveBalance->id, [
+            $balanceData = [
                 'current_balance' => (float) ($postData['currentBalance'] ?? $leaveBalance->current_balance),
                 'note' => trim((string) ($postData['updateNote'] ?? '')),
-                'updated_by' => $userId,
                 'updated_at' => date('Y-m-d H:i:s'),
-            ])) {
+            ];
+
+            if ($db->fieldExists('updated_by', 'leave_balances')) {
+                $balanceData['updated_by'] = $userId;
+            }
+
+            if (! $this->leaveBalanceModel->update((int) $leaveBalance->id, $balanceData)) {
                 throw new RuntimeException(lang('Hr.updateFailed') ?? 'Failed to update balance.');
             }
 

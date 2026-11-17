@@ -20,25 +20,25 @@
                         }
                     </style>
                     <?php
-                        $status = strtolower((string) (($leave->status ?? null) ?: 'draft'));
+                        $status = strtolower((string) (($leave->status ?? null) ?: \App\Modules\Hr\Constants\LeaveConstants::STATUS_DRAFT));
                     ?>
                     <div class="mb-3 overflow-auto" style="max-width: 100%;">
                         <ul class="odoo-stepper lv-odoo-stepper flex-nowrap" style="min-width: max-content;">
                             
-                            <li class="step <?= $status === 'draft' ? 'active' : '' ?>">
+                            <li class="step <?= $status === \App\Modules\Hr\Constants\LeaveConstants::STATUS_DRAFT ? 'active' : '' ?>">
                                 <?= lang('Hr.statusDraft') ?>
                             </li>
 
-                            <li class="step <?= $status === 'pending' ? 'active' : '' ?>">
+                            <li class="step <?= $status === \App\Modules\Hr\Constants\LeaveConstants::STATUS_PENDING ? 'active' : '' ?>">
                                 <?= lang('Hr.pending') ?>
                             </li>
 
-                            <?php if ($status === 'approved'): ?>
+                            <?php if ($status === \App\Modules\Hr\Constants\LeaveConstants::STATUS_APPROVED): ?>
                                 <li class="step active">
                                     <?= lang('Hr.approved') ?>
                                 </li>
 
-                            <?php elseif ($status === 'rejected'): ?>
+                            <?php elseif ($status === \App\Modules\Hr\Constants\LeaveConstants::STATUS_REJECTED): ?>
                                 <li class="step rejected">
                                     <?= lang('Hr.rejected') ?>
                                 </li>

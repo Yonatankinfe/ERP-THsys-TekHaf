@@ -8,7 +8,43 @@ $userModel = new UserModel();
 <style><?= file_get_contents(APPPATH . 'Modules/Hr/Views/assets/leave-admin.css') ?></style>
 <?php $this->endSection() ?>
 <?php $this->section('main') ?>
-<div class="lv-overview-page">
+<div class="lv-overview-page is-loading" aria-busy="true">
+<script>
+    (function () {
+        const page = document.currentScript.closest('.lv-overview-page');
+        const readyParts = new Set();
+        let minimumTimePassed = false;
+        const requiredParts = ['tables', 'calendar', 'leaveTypeChart', 'monthlyChart'];
+        const revealOverview = () => {
+            if (!page?.classList.contains('is-loading')) return;
+            page.classList.remove('is-loading');
+            page.removeAttribute('aria-busy');
+            window.requestAnimationFrame(() => {
+                if (!window.google?.charts?.setOnLoadCallback) return;
+                window.google.charts.setOnLoadCallback(() => {
+                    window.drawLeaveTypeChart?.();
+                    window.drawMonthlyLeaveChart?.();
+                });
+            });
+        };
+        const finishLoading = () => {
+            if (minimumTimePassed && requiredParts.every(part => readyParts.has(part))) {
+                revealOverview();
+            }
+        };
+
+        window.markLeaveOverviewReady = part => {
+            readyParts.add(part);
+            finishLoading();
+        };
+
+        window.setTimeout(() => {
+            minimumTimePassed = true;
+            finishLoading();
+        }, 350);
+        window.setTimeout(revealOverview, 5000);
+    })();
+</script>
 <x-page-head>
     <div class="lv-overview-heading">
         <div class="lv-overview-heading-copy">
@@ -20,6 +56,40 @@ $userModel = new UserModel();
         </div>
     </div>
 </x-page-head>
+
+<div class="lv-overview-skeleton" aria-hidden="true">
+    <div class="row row-cols-1 row-cols-md-2 row-cols-xl-4 g-3 mb-4 lv-overview-skeleton-stats">
+        <?php for ($skeletonCard = 0; $skeletonCard < 4; $skeletonCard++): ?>
+            <div class="col"><div class="lv-overview-skeleton-card lv-overview-skeleton-kpi"><span class="lv-overview-skeleton-line is-label"></span><span class="lv-overview-skeleton-line is-value"></span></div></div>
+        <?php endfor; ?>
+    </div>
+
+    <div class="row row-cols-1 row-cols-lg-2 g-3 mb-4 lv-overview-skeleton-charts">
+        <div class="col"><div class="lv-overview-skeleton-card lv-overview-skeleton-chart"><span class="lv-overview-skeleton-line is-title"></span><div class="lv-overview-skeleton-donut"><i></i></div></div></div>
+        <div class="col"><div class="lv-overview-skeleton-card lv-overview-skeleton-chart"><span class="lv-overview-skeleton-line is-title"></span><div class="lv-overview-skeleton-bars"><?php for ($bar = 0; $bar < 8; $bar++): ?><span></span><?php endfor; ?></div></div></div>
+    </div>
+
+    <section class="lv-overview-skeleton-surface lv-overview-skeleton-calendar">
+        <div class="lv-overview-skeleton-section-head"><div><span class="lv-overview-skeleton-line is-title"></span><span class="lv-overview-skeleton-line is-subtitle"></span></div></div>
+        <div class="lv-overview-skeleton-tabs"><span></span><span></span></div>
+        <div class="lv-overview-skeleton-calendar-body">
+            <div class="lv-overview-skeleton-calendar-top"><span></span><span></span></div>
+            <div class="lv-overview-skeleton-weekdays"><?php for ($weekday = 0; $weekday < 7; $weekday++): ?><span class="lv-overview-skeleton-line"></span><?php endfor; ?></div>
+            <div class="lv-overview-skeleton-days"><?php for ($day = 0; $day < 42; $day++): ?><span><i class="lv-overview-skeleton-line"></i><?php if ($day % 5 === 0): ?><i class="lv-overview-skeleton-line is-dot"></i><?php endif; ?></span><?php endfor; ?></div>
+            <div class="lv-overview-skeleton-heatmap"><?php for ($cell = 0; $cell < 371; $cell++): ?><i class="lv-overview-skeleton-line"></i><?php endfor; ?></div>
+        </div>
+    </section>
+
+    <section class="lv-overview-skeleton-surface lv-overview-skeleton-activity">
+        <div class="lv-overview-skeleton-section-head"><div><span class="lv-overview-skeleton-line is-title"></span><span class="lv-overview-skeleton-line is-subtitle"></span></div></div>
+        <div class="lv-overview-skeleton-tabs"><span></span><span></span><span></span><span></span></div>
+        <div class="lv-overview-skeleton-toolbar"><span></span><i></i></div>
+        <div class="lv-overview-skeleton-table">
+            <div class="lv-overview-skeleton-table-head"><?php for ($column = 0; $column < 6; $column++): ?><span class="lv-overview-skeleton-line"></span><?php endfor; ?></div>
+            <?php for ($row = 0; $row < 5; $row++): ?><div class="lv-overview-skeleton-table-row"><?php for ($column = 0; $column < 6; $column++): ?><span class="lv-overview-skeleton-line<?= $column === 0 ? ' is-primary' : '' ?>"></span><?php endfor; ?></div><?php endfor; ?>
+        </div>
+    </section>
+</div>
 
 <!-- Stats Cards -->
     <div class="row row-cols-1 row-cols-md-2 row-cols-xl-4 g-3 mb-4 lv-overview-stats">
@@ -91,24 +161,33 @@ $userModel = new UserModel();
 
                     var options = {
                         title: '',
-                        chartArea: {width: '80%'},
+                        chartArea: {left: 58, top: 18, width: '82%', height: '76%'},
                         hAxis: {
                             title: '',
-                            slantedText: true,
-                            slantedTextAngle: 45
+                            textStyle: {color: '#667687', fontSize: 11},
+                            baselineColor: '#dfe5eb',
+                            gridlines: {color: 'transparent'}
                         },
                         vAxis: {
-                            title: '',
-                            minValue: 0
+                            title: 'Requests',
+                            minValue: 0,
+                            viewWindow: {min: 0},
+                            format: '0',
+                            textStyle: {color: '#667687', fontSize: 11},
+                            gridlines: {color: '#edf0f3', count: 4},
+                            baselineColor: '#dfe5eb'
                         },
+                        colors: ['#1b5fa8'],
+                        bar: {groupWidth: '48%'},
                         legend: {position: 'none'}
                     };
 
-                    var chart = new google.visualization.BarChart(document.getElementById('barchart_div'));
+                    var chart = new google.visualization.ColumnChart(document.getElementById('barchart_div'));
                     chart.draw(data, options);
                     <?php else: ?>
                     document.getElementById('barchart_div').innerHTML = '<div class="lv-chart-empty"><span class="fas fa-chart-bar" aria-hidden="true"></span><strong>No monthly activity yet</strong><small>Requests will appear here as they are submitted.</small></div>';
                     <?php endif; ?>
+                    window.markLeaveOverviewReady?.('monthlyChart');
                 }
             </script>
         </div>
@@ -200,7 +279,7 @@ $userModel = new UserModel();
         <li class="nav-item" role="presentation">
             <button class="nav-link text-secondary fw-medium" id="pending-tab" data-bs-toggle="tab" 
                 data-bs-target="#pending-pane" type="button" role="tab" aria-controls="pending-pane" aria-selected="false">
-                <i data-lucide="clock" class="me-1 text-muted" style="width:16px;"></i> <?= lang('Hr.pendingRequests') ?> <span class="lv-tab-count"><?= number_format(count(array_filter($leaves ?? [], static fn ($leave) => $leave->status === 'pending'))) ?></span>
+                <i data-lucide="clock" class="me-1 text-muted" style="width:16px;"></i> <?= lang('Hr.pendingRequests') ?> <span class="lv-tab-count"><?= number_format(count(array_filter($leaves ?? [], static fn ($leave) => $leave->status === \App\Modules\Hr\Constants\LeaveConstants::STATUS_PENDING))) ?></span>
             </button>
         </li>
         <li class="nav-item" role="presentation">
@@ -273,11 +352,14 @@ $userModel = new UserModel();
                     </thead>
                     <tbody>
                         <?php foreach ($leaves as $leave) : ?>
-                            <?php if (in_array($leave->status, ['approved', 'pending'])) : ?>
+                            <?php if (in_array($leave->status, [
+                                \App\Modules\Hr\Constants\LeaveConstants::STATUS_APPROVED,
+                                \App\Modules\Hr\Constants\LeaveConstants::STATUS_PENDING,
+                            ], true)) : ?>
                                 <?php
                                 $employeeName = $employees[$leave->employee_id] ?? 'N/A';
                                 $leaveTypeName = $leaveTypes[$leave->leave_type_id] ?? 'N/A';
-                                $statusBadge = $leave->status === 'approved' ? 'bg-success-subtle text-success-emphasis' : 'bg-warning-subtle text-warning-emphasis';
+                                $statusBadge = strtolower((string) $leave->status);
                                 $statusText = ucfirst($leave->status);
                                 ?>
                                 <tr>
@@ -299,7 +381,7 @@ $userModel = new UserModel();
                                         <div class="fw-medium"><?= date('M j, Y', strtotime($leave->end_date)) ?></div>
                                     </td>
                                     <td class="px-4 py-2" data-label="<?= esc(lang('Hr.status')) ?>">
-                                        <span class="badge <?= $statusBadge ?> rounded-pill"><?= $statusText ?></span>
+                                        <span class="status-badge <?= esc($statusBadge) ?>"><?= esc($statusText) ?></span>
                                     </td>
                                 </tr>
                             <?php endif; ?>
@@ -368,11 +450,11 @@ $userModel = new UserModel();
                     </thead>
                     <tbody>
                         <?php foreach ($leavesForChart as $leave) : ?>
-                            <?php if ($leave->status === 'approved') : ?>
+                            <?php if ($leave->status === \App\Modules\Hr\Constants\LeaveConstants::STATUS_APPROVED) : ?>
                                 <?php
                                 $employeeName = $employees[$leave->employee_id] ?? 'N/A';
                                 $leaveTypeName = $leaveTypes[$leave->leave_type_id] ?? 'N/A';
-                                $statusBadge = 'bg-success-subtle text-success-emphasis';
+                                $statusBadge = 'approved';
                                 $statusText = 'Approved';
                                 ?>
                                 <tr>
@@ -394,7 +476,7 @@ $userModel = new UserModel();
                                         <div class="fw-medium"><?= date('M j, Y', strtotime($leave->end_date)) ?></div>
                                     </td>
                                     <td class="px-4 py-2" data-label="<?= esc(lang('Hr.status')) ?>">
-                                        <span class="badge <?= $statusBadge ?> rounded-pill"><?= $statusText ?></span>
+                                        <span class="status-badge <?= esc($statusBadge) ?>"><?= esc($statusText) ?></span>
                                     </td>
                                 </tr>
                             <?php endif; ?>
@@ -463,11 +545,11 @@ $userModel = new UserModel();
                     </thead>
                     <tbody>
                         <?php foreach ($leaves as $leave) : ?>
-                            <?php if ($leave->status === 'pending') : ?>
+                            <?php if ($leave->status === \App\Modules\Hr\Constants\LeaveConstants::STATUS_PENDING) : ?>
                                 <?php
                                 $employeeName = $employees[$leave->employee_id] ?? 'N/A';
                                 $leaveTypeName = $leaveTypes[$leave->leave_type_id] ?? 'N/A';
-                                $statusBadge = 'bg-warning-subtle text-warning-emphasis';
+                                $statusBadge = 'pending';
                                 $statusText = 'Pending';
                                 ?>
                                 <tr>
@@ -489,7 +571,7 @@ $userModel = new UserModel();
                                         <div class="fw-medium"><?= date('M j, Y', strtotime($leave->end_date)) ?></div>
                                     </td>
                                     <td class="px-4 py-2" data-label="<?= esc(lang('Hr.status')) ?>">
-                                        <span class="badge <?= $statusBadge ?> rounded-pill"><?= $statusText ?></span>
+                                        <span class="status-badge <?= esc($statusBadge) ?>"><?= esc($statusText) ?></span>
                                     </td>
                                 </tr>
                             <?php endif; ?>
@@ -642,6 +724,7 @@ $userModel = new UserModel();
                 "autoWidth": false,
                 "pageLength": 10
             });
+            window.markLeaveOverviewReady?.('tables');
 
             // --- Get references to General DOM elements ---
             const generalFilterToggleButton = $('#general-filter-toggle-button');
@@ -997,18 +1080,22 @@ $userModel = new UserModel();
         var options = {
           title: '',
           colors: ['#0d6efd', '#198754', '#ffc107', '#6f42c1', '#dc3545', '#17a2b8'],
+          pieHole: 0.42,
+          pieSliceText: 'value',
+          chartArea: {left: 8, top: 10, width: '94%', height: '88%'},
+          legend: {
+            position: document.getElementById('piechart').clientWidth < 540 ? 'bottom' : 'right',
+            alignment: 'center',
+            textStyle: {color: '#526274', fontSize: 12}
+          },
         };
 
         var chart = new google.visualization.PieChart(document.getElementById('piechart'));
-        options.pieHole = 0.4;
-
-
-    
-
         chart.draw(data, options);
         <?php else: ?>
         document.getElementById('piechart').innerHTML = '<div class="lv-chart-empty"><span class="fas fa-chart-pie" aria-hidden="true"></span><strong>No leave activity yet</strong><small>Leave type distribution will appear here.</small></div>';
         <?php endif; ?>
+        window.markLeaveOverviewReady?.('leaveTypeChart');
       }
     </script>
     
@@ -1058,11 +1145,11 @@ $userModel = new UserModel();
                     if (startDate.isAfter(startOfMonth) && startDate.isBefore(endOfMonth)) {
                         requestsMonth++;
                     }
-                    if (leave.status === 'pending') {
+                    if (leave.status === <?= json_encode(\App\Modules\Hr\Constants\LeaveConstants::STATUS_PENDING) ?>) {
                         pendingRequests++;
                     }
                     const endDate = dayjs(leave.end_date).tz("Etc/UTC");
-                    if (leave.status === 'approved' && today.isAfter(startDate.subtract(1, 'day')) && today.isBefore(endDate.add(1, 'day'))) {
+                    if (leave.status === <?= json_encode(\App\Modules\Hr\Constants\LeaveConstants::STATUS_APPROVED) ?> && today.isAfter(startDate.subtract(1, 'day')) && today.isBefore(endDate.add(1, 'day'))) {
                         onLeaveToday++;
                     }
                 });
@@ -1100,13 +1187,14 @@ $userModel = new UserModel();
             };
             const formatDate = value => new Intl.DateTimeFormat(undefined, { year: 'numeric', month: 'short', day: 'numeric' }).format(parseLocalDate(value));
             const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' })[character]);
-            const leaveStatusLabels = {
-                draft: <?= json_encode(lang('Hr.statusDraft'), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>,
-                pending: <?= json_encode(lang('Hr.pending'), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>,
-                approved: <?= json_encode(lang('Hr.approved'), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>,
-                rejected: <?= json_encode(lang('Hr.statusRejected'), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>,
-            };
-            const leaveStatusTones = { draft: 'gray', pending: 'amber', approved: 'green', rejected: 'red' };
+            const leaveStatusLabels = <?= json_encode(
+                \App\Modules\Hr\Constants\LeaveViewConstants::overviewStatusLabels(),
+                JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT
+            ) ?>;
+            const leaveStatusTones = <?= json_encode(
+                \App\Modules\Hr\Constants\LeaveViewConstants::statusTones(),
+                JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT
+            ) ?>;
 
             leaves.forEach((leave, index) => {
                 const status = String(leave.status || '').toLowerCase();
@@ -1232,13 +1320,10 @@ $userModel = new UserModel();
 
             renderOverviewHeatmap();
 
-            const overviewCalendarLabels = {
-                noRequest: <?= json_encode(lang('Hr.heatmapNoLeaveDay'), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>,
-                period: <?= json_encode(lang('Hr.leavePeriod'), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>,
-                days: <?= json_encode(lang('Hr.totalDays'), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>,
-                returning: <?= json_encode(lang('Hr.returningDay'), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>,
-                show: <?= json_encode(lang('Hr.show'), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>,
-            };
+            const overviewCalendarLabels = <?= json_encode(
+                \App\Modules\Hr\Constants\LeaveViewConstants::calendarLabels(),
+                JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT
+            ) ?>;
             let visibleMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
             let selectedCalendarDay = dateKey(new Date());
             const monthText = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' });
@@ -1317,6 +1402,7 @@ $userModel = new UserModel();
 
             renderCalendarWeekdays();
             renderOverviewCalendar();
+            window.markLeaveOverviewReady?.('calendar');
 
             calendarGrid.addEventListener('click', event => {
                 const dayButton = event.target.closest('[data-overview-calendar-day]');
