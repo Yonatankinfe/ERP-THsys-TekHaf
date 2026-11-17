@@ -132,7 +132,7 @@ $this->extend('master') ?>
                                         <option value=""><?= lang('Clients.labelClientRegions') ?? 'Choose region...' ?></option>
                                         <?php foreach ($regions as $region) : ?>
                                             <option value="<?= $region->id ?>" <?php if (isset($client) && $client->region_id == $region->id) : ?> selected <?php endif ?>>
-                                                <?= mb_strtoupper(mb_strtolower(esc($region->title))) ?>
+                                                <?= standardize_name(esc($region->title)) ?>
                                             </option>
                                         <?php endforeach; ?>
                                     </select>

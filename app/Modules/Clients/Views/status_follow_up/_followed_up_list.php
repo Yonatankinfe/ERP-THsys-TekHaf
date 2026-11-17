@@ -66,48 +66,56 @@ foreach ($followedList as $followed) {
 }
 ?>
 
-<div class="row mb-3 position-relative">
-<div class="col-12 d-flex justify-content-end mb-3">
-    <div class="d-flex align-items-center gap-2">
-        <button id="followed-filter-toggle-button" class="btn filter-toggle-btn btn-outline-dark d-flex align-items-center rounded-pill" type="button" aria-label="Additional Filters">
-            <i class="fas fa-sliders-h me-2"></i> Filters
-            <span class="badge bg-primary ms-2 d-none" id="activeFilterCount">0</span>
-            <span class="ms-2">
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-chevron-down" viewBox="0 0 16 16">
-                    <path fill-rule="evenodd" d="M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708z"/>
-                </svg>
-            </span>
-        </button>
-    </div>
 
-    <div class="d-flex gap-2 d-none">
-        <button id="exportFollowedUpCustomers" class="btn btn-success btn-sm">
-            <i class="fas fa-file-excel me-1"></i> Export to Excel
-        </button>
-    </div>
-</div>
+<!-- XXX -->
+<!-- Filters -->
+<div x-data="{ filtersOpen: false }">
+                <!-- Filter Toggle Button -->
+                <div class="d-flex justify-content-end mb-3">
+                    <button
+                        @click="filtersOpen = !filtersOpen"
+                        :class="{ 'collapsed': !filtersOpen }"
+                        class="btn filter-toggle-btn btn-outline-dark d-flex align-items-center rounded-pill"
+                        type="button"
+                    >
+                        <span x-text="filtersOpen ? 'Hide Filters' : 'Show Filters'"></span>
+                        <span class="badge bg-primary ms-2 d-none" id="activeFilterCount">0</span>
+                        <span class="ms-2">
+                            <svg x-show="!filtersOpen" xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-chevron-down" viewBox="0 0 16 16">
+                                <path fill-rule="evenodd" d="M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708z"/>
+                            </svg>
+                            <svg x-show="filtersOpen" xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-chevron-up" viewBox="0 0 16 16">
+                                <path fill-rule="evenodd" d="M7.646 4.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1-.708.708L8 5.707l-5.646 5.647a.5.5 0 0 1-.708-.708l6-6z"/>
+                            </svg>
+                        </span>
+                    </button>
+                </div>
 
-<div id="followed-filter-panel" class="d-none position-absolute top-100 end-0 w-100 w-md-75 w-lg-50 mt-2" style="z-index: 10;">
-    <div class="card shadow-lg">
-        <div class="card-body p-4">
-            <h5 class="card-title mb-3"><?= lang('Clients.clientTitle') ?> - <?= lang('Clients.labelClientNextFollowUpDate') ?></h5>
-            <form id="followed-filter-form" method="get" hx-get="<?= $adminLink . 'followedup' ?>" hx-target="#followedUp" hx-swap="innerHTML" autocomplete="off">
+<!-- Filter Section -->
+<div x-show="filtersOpen" x-collapse.duration.300ms class="filter-container">
+
+
+<form id="followed-filter-form" method="get" hx-get="<?= $adminLink . 'followedup' ?>" hx-target="#followedUp" hx-swap="innerHTML" autocomplete="off">
                 <div class="row g-3">
 
-                    <div class="col-12">
-                        <label for="followed_filters_search" class="form-label"><?= lang('Clients.labelSearch') ?></label>
-                        <input type="text" id="followed_filters_search" name="filters[search]" class="form-control" value="<?= esc($filters['search'] ?? '') ?>" placeholder="<?= lang('Clients.labelSearch') ?>">
-                    </div>
+        <div class="col-12 mb-1">
+         <div class="erp-bom-search">
+            <i class="fas fa-magnifying-glass" aria-hidden="true"></i>
+        <input type="search" class="erp-bom-search__input" id="followed_filters_search" name="filters[search]" value="<?= esc($filters['search'] ?? '') ?>" placeholder="<?= lang('Clients.labelSearch') ?>">
+        </div>
+        </div>
+
+
 <?php $showAgentFilter = auth()->user()->inGroup('admin', 'superadmin', 'manager', 'marketing', 'customersupport'); ?>
 
 <div class="col-md-<?= $showAgentFilter ? '4' : '6' ?>">
-                        <label for="followed_filters_region_id" class="form-label"><?= lang('Clients.labelClientRegion') ?></label>
+                        <label for="followed_filters_region_id" class="filter-label"><?= lang('Clients.labelClientRegion') ?></label>
                         <select id="followed_filters_region_id" name="filters[region_id]" class="form-select">
                             <option value="">Any</option>
                             <?php if (isset($regions) && count($regions)): ?>
                                 <?php foreach ($regions as $region): ?>
                                     <option value="<?= $region->id ?>" <?php if (!empty($filters['region_id']) && (int) $filters['region_id'] === (int) $region->id): ?>selected<?php endif; ?>>
-                                        <?= mb_strtoupper(mb_strtolower($region->title)) ?>
+                                        <?= standardize_name(esc($region->title)) ?>
                                     </option>
                                 <?php endforeach; ?>
                             <?php endif; ?>
@@ -116,7 +124,7 @@ foreach ($followedList as $followed) {
                     <?php if ($showAgentFilter): ?>
 
                     <div class="col-md-4">
-                        <label for="followed_filters_agent_id" class="form-label"><?= lang('Clients.labelClientSalesAgent') ?></label>
+                        <label for="followed_filters_agent_id" class="filter-label"><?= lang('Clients.labelClientSalesAgent') ?></label>
                         <select id="followed_filters_agent_id" name="filters[agent_id]" class="form-select">
                             <option value="">Any</option>
                             <?php if (isset($agents) && count($agents)): ?>
@@ -143,8 +151,8 @@ foreach ($followedList as $followed) {
                     </div>
                     <?php endif; ?>
 
-<div class="col-md-<?= $showAgentFilter ? '4' : '6' ?>">
-                            <label for="followed_filters_status" class="form-label"><?= lang('Clients.labelClientStatus') ?></label>
+                    <div class="col-md-<?= $showAgentFilter ? '4' : '6' ?>">
+                            <label for="followed_filters_status" class="filter-label"><?= lang('Clients.labelClientStatus') ?></label>
                         <select id="followed_filters_status" name="filters[status]" class="form-select">
                             <option value="">Any</option>
                             <option value="in_progress" <?php if (($filters['status'] ?? '') === 'in_progress'): ?>selected<?php endif; ?>>In progress</option>
@@ -154,14 +162,14 @@ foreach ($followedList as $followed) {
                         </select>
                     </div>
 
-                    <div class="col-12">
-                        <label class="form-label"><?= lang('Clients.labelClientNextFollowUpDate') ?></label>
+                    <div class="col-md-6">
+                        <label class="filter-label"><?= lang('Clients.labelClientNextFollowUpDate') ?></label>
                         <div class="input-group">
                             <input type="text" id="followed_filters_date_from" name="filters[date_from]" class="form-control" value="<?= esc($filters['date_from'] ?? '') ?>" placeholder="From" autocomplete="off">
                             <span class="input-group-text">to</span>
                             <input type="text" id="followed_filters_date_to" name="filters[date_to]" class="form-control" value="<?= esc($filters['date_to'] ?? '') ?>" placeholder="To" autocomplete="off">
                         </div>
-                        <div class="mt-2">
+                        <div class="mt-2 pt-2 border-top">
                             <div class="btn-group btn-group-sm" role="group" aria-label="Quick date ranges">
                                 <button type="button" class="btn btn-outline-secondary" data-followed-range-days="7">Last 7 days</button>
                                 <button type="button" class="btn btn-outline-secondary" data-followed-range-days="30">Last 30 days</button>
@@ -171,17 +179,22 @@ foreach ($followedList as $followed) {
                         </div>
                     </div>
 
-                    <div class="col-12 d-flex justify-content-end gap-2 pt-2">
-                        <button type="button" id="followed-search-filter-clear" class="btn btn-light rounded-pill">Clear</button>
-                        <button type="submit" class="btn btn-primary"><?= lang('Clients.labelSearch') ?></button>
-                    </div>
+
+        <div class="col-md-12 mb-2">
+        <button type="submit" class="btn btn-dark rounded-pill me-2">
+            <i class="fas fa-search me-1"></i> <?= lang('Clients.labelApply') ?>
+        </button>
+        <button type="button" id="followed-search-filter-clear" class="btn btn-outline-dark rounded-pill">
+            <i class="fas fa-eraser me-1"></i> <?= lang('Clients.labelClear') ?></button>
+        </div>
+
 
                 </div>
             </form>
-        </div>
-    </div>
+                   
 </div>
 </div>
+<!-- xxx -->
 
 <div class="row">
 <div class="col-12">

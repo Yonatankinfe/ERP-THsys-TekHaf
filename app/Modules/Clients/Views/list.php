@@ -66,7 +66,7 @@
     </button>
 </div>
 
-<div class="bg-white p-2 p-sm-4 mb-5 border rounded-2 shadow-sm">
+<div class="bg-white p-2 p-sm-4 mb-4 border rounded-3 shadow-sm">
     
     <div class="tab-content mt-4" id="customerTabsContent">
         
@@ -74,7 +74,7 @@
             <div class="tab-pane-loading d-none"><?= lang('Clients.loading') ?></div>
                     <?= view('App\Modules\Clients\Views\partials\_skeleton', 
                     [
-                        'rows'  => 5,
+                        'rows'  => 3,
                         'label' => lang('Clients.loading'),
                     ]) 
                 ?>            
@@ -84,7 +84,7 @@
             <div class="tab-pane-loading d-none"><?= lang('Clients.loading') ?></div>
             <?= view('App\Modules\Clients\Views\partials\_skeleton', 
                     [
-                        'rows'  => 5,
+                        'rows'  => 3,
                         'label' => lang('Clients.loading'),
                     ]) 
                 ?>    
@@ -94,7 +94,7 @@
             <div class="tab-pane-loading d-none"><?= lang('Clients.loading') ?></div>
             <?= view('App\Modules\Clients\Views\partials\_skeleton', 
                     [
-                        'rows'  => 5,
+                        'rows'  => 3,
                         'label' => lang('Clients.loading'),
                     ]) 
                 ?>    

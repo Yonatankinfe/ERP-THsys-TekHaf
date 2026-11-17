@@ -305,7 +305,7 @@ class ClientController extends AdminController
     }
 
    
-   /**
+/**
  * Creates new or saves an edited a client.
  *
  * @return \CodeIgniter\HTTP\RedirectResponse|void
@@ -478,7 +478,7 @@ public function save()
     return $this->response
         ->setHeader(
             'HX-Redirect',
-            $this->adminLink . 'edit/' . $client->hash_id,
+            $this->adminLink . 'show/' . $client->hash_id,
         )
         ->setStatusCode(200);
 }   
@@ -820,7 +820,7 @@ public function save()
             <option value="3">High interest</option>
             </select>';
 
-        echo '<input type="submit" hx-swap-oob="true" class="btn btn-primary px-4 rounded-pill" id="btnSave" name="btnSave" value="Save interest">';
+        echo '<input type="submit" hx-swap-oob="true" class="btn btn-primary px-4 rounded-pill" id="btnSave" name="btnSave" value="Save">';
 
         exit();
     }
@@ -1008,7 +1008,8 @@ public function save()
         <option value="high">High</option>
         </select>';
 
-        echo '<input type="submit" hx-swap-oob="true" class="btn btn-primary px-4 rounded-pill" id="btnSave" name="btnSave" value="Save status">';
+        echo '<input type="submit" hx-swap-oob="true" class="btn btn-primary px-4 rounded-pill" id="btnSave" name="btnSave" value="Save">';
+        echo '<div hx-swap-oob="true" id="hx_response"></div>';
 
         exit();
     }

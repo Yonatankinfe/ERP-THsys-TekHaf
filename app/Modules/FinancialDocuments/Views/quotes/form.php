@@ -427,7 +427,6 @@ $renderLine = static function (string $n, array $row, bool $locked): string {
                 <span class="qf-savebar__meta" id="qf-savebar-lines"><?= $lineCount ?> <?= $lineCount === 1 ? 'line' : 'lines' ?></span>
             </div>
             <div class="qf-savebar__actions">
-                <a href="<?= esc($backLink) ?>" class="erp-btn erp-btn--ghost"><?= lang('FinancialDocuments.cancel') ?></a>
                 <?php if ($isEditable): ?>
                     <button type="submit" class="erp-btn erp-btn--primary" id="quote-submit">
                         <span id="quote-submit-indicator" class="htmx-indicator spinner-border spinner-border-sm d-none" role="status"></span>
@@ -439,6 +438,7 @@ $renderLine = static function (string $n, array $row, bool $locked): string {
                         <i class="fas fa-lock" aria-hidden="true"></i> <?= lang('FinancialDocuments.save') ?> <?= lang('FinancialDocuments.labelLocked') ?>
                     </button>
                 <?php endif ?>
+                <a href="<?= esc($backLink) ?>" class="erp-btn erp-btn--ghost"><?= lang('FinancialDocuments.cancel') ?></a>                
             </div>
         </div>
 
