@@ -179,7 +179,7 @@
                             </div>
                         </div>
                     <?php else: ?>
-                        <button type="submit" class="btn btn-primary rounded-pill" id="confirmApprovalBtn">
+                        <button type="submit" class="btn btn-primary rounded-pill" id="confirmApprovalBtn" disabled>
                             <span id="loading-spinner" class="htmx-indicator spinner-border spinner-border-sm me-2"
                                   role="status" aria-hidden="true"></span>
                             <?= lang('Hr.requestButton') ?>
@@ -196,6 +196,19 @@
 </div>
 
 <style>
+    .lv-application-modal #confirmApprovalBtn,
+    .lv-application-modal #confirmApprovalBtn:hover,
+    .lv-application-modal #confirmApprovalBtn:focus,
+    .lv-application-modal #confirmApprovalBtn:active {
+        box-shadow: none !important;
+        transform: none !important;
+        transition: none !important;
+    }
+    .lv-application-modal #confirmApprovalBtn:hover:not(:disabled) {
+        color: var(--bs-btn-color);
+        border-color: var(--bs-btn-border-color);
+        background-color: var(--bs-btn-bg);
+    }
     .lv-application-modal .modal-content {
         font-family: 'Roboto', 'Segoe UI', Arial, sans-serif;
         font-size: .875rem;
@@ -542,11 +555,12 @@
         if (!confirmBtn) return; // no submit button → nothing to validate
 
         const typeSelected = leaveType.value.trim() !== '';
+        const startDateSelected = startDatePicker.element.value.trim() !== '';
         const daysValue    = Number(daysNeeded.value);
         const daysInHalfUnits = toHalfDayUnits(daysNeeded.value);
         const daysEntered  = Number.isFinite(daysValue) && daysInHalfUnits !== null && daysInHalfUnits >= 1;
 
-        if (!typeSelected || !daysEntered) {
+        if (!typeSelected || !startDateSelected || !daysEntered) {
             confirmBtn.disabled = true;
             return;
         }
@@ -619,6 +633,8 @@
 
     // ── Event listeners ─────────────────────────────────────────────────────────
     leaveType.addEventListener('change', validateRequest);
+    startDatePicker.element.addEventListener('input', validateRequest);
+    startDatePicker.element.addEventListener('change', validateRequest);
 
     daysNeeded.addEventListener('input', () => {
         if (startDatePicker.selectedDates[0]) autoFillEndAndReturn();
