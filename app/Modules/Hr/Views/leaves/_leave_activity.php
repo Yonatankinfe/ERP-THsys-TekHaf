@@ -8,21 +8,8 @@ $activities = $activities ?? [];
 $compact = ! empty($compact);
 $activityCount = count($activities);
 
-$actionMeta = [
-    'created'       => ['icon' => 'file-plus',   'tone' => 'secondary', 'category' => 'updates', 'label' => lang('Hr.draftCreated')],
-    'edited'        => ['icon' => 'pencil',      'tone' => 'info',      'category' => 'updates', 'label' => lang('Hr.requestEdited')],
-    'submitted'     => ['icon' => 'send',        'tone' => 'primary',   'category' => 'status',  'label' => lang('Hr.submittedForApproval')],
-    'approved'      => ['icon' => 'check',       'tone' => 'success',   'category' => 'status',  'label' => lang('Hr.approved')],
-    'rejected'      => ['icon' => 'x',           'tone' => 'danger',    'category' => 'status',  'label' => lang('Hr.rejected')],
-    'back_to_draft' => ['icon' => 'undo-2',      'tone' => 'warning',   'category' => 'status',  'label' => lang('Hr.sentBackToDraft')],
-];
-
-$statusMeta = [
-    'draft'    => ['label' => lang('Hr.statusDraft'), 'tone' => 'secondary'],
-    'pending'  => ['label' => lang('Hr.pending'),     'tone' => 'warning'],
-    'approved' => ['label' => lang('Hr.approved'),    'tone' => 'success'],
-    'rejected' => ['label' => lang('Hr.rejected'),    'tone' => 'danger'],
-];
+$actionMeta = \App\Modules\Hr\Constants\LeaveViewConstants::activityActionPresentation();
+$statusMeta = \App\Modules\Hr\Constants\LeaveViewConstants::activityStatusPresentation();
 
 $statusInfo = static function (?string $status) use ($statusMeta): array {
     $status = strtolower((string) $status);

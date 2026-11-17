@@ -36,13 +36,13 @@
                     </style>
 
                     <?php
-                        $status = strtolower((string) (($leave->status ?? null) ?: 'draft'));
+                        $status = strtolower((string) (($leave->status ?? null) ?: \App\Modules\Hr\Constants\LeaveConstants::STATUS_DRAFT));
                     ?>
                     <div class="mb-3 overflow-auto" style="max-width: 100%;">
                         <ul class="odoo-stepper flex-nowrap" style="min-width: max-content;">
-                            <li class="step <?= $status === 'draft'   ? 'active' : '' ?>"><?= lang('Hr.statusDraft') ?></li>
-                            <li class="step <?= $status === 'pending'  ? 'active' : '' ?>"><?= lang('Hr.pending') ?></li>
-                            <li class="step <?= $status === 'approval' ? 'active' : '' ?>"><?= lang('Hr.approvalOrReject') ?></li>
+                            <li class="step <?= $status === \App\Modules\Hr\Constants\LeaveConstants::STATUS_DRAFT ? 'active' : '' ?>"><?= lang('Hr.statusDraft') ?></li>
+                            <li class="step <?= $status === \App\Modules\Hr\Constants\LeaveConstants::STATUS_PENDING ? 'active' : '' ?>"><?= lang('Hr.pending') ?></li>
+                            <li class="step <?= $status === \App\Modules\Hr\Constants\LeaveConstants::STEP_APPROVAL ? 'active' : '' ?>"><?= lang('Hr.approvalOrReject') ?></li>
                         </ul>
                     </div>
 
@@ -589,7 +589,7 @@
         }
 
         // ── Annual leave balance ────────────────────────────────────────────────
-        if (selectedText === 'annual leave' && daysValue > parseFloat(leaveBalance)) {
+        if (selectedText === <?= json_encode(\App\Modules\Hr\Constants\LeaveConstants::TYPE_ANNUAL) ?> && daysValue > parseFloat(leaveBalance)) {
             confirmBtn.disabled = true;
             return;
         }

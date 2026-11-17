@@ -1,4 +1,10 @@
-<?php $this->extend('master') ?>
+<?php
+$leaveConstantsClass = \App\Modules\Hr\Constants\LeaveConstants::class;
+$leaveConstant = static function (string $name) use ($leaveConstantsClass) {
+    return constant($leaveConstantsClass . '::' . $name);
+};
+$this->extend('master');
+?>
 <?php $this->section('styles') ?>
 <style><?= file_get_contents(APPPATH . 'Modules/Hr/Views/assets/leave-list.css') ?></style>
 <?php $this->endSection() ?>
@@ -8,7 +14,7 @@
         <div class="erp-page-head lv-page-header mb-0">
             <div class="erp-page-head__main">
                 <h2 class="erp-page-head__title mb-0"><?= lang('Hr.leaveTitle') ?></h2>
-                <p class="erp-page-head__sub mb-0"><?= lang('Hr.leaveListSubtitle') ?></p>
+
             </div>
             <div class="erp-page-head__actions lv-page-actions">
                 <button type="button" class="erp-btn erp-btn--primary"
@@ -18,16 +24,16 @@
                     <?= lang('Hr.applicationForm') ?>
                 </button>
 
-                <?php if (auth()->user()->inGroup(\App\Modules\Hr\Constants\LeaveConstants::GROUP_SUPERADMIN) ||
-                          auth()->user()->inGroup(\App\Modules\Hr\Constants\LeaveConstants::GROUP_ADMIN) ||
-                          auth()->user()->inGroup(\App\Modules\Hr\Constants\LeaveConstants::GROUP_CEO) ||
-                          auth()->user()->inGroup(\App\Modules\Hr\Constants\LeaveConstants::GROUP_HR_MANAGER) ||
-                          auth()->user()->inGroup(\App\Modules\Hr\Constants\LeaveConstants::GROUP_GENERAL_MANAGER) ||
-                          auth()->user()->inGroup(\App\Modules\Hr\Constants\LeaveConstants::GROUP_HR_OFFICER)): ?>
+                <?php if (auth()->user()->inGroup($leaveConstant('GROUP_SUPERADMIN')) ||
+                          auth()->user()->inGroup($leaveConstant('GROUP_ADMIN')) ||
+                          auth()->user()->inGroup($leaveConstant('GROUP_CEO')) ||
+                          auth()->user()->inGroup($leaveConstant('GROUP_HR_MANAGER')) ||
+                          auth()->user()->inGroup($leaveConstant('GROUP_GENERAL_MANAGER')) ||
+                          auth()->user()->inGroup($leaveConstant('GROUP_HR_OFFICER'))): ?>
                     <a href="<?= $adminLink . 'addLeaveBalance/' ?>" class="erp-btn erp-btn--ghost"><?= lang('Hr.manageBalance') ?></a>
                     <a href="<?= $adminLink . 'show/' ?>" class="erp-btn erp-btn--ghost"><?= lang('Hr.overview') ?></a>
                     <a href="<?= $adminLink . 'requestLeaveBalance' ?>" class="erp-btn erp-btn--ghost"><?= lang('Hr.renewal') ?></a>
-                <?php elseif (auth()->user()->can(\App\Modules\Hr\Constants\LeaveConstants::PERMISSION_ALL_ACCESS)): ?>
+                <?php elseif (auth()->user()->can($leaveConstant('PERMISSION_ALL_ACCESS'))): ?>
                     <a href="<?= $adminLink . 'show/' ?>" class="erp-btn erp-btn--ghost"><?= lang('Hr.overview') ?></a>
                 <?php endif; ?>
             </div>
@@ -201,9 +207,9 @@
                                     <select id="status-filter" class="form-select">
                                         <option value=""><?= lang('Hr.anyStatus') ?></option>
                                         <option value="draft"><?= lang('Hr.draft') ?></option>
-                                        <option value="pending"><?= lang('Hr.pending') ?></option>
-                                        <option value="approved"><?= lang('Hr.approved') ?></option>
-                                        <option value="rejected"><?= lang('Hr.rejected') ?></option>
+                                        <option value="<?= esc($leaveConstant('STATUS_PENDING')) ?>"><?= lang('Hr.pending') ?></option>
+                                        <option value="<?= esc($leaveConstant('STATUS_APPROVED')) ?>"><?= lang('Hr.approved') ?></option>
+                                        <option value="<?= esc($leaveConstant('STATUS_REJECTED')) ?>"><?= lang('Hr.rejected') ?></option>
                                     </select>
                                 </label>
                             </div>
@@ -273,30 +279,18 @@
 
 <?php $this->section('scripts') ?>
 <script>
-    const leaveListLabels = <?= json_encode([
-        'quickView' => lang('Hr.quickView'),
-        'showRequest' => lang('Hr.showRequest'),
-        'request' => lang('Hr.request'),
-        'edit' => lang('Hr.edit'),
-        'approve' => lang('Hr.approve'),
-        'backToDraft' => lang('Hr.backToDraft'),
-        'reject' => lang('Hr.reject'),
-        'moreActions' => lang('Hr.moreActions'),
-        'draft' => lang('Hr.draft'),
-        'pending' => lang('Hr.pending'),
-        'approved' => lang('Hr.approved'),
-        'rejected' => lang('Hr.rejected'),
-        'notAvailable' => lang('Hr.notAvailable'),
-        'employee' => lang('Hr.name'),
-        'type' => lang('Hr.type'),
-        'requested' => lang('Hr.requestedAt'),
-        'period' => lang('Hr.leavePeriod'),
-        'returnDate' => lang('Hr.returningDate'),
-        'days' => lang('Hr.totalDaysNeeded'),
-        'status' => lang('Hr.status'),
-        'actions' => lang('Hr.actions'),
-        'loading' => lang('Hr.loading'),
-    ], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;
+    const leaveListLabels = <?= json_encode(
+        \App\Modules\Hr\Constants\LeaveViewConstants::listLabels(),
+        JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT
+    ) ?>;
+    const leaveStatusCodes = <?= json_encode(
+        \App\Modules\Hr\Constants\LeaveViewConstants::statusCodes(),
+        JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT
+    ) ?>;
+    const defaultLeaveStatus = <?= json_encode(
+        \App\Modules\Hr\Constants\LeaveViewConstants::DEFAULT_STATUS,
+        JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT
+    ) ?>;
 
     const escapeLeaveHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
@@ -321,9 +315,9 @@
     };
 
     const renderLeaveStatus = (row) => {
-        const status = String(row.status || 'draft').toLowerCase();
+        const status = String(row.status || defaultLeaveStatus).toLowerCase();
         const label = leaveListLabels[status] || status.charAt(0).toUpperCase() + status.slice(1);
-        const badgeStatus = ['draft', 'pending', 'approved', 'rejected'].includes(status) ? status : 'draft';
+        const badgeStatus = leaveStatusCodes.includes(status) ? status : defaultLeaveStatus;
         return `<span class="status-badge ${badgeStatus} lv-status-badge">${escapeLeaveHtml(label)}</span>`;
     };
 

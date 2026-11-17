@@ -15,6 +15,7 @@ final class LeaveConstants
     public const STATUS_REJECTED = 'rejected';
     public const STATUS_CEO_PENDING = 'ceo_pending';
     public const STATUS_HR_PENDING = 'hr_pending';
+    public const STEP_APPROVAL = 'approval';
     public const EMPLOYMENT_STATUS_TERMINATED = 'terminated';
     public const BALANCE_STATUS_ACTIVE = 1;
 

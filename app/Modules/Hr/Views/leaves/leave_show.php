@@ -12,15 +12,14 @@
 $hashId = esc($leave->hash_id);
 
 // ── Status visual language ────────────────────────────────────────────────
-$statusIcon = ['draft' => 'pencil', 'pending' => 'clock-3', 'approved' => 'check', 'rejected' => 'x'][$status] ?? 'file-text';
-$statusTone = ['draft' => 'gray', 'pending' => 'amber', 'approved' => 'green', 'rejected' => 'red'][$status] ?? 'gray';
-$stLabel = [
-    'draft'    => lang('Hr.statusDraft'),
-    'pending'  => lang('Hr.pending'),
-    'approved' => lang('Hr.approved'),
-    'rejected' => lang('Hr.rejected'),
-][$status] ?? ucfirst($status);
-$statusBadgeState = in_array($status, ['draft', 'pending', 'approved', 'rejected'], true) ? $status : 'draft';
+$statusPresentation = \App\Modules\Hr\Constants\LeaveViewConstants::statusPresentation();
+$statusLabels = array_map(static fn (array $item): string => $item['label'], $statusPresentation);
+$defaultLeaveStatus = \App\Modules\Hr\Constants\LeaveViewConstants::DEFAULT_STATUS;
+$statusVisual = $statusPresentation[$status] ?? null;
+$statusIcon = $statusVisual['icon'] ?? 'file-text';
+$statusTone = $statusVisual['tone'] ?? 'gray';
+$stLabel = $statusVisual['label'] ?? ucfirst($status);
+$statusBadgeState = isset($statusPresentation[$status]) ? $status : $defaultLeaveStatus;
 
 // ── Helpers ───────────────────────────────────────────────────────────────
 $fmtDate = static function ($value, bool $withTime = false): string {
@@ -64,12 +63,10 @@ foreach ($pastRequests as $pastRequest) {
         continue;
     }
 
-    $pastStatus = strtolower((string) ($pastRequest->status ?? 'draft'));
-    $heatmapStatusTone = ['draft' => 'gray', 'pending' => 'amber', 'approved' => 'green', 'rejected' => 'red'][$pastStatus] ?? 'gray';
-    $heatmapStatusLabel = [
-        'draft' => lang('Hr.statusDraft'), 'pending' => lang('Hr.pending'),
-        'approved' => lang('Hr.approved'), 'rejected' => lang('Hr.rejected'),
-    ][$pastStatus] ?? ucfirst($pastStatus);
+    $pastStatus = strtolower((string) ($pastRequest->status ?? $defaultLeaveStatus));
+    $pastStatusPresentation = $statusPresentation[$pastStatus] ?? null;
+    $heatmapStatusTone = $pastStatusPresentation['tone'] ?? 'gray';
+    $heatmapStatusLabel = $pastStatusPresentation['label'] ?? ucfirst($pastStatus);
     $startDate = new \DateTimeImmutable(date('Y-m-d', $startTimestamp));
     $endDate = new \DateTimeImmutable(date('Y-m-d', $endTimestamp));
     $dateRange = new \DatePeriod($startDate, new \DateInterval('P1D'), $endDate->modify('+1 day'));
@@ -103,14 +100,12 @@ foreach (array_merge([$leave], $pastRequests) as $calendarRequest) {
         continue;
     }
 
-    $calendarStatus = strtolower((string) ($calendarRequest->status ?? 'draft'));
+    $calendarStatus = strtolower((string) ($calendarRequest->status ?? $defaultLeaveStatus));
+    $calendarStatusPresentation = $statusPresentation[$calendarStatus] ?? null;
     $leaveCalendarRequests[] = [
         'leaveType' => (string) ($calendarRequest->leave_type_name ?? (($calendarRequest->hash_id ?? '') === ($leave->hash_id ?? '') ? ($leaveType->name ?? lang('Hr.leaveRequest')) : lang('Hr.leaveRequest'))),
-        'statusLabel' => [
-            'draft' => lang('Hr.statusDraft'), 'pending' => lang('Hr.pending'),
-            'approved' => lang('Hr.approved'), 'rejected' => lang('Hr.rejected'),
-        ][$calendarStatus] ?? ucfirst($calendarStatus),
-        'statusTone' => ['draft' => 'gray', 'pending' => 'amber', 'approved' => 'green', 'rejected' => 'red'][$calendarStatus] ?? 'gray',
+        'statusLabel' => $calendarStatusPresentation['label'] ?? ucfirst($calendarStatus),
+        'statusTone' => $calendarStatusPresentation['tone'] ?? 'gray',
         'startDate' => date('Y-m-d', $calendarStartTimestamp),
         'endDate' => date('Y-m-d', $calendarEndTimestamp),
         'returnDate' => ! empty($calendarRequest->return_date) && strtotime((string) $calendarRequest->return_date) !== false
@@ -225,11 +220,11 @@ $leaveCalendarStartMonth = date('Y-m-01', $currentLeaveStartTimestamp === false 
             <!-- Keep the approval stepper aligned on the right of the employee summary. -->
             <div class="lv-hero-stepper lv-odoo-stepper-wrap">
                 <ul class="odoo-stepper flex-nowrap lv-odoo-stepper" aria-label="<?= esc(lang('Hr.leaveStatus')) ?>">
-                    <li class="step <?= $status === 'draft' ? 'active' : '' ?>"><?= lang('Hr.statusDraft') ?></li>
-                    <li class="step <?= $status === 'pending' ? 'active' : '' ?>"><?= lang('Hr.pending') ?></li>
-                    <?php if ($status === 'approved'): ?>
+                    <li class="step <?= $status === $defaultLeaveStatus ? 'active' : '' ?>"><?= lang('Hr.statusDraft') ?></li>
+                    <li class="step <?= $status === \App\Modules\Hr\Constants\LeaveConstants::STATUS_PENDING ? 'active' : '' ?>"><?= lang('Hr.pending') ?></li>
+                    <?php if ($status === \App\Modules\Hr\Constants\LeaveConstants::STATUS_APPROVED): ?>
                         <li class="step active"><?= lang('Hr.approved') ?></li>
-                    <?php elseif ($status === 'rejected'): ?>
+                    <?php elseif ($status === \App\Modules\Hr\Constants\LeaveConstants::STATUS_REJECTED): ?>
                         <li class="step rejected"><?= lang('Hr.rejected') ?></li>
                     <?php else: ?>
                         <li class="step"><?= lang('Hr.approvalOrReject') ?></li>
@@ -402,12 +397,9 @@ $leaveCalendarStartMonth = date('Y-m-01', $currentLeaveStartTimestamp === false 
                         <tbody>
                             <?php foreach ($pastRequests as $pastRequest): ?>
                                 <?php
-                                    $pastStatus = strtolower((string) ($pastRequest->status ?? 'draft'));
-                                    $pastStatusBadge = in_array($pastStatus, ['draft', 'pending', 'approved', 'rejected'], true) ? $pastStatus : 'draft';
-                                    $pastStatusLabel = [
-                                        'draft' => lang('Hr.statusDraft'), 'pending' => lang('Hr.pending'),
-                                        'approved' => lang('Hr.approved'), 'rejected' => lang('Hr.rejected'),
-                                    ][$pastStatus] ?? ucfirst($pastStatus);
+                                    $pastStatus = strtolower((string) ($pastRequest->status ?? $defaultLeaveStatus));
+                                    $pastStatusBadge = isset($statusPresentation[$pastStatus]) ? $pastStatus : $defaultLeaveStatus;
+                                    $pastStatusLabel = $statusLabels[$pastStatus] ?? ucfirst($pastStatus);
                                     $historyDate = $pastRequest->submitted_at ?? $pastRequest->created_at ?? null;
                                 ?>
                                 <tr>
@@ -727,13 +719,10 @@ $leaveCalendarStartMonth = date('Y-m-01', $currentLeaveStartTimestamp === false 
     const requests = <?= json_encode($leaveCalendarRequests, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;
     const initialMonth = <?= json_encode($leaveCalendarStartMonth, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;
     const initialDay = <?= json_encode(date('Y-m-d', $currentLeaveStartTimestamp === false ? time() : $currentLeaveStartTimestamp), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;
-    const labels = {
-        noRequest: <?= json_encode(lang('Hr.heatmapNoLeaveDay'), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>,
-        period: <?= json_encode(lang('Hr.leavePeriod'), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>,
-        days: <?= json_encode(lang('Hr.totalDays'), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>,
-        returning: <?= json_encode(lang('Hr.returningDay'), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>,
-        show: <?= json_encode(lang('Hr.show'), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>,
-    };
+    const labels = <?= json_encode(
+        \App\Modules\Hr\Constants\LeaveViewConstants::calendarLabels(),
+        JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT
+    ) ?>;
     let visibleMonth = new Date(initialMonth + 'T00:00:00');
     let selectedDay = initialDay;
 
@@ -860,12 +849,10 @@ $leaveCalendarStartMonth = date('Y-m-01', $currentLeaveStartTimestamp === false 
 
     const heatmapData = <?= json_encode($historyHeatmapData, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;
     const dayDetails = <?= json_encode($historyHeatmapDetails, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;
-    const detailLabels = {
-        noLeave: <?= json_encode(lang('Hr.heatmapNoLeaveDay'), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>,
-        period: <?= json_encode(lang('Hr.leavePeriod'), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>,
-        days: <?= json_encode(lang('Hr.totalDays'), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>,
-        show: <?= json_encode(lang('Hr.show'), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>,
-    };
+    const detailLabels = <?= json_encode(
+        \App\Modules\Hr\Constants\LeaveViewConstants::heatmapDetailLabels(),
+        JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT
+    ) ?>;
     let calendar = null;
     let calendarRendered = false;
     let fallbackRendered = false;
