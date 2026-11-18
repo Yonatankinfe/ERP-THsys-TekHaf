@@ -167,6 +167,7 @@ return [
     'labelWarrantyPeriod' => 'WARRANTY PERIOD',
     'labelAfterSalesService' => 'AFTER SALES SERVICE',
     'labelTraining' => 'TRAINING',
+    'labelTermsConditions' => 'Terms & Conditions',
     'labelSelectOfferValidity' => 'Select offer validity',
     'labelAddItem' => 'Add item',
     'labelAddLineItem' => 'Add line item',
