@@ -3,7 +3,7 @@
 $crm_links = [
     lang('Clients.clientTitle') => 'customers',
     lang('Clients.newClient')    => 'customers/new',
-    lang('Crm.afterSales')      => 'crm/aftersales',
+    //lang('Crm.afterSales')      => 'crm/aftersales',
 ];
 
 // HR
@@ -263,6 +263,7 @@ $canSeeReports       = $canSee(
 
             <?php if ($canSeeCrm): ?>
             <!-- CRM Group -->
+           
             <li class="nav-item">
                 <a class="nav-link <?= is_active_url(['customers', 'crm/aftersales']) ?>" data-bs-toggle="collapse" href="#crmGroup" role="button">
                     <i class="fas fa-users"></i> <span>CRM<i class="fas fa-angle-down float-end"></i></span>

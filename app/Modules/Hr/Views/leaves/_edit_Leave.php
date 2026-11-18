@@ -1,7 +1,7 @@
 <div id="modal-backdrop" class="modal-backdrop fade" style="display:block;"></div>
 
 <div class="modal fade lv-application-modal" id="modal" style="display:block;">
-    <div class="modal-dialog modal-xl modal-dialog-centered">
+    <div class="modal-dialog modal-xl modal-dialog-centered lv-modal-matched-height">
 
         <form id="rejectForm"
               hx-post="<?= $adminLink . 'edit-request/' . esc($leave->hash_id) ?>"
