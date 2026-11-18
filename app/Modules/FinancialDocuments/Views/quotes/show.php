@@ -366,16 +366,16 @@ $fileKind = static function (string $ext): string {
         <div class="tab-pane" id="qt-pane-terms" role="tabpanel" aria-labelledby="qt-tab-terms" tabindex="0">
             <div class="erp-card qt-terms">
                 <div class="card-body-custom">
-                    <div class="erp-divider erp-divider--gap">Product</div>
+                    <!-- <div class="erp-divider erp-divider--gap">Product</div> -->
                     <div class="erp-defgrid">
                         <?= $termItem('Country of origin', $financialDocument->country_of_origin ?? '') ?>
                         <?= $termItem('Year of manufacture', $financialDocument->year_of_manufacture ?? '') ?>
                         <?= $termItem('Manufacturer', $financialDocument->manufacturer ?? '') ?>
+                        <?= $termItem('Price condition', $financialDocument->price_condition ?? '') ?>
                     </div>
 
-                    <div class="erp-divider erp-divider--gap">Commercial</div>
-                    <div class="erp-defgrid">
-                        <?= $termItem('Price condition', $financialDocument->price_condition ?? '') ?>
+                    <!-- <div class="erp-divider erp-divider--gap">Commercial</div> -->
+                    <div class="erp-defgrid">                        
                         <?= $termItem(lang('FinancialDocuments.labelOfferValidity'), $offerLabel) ?>
                         <?= $termItem(lang('FinancialDocuments.labelDeliveryTime'), $deliveryTimeLabel) ?>
                         <?= $termItem(lang('FinancialDocuments.labelPaymentMethod'), $paymentMethodLabel) ?>
@@ -383,7 +383,7 @@ $fileKind = static function (string $ext): string {
                     </div>
 
                     <?php if ($hasExtraTerms): ?>
-                        <div class="erp-divider erp-divider--gap">Additional terms</div>
+                        <!-- <div class="erp-divider erp-divider--gap">Additional terms</div> -->
                         <dl class="erp-deflist">
                             <?php if (! empty($financialDocument->payment_terms)): ?>
                                 <div class="erp-deflist__row erp-deflist__row--notes">
