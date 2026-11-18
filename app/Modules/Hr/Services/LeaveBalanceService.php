@@ -357,26 +357,36 @@ class LeaveBalanceService
                 continue;
             }
 
+            $employee = $employeesById[$balance->employee_id] ?? null;
+            if ($employee === null || $employee->employment_status === LeaveConstants::EMPLOYMENT_STATUS_TERMINATED) {
+                continue;
+            }
+
             $leaveType = $leaveTypesById[$balance->leave_type_id] ?? null;
             if ($leaveType === null || (float) ($leaveType->incremental_gap ?? 0) <= 0) {
                 continue;
             }
 
-            $firstDate = $firstEntry->data;
-            $yearsWorked = (time() - strtotime($firstDate)) / (365.25 * 24 * 3600);
+            $firstDate = $this->firstValidDate([
+                $firstEntry->data ?? null,
+                $employee->hire_date ?? null,
+                $firstEntry->created_at ?? null,
+            ]);
+            if ($firstDate === null) {
+                continue;
+            }
+
+            $firstDateTimestamp = strtotime($firstDate);
+            $yearsWorked = max(0, (time() - $firstDateTimestamp) / (365.25 * 24 * 3600));
             $gap = (float) $leaveType->incremental_gap;
             $quantity = (float) $leaveType->quantity;
             $renewalAmount = $yearsWorked < $gap ? $quantity : $quantity + floor($yearsWorked / $gap);
-            $employee = $employeesById[$balance->employee_id] ?? null;
-
-            if ($employee === null || $employee->employment_status === LeaveConstants::EMPLOYMENT_STATUS_TERMINATED) {
-                continue;
-            }
+            $employeeHireDate = $employee->hire_date ?? null;
 
             $eligible[] = (object) [
                 'lb' => $balance,
                 'employee_name' => $employeeNames[$balance->employee_id] ?? 'N/A',
-                'hired_date' => $employee->hire_date ?? $firstDate,
+                'hired_date' => $employeeHireDate ?: $firstDate,
                 'renewal_amount' => $renewalAmount + (float) $balance->current_balance,
             ];
         }
@@ -440,7 +450,17 @@ class LeaveBalanceService
                 continue;
             }
 
-            $earliestBalanceTimestamp = strtotime($employeeBalances[0]->data);
+            $employee = $employeesById[$balance->employee_id] ?? null;
+            $earliestBalanceDate = $this->firstValidDate([
+                $employeeBalances[0]->data ?? null,
+                $employee->hire_date ?? null,
+                $employeeBalances[0]->created_at ?? null,
+            ]);
+            if ($earliestBalanceDate === null) {
+                continue;
+            }
+
+            $earliestBalanceTimestamp = strtotime($earliestBalanceDate);
             $monthsEmployed = (time() - $earliestBalanceTimestamp) / (30.44 * 24 * 60 * 60);
             $divisionResult = $monthsEmployed / $expiryMonths;
             $fractional = $divisionResult - floor($divisionResult);
@@ -458,16 +478,38 @@ class LeaveBalanceService
             }
 
             if ($monthsEmployed >= $expiryMonths && ! $isDecimalResult && ! $hasPendingRequest) {
-                $employee = $employeesById[$balance->employee_id] ?? null;
+                $employeeHireDate = $employee->hire_date ?? null;
                 $notRequested[] = (object) [
                     'lb' => $balance,
                     'employee_name' => $employeeNames[$balance->employee_id] ?? 'N/A',
-                    'hired_date' => $employee->hire_date ?? date('Y-m-d', $earliestBalanceTimestamp),
+                    'hired_date' => $employeeHireDate ?: date('Y-m-d', $earliestBalanceTimestamp),
                     'leave_amount' => (float) $balance->current_balance,
                 ];
             }
         }
 
         return $notRequested;
+    }
+
+    /** Return the first parseable date from stored balance and employee date values. */
+    private function firstValidDate(array $dates): ?string
+    {
+        foreach ($dates as $date) {
+            if (! is_string($date) && ! is_numeric($date)) {
+                continue;
+            }
+
+            $date = trim((string) $date);
+            if ($date === '') {
+                continue;
+            }
+
+            $timestamp = strtotime($date);
+            if ($timestamp !== false) {
+                return date('Y-m-d', $timestamp);
+            }
+        }
+
+        return null;
     }
 }
