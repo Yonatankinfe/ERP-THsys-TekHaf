@@ -1587,16 +1587,17 @@ class LeavesController extends AdminController
 
         $leaveType = $this->leaveTypeModel->find($leave->leave_type_id);
         $employee = $this->employeesModel->getEmployeeById($leave->employee_id);
-        if (! $employee) {
-            return redirect()->to($this->adminLink)->with('error', lang('Hr.employeeNotFound'));
-        }
 
-        $user = $this->userModel->find($employee->user_id);
+        // Legacy rows can reference a deleted employee. Keep the quick view
+        // usable instead of redirecting (which breaks the modal request).
+        $user = $employee ? $this->userModel->find($employee->user_id) : null;
 
-        $employeeName = $user ? trim(($user->first_name ?? '') . ' ' . ($user->last_name ?? '')) : 'N/A';
+        $employeeName = $user ? trim(($user->first_name ?? '') . ' ' . ($user->last_name ?? '')) : '';
         $approver = $this->userModel->getUserFullName($leave->approver_id);
         $viewerContext = $this->getLeaveViewerContext($leave);
-    
+
+        $activities = $this->leaveActivitiesModel->getForLeave((int) $leave->id);
+
         helper('form');
 
         $view =  $this->viewPrefix . 'leaves/_show_leave';
@@ -1607,6 +1608,7 @@ class LeavesController extends AdminController
             'employee' => $employee,
             'employeeName' => $employeeName,
             'approver' => $approver,
+            'activities' => $activities,
             'adminLink' => $this->adminLink,
         ] + $viewerContext;
         return $this->render($view,$data);

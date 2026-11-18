@@ -101,13 +101,13 @@
 .lv-skeleton-action { width: 28px; height: 28px; justify-self: end; border-radius: 50%; }
 .lv-modal-transition-loader { display: flex; min-height: 145px; align-items: center; justify-content: center; gap: 10px; color: var(--erp-text-muted); font-size: .875rem; }
 .lv-modal-transition-loader .spinner-border { color: var(--lv-primary); }
-.lv-modal-matched-height { height: min(90vh, 900px); }
-.lv-modal-matched-height > form { display: flex; width: 100%; height: 100%; min-height: 0; flex-direction: column; }
-.lv-modal-matched-height > form > .modal-content,
-.lv-modal-matched-height > .modal-content { display: flex; height: 100%; min-height: 0; flex-direction: column; overflow: hidden; }
-.lv-modal-matched-height .modal-header,
-.lv-modal-matched-height .modal-footer { flex: 0 0 auto; }
-.lv-modal-matched-height .modal-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+
+
+
+
+
+
+
 @keyframes lv-skeleton-shimmer { 100% { transform: translateX(100%); } }
 @media (prefers-reduced-motion: reduce) { .lv-skeleton::after { animation: none; } }
 
