@@ -140,7 +140,7 @@ class DepartmentsController extends AdminController
         $department = $this->departmentsModel;
         
         // Get active employees from UserModel
-        $employeesAll = $this->userModel->getActiveEmployees();
+        $employeesAll = $this->getAllActiveEmployees();
         
         // Initialize rich text editor
         $this->getHugeRTE();
@@ -303,8 +303,8 @@ class DepartmentsController extends AdminController
             }
         }
 
-        // Get active employees
-        $employeesAll = $this->userModel->getActiveEmployees();
+        // Get all active employees (and current head if set)
+        $employeesAll = $this->getAllActiveEmployees(!empty($department->employee_id) ? (int) $department->employee_id : null);
 
         $this->getHugeRTE();
         helper('form');
@@ -686,5 +686,32 @@ class DepartmentsController extends AdminController
         }
 
         return $hashId;
+    }
+
+
+    /**
+     * Get all active employees for selection
+     *
+     * @param int|null $currentEmployeeId Optional employee ID to ensure inclusion
+     * @return array
+     */
+    protected function getAllActiveEmployees(?int $currentEmployeeId = null): array
+    {
+        $builder = $this->userModel
+            ->select('users.id, users.first_name, users.last_name, employees.id as employee_id, employees.employee_code, employees.employment_status')
+            ->join('employees', 'employees.user_id = users.id', 'inner')
+            ->where('users.deleted_at', null)
+            ->where('employees.deleted_at', null);
+
+        if ($currentEmployeeId) {
+            $builder->groupStart()
+                ->whereIn('employees.employment_status', ['active', 'probation'])
+                ->orWhere('employees.id', $currentEmployeeId)
+                ->groupEnd();
+        } else {
+            $builder->whereIn('employees.employment_status', ['active', 'probation']);
+        }
+
+        return $builder->orderBy('users.first_name', 'ASC')->findAll();
     }
 }

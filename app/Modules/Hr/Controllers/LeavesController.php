@@ -407,15 +407,6 @@ class LeavesController extends AdminController
 
         $ownLeaves = $this->leavesModel->getByEmployee($employee->id);
         $leaveTypeNames = [];
-        $ownLeaveTypeIds = array_values(array_unique(array_filter(array_map(
-            static fn ($leaveItem): int => (int) ($leaveItem->leave_type_id ?? 0),
-            $ownLeaves
-        ))));
-        if ($ownLeaveTypeIds !== []) {
-            foreach ($this->leaveTypeModel->whereIn('id', $ownLeaveTypeIds)->findAll() as $leaveType) {
-                $leaveTypeNames[$leaveType->id] = $leaveType->name;
-            }
-        }
         if (
             $user->inGroup(LeaveConstants::GROUP_GENERAL_MANAGER)
             || $user->can(LeaveConstants::PERMISSION_ALL_ACCESS)
@@ -439,9 +430,6 @@ class LeavesController extends AdminController
             $item->_is_own = true;
             $item->_display_name = $ownDisplayName;
             $item->_display_phone = $employee->cell_phone ?? '';
-            if (empty($item->leave_type_name)) {
-                $item->leave_type_name = $leaveTypeNames[$item->id] ?? 'N/A';
-            }
             $allRows[$hash] = $item;
         }
 
@@ -458,6 +446,21 @@ class LeavesController extends AdminController
             }
             $item->_display_phone = $item->cell_phone ?? '';
             $allRows[$hash] = $item;
+        }
+
+        // Rows loaded from getByEmployee() come without the leave_types join,
+        // so resolve any missing type label by leave_type_id before rendering.
+        $missingTypeIds = [];
+        foreach ($allRows as $leaveItem) {
+            if (trim((string) ($leaveItem->leave_type_name ?? '')) === '') {
+                $missingTypeIds[] = (int) ($leaveItem->leave_type_id ?? 0);
+            }
+        }
+        $missingTypeIds = array_values(array_unique(array_filter($missingTypeIds)));
+        if ($missingTypeIds !== []) {
+            foreach ($this->leaveTypeModel->whereIn('id', $missingTypeIds)->findAll() as $leaveType) {
+                $leaveTypeNames[(int) $leaveType->id] = $leaveType->name;
+            }
         }
 
         $isFullControl = $user->inGroup(LeaveConstants::GROUP_SUPERADMIN)
@@ -483,11 +486,16 @@ class LeavesController extends AdminController
             $canEditDraft = $isOwn && $status === LeaveConstants::STATUS_DRAFT;
             $hash = (string) $leaveItem->hash_id;
 
+            $leaveTypeLabel = trim((string) ($leaveItem->leave_type_name ?? ''));
+            if ($leaveTypeLabel === '') {
+                $leaveTypeLabel = $leaveTypeNames[(int) ($leaveItem->leave_type_id ?? 0)] ?? '';
+            }
+
             $rows[] = [
                 'hashId' => $hash,
                 'employeeName' => $leaveItem->_display_name ?: 'N/A',
                 'phone' => trim((string) $leaveItem->_display_phone) !== '' ? '+251 ' . $leaveItem->_display_phone : '',
-                'leaveType' => $leaveItem->leave_type_name ?? 'N/A',
+                'leaveType' => $leaveTypeLabel !== '' ? $leaveTypeLabel : 'N/A',
                 'leaveTypeId' => (int) ($leaveItem->leave_type_id ?? 0),
                 'requestedAt' => $leaveItem->submitted_at ?? '',
                 'startDate' => $leaveItem->start_date ?? '',
@@ -1587,16 +1595,17 @@ class LeavesController extends AdminController
 
         $leaveType = $this->leaveTypeModel->find($leave->leave_type_id);
         $employee = $this->employeesModel->getEmployeeById($leave->employee_id);
-        if (! $employee) {
-            return redirect()->to($this->adminLink)->with('error', lang('Hr.employeeNotFound'));
-        }
 
-        $user = $this->userModel->find($employee->user_id);
+        // Legacy rows can reference a deleted employee. Keep the quick view
+        // usable instead of redirecting (which breaks the modal request).
+        $user = $employee ? $this->userModel->find($employee->user_id) : null;
 
-        $employeeName = $user ? trim(($user->first_name ?? '') . ' ' . ($user->last_name ?? '')) : 'N/A';
+        $employeeName = $user ? trim(($user->first_name ?? '') . ' ' . ($user->last_name ?? '')) : '';
         $approver = $this->userModel->getUserFullName($leave->approver_id);
         $viewerContext = $this->getLeaveViewerContext($leave);
-    
+
+        $activities = $this->leaveActivitiesModel->getForLeave((int) $leave->id);
+
         helper('form');
 
         $view =  $this->viewPrefix . 'leaves/_show_leave';
@@ -1607,6 +1616,7 @@ class LeavesController extends AdminController
             'employee' => $employee,
             'employeeName' => $employeeName,
             'approver' => $approver,
+            'activities' => $activities,
             'adminLink' => $this->adminLink,
         ] + $viewerContext;
         return $this->render($view,$data);

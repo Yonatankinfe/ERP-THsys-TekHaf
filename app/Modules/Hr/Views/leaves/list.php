@@ -275,7 +275,7 @@ $this->extend('master');
 </div>
 
 <div class="modal fade" id="leave-quickview-modal" tabindex="-1" aria-labelledby="leaveQuickViewTitle" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-scrollable modal-dialog-centered modal-fullscreen-sm-down">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-fullscreen-sm-down">
         <div class="modal-content" id="leave-quickview-modal-content"></div>
     </div>
 </div>
@@ -310,7 +310,7 @@ $this->extend('master');
     const renderLeaveName = (row) => {
         const name = escapeLeaveHtml(row.employeeName || leaveListLabels.notAvailable);
         const phone = row.phone ? `<span class="lv-cell-sub">${escapeLeaveHtml(row.phone)}</span>` : '';
-        return `<a href="${escapeLeaveHtml(row.urls.show)}">${name}</a>${phone}`;
+        return `<a class="lv-employee-link" href="${escapeLeaveHtml(row.urls.show)}">${name}</a>${phone}`;
     };
 
     const renderLeavePeriod = (row) => {
@@ -556,6 +556,7 @@ $this->extend('master');
                 const currentDialog = quickViewModal.querySelector('.modal-dialog');
 
                 if (incomingDialog && currentDialog) {
+
                     currentDialog.replaceWith(incomingDialog);
                     const labelledBy = incomingModal.getAttribute('aria-labelledby');
                     if (labelledBy) quickViewModal.setAttribute('aria-labelledby', labelledBy);

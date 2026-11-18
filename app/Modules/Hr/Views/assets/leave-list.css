@@ -101,6 +101,13 @@
 .lv-skeleton-action { width: 28px; height: 28px; justify-self: end; border-radius: 50%; }
 .lv-modal-transition-loader { display: flex; min-height: 145px; align-items: center; justify-content: center; gap: 10px; color: var(--erp-text-muted); font-size: .875rem; }
 .lv-modal-transition-loader .spinner-border { color: var(--lv-primary); }
+
+
+
+
+
+
+
 @keyframes lv-skeleton-shimmer { 100% { transform: translateX(100%); } }
 @media (prefers-reduced-motion: reduce) { .lv-skeleton::after { animation: none; } }
 
@@ -111,6 +118,9 @@
 .lv-table tbody tr:hover td { background: var(--erp-surface-variant); }
 .lv-table a { color: var(--erp-text); font-weight: 600; text-decoration: none; }
 .lv-table a:hover { color: var(--lv-primary); text-decoration: underline; text-underline-offset: 3px; }
+.lv-table .lv-employee-link { color: var(--erp-primary); }
+.lv-table .lv-employee-link:hover { color: var(--erp-primary-hover, var(--erp-primary)); }
+.lv-table .lv-employee-link:focus-visible { border-radius: 2px; outline: 2px solid var(--erp-primary); outline-offset: 2px; }
 .lv-cell-sub { display: block; margin-top: 3px; color: var(--erp-text-muted); font-size: .8125rem; font-weight: 400; }
 .lv-table td:nth-child(n+3):nth-child(-n+6) { white-space: nowrap; }
 .lv-table tbody td:last-child .dropdown { display: flex; justify-content: flex-end; }
@@ -152,6 +162,7 @@
 
 @media (max-width: 767.98px) {
     .lv-page-header { align-items: flex-start; flex-direction: column; }
+    .lv-page-header .erp-page-head__main { flex: 0 0 auto; }
     .lv-page-actions { width: 100%; }
     .lv-page-actions .erp-btn { min-height: 40px; padding: .45rem .8rem; font-size: .8125rem; }
     .lv-search { flex: 1 1 auto; width: auto; max-width: none; }

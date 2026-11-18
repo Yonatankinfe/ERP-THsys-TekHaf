@@ -257,7 +257,12 @@ class LeaveBalanceModel extends Model
         
         foreach ($all as $lb) {
             $eid = $lb->employee_id;
-            if (!isset($latest[$eid]) || strtotime($lb->data) > strtotime($latest[$eid]->data)) {
+            $balanceTimestamp = $this->dateTimestamp($lb->data ?? null);
+            $latestTimestamp = isset($latest[$eid])
+                ? $this->dateTimestamp($latest[$eid]->data ?? null)
+                : null;
+
+            if (! isset($latest[$eid]) || $balanceTimestamp > $latestTimestamp) {
                 $latest[$eid] = $lb;
             }
         }
@@ -276,6 +281,21 @@ class LeaveBalanceModel extends Model
         return $this->where('employee_id', $employeeId)
                     ->orderBy('data', 'ASC')
                     ->first();
+    }
+
+    private function dateTimestamp(mixed $value): int
+    {
+        if (! is_string($value) && ! is_numeric($value)) {
+            return 0;
+        }
+
+        $value = trim((string) $value);
+        if ($value === '') {
+            return 0;
+        }
+
+        $timestamp = strtotime($value);
+        return $timestamp === false ? 0 : $timestamp;
     }
 
     /**

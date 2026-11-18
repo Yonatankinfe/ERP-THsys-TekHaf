@@ -52,6 +52,17 @@ if ($employeePhone === '') {
 $leaveReason = trim((string) ($leave->reason ?? ''));
 $hasComment = (isset($leave->comment) && $leave->comment !== null && $leave->comment !== '');
 
+$daysNeededValue = $leave->days_needed ?? null;
+$fmtDays = static function ($value): string {
+    if ($value === null || $value === '') {
+        return '—';
+    }
+
+    return rtrim(rtrim(number_format((float) $value, 2, '.', ''), '0'), '.');
+};
+$daysNeededText  = $fmtDays($daysNeededValue);
+$daysNeededUnit  = ($daysNeededValue !== null && (float) $daysNeededValue === 1.0) ? lang('Hr.labelDay') : lang('Hr.days');
+
 $pastRequests = $pastRequests ?? [];
 $historyHeatmapCounts = [];
 $historyHeatmapDetails = [];
@@ -253,7 +264,7 @@ $leaveCalendarStartMonth = date('Y-m-01', $currentLeaveStartTimestamp === false 
                     <div class="lv-details-field"><dt><?= lang('Hr.startDate') ?></dt><dd><?= $fmtDate($leave->start_date ?? null) ?></dd></div>
                     <div class="lv-details-field"><dt><?= lang('Hr.endDate') ?></dt><dd><?= $fmtDate($leave->end_date ?? null) ?></dd></div>
                     <div class="lv-details-field"><dt><?= lang('Hr.returningDay') ?></dt><dd><?= $fmtDate($leave->return_date ?? null) ?></dd></div>
-                    <div class="lv-details-field"><dt><?= lang('Hr.totalDays') ?></dt><dd><?= esc($leave->days_needed ?? '—') ?><small><?= lang('Hr.days') ?></small></dd></div>
+                    <div class="lv-details-field"><dt><?= lang('Hr.totalDays') ?></dt><dd><?= esc($daysNeededText) ?><small><?= esc($daysNeededUnit) ?></small></dd></div>
                     <div class="lv-details-field"><dt><?= lang('Hr.leaveType') ?></dt><dd><?= esc($leaveType->name ?? 'N/A') ?></dd></div>
                     <div class="lv-details-field"><dt><?= lang('Hr.status') ?></dt><dd class="is-status is-<?= esc($statusTone) ?>"><?= esc($stLabel) ?></dd></div>
                 </dl>
@@ -417,7 +428,7 @@ $leaveCalendarStartMonth = date('Y-m-01', $currentLeaveStartTimestamp === false 
                                         <span class="text-muted"><?= esc($fmtDate($pastRequest->end_date ?? null)) ?></span>
                                     </td>
                                     <td class="text-nowrap text-muted"><?= esc($fmtDate($pastRequest->return_date ?? null)) ?></td>
-                                    <td class="text-end fw-semibold"><?= esc($pastRequest->days_needed ?? '—') ?></td>
+                                    <td class="text-end fw-semibold"><?= esc($fmtDays($pastRequest->days_needed ?? null)) ?></td>
                                     <td class="text-nowrap text-muted"><?= esc($fmtDate($historyDate)) ?></td>
                                     <td><span class="status-badge <?= esc($pastStatusBadge) ?> lv-history-status"><?= esc($pastStatusLabel) ?></span></td>
                                     <td class="text-end"><a class="erp-btn erp-btn--ghost px-3" href="<?= url_to('leave-show', $pastRequest->hash_id) ?>"><?= lang('Hr.show') ?></a></td>
