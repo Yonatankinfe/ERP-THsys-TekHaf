@@ -17,10 +17,12 @@ $indId    = 'customer-status-followup-submit-indicator';
 $ind      = '#' . $indId;
 ?>
 <div id="modal-backdrop" class="modal-backdrop fade"></div>
-<div id="modal" class="modal fade d-block erp-modal" tabindex="-1" role="dialog"
+<div id="modal" class="modal fade d-block erp-modal_999" tabindex="-1" role="dialog"
      aria-modal="true" aria-labelledby="erp-modal-title">
 
-    <div class="modal-dialog modal-dialog-centered">
+    
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+
         <div class="modal-content">
 
            <div id="indicator" class="htmx-indicator text-center d-none">
@@ -29,7 +31,7 @@ $ind      = '#' . $indId;
 
             <div id="hx_response"></div>
 
-            <div class="erp-modal__head border-bottom-0">
+             <div class="erp-modal__head border-bottom-0">
                 <span class="erp-modal__icon erp-modal__icon--primary" aria-hidden="true">
                     <i class="fas fa-clock"></i>
                 </span>
@@ -64,7 +66,7 @@ $ind      = '#' . $indId;
                 <input type="hidden" id="follow_up_date" name="follow_up_date"
                        value="<?= date('Y-m-d') ?>">
 
-                <div class="erp-modal__body">
+                 <div class="erp-modal__body modal-body">
                     <div class="erp-field<?= has_error('feedback_id') ? ' erp-field--error' : '' ?>">
                         <label for="feedback_id" class="erp-field__label">
                             <?= lang('Clients.predefinedFeedback') ?> <span class="erp-req" aria-hidden="true">*</span>
@@ -143,10 +145,11 @@ $ind      = '#' . $indId;
                     <div class="erp-field">
                         <label for="notes" class="erp-field__label"><?= lang('Clients.labelRemarks') ?></label>
                         <div class="erp-field__control">
-                            <textarea class="form-control" id="notes" name="notes" rows="3"
+                            <textarea class="form-control" id="notes" name="notes" rows="2"
                                       placeholder="<?= lang('Clients.followUpRemarks') ?>"></textarea>
                         </div>
                     </div>
+
                 </div>
 
                 <div class="erp-modal__foot">
@@ -165,6 +168,54 @@ $ind      = '#' . $indId;
         </div>
     </div>
 </div>
+
+<style>
+/* Modal dialog height management */
+#modal .modal-dialog {
+    height: calc(100% - var(--bs-modal-margin) * 2);
+}
+
+/* Bootstrap modal content */
+#modal .modal-content {
+    display: flex;
+    flex-direction: column;
+    max-height: 100%;
+    overflow: hidden;
+}
+
+/* Form wrapper fills remaining available height */
+#modal .customer_item_interest_form {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+}
+
+/* Form fills wrapper */
+#modal .customer_item_interest_form form {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+}
+
+/* Actual scrolling area */
+#modal .erp-modal__body.modal-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+/* Keep header and footer fixed */
+#modal .erp-modal__head,
+#modal .erp-modal__foot {
+    flex: 0 0 auto;
+}
+
+</style>
 
 <script>
 (function () {

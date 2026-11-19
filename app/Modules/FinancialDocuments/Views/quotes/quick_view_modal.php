@@ -35,12 +35,10 @@ $approvalUrl = esc($adminLink . 'approval-modal/' . $financialDocument->id, 'att
 $showCta     = ($isDraft && $canEdit) || ($isPending && ($isApprover || $isSupervisor));
 ?>
 
-<?= view('App\\Modules\\FinancialDocuments\\Views\\quotes\\_workflow_modal_styles') ?>
-
 <div id="quickview-backdrop" class="modal-backdrop fade"></div>
-<div id="quickview-modal" class="modal fade d-block erp-modal" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="quickviewModalLabel">
+<div id="quickview-modal" class="modal fade d-block erp-modal_999" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="quickviewModalLabel">
 
-    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-xl">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content">
 
             <!-- ================= HEAD: identity + status ================= -->
@@ -63,7 +61,7 @@ $showCta     = ($isDraft && $canEdit) || ($isPending && ($isApprover || $isSuper
 
             <!-- ================= BODY: the same review sections as the approval modals ================= -->
             <div class="erp-modal__body">
-                <?= view('App\\Modules\\FinancialDocuments\\Views\\quotes\\_proforma_review', [
+                <?= view('App\Modules\FinancialDocuments\Views\quotes\_proforma_review', [
                     'voucher'             => $financialDocument,
                     'client'              => $client ?? null,
                     'agent'               => $agent ?? null,
@@ -86,12 +84,22 @@ $showCta     = ($isDraft && $canEdit) || ($isPending && ($isApprover || $isSuper
                 </div>
 
                 <div class="wf-foot__actions">
-                    <button type="button" class="erp-modal__btn erp-modal__btn--ghost" onclick="closeQuickView()">
-                        <?= lang('FinancialDocuments.labelClose') ?>
-                    </button>
+
+                    <?php if ($showCta): ?>
+                        <button type="button"
+                                class="erp-modal__btn erp-modal__btn--<?= $isDraft ? 'primary' : 'success' ?>"
+                                hx-get="<?= $approvalUrl ?>"
+                                hx-target="#modals-container"
+                                hx-swap="innerHTML"
+                                data-qv-action>
+                            <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
+                            <i class="fas <?= $isDraft ? 'fa-paper-plane' : 'fa-check-double' ?> me-1" aria-hidden="true"></i>
+                            <?= $isDraft ? lang('FinancialDocuments.labelSubmit') : lang('FinancialDocuments.labelApprove') ?>
+                        </button>
+                    <?php endif ?>
 
                     <!-- dropup: the footer sits at the bottom edge of the dialog, so the menu opens upwards -->
-                    <div class="btn-group dropup">
+                    <div class="btn-group dropup d-none d-md-block">
                         <button type="button" class="erp-modal__btn erp-modal__btn--ghost dropdown-toggle"
                                 data-bs-toggle="dropdown" aria-expanded="false"
                                 title="<?= esc(lang('FinancialDocuments.labelAction'), 'attr') ?>">
@@ -99,6 +107,7 @@ $showCta     = ($isDraft && $canEdit) || ($isPending && ($isApprover || $isSuper
                         </button>
                         <ul class="dropdown-menu dropdown-menu-end">
                             <li>
+                
                                 <a class="dropdown-item" href="<?= url_to('quote-show', $financialDocument->hash_id) ?>">
                                     <i class="fas fa-external-link-alt me-2" aria-hidden="true"></i><?= lang('FinancialDocuments.labelShow') ?>
                                 </a>
@@ -120,24 +129,24 @@ $showCta     = ($isDraft && $canEdit) || ($isPending && ($isApprover || $isSuper
                         </ul>
                     </div>
 
-                    <?php if ($showCta): ?>
-                        <button type="button"
-                                class="erp-modal__btn erp-modal__btn--<?= $isDraft ? 'primary' : 'success' ?>"
-                                hx-get="<?= $approvalUrl ?>"
-                                hx-target="#modals-container"
-                                hx-swap="innerHTML"
-                                data-qv-action>
-                            <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
-                            <i class="fas <?= $isDraft ? 'fa-paper-plane' : 'fa-check-double' ?> me-1" aria-hidden="true"></i>
-                            <?= $isDraft ? lang('FinancialDocuments.labelSubmitForApproval') : lang('FinancialDocuments.labelApprove') ?>
-                        </button>
-                    <?php endif ?>
+                    <button type="button" class="erp-modal__btn erp-modal__btn--ghost" onclick="closeQuickView()">
+                        <?= lang('FinancialDocuments.labelClose') ?>
+                    </button>
+
                 </div>
             </div>
 
         </div>
     </div>
 </div>
+
+<style>
+#quickview-modal .modal-body {
+    max-height: 70vh;
+    overflow-y: auto;
+}
+</style>
+
 
 <script>
 
