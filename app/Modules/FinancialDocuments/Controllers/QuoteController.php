@@ -1130,8 +1130,6 @@ class QuoteController extends AdminController
             return $this->response->setJSON(["error" => "Not authorized"]);
         }
 
-        sleep(10);
-
         // Get quote details
         $details = $this->quoteService->getQuoteDetailsById($voucherId);
         $voucher = $details["quote"];
