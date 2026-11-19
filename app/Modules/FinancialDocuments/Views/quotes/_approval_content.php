@@ -46,9 +46,6 @@ $isDraft = $voucher->approval_status === 'draft';
         </div>
 
         <div class="wf-foot__actions">
-            <button type="button" class="erp-modal__btn erp-modal__btn--ghost" onclick="closeModal()">
-                <?= lang('FinancialDocuments.labelClose') ?>
-            </button>
 
             <?php if ($isDraft): ?>
                 <button type="submit" class="erp-modal__btn erp-modal__btn--primary" id="approval-submit">
@@ -60,9 +57,14 @@ $isDraft = $voucher->approval_status === 'draft';
                 <button type="submit" class="erp-modal__btn erp-modal__btn--success" id="approval-submit">
                     <span id="approval-submit-indicator" class="htmx-indicator spinner-border spinner-border-sm me-1 d-none" role="status"></span>
                     <i class="fas fa-check-double me-1" aria-hidden="true"></i>
-                    <?= lang('FinancialDocuments.labelApproveProforma') ?>
+                    <?= lang('FinancialDocuments.labelApprove') ?>
                 </button>
             <?php endif ?>
+
+            <button type="button" class="erp-modal__btn erp-modal__btn--ghost" onclick="closeModal()">
+                <?= lang('FinancialDocuments.labelClose') ?>
+            </button>
+
         </div>
     </div>
 </form>
