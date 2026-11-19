@@ -333,11 +333,11 @@ $this->extend('master');
         const quickViewAction = `<button class="dropdown-item lv-quick-view-btn" type="button" data-leave-quickview-url="${escapeLeaveHtml(row.urls.quickView)}">${escapeLeaveHtml(leaveListLabels.quickView)}</button>`;
         const items = [
             quickViewAction,
-            `<a class="dropdown-item" href="${escapeLeaveHtml(row.urls.show)}">${escapeLeaveHtml(leaveListLabels.showRequest)}</a>`,
+            `<a class="dropdown-item" href="${escapeLeaveHtml(row.urls.show)}">${escapeLeaveHtml(leaveListLabels.show || leaveListLabels.showRequest)}</a>`,
         ];
 
         if (row.canEditDraft) {
-            items.push(modalAction(leaveListLabels.request, row.urls.request));
+            items.push(modalAction(leaveListLabels.submit || leaveListLabels.request, row.urls.request));
             items.push(modalAction(leaveListLabels.edit, row.urls.edit));
         }
         if (row.canApproveReject) {

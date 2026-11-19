@@ -407,6 +407,12 @@ class LeavesController extends AdminController
 
         $ownLeaves = $this->leavesModel->getByEmployee($employee->id);
         $leaveTypeNames = [];
+        foreach ($this->leaveTypeModel->withDeleted()->findAll() as $lt) {
+            $ltId = (int) ($lt->id ?? 0);
+            if ($ltId > 0 && ! empty($lt->name)) {
+                $leaveTypeNames[$ltId] = (string) $lt->name;
+            }
+        }
         if (
             $user->inGroup(LeaveConstants::GROUP_GENERAL_MANAGER)
             || $user->can(LeaveConstants::PERMISSION_ALL_ACCESS)
@@ -486,9 +492,10 @@ class LeavesController extends AdminController
             $canEditDraft = $isOwn && $status === LeaveConstants::STATUS_DRAFT;
             $hash = (string) $leaveItem->hash_id;
 
+            $typeId = (int) ($leaveItem->leave_type_id ?? $leaveItem->leave_type ?? 0);
             $leaveTypeLabel = trim((string) ($leaveItem->leave_type_name ?? ''));
-            if ($leaveTypeLabel === '') {
-                $leaveTypeLabel = $leaveTypeNames[(int) ($leaveItem->leave_type_id ?? 0)] ?? '';
+            if ($leaveTypeLabel === '' && $typeId > 0 && isset($leaveTypeNames[$typeId])) {
+                $leaveTypeLabel = $leaveTypeNames[$typeId];
             }
 
             $rows[] = [
@@ -496,7 +503,7 @@ class LeavesController extends AdminController
                 'employeeName' => $leaveItem->_display_name ?: 'N/A',
                 'phone' => trim((string) $leaveItem->_display_phone) !== '' ? '+251 ' . $leaveItem->_display_phone : '',
                 'leaveType' => $leaveTypeLabel !== '' ? $leaveTypeLabel : 'N/A',
-                'leaveTypeId' => (int) ($leaveItem->leave_type_id ?? 0),
+                'leaveTypeId' => $typeId,
                 'requestedAt' => $leaveItem->submitted_at ?? '',
                 'startDate' => $leaveItem->start_date ?? '',
                 'endDate' => $leaveItem->end_date ?? '',

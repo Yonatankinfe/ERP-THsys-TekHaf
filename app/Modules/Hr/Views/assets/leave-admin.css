@@ -117,9 +117,9 @@
 .lv-heatmap-legend span:last-child { margin-left: 3px; }
 .lv-heatmap-legend i { width: 11px; height: 11px; border-radius: 3px; }
 .lv-heatmap-legend .lv-heat-1 { background: #d8eafa; }
-.lv-heatmap-legend .lv-heat-2 { background: #b4d5f0; }
-.lv-heatmap-legend .lv-heat-3 { background: #83b7e1; }
-.lv-heatmap-legend .lv-heat-4 { background: #5596cc; }
+.lv-heatmap-legend .lv-heat-2 { background: #34d399; }
+.lv-heatmap-legend .lv-heat-3 { background: #059669; }
+.lv-heatmap-legend .lv-heat-4 { background: #065f46; }
 .lv-overview-calendar-tabs { display: flex; flex-wrap: wrap; gap: 0 8px; margin: 0; padding: 0 17px; border-bottom: 1px solid var(--erp-border); }
 .lv-overview-calendar-tabs .nav-item { margin-bottom: -1px; }
 .lv-overview-calendar-tabs .nav-link { display: inline-flex; align-items: center; gap: .45rem; min-height: 43px; padding: 8px 10px 9px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; color: var(--erp-text-muted); background: transparent; font-size: .8125rem; font-weight: 500; }
@@ -127,11 +127,11 @@
 .lv-overview-calendar-tabs .nav-link.active { border-color: var(--erp-primary); color: var(--erp-text); font-weight: 600; }
 .lv-overview-calendar-tabs .nav-link svg { width: 15px; height: 15px; }
 .lv-overview-calendar-content { min-width: 0; padding: 16px 20px 20px; }
-.lv-overview-heatmap-legend i { width: 12px; height: 12px; border-radius: 3px; background: var(--erp-surface-variant); }
-.lv-overview-heatmap-legend i[data-level="1"] { background: color-mix(in srgb, var(--erp-primary) 20%, var(--erp-surface)); }
-.lv-overview-heatmap-legend i[data-level="2"] { background: color-mix(in srgb, var(--erp-primary) 38%, var(--erp-surface)); }
-.lv-overview-heatmap-legend i[data-level="3"] { background: color-mix(in srgb, var(--erp-primary) 58%, var(--erp-surface)); }
-.lv-overview-heatmap-legend i[data-level="4"] { background: var(--erp-primary); }
+.lv-overview-heatmap-legend i { width: 13px; height: 13px; border-radius: 3px; background: var(--erp-surface-variant); }
+.lv-overview-heatmap-legend i[data-level="1"] { background: #a7f3d0; }
+.lv-overview-heatmap-legend i[data-level="2"] { background: #34d399; }
+.lv-overview-heatmap-legend i[data-level="3"] { background: #059669; }
+.lv-overview-heatmap-legend i[data-level="4"] { background: #065f46; }
 .lv-overview-heatmap-legend i[data-level="0"] { background: var(--erp-surface-variant); }
 .lv-overview-leave-calendar { padding-top: 1rem; }
 .lv-overview-leave-calendar .lv-leave-calendar-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; margin-bottom: 1rem; }
@@ -198,22 +198,22 @@
 .lv-overview-heatmap-legend { display: flex; align-items: center; gap: 4px; color: var(--erp-text-muted); font-size: .6875rem; white-space: nowrap; }
 .lv-overview-heatmap-legend i { display: block; }
 .lv-overview-heatmap-scroll { overflow-x: auto; padding: 12px 0; }
-.lv-overview-heatmap-grid { min-width: 840px; }
-.lv-overview-heatmap-layout { display: flex; min-width: 840px; align-items: flex-start; gap: 8px; padding: 2px 0 5px; }
+.lv-overview-heatmap-grid { min-width: 980px; }
+.lv-overview-heatmap-layout { display: flex; min-width: 980px; align-items: flex-start; gap: 10px; padding: 2px 0 5px; }
 .lv-overview-heatmap-weekdays,
-.lv-overview-heatmap-week { display: grid; grid-template-rows: 14px repeat(7, 10px); gap: 3px; }
-.lv-overview-heatmap-weekdays { width: 28px; padding-top: 17px; color: var(--erp-text-muted); font-size: .6875rem; line-height: 10px; }
-.lv-overview-heatmap-weeks { display: flex; gap: 3px; }
-.lv-overview-heatmap-week { flex: 0 0 10px; }
-.lv-overview-heatmap-month { overflow: visible; color: var(--erp-text-muted); font-size: .6875rem; line-height: 14px; white-space: nowrap; }
-.lv-overview-heatmap-cell { display: block; width: 10px; height: 10px; padding: 0; border: 0; border-radius: 3px; background: var(--erp-surface-variant); cursor: pointer; }
-.lv-overview-heatmap-cell[data-level="1"] { background: color-mix(in srgb, var(--erp-primary) 20%, var(--erp-surface)); }
-.lv-overview-heatmap-cell[data-level="2"] { background: color-mix(in srgb, var(--erp-primary) 38%, var(--erp-surface)); }
-.lv-overview-heatmap-cell[data-level="3"] { background: color-mix(in srgb, var(--erp-primary) 58%, var(--erp-surface)); }
-.lv-overview-heatmap-cell[data-level="4"] { background: var(--erp-primary); }
+.lv-overview-heatmap-week { display: grid; grid-template-rows: 16px repeat(7, 13px); gap: 4px; }
+.lv-overview-heatmap-weekdays { width: 30px; padding-top: 17px; color: var(--erp-text-muted); font-size: .6875rem; line-height: 13px; }
+.lv-overview-heatmap-weeks { display: flex; gap: 4px; }
+.lv-overview-heatmap-week { flex: 0 0 13px; }
+.lv-overview-heatmap-month { overflow: visible; color: var(--erp-text-muted); font-size: .6875rem; line-height: 16px; white-space: nowrap; }
+.lv-overview-heatmap-cell { display: block; width: 13px; height: 13px; padding: 0; border: 0; border-radius: 3px; background: var(--erp-surface-variant); cursor: pointer; }
+.lv-overview-heatmap-cell[data-level="1"] { background: #a7f3d0; }
+.lv-overview-heatmap-cell[data-level="2"] { background: #34d399; }
+.lv-overview-heatmap-cell[data-level="3"] { background: #059669; }
+.lv-overview-heatmap-cell[data-level="4"] { background: #065f46; }
 .lv-overview-heatmap-cell:hover,
 .lv-overview-heatmap-cell:focus-visible,
-.lv-overview-heatmap-cell[data-selected="true"] { outline: 2px solid var(--erp-primary); outline-offset: 1px; }
+.lv-overview-heatmap-cell[data-selected="true"] { outline: 2px solid #059669; outline-offset: 1px; }
 .lv-overview-heatmap-details { display: grid; gap: 8px; margin-top: 12px; padding: 12px 0; border: 0; color: var(--erp-text-muted); font-size: .875rem; }
 .lv-overview-heatmap-details-head { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 5px 12px; }
 .lv-overview-heatmap-details-head strong { color: var(--erp-text); font-weight: 600; }

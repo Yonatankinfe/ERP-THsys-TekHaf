@@ -1,7 +1,7 @@
 <div id="modal-backdrop" class="modal-backdrop fade" style="display:block;"></div>
 
 <div class="modal fade lv-application-modal" id="modal" style="display:block;">
-    <div class="modal-dialog modal-xl modal-dialog-centered">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
 
         <form id="rejectForm"
               hx-post="<?= $adminLink . 'edit-request/' . esc($leave->hash_id) ?>"
@@ -175,7 +175,7 @@
                              role="tabpanel" aria-labelledby="reason-tab" tabindex="0">
                             <div class="col-md-12">
                                 <label for="reason"><?= lang('Hr.reason') ?></label>
-                                <textarea class="form-control" id="reason" name="reason"><?= old('reason', $leave->reason ?? '') ?></textarea>
+                                <textarea class="form-control" id="reason" name="reason" rows="3"><?= old('reason', $leave->reason ?? '') ?></textarea>
                             </div>
                         </div>
                     </div>
@@ -209,9 +209,33 @@
 </div>
 
 <style>
+    .lv-application-modal .modal-dialog {
+        max-width: 860px;
+        margin: 1.75rem auto;
+    }
+    .lv-application-modal .modal-dialog-centered::before {
+        display: none !important;
+        height: 0 !important;
+    }
+    .lv-application-modal form {
+        width: 100%;
+        height: auto !important;
+        min-height: 0 !important;
+    }
     .lv-application-modal .modal-content {
+        height: auto !important;
+        min-height: 0 !important;
         font-family: 'Roboto', 'Segoe UI', Arial, sans-serif;
         font-size: .875rem;
+    }
+    .lv-application-modal .modal-body {
+        flex: 0 0 auto !important;
+        min-height: 0 !important;
+        padding-bottom: 0.75rem;
+    }
+    .lv-application-modal .tab-content,
+    .lv-application-modal .tab-pane {
+        min-height: 0 !important;
     }
     .lv-application-modal .modal-title {
         color: var(--erp-text, #202124);

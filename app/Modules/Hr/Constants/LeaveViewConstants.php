@@ -16,8 +16,10 @@ final class LeaveViewConstants
 
     public const LIST_LABEL_KEYS = [
         'quickView' => 'Hr.quickView',
-        'showRequest' => 'Hr.showRequest',
-        'request' => 'Hr.request',
+        'show' => 'Hr.show',
+        'showRequest' => 'Hr.show',
+        'submit' => 'Hr.submit',
+        'request' => 'Hr.submit',
         'edit' => 'Hr.edit',
         'approve' => 'Hr.approve',
         'backToDraft' => 'Hr.backToDraft',

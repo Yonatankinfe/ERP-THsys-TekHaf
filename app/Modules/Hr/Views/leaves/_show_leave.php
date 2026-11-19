@@ -111,31 +111,6 @@ $fullPageUrl = url_to('leave-show', $leave->hash_id);
 
 <div class="erp-modal__body">
 
-    <!-- Progress (same Odoo chevron stepper as the full leave page) -->
-    <div class="odoo-stepper-wrap lv-qv-stepper-wrap">
-        <ul class="odoo-stepper flex-nowrap lv-qv-stepper" aria-label="<?= esc(lang('Hr.leaveStatus')) ?>">
-            <li class="step <?= $isDraft ? 'active' : '' ?>"
-                title="<?= esc(lang('Hr.statusDraft')) ?> · <?= esc($fmtDate($leave->created_at ?? null)) ?>">
-                <?= lang('Hr.statusDraft') ?>
-            </li>
-            <li class="step <?= $isPending ? 'active' : '' ?>"
-                title="<?= esc(lang('Hr.pending')) ?> · <?= esc($fmtDate($leave->submitted_at ?? null)) ?>">
-                <?= lang('Hr.pending') ?>
-            </li>
-            <?php if ($isApproved): ?>
-                <li class="step active" title="<?= esc(lang('Hr.approved')) ?> · <?= esc($fmtDate($leave->approved_at ?? null)) ?>">
-                    <?= lang('Hr.approved') ?>
-                </li>
-            <?php elseif ($isRejected): ?>
-                <li class="step rejected" title="<?= esc(lang('Hr.rejected')) ?> · <?= esc($fmtDate($leave->rejected_at ?? null)) ?>">
-                    <?= lang('Hr.rejected') ?>
-                </li>
-            <?php else: ?>
-                <li class="step"><?= lang('Hr.approvalOrReject') ?></li>
-            <?php endif; ?>
-        </ul>
-    </div>
-
     <!-- Details -->
     <section class="lv-qv-section" aria-labelledby="lv-qv-details-title">
         <div class="lv-qv-section-head">
@@ -215,7 +190,7 @@ $fullPageUrl = url_to('leave-show', $leave->hash_id);
                     <span class="lv-qv-count"><?= count($activities) ?></span>
                 <?php endif; ?>
             </span>
-            <a href="<?= $fullPageUrl ?>" class="lv-qv-link"><?= lang('Hr.showRequest') ?></a>
+            <a href="<?= $fullPageUrl ?>" class="lv-qv-link"><?= lang('Hr.show') ?></a>
         </div>
 
         <?php if ($recentActivities === []): ?>
@@ -256,45 +231,47 @@ $fullPageUrl = url_to('leave-show', $leave->hash_id);
     </section>
 </div>
 
+<?php
+$actionItems = [];
+if (! empty($canRequest)) {
+    $actionItems[] = '<button type="button" class="dropdown-item d-flex align-items-center gap-2" onclick="openLeaveModalFromQuickView(\'' . esc($adminLink . 'request-approvalfrom/' . $leave->hash_id, 'js') . '\')"><i data-lucide="send" style="width:16px;height:16px;"></i>' . lang('Hr.submit') . '</button>';
+}
+if (! empty($canEdit)) {
+    $actionItems[] = '<button type="button" class="dropdown-item d-flex align-items-center gap-2" onclick="openLeaveModalFromQuickView(\'' . esc($adminLink . 'editLeave/' . $leave->hash_id, 'js') . '\')"><i data-lucide="pencil" style="width:16px;height:16px;"></i>' . lang('Hr.edit') . '</button>';
+}
+if (! empty($canApproveReject)) {
+    $actionItems[] = '<button type="button" class="dropdown-item text-success d-flex align-items-center gap-2" onclick="openLeaveModalFromQuickView(\'' . esc($adminLink . 'approvalform/' . $leave->hash_id, 'js') . '\')"><i data-lucide="check" style="width:16px;height:16px;"></i>' . lang('Hr.approve') . '</button>';
+}
+if (! empty($canBackToDraft)) {
+    $actionItems[] = '<button type="button" class="dropdown-item text-warning d-flex align-items-center gap-2" onclick="openLeaveModalFromQuickView(\'' . esc($adminLink . 'backtodraftform/' . $leave->hash_id, 'js') . '\')"><i data-lucide="undo-2" style="width:16px;height:16px;"></i>' . lang('Hr.backToDraft') . '</button>';
+}
+if (! empty($canApproveReject)) {
+    $actionItems[] = '<button type="button" class="dropdown-item text-danger d-flex align-items-center gap-2" onclick="openLeaveModalFromQuickView(\'' . esc(url_to('leave-rejectedform', $leave->hash_id), 'js') . '\')"><i data-lucide="x" style="width:16px;height:16px;"></i>' . lang('Hr.reject') . '</button>';
+}
+?>
+
 <div class="erp-modal__foot lv-qv-foot">
-    <div class="lv-qv-foot-actions">
-        <?php if (! empty($canRequest)): ?>
-            <button type="button" class="erp-modal__btn erp-modal__btn--primary"
-                    onclick="openLeaveModalFromQuickView('<?= esc($adminLink . 'request-approvalfrom/' . $leave->hash_id, 'js') ?>')">
-                <i data-lucide="send"></i><?= lang('Hr.request') ?>
-            </button>
-        <?php endif; ?>
-
-        <?php if (! empty($canEdit)): ?>
-            <button type="button" class="erp-modal__btn erp-modal__btn--ghost"
-                    onclick="openLeaveModalFromQuickView('<?= esc($adminLink . 'editLeave/' . $leave->hash_id, 'js') ?>')">
-                <i data-lucide="pencil"></i><?= lang('Hr.edit') ?>
-            </button>
-        <?php endif; ?>
-    </div>
-
-    <div class="lv-qv-foot-right">
-        <?php if (! empty($canApproveReject)): ?>
-            <button type="button" class="erp-modal__btn erp-modal__btn--success"
-                    onclick="openLeaveModalFromQuickView('<?= esc($adminLink . 'approvalform/' . $leave->hash_id, 'js') ?>')">
-                <i data-lucide="check"></i><?= lang('Hr.approve') ?>
-            </button>
-            <button type="button" class="erp-modal__btn erp-modal__btn--danger"
-                    onclick="openLeaveModalFromQuickView('<?= esc(url_to('leave-rejectedform', $leave->hash_id), 'js') ?>')">
-                <i data-lucide="x"></i><?= lang('Hr.reject') ?>
-            </button>
-        <?php endif; ?>
-
-        <?php if (! empty($canBackToDraft)): ?>
-            <button type="button" class="erp-modal__btn erp-modal__btn--ghost"
-                    onclick="openLeaveModalFromQuickView('<?= esc($adminLink . 'backtodraftform/' . $leave->hash_id, 'js') ?>')">
-                <i data-lucide="undo-2"></i><?= lang('Hr.backToDraft') ?>
-            </button>
-        <?php endif; ?>
-
+    <div class="lv-qv-foot-right d-flex align-items-center justify-content-end gap-2 w-100">
         <a href="<?= $fullPageUrl ?>" class="erp-modal__btn erp-modal__btn--ghost">
-            <i data-lucide="external-link"></i><?= lang('Hr.showRequest') ?>
+            <i data-lucide="external-link"></i><?= lang('Hr.show') ?>
         </a>
+
+        <?php if (! empty($actionItems)): ?>
+            <div class="dropdown lv-qv-dropdown">
+                <button type="button" class="erp-modal__btn erp-modal__btn--primary dropdown-toggle" data-bs-toggle="dropdown" data-bs-strategy="fixed" aria-expanded="false">
+                    <i data-lucide="sliders-horizontal"></i>Action
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                    <?php foreach ($actionItems as $idx => $itemHtml): ?>
+                        <?php if ($idx > 0): ?>
+                            <li><hr class="dropdown-divider mx-2 my-1"></li>
+                        <?php endif; ?>
+                        <li><?= $itemHtml ?></li>
+                    <?php endforeach; ?>
+                </ul>
+            </div>
+        <?php endif; ?>
+
         <button type="button" class="erp-modal__btn erp-modal__btn--ghost" data-bs-dismiss="modal">
             <?= lang('Hr.cancel') ?>
         </button>
@@ -305,16 +282,6 @@ $fullPageUrl = url_to('leave-show', $leave->hash_id);
     .lv-qv-badge { font-size: .72rem; padding: 3px 10px; font-weight: 500; }
     .lv-qv-sep { color: var(--erp-text-disabled); margin: 0 .15rem; }
     .lv-qv-ref { font-variant-numeric: tabular-nums; }
-
-    .lv-qv-stepper-wrap { margin-bottom: .25rem; }
-    .lv-qv-stepper { width: 100%; min-width: 0; }
-    .lv-qv-stepper .step {
-        flex: 1 1 0;
-        min-width: 0;
-        justify-content: center;
-        font-family: inherit;
-        font-size: .8125rem;
-    }
 
     .lv-qv-section-head {
         display: flex;
@@ -411,21 +378,45 @@ $fullPageUrl = url_to('leave-show', $leave->hash_id);
     .lv-qv-empty svg { width: 15px; height: 15px; }
 
     .lv-qv-foot { flex-wrap: wrap; }
-    .lv-qv-foot-actions { display: flex; flex-wrap: wrap; gap: .625rem; margin-right: auto; }
-    .lv-qv-foot-right { display: flex; flex-wrap: wrap; gap: .625rem; margin-left: auto; }
+    .lv-qv-foot-right { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .625rem; width: 100%; }
     .lv-qv-foot .erp-modal__btn svg { width: 15px; height: 15px; }
+
+    .lv-qv-dropdown {
+        display: inline-flex;
+        vertical-align: middle;
+    }
+    .lv-qv-dropdown .erp-modal__btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.4375rem;
+        min-height: 40px;
+        width: 100%;
+    }
 
     @media (max-width: 575.98px) {
         #leave-quickview-modal.erp-modal .modal-content { max-height: none; }
         .lv-qv-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
         .lv-qv-grid .erp-deflist__row dd { text-align: left; }
-        .lv-qv-stepper { width: max-content; min-width: 100%; }
-        .lv-qv-stepper .step { flex: 0 0 auto; min-width: 6.5rem; font-size: .75rem; }
-        .lv-qv-stepper .step:first-child { padding-left: .75rem; }
         .lv-qv-foot { flex-direction: column; align-items: stretch; }
-        .lv-qv-foot-actions { margin-right: 0; }
-        .lv-qv-foot-right { margin-left: 0; }
-        .lv-qv-foot .erp-modal__btn { justify-content: center; }
+        .lv-qv-foot-right { flex-direction: column; align-items: stretch; width: 100%; gap: .5rem; }
+        .lv-qv-foot-right > a,
+        .lv-qv-foot-right > button,
+        .lv-qv-foot-right > .lv-qv-dropdown {
+            width: 100%;
+            display: flex;
+        }
+        .lv-qv-foot-right .lv-qv-dropdown .erp-modal__btn {
+            width: 100%;
+            justify-content: center;
+        }
+        .lv-qv-foot-right .lv-qv-dropdown .dropdown-menu {
+            width: 100%;
+        }
+        .lv-qv-foot .erp-modal__btn {
+            justify-content: center;
+            width: 100%;
+        }
     }
 </style>
 
