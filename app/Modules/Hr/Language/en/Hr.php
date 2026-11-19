@@ -757,7 +757,7 @@ return [
 
     // Leave request show page and activity history
     'leaveRequest'         => 'Leave request',
-    'showRequest'          => 'Show request',
+    'showRequest'          => 'Show',
     'quickView'            => 'Quick view',
     'leaveRequestSubtitle' => 'Review the leave details and approval progress.',
     'justNow'              => 'Just now',

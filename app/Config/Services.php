@@ -394,4 +394,13 @@ class Services extends BaseService
 
         return new \App\Modules\Tire\Services\TireAssignmentService();
     }
+
+    public static function tireDailyCheckService($getShared = true)
+    {
+        if ($getShared) {
+            return static::getSharedInstance('tireDailyCheckService');
+        }
+
+        return new \App\Modules\Tire\Services\TireDailyCheckService();
+    }
 }

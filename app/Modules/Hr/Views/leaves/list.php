@@ -38,10 +38,10 @@ $this->extend('master');
                           auth()->user()->inGroup($leaveConstant('GROUP_GENERAL_MANAGER')) ||
                           auth()->user()->inGroup($leaveConstant('GROUP_HR_OFFICER'))): ?>
                     <a href="<?= $adminLink . 'addLeaveBalance/' ?>" class="erp-btn erp-btn--ghost"><?= lang('Hr.manageBalance') ?></a>
-                    <a href="<?= $adminLink . 'show/' ?>" class="erp-btn erp-btn--ghost"><?= lang('Hr.overview') ?></a>
                     <a href="<?= $adminLink . 'requestLeaveBalance' ?>" class="erp-btn erp-btn--ghost"><?= lang('Hr.renewal') ?></a>
-                <?php elseif (auth()->user()->can($leaveConstant('PERMISSION_ALL_ACCESS'))): ?>
                     <a href="<?= $adminLink . 'show/' ?>" class="erp-btn erp-btn--ghost"><?= lang('Hr.overview') ?></a>
+                <?php elseif (auth()->user()->can($leaveConstant('PERMISSION_ALL_ACCESS'))): ?>
+                   
                 <?php endif; ?>
             </div>
         </div>
@@ -333,11 +333,11 @@ $this->extend('master');
         const quickViewAction = `<button class="dropdown-item lv-quick-view-btn" type="button" data-leave-quickview-url="${escapeLeaveHtml(row.urls.quickView)}">${escapeLeaveHtml(leaveListLabels.quickView)}</button>`;
         const items = [
             quickViewAction,
-            `<a class="dropdown-item" href="${escapeLeaveHtml(row.urls.show)}">${escapeLeaveHtml(leaveListLabels.showRequest)}</a>`,
+            `<a class="dropdown-item" href="${escapeLeaveHtml(row.urls.show)}">${escapeLeaveHtml(leaveListLabels.show || leaveListLabels.showRequest)}</a>`,
         ];
 
         if (row.canEditDraft) {
-            items.push(modalAction(leaveListLabels.request, row.urls.request));
+            items.push(modalAction(leaveListLabels.submit || leaveListLabels.request, row.urls.request));
             items.push(modalAction(leaveListLabels.edit, row.urls.edit));
         }
         if (row.canApproveReject) {

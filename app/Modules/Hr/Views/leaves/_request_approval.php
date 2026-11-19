@@ -10,7 +10,7 @@
         hx-indicator="#loading-spinner">
         <div class="modal-content">
             <div class="modal-header border-0">
-                <h5 class="modal-title" id="approveModalLabel"><?= lang('Hr.approve') ?></h5>
+                <h5 class="modal-title" id="approveModalLabel"><?= lang('Hr.submit') ?></h5>
                 <button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" data-bs-dismiss="modal" aria-label="<?= lang('Branches.close') ?>" onclick="closeModal()"></button>
             </div>
             <div class="modal-body">
@@ -22,7 +22,7 @@
             <div class="modal-footer border-0">
                 <button type="submit" id="deleteBtn" class="btn btn-primary rounded-pill">
                     <span id="loading-spinner" class="spinner-border spinner-border-sm me-2" style="display:none;"></span>
-                    <?= lang('Hr.request') ?>
+                    <?= lang('Hr.submit') ?>
                 </button>
                 <button type="button" class="btn btn-light rounded-pill" onclick="closeModal()">
                     <?= lang('Branches.cancel') ?>

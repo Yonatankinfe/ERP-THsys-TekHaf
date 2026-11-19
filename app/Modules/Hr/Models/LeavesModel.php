@@ -86,7 +86,10 @@ class LeavesModel extends Model
      */
     public function getByEmployee($employeeId): array
     {
-        return $this->where('employee_id', $employeeId)->findAll();
+        return $this->select('leaves.*, leave_types.name as leave_type_name')
+            ->join('leave_types', 'leave_types.id = leaves.leave_type_id', 'left')
+            ->where('leaves.employee_id', $employeeId)
+            ->findAll();
     }
 
     /**

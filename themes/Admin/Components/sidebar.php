@@ -148,6 +148,7 @@ $canSeeTirePolicy    = $canSee('tirepolicy.view', 'tirepolicy.edit', 'tirepolicy
 $canSeeTireMaster    = $canSee('tiremaster.view');
 $canSeeTireAssignments = $canSee('tireassignment.view', 'tireassignment.create', 'tireassignment.remove', 'tireassignment.reassign');
 $canSeeTireVehicleCard = $canSee('tirevehiclecard.view');
+$canSeeTireDailyChecks = $canSee('tire.dailycheck.view', 'tire.dailycheck.create', 'tire.dailycheck.edit', 'tire.dailycheck.submit', 'tire.dailycheck.request');
 $canSeeCrm           = $canSee('clients.list');
 $canSeeHr            = $canSee('employees.list', 'leaves.list', 'jobs.view');
 $canSeePayroll       = $canSee('payroll.view', 'payroll.list', 'loans.view');
@@ -195,8 +196,11 @@ $canSeeReports       = $canSee(
         </li>
     </ul>
 
-    <?php if ($canSeeTireMaster || $canSeeTireAssignments || $canSeeTireVehicleCard): ?>
+
+    <?php if ($canSeeTireMaster || $canSeeTireAssignments || $canSeeTireVehicleCard || $canSeeTireDailyChecks): ?>
     <ul class="nav flex-column px-0 d-none">
+
+
         <li class="nav-item">
             <a class="nav-link <?= is_active_url(['tires']) ? 'active' : '' ?>" data-bs-toggle="collapse" href="#tiresGroup" role="button" aria-expanded="<?= is_active_collapse(['tires']) ? 'true' : 'false' ?>" aria-controls="tiresGroup">
                 <i class="fas fa-truck" aria-hidden="true"></i> <span>Tires <i class="fas fa-angle-down float-end"></i></span>
@@ -210,6 +214,7 @@ $canSeeReports       = $canSee(
                     </li><?php endif; ?>
                     <?php if ($canSeeTireAssignments): ?><li class="nav-item"><a class="nav-link <?= is_active_url(['tires/assignments']) ? 'active' : '' ?>" href="<?= url_to('tire-assignment-list') ?>"><span>Tire Assignments</span></a></li><?php endif; ?>
                     <?php if ($canSeeTireVehicleCard): ?><li class="nav-item"><a class="nav-link <?= is_active_url(['tires/vehicle-card', 'vehicles']) ? 'active' : '' ?>" href="<?= url_to('tire-vehicle-card') ?>"><span>Vehicle Tire Card</span></a></li><?php endif; ?>
+                    <?php if ($canSeeTireDailyChecks): ?><li class="nav-item"><a class="nav-link <?= is_active_url(['tires/daily-checks']) ? 'active' : '' ?>" href="<?= url_to('tire-daily-check-list') ?>"><span>Driver Daily Check</span></a></li><?php endif; ?>
                 </ul>
             </div>
         </li>

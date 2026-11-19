@@ -31,6 +31,12 @@ final class TireViews
     public const TIRE_VEHICLE_CARD_QUICK_VIEW = 'App\\Modules\\Tire\\Views\\vehicle_tire_card\\_quick_view';
     public const TIRE_ACTIVITY_LIST = 'App\\Modules\\Tire\\Views\\tire_activity\\list';
 
+    /** Driver daily check pages. */
+    public const TIRE_DAILY_CHECK_LIST        = 'App\\Modules\\Tire\\Views\\daily_check\\list';
+    public const TIRE_DAILY_CHECK_FORM        = 'App\\Modules\\Tire\\Views\\daily_check\\form';
+    public const TIRE_DAILY_CHECK_SHOW        = 'App\\Modules\\Tire\\Views\\daily_check\\show';
+    public const TIRE_DAILY_CHECK_GRID_PARTIAL = 'App\\Modules\\Tire\\Views\\daily_check\\_grid';
+
     /** Base path of the settings partial views. */
     public const PARTIALS = 'App\\Modules\\Tire\\Views\\settings\\partials\\';
 }

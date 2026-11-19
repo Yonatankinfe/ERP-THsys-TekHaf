@@ -635,6 +635,11 @@ class AuthGroups extends BonfireAuthGroups
         "tireactivity.view" => "Can view tire activity history",
         "tireactivity.comment" => "Can add comments to tire activity history",
         "tirevehiclecard.view" => "Can view vehicle tire cards and update current odometer",
+        "tire.dailycheck.view" => "Can view driver daily tire checks",
+        "tire.dailycheck.create" => "Can create driver daily tire checks",
+        "tire.dailycheck.edit" => "Can edit draft driver daily tire checks",
+        "tire.dailycheck.submit" => "Can submit driver daily tire checks",
+        "tire.dailycheck.request" => "Can raise tire requests from a daily check",
         // vehicle identification module related permissions:
         "vehicleidentification.list" =>
             "Can view list of vehicle identification",
@@ -1119,7 +1124,12 @@ class AuthGroups extends BonfireAuthGroups
             "tireassignment.reassign",
             "tireactivity.view",
             "tireactivity.comment",
-            "tirevehiclecard.view"
+            "tirevehiclecard.view",
+            "tire.dailycheck.view",
+            "tire.dailycheck.create",
+            "tire.dailycheck.edit",
+            "tire.dailycheck.submit",
+            "tire.dailycheck.request"
         ],
        
         "admin" => [
@@ -2306,7 +2316,12 @@ class AuthGroups extends BonfireAuthGroups
             "exits.list",
             "exits.view",
             "exits.edit",
-            "exits.create"
+            "exits.create",
+            "tire.dailycheck.view",
+            "tire.dailycheck.create",
+            "tire.dailycheck.edit",
+            "tire.dailycheck.submit",
+            "tire.dailycheck.request"
         ],
         "transport_operation_officer" => [
             "admin.access",
