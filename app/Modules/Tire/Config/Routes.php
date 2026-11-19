@@ -37,6 +37,18 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Tire\Controllers'], stat
     $routes->get('tires/api/vehicles/(:num)/positions', 'TireAssignmentController::vehiclePositions/$1', ['as' => 'tire-vehicle-positions']);
     $routes->get('tires/api/assignable', 'TireAssignmentController::assignableTires', ['as' => 'tire-assignable-tires']);
     $routes->get('tires/api/assignment-validate', 'TireAssignmentController::validateAssignment', ['as' => 'tire-assignment-validate']);
+
+    // Driver Daily Check
+    $routes->get('tires/daily-checks', 'TireDailyCheckController::listing', ['as' => 'tire-daily-check-list']);
+    $routes->get('tires/daily-checks/create', 'TireDailyCheckController::create', ['as' => 'tire-daily-check-create']);
+    $routes->post('tires/daily-checks', 'TireDailyCheckController::store', ['as' => 'tire-daily-check-store', 'filter' => 'csrf']);
+    $routes->get('tires/daily-checks/(:segment)/edit', 'TireDailyCheckController::edit/$1', ['as' => 'tire-daily-check-edit']);
+    $routes->match(['put', 'post'], 'tires/daily-checks/(:segment)', 'TireDailyCheckController::update/$1', ['as' => 'tire-daily-check-update', 'filter' => 'csrf']);
+    $routes->post('tires/daily-checks/(:segment)/submit', 'TireDailyCheckController::submitCheck/$1', ['as' => 'tire-daily-check-submit', 'filter' => 'csrf']);
+    $routes->post('tires/daily-checks/(:segment)/create-requests', 'TireDailyCheckController::createRequests/$1', ['as' => 'tire-daily-check-create-requests', 'filter' => 'csrf']);
+    $routes->get('tires/daily-checks/(:segment)', 'TireDailyCheckController::show/$1', ['as' => 'tire-daily-check-show']);
+    $routes->get('api/vehicles/(:num)/daily-check-grid', 'TireDailyCheckController::grid/$1', ['as' => 'tire-daily-check-grid']);
+
     $routes->get('tires/(:segment)/assignments', 'TireAssignmentController::tireAssignments/$1', ['as' => 'tire-assignments-for-tire']);
     $routes->get('tires/(:segment)/activity', 'TireAssignmentController::tireActivity/$1', ['as' => 'tire-activity-for-tire']);
     $routes->post('tires/(:segment)', 'TireMasterController::update/$1', [

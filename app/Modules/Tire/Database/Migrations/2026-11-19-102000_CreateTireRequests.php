@@ -48,10 +48,11 @@ final class CreateTireRequests extends Migration
         $this->forge->addKey('tire_id', false, false, 'idx_tire_requests_tire');
         $this->forge->addKey('status', false, false, 'idx_tire_requests_status');
         $this->forge->addKey('deleted_at', false, false, 'idx_tire_requests_deleted');
+        // addForeignKey(): (field, table, refField, $onUpdate, $onDelete)
         $this->forge->addForeignKey('vehicle_id', 'vehicles', 'id', 'RESTRICT', 'RESTRICT', 'fk_tire_requests_vehicle');
-        $this->forge->addForeignKey('position_id', 'tire_positions', 'id', 'SET NULL', 'RESTRICT', 'fk_tire_requests_position');
-        $this->forge->addForeignKey('tire_id', 'tires', 'id', 'SET NULL', 'RESTRICT', 'fk_tire_requests_tire');
-        $this->forge->addForeignKey('daily_check_id', 'tire_daily_checks', 'id', 'SET NULL', 'RESTRICT', 'fk_tire_requests_check');
+        $this->forge->addForeignKey('position_id', 'tire_positions', 'id', 'RESTRICT', 'SET NULL', 'fk_tire_requests_position');
+        $this->forge->addForeignKey('tire_id', 'tires', 'id', 'RESTRICT', 'SET NULL', 'fk_tire_requests_tire');
+        $this->forge->addForeignKey('daily_check_id', 'tire_daily_checks', 'id', 'RESTRICT', 'SET NULL', 'fk_tire_requests_check');
         $this->forge->createTable('tire_requests', true, ['ENGINE' => 'InnoDB', 'CHARSET' => 'utf8mb4', 'COLLATE' => 'utf8mb4_general_ci']);
     }
 

@@ -59,9 +59,10 @@ final class CreateTireDailyChecks extends Migration
         $this->forge->addKey('check_date', false, false, 'idx_tdc_check_date');
         $this->forge->addKey('deleted_at', false, false, 'idx_tdc_deleted');
         $this->forge->addForeignKey('vehicle_id', 'vehicles', 'id', 'RESTRICT', 'RESTRICT', 'fk_tdc_vehicle');
-        $this->forge->addForeignKey('trailer_id', 'vehicles', 'id', 'SET NULL', 'RESTRICT', 'fk_tdc_trailer');
-        $this->forge->addForeignKey('driver_employee_id', 'employees', 'id', 'SET NULL', 'CASCADE', 'fk_tdc_driver_employee');
-        $this->forge->addForeignKey('driver_user_id', 'users', 'id', 'SET NULL', 'CASCADE', 'fk_tdc_driver_user');
+        // addForeignKey(): (field, table, refField, $onUpdate, $onDelete)
+        $this->forge->addForeignKey('trailer_id', 'vehicles', 'id', 'RESTRICT', 'SET NULL', 'fk_tdc_trailer');
+        $this->forge->addForeignKey('driver_employee_id', 'employees', 'id', 'CASCADE', 'SET NULL', 'fk_tdc_driver_employee');
+        $this->forge->addForeignKey('driver_user_id', 'users', 'id', 'CASCADE', 'SET NULL', 'fk_tdc_driver_user');
         $this->forge->createTable('tire_daily_checks', true, ['ENGINE' => 'InnoDB', 'CHARSET' => 'utf8mb4', 'COLLATE' => 'utf8mb4_general_ci']);
 
         if ($this->db->tableExists('tire_daily_check_items')) {
@@ -100,10 +101,11 @@ final class CreateTireDailyChecks extends Migration
         $this->forge->addKey('tire_id', false, false, 'idx_tdc_item_tire');
         $this->forge->addKey('flag_status', false, false, 'idx_tdc_item_flag');
         $this->forge->addKey('daily_check_id', false, false, 'idx_tdc_item_check');
-        $this->forge->addForeignKey('daily_check_id', 'tire_daily_checks', 'id', 'CASCADE', 'RESTRICT', 'fk_tdc_item_check');
+        // addForeignKey(): (field, table, refField, $onUpdate, $onDelete)
+        $this->forge->addForeignKey('daily_check_id', 'tire_daily_checks', 'id', 'RESTRICT', 'CASCADE', 'fk_tdc_item_check');
         $this->forge->addForeignKey('position_id', 'tire_positions', 'id', 'RESTRICT', 'RESTRICT', 'fk_tdc_item_position');
-        $this->forge->addForeignKey('tire_id', 'tires', 'id', 'SET NULL', 'RESTRICT', 'fk_tdc_item_tire');
-        $this->forge->addForeignKey('assignment_id', 'tire_assignments', 'id', 'SET NULL', 'RESTRICT', 'fk_tdc_item_assignment');
+        $this->forge->addForeignKey('tire_id', 'tires', 'id', 'RESTRICT', 'SET NULL', 'fk_tdc_item_tire');
+        $this->forge->addForeignKey('assignment_id', 'tire_assignments', 'id', 'RESTRICT', 'SET NULL', 'fk_tdc_item_assignment');
         $this->forge->createTable('tire_daily_check_items', true, ['ENGINE' => 'InnoDB', 'CHARSET' => 'utf8mb4', 'COLLATE' => 'utf8mb4_general_ci']);
     }
 

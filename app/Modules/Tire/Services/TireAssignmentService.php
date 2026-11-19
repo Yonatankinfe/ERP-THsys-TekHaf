@@ -247,7 +247,7 @@ class TireAssignmentService
         $positions = $this->sortPositions($positions);
         $occupied = [];
         $assignments = $this->db->table('tire_assignments ta')
-            ->select('ta.position_id, ta.tire_id, t.serial_no')
+            ->select('ta.id AS assignment_id, ta.position_id, ta.tire_id, t.serial_no')
             ->join('tires t', 't.id = ta.tire_id', 'left')
             ->where('ta.status', 'ACTIVE')
             ->where('ta.deleted_at', null)
@@ -261,6 +261,7 @@ class TireAssignmentService
             $occupant = $occupied[(int) $position->id] ?? null;
             $position->is_occupied = $occupant !== null;
             $position->tire_id = $occupant === null ? null : (int) $occupant->tire_id;
+            $position->assignment_id = $occupant === null ? null : (int) $occupant->assignment_id;
             $position->tire_serial_no = $occupant->serial_no ?? null;
         }
 
@@ -1091,7 +1092,7 @@ class TireAssignmentService
     private function assignmentListBuilder()
     {
         $builder = $this->db->table('tire_assignments ta')
-            ->select('ta.*, t.hash_id AS tire_hash_id, t.serial_no, t.barcode, t.condition_status, t.lifecycle_status, t.total_life_km, t.latest_tread_depth, t.latest_pressure_bar, t.long_storage_flag, ts.tire_size, ts.ply_rating, ts.pattern, ts.tube_type, tb.brand_name, v.hash_id AS vehicle_hash_id, v.plate_number, v.brand AS vehicle_brand, v.model AS vehicle_model, v.vehicle_type, v.current_odometer, tp.position_code, tp.axle_type, tp.side')
+            ->select('ta.*, t.hash_id AS tire_hash_id, t.serial_no, t.barcode, t.condition_status, t.lifecycle_status, t.total_life_km, t.latest_tread_depth, t.latest_pressure_bar, t.long_storage_flag, ts.tire_size, ts.ply_rating, ts.pattern, ts.tube_type, ts.standard_pressure, tb.brand_name, v.hash_id AS vehicle_hash_id, v.plate_number, v.brand AS vehicle_brand, v.model AS vehicle_model, v.vehicle_type, v.current_odometer, tp.position_code, tp.axle_type, tp.side')
             ->join('tires t', 't.id = ta.tire_id', 'inner')
             ->join('tire_specifications ts', 'ts.id = COALESCE(t.tire_specification_id, t.tire_type_id)', 'left')
             ->join('tire_brands tb', 'tb.id = t.tire_brand_id', 'left')
