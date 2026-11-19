@@ -1,3 +1,7 @@
+<?php
+/* Return a pending proforma to Draft. Server contract unchanged: same endpoint, same fields, action = return_to_draft. */
+?>
+
 <form id="approval-form"
       method="post"
       hx-post="<?= $adminLink . 'process-approval' ?>"
@@ -26,7 +30,7 @@
             </div>
         </div>
 
-        <?= view('App\Modules\FinancialDocuments\Views\quotes\_proforma_review', [
+        <?= view('App\\Modules\\FinancialDocuments\\Views\\quotes\\_proforma_review', [
             'voucher'             => $voucher,
             'client'              => $client ?? null,
             'agent'               => $agent ?? null,
@@ -45,23 +49,21 @@
         <div id="approval-alerts" class="wf-foot__alerts" role="status" aria-live="polite"></div>
 
         <div class="wf-foot__total">
-            <span class="wf-foot__label"><?= lang('FinancialDocuments.labelInvoiceGrandTotal') ?></span>
+            <span class="wf-foot__label"><?= lang('FinancialDocuments.labelInvoiceGrandTotal') ?><?= ! empty($voucher->currency) ? ' (' . esc($voucher->currency) . ')' : '' ?></span>
             <span class="wf-foot__value"><?= formatDecimal($voucher->grand_total_amount) ?></span>
             <span class="wf-foot__note">Status changes to Draft.</span>
         </div>
 
         <div class="wf-foot__actions">
-
-            <button type="submit" class="erp-modal__btn erp-modal__btn--warning" id="return-to-draft-submit">
-                <span id="return-to-draft-submit-indicator" class="htmx-indicator spinner-border spinner-border-sm me-1 d-none" role="status"></span>
-                <i class="fas fa-rotate-left me-1" aria-hidden="true"></i>
-                <?= lang('FinancialDocuments.labelReturnToDraft') ?>
-            </button>
-
             <button type="button" class="erp-modal__btn erp-modal__btn--ghost" onclick="closeModal()">
                 <?= lang('FinancialDocuments.labelClose') ?>
             </button>
 
+            <button type="submit" class="erp-modal__btn erp-modal__btn--warning" id="return-to-draft-submit">
+                <span id="return-to-draft-submit-indicator" class="htmx-indicator spinner-border spinner-border-sm me-1 d-none" role="status"></span>
+                <i class="fas fa-rotate-left me-1" aria-hidden="true"></i>
+                <?= lang('FinancialDocuments.labelConfirmAndReturnToDraft') ?>
+            </button>
         </div>
     </div>
 </form>

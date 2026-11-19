@@ -9,6 +9,10 @@ $creators_list = $creators_list ?? [];
 $today = $today ?? date('Y-m-d');
 ?>
 
+<?php $this->section('styles') ?>
+<?= load_module_css('FinancialDocuments', 'financialdocuments') ?>
+<?php $this->endSection() ?>
+
 <!-- ======================= Page header ======================= -->
 <div class="erp-page-head mt-3 mb-2">
     <div class="erp-page-head__main">

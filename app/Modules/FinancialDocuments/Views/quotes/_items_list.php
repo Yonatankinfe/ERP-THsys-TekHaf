@@ -6,11 +6,14 @@
  * Styling:  erp.css only (.erp-table-wrap, .erp-table, .erp-totals, .erp-code …)
  *           plus .qt-icon-btn, which show.php defines.
  *
- * !! The original partial was not available when this was written, so the
- * !! property names below are best guesses. Everything the view reads from a
- * !! row goes through $field() with a list of candidate names — rename them in
- * !! the FIELD MAP and nothing else needs to change.
+ * Line items are arrays/objects with: item_id, item_description, quantity, unit_price, line_amount
+ * (the same keys the approval modal reads). The item code comes from ItemModel::getCodeById().
+ * The UoM column only appears when at least one line actually carries a unit.
+ * Everything the view reads from a row goes through $field() with candidate names (FIELD MAP below).
  */
+use App\Modules\Items\Models\ItemModel;
+
+$itemModel = new ItemModel();
 
 $doc   = $financialDocument;
 $items = is_iterable($items ?? null) ? $items : [];
@@ -18,13 +21,13 @@ $items = is_iterable($items ?? null) ? $items : [];
 /* ---- FIELD MAP: first non-empty property wins ---- */
 $map = [
     'id'    => ['item_id', 'id'],
-    'name'  => ['item_name', 'name', 'item_description', 'description', 'title'],
+    'name'  => ['item_description', 'item_name', 'name', 'description', 'title'],
     'code'  => ['item_code', 'code', 'sku'],
     'note'  => ['remarks', 'note', 'specification'],
     'uom'   => ['uom_name', 'uom', 'unit', 'unit_name'],
     'qty'   => ['quantity', 'qty'],
     'price' => ['unit_price', 'price', 'rate'],
-    'total' => ['total_price', 'line_total', 'total', 'amount'],
+    'total' => ['line_amount', 'total_price', 'line_total', 'total', 'amount'],
 ];
 
 $field = static function ($row, string $key) use ($map) {
@@ -36,6 +39,13 @@ $field = static function ($row, string $key) use ($map) {
 
     return null;
 };
+
+/* Show the UoM column only if some line has a unit. */
+$hasUom = false;
+foreach ($items as $probe) {
+    $probe = is_array($probe) ? (object) $probe : $probe;
+    if ($field($probe, 'uom') !== null) { $hasUom = true; break; }
+}
 
 $money = static fn ($value): string => ($value === null || $value === '') ? '—' : formatDecimal($value);
 
@@ -64,7 +74,7 @@ $specsTrigger = static fn ($row): string => 'data-item-specs="' . (int) ($row->i
                 <tr>
                     <th scope="col">#</th>
                     <th scope="col">Item</th>
-                    <th scope="col">UoM</th>
+                    <?php if ($hasUom): ?><th scope="col">UoM</th><?php endif ?>
                     <th scope="col" class="erp-th--num">Qty</th>
                     <th scope="col" class="erp-th--num">Unit price<?= $curSuffix ?></th>
                     <th scope="col" class="erp-th--num">Total<?= $curSuffix ?></th>
@@ -83,6 +93,9 @@ $specsTrigger = static fn ($row): string => 'data-item-specs="' . (int) ($row->i
                     }
                     $name = (string) ($field($row, 'name') ?? '');
                     $code = (string) ($field($row, 'code') ?? '');
+                    if ($code === '' && $field($row, 'id') !== null) {
+                        $code = (string) ($itemModel->getCodeById($field($row, 'id')) ?? '');
+                    }
                     $note = (string) ($field($row, 'note') ?? '');
                     ?>
                     <tr>
@@ -92,7 +105,7 @@ $specsTrigger = static fn ($row): string => 'data-item-specs="' . (int) ($row->i
                             <?php if ($code !== ''): ?><div class="erp-code"><?= esc($code) ?></div><?php endif ?>
                             <?php if ($note !== ''): ?><div class="erp-uom"><?= esc($note) ?></div><?php endif ?>
                         </td>
-                        <td><?= esc((string) ($field($row, 'uom') ?? '—')) ?></td>
+                        <?php if ($hasUom): ?><td><?= esc((string) ($field($row, 'uom') ?? '—')) ?></td><?php endif ?>
                         <td class="erp-td--num"><?= $money($qty) ?></td>
                         <td class="erp-td--num"><?= $money($price) ?></td>
                         <td class="erp-td--num"><?= $money($total) ?></td>
