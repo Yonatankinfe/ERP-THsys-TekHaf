@@ -28,12 +28,13 @@
                  hx-indicator="#return-to-draft-indicator">
 
                 <div id="return-to-draft-indicator" class="htmx-indicator">
-                    <div class="text-center py-5">
-                        <div class="spinner-border text-primary" role="status">
-                            <span class="visually-hidden"><?= lang('FinancialDocuments.loading') ?></span>
-                        </div>
-                        <p class="mt-2"><?= lang('FinancialDocuments.loadingDetails') ?></p>
-                    </div>
+                    <?= view(
+                        'App\Modules\FinancialDocuments\Views\partials\_proforma_review_skeleton',
+                        [
+                            'rows'  => 5,
+                            'label' => lang('FinancialDocuments.loading'),
+                        ]
+                    ) ?> 
                 </div>
             </div>
 
