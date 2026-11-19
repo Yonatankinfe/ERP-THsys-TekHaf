@@ -31,12 +31,19 @@ $isDraft = $voucher->approval_status === 'draft';
                  hx-indicator="#approval-indicator">
 
                 <div id="approval-indicator" class="htmx-indicator">
-                    <div class="text-center py-5">
-                        <div class="spinner-border text-primary" role="status">
-                            <span class="visually-hidden"><?= lang('FinancialDocuments.loading') ?></span>
-                        </div>
-                        <p class="mt-2"><?= lang('FinancialDocuments.loadingDetails') ?></p>
-                    </div>
+                    
+                                                
+                    <?= view(
+                        'App\Modules\FinancialDocuments\Views\partials\_proforma_review_skeleton',
+                        [
+                            'rows'  => 5,
+                            'label' => lang('FinancialDocuments.loading'),
+                        ]
+                    ) ?>                            
+                        
+
+
+
                 </div>
             </div>
 
@@ -44,10 +51,4 @@ $isDraft = $voucher->approval_status === 'draft';
     </div>
 </div>
 
-<style>
-#modal .modal-body {
-    max-height: 70vh;
-    overflow-y: auto;
-}
-</style>
 <?= view('App\Modules\FinancialDocuments\Views\quotes\_workflow_modal_script') ?>

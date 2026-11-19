@@ -1796,6 +1796,242 @@ display: flex;
 
 
 /* ==========================================================================
+   PROFORMA REVIEW SKELETON
+   Mirrors the actual proforma review layout.
+   ========================================================================== */
+
+.erp-review-skeleton {
+    padding: 1.25rem;
+}
+
+.erp-review-skeleton__summary {
+    border: 1px solid var(--erp-border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-bottom: 1rem;
+}
+
+.erp-review-skeleton__parties {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 1.5rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid var(--erp-border);
+}
+
+.erp-review-skeleton__party {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-width: 0;
+}
+
+.erp-review-skeleton__party--right {
+    justify-self: end;
+}
+
+.erp-review-skeleton__party-info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    min-width: 0;
+    width: 100%;
+}
+
+.erp-review-skeleton__circle {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--erp-surface-variant);
+    flex-shrink: 0;
+    animation: erpShimmer 1.4s ease-in-out infinite;
+}
+
+.erp-review-skeleton__arrow {
+    width: 28px;
+    height: 3px;
+    border-radius: 4px;
+    background: var(--erp-surface-variant);
+}
+
+.erp-review-skeleton__metadata {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+    padding-top: 1.25rem;
+}
+
+.erp-review-skeleton__meta-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+}
+
+.erp-review-skeleton__line {
+    display: block;
+    height: 12px;
+    border-radius: 5px;
+    background: linear-gradient(
+        90deg,
+        var(--erp-surface-variant) 25%,
+        var(--erp-border) 37%,
+        var(--erp-surface-variant) 63%
+    );
+    background-size: 400% 100%;
+    animation: erpShimmer 1.4s ease-in-out infinite;
+}
+
+.erp-review-skeleton__line--label {
+    width: 65px;
+    height: 9px;
+}
+
+.erp-review-skeleton__line--name {
+    width: 65%;
+    height: 16px;
+}
+
+.erp-review-skeleton__line--phone {
+    width: 45%;
+    height: 10px;
+}
+
+.erp-review-skeleton__line--date {
+    width: 55%;
+    height: 14px;
+}
+
+.erp-review-skeleton__section-heading {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    margin: 1rem 0 0.65rem;
+}
+
+.erp-review-skeleton__line--heading {
+    width: 125px;
+    height: 11px;
+}
+
+.erp-review-skeleton__count {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--erp-surface-variant);
+}
+
+.erp-review-skeleton__table {
+    border: 1px solid var(--erp-border);
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.erp-review-skeleton__table-head,
+.erp-review-skeleton__table-row {
+    display: grid;
+    grid-template-columns: 4% minmax(180px, 1fr) 16% 18% 20%;
+    align-items: center;
+    gap: 1rem;
+}
+
+.erp-review-skeleton__table-head {
+    background: var(--erp-surface-variant);
+    padding: 0.85rem 1rem;
+    color: var(--erp-text-muted);
+    font-size: 0.68rem;
+    text-transform: uppercase;
+}
+
+.erp-review-skeleton__table-head span:nth-child(n+3) {
+    text-align: right;
+}
+
+.erp-review-skeleton__table-row {
+    padding: 0.9rem 1rem;
+    min-height: 64px;
+    border-top: 1px solid var(--erp-border);
+}
+
+.erp-review-skeleton__description {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+}
+
+.erp-review-skeleton__line--number {
+    width: 15px;
+}
+
+.erp-review-skeleton__line--product {
+    width: 55%;
+    height: 13px;
+}
+
+.erp-review-skeleton__line--code {
+    width: 30%;
+    height: 9px;
+}
+
+.erp-review-skeleton__line--quantity {
+    width: 25px;
+    justify-self: end;
+}
+
+.erp-review-skeleton__line--amount {
+    width: 75%;
+    justify-self: end;
+}
+
+/* Responsive */
+@media (max-width: 767.98px) {
+    .erp-review-skeleton {
+        padding: 0.75rem;
+    }
+
+    .erp-review-skeleton__summary {
+        padding: 1rem;
+    }
+
+    .erp-review-skeleton__parties {
+        grid-template-columns: 1fr;
+        gap: 1rem;
+    }
+
+    .erp-review-skeleton__arrow {
+        display: none;
+    }
+
+    .erp-review-skeleton__party--right {
+        justify-self: start;
+    }
+
+    .erp-review-skeleton__metadata {
+        gap: 0.5rem;
+    }
+
+    .erp-review-skeleton__table {
+        overflow-x: auto;
+    }
+
+    .erp-review-skeleton__table-head,
+    .erp-review-skeleton__table-row {
+        min-width: 700px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .erp-review-skeleton__line,
+    .erp-review-skeleton__circle {
+        animation: none;
+    }
+}
+
+
+
+
+
+/* ==========================================================================
 03s — CONFIRMATION DIALOG
 ========================================================================== */
 
