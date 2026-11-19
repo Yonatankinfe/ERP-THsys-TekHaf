@@ -316,9 +316,10 @@ class LeavesController extends AdminController
             'isOwn' => $isOwn,
             'isApprover' => $isDesignatedApprover,
             'canApproveReject' => $status === LeaveConstants::STATUS_PENDING && ($isLevelA || $isLevelB || $isLevelC),
-            'canBackToDraft' => $status === LeaveConstants::STATUS_PENDING && ($isLevelA || $isLevelB),
-            'canRequest' => $isOwn && $status === LeaveConstants::STATUS_DRAFT,
-            'canEdit' => $isOwn && $status === LeaveConstants::STATUS_DRAFT,
+            'canBackToDraft' => ($status === LeaveConstants::STATUS_PENDING && ($isLevelA || $isLevelB))
+                || (in_array($status, [LeaveConstants::STATUS_APPROVED, LeaveConstants::STATUS_REJECTED], true) && $isSuperAdmin),
+            'canRequest' => ($isOwn || $fullControlGroup) && $status === LeaveConstants::STATUS_DRAFT,
+            'canEdit' => ($isOwn || $fullControlGroup) && $status === LeaveConstants::STATUS_DRAFT,
         ];
     }
 
