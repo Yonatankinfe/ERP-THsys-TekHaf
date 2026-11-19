@@ -17,6 +17,7 @@ $isApproved = $voucher->approval_status === 'approved';
 $issueTs    = ! empty($voucher->issue_date) ? strtotime($voucher->issue_date) : false;
 $validTs    = ! empty($voucher->valid_until) ? strtotime($voucher->valid_until) : false;
 $daysLeft   = $validTs !== false ? (int) floor(($validTs - strtotime('today')) / 86400) : null;
+$currency   = trim((string) ($voucher->currency ?? ''));
 $itemCount  = isset($items) && is_countable($items) ? count($items) : 0;
 
 $clientPhone = trim((string) ($client->phone ?? ''));
@@ -133,6 +134,7 @@ $term = static function (string $label, $value) use ($fact): string {
                 <?php if ($itemCount > 0): ?>
                     <?php $serialNumber = 1; ?>
                     <?php foreach ($items as $item): ?>
+                            <?php $item = (array) $item; ?>
                         <?php $itemCode = $itemModel->getCodeById($item['item_id']); ?>
                         <tr>
                             <td class="erp-td--ln wf-c-ln"><?= $serialNumber ?></td>
@@ -166,7 +168,7 @@ $term = static function (string $label, $value) use ($fact): string {
                 <span class="erp-totals__value"><?= formatDecimal($voucher->tax_amount) ?></span>
             </div>
             <div class="erp-totals__row erp-totals__row--total">
-                <span class="erp-totals__label"><?= lang('FinancialDocuments.labelInvoiceGrandTotal') ?></span>
+                <span class="erp-totals__label"><?= lang('FinancialDocuments.labelInvoiceGrandTotal') ?><?= $currency !== '' ? ' (' . esc($currency) . ')' : '' ?></span>
                 <span class="erp-totals__value"><?= formatDecimal($voucher->grand_total_amount) ?></span>
             </div>
         </div>

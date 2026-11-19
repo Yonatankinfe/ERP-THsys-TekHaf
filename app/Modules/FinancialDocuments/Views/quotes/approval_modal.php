@@ -23,7 +23,7 @@ $isDraft = $voucher->approval_status === 'draft';
             </div>
 
             <!-- The loaded content is one form element holding the scrolling body AND the pinned footer. -->
-            <div id="approval-content" class="ap-host"
+            <div id="approval-content" class="wf-host"
                  hx-get="<?= url_to('quote-approval-content', $voucherId) ?>"
                  hx-trigger="load"
                  hx-target="this"
@@ -44,5 +44,5 @@ $isDraft = $voucher->approval_status === 'draft';
     </div>
 </div>
 
-<?= view('App\Modules\FinancialDocuments\Views\quotes\_workflow_modal_styles') ?>
+
 <?= view('App\Modules\FinancialDocuments\Views\quotes\_workflow_modal_script') ?>

@@ -153,6 +153,7 @@ return [
     'labelSubmitForApproval' => 'Submit for approval',
     'labelReturnToDraft' => 'Return to draft',
     'labelSubmitForReturnToDraft' => 'Submit for return to draft',
+    'labelSubmit' => 'Submit',
     'labelToday' => 'Today',
     'labelPast7Days' => 'Past 7 days',
     'labelPast30Days' => 'Past 30 days',
