@@ -16,7 +16,7 @@ $isDraft = $voucher->approval_status === 'draft';
     <input type="hidden" name="action" value="<?= $isDraft ? 'request' : 'approve' ?>">
 
     <div class="erp-modal__body modal-body">
-        <?= view('App\\Modules\\FinancialDocuments\\Views\\quotes\\_proforma_review', [
+        <?= view('App\Modules\FinancialDocuments\Views\quotes\_proforma_review', [
             'voucher'             => $voucher,
             'client'              => $client ?? null,
             'agent'               => $agent ?? null,

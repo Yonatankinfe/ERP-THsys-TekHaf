@@ -213,7 +213,7 @@ $renderLine = static function (string $n, array $row, bool $locked): string {
                         <option value="">-- <?= lang('FinancialDocuments.none') ?> --</option>
                         <?php foreach ($banks as $bank): ?>
                             <option value="<?= esc($bank->id, 'attr') ?>" <?= isset($financialDocument->bank_id) && $financialDocument->bank_id == $bank->id ? 'selected' : '' ?>>
-                                <?= mb_strtoupper(esc($bank->name)) ?>
+                                <?= standardize_name(esc($bank->name)) ?>
                             </option>
                         <?php endforeach ?>
                     </select>
@@ -251,7 +251,7 @@ $renderLine = static function (string $n, array $row, bool $locked): string {
             <div class="erp-field col-md-5">
                 <label class="erp-field__label" for="price_condition"><?= lang('FinancialDocuments.priceCondition') ?></label>
                 <input type="text" name="price_condition" id="price_condition" class="form-control"
-                       value="<?= $v('price_condition', $financialDocument->price_condition ?? 'DELIVERY DUTY UNPAID (DDU) PRICE OF TRACTOR AT TEKHAF ADDIS ABABA KALTIY WAREHOUSE') ?>">
+                       value="<?= $v('price_condition', $financialDocument->price_condition ?? 'Delivery Duty Unpaid (DDU) Price of Tractor at TEKHAF Addis Ababa Kality warehouse') ?>">
             </div>
 
             <div class="erp-field col-md-3">
@@ -261,12 +261,12 @@ $renderLine = static function (string $n, array $row, bool $locked): string {
 
             <div class="erp-field col-md-2">
                 <label class="erp-field__label" for="country_of_origin"><?= lang('FinancialDocuments.countryOfOrigin') ?></label>
-                <input type="text" name="country_of_origin" id="country_of_origin" class="form-control" value="<?= $v('country_of_origin', $financialDocument->country_of_origin ?? 'INDIA') ?>">
+                <input type="text" name="country_of_origin" id="country_of_origin" class="form-control" value="<?= $v('country_of_origin', $financialDocument->country_of_origin ?? 'India') ?>">
             </div>
 
             <div class="erp-field col-md-2">
                 <label class="erp-field__label" for="year_of_manufacture"><?= lang('FinancialDocuments.yearOfManufacture') ?></label>
-                <input type="number" max="<?= date('Y') ?>" min="2000" name="year_of_manufacture" id="year_of_manufacture" class="form-control"
+                <input type="number" max="<?= date('Y') ?>" min="2020" name="year_of_manufacture" id="year_of_manufacture" class="form-control"
                        value="<?= $v('year_of_manufacture', $financialDocument->year_of_manufacture ?? '2025') ?>" oninput="if (typeof limitLength === 'function') { limitLength(this); }">
             </div>
         </div>
@@ -388,7 +388,7 @@ $renderLine = static function (string $n, array $row, bool $locked): string {
                     <div class="erp-field qf-col-8">
                         <label class="erp-field__label" for="payment_terms"><span class="qf-num">VI</span><?= lang('FinancialDocuments.labelPaymentTerms') ?> <span class="erp-req">*</span></label>
                         <textarea class="form-control" id="payment_terms" name="payment_terms" rows="3"
-                                  placeholder="<?= esc(lang('FinancialDocuments.addPaymentTerms'), 'attr') ?>" required><?= $v('payment_terms', $financialDocument->payment_terms ?? 'Price is calculated on todays exchange rate. Final price will be based on the exchange rate on the date of contract sign in') ?></textarea>
+                                  placeholder="<?= esc(lang('FinancialDocuments.addPaymentTerms'), 'attr') ?>" required><?= $v('payment_terms', $financialDocument->payment_terms ?? 'Price is calculated on today exchange rate. Final price will be based on the exchange rate on the date of contract sign in') ?></textarea>
                     </div>
 
                     <div class="erp-field qf-col-8">

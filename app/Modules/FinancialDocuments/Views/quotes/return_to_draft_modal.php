@@ -1,9 +1,8 @@
-<?php
-?>
 <div id="modal-backdrop" class="modal-backdrop fade"></div>
-<div id="modal" class="modal fade d-block erp-modal" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="erp-modal-title">
+<div id="modal" class="modal fade d-block" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="erp-modal-title">
 
-    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-xl">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+
         <div class="modal-content">
 
             <div class="erp-modal__head border-bottom-0">
@@ -42,5 +41,4 @@
     </div>
 </div>
 
-<?= view('App\Modules\FinancialDocuments\Views\quotes\_workflow_modal_styles') ?>
 <?= view('App\Modules\FinancialDocuments\Views\quotes\_workflow_modal_script') ?>
