@@ -3,7 +3,7 @@
 <?php $this->section('main') ?>
 <?php $filters = $filters ?? []; ?>
 <?php $assignmentStatuses = \App\Modules\Tire\Constants\TireAssignmentValues::STATUSES; ?>
-<?php $assignmentFilterKeys = ['vehicle_id', 'position_id', 'status', 'asset_type', 'installed_from', 'installed_to']; ?>
+<?php $assignmentFilterKeys = ['vehicle_id', 'position_id', 'status', 'asset_type', 'employee_id', 'installed_from', 'installed_to']; ?>
 <?php $activeAssignmentFilterCount = count(array_filter($assignmentFilterKeys, static fn (string $key): bool => (string) ($filters[$key] ?? '') !== '')); ?>
 <div class="ta-page">
     <x-page-head><div class="ta-page-head"><div><a class="ta-back" href="<?= url_to('tire-master-list') ?>"><i class="fas fa-arrow-left-long"></i> <?= esc(lang('Tire.tireMasterHeading')) ?></a><h2 class="bsc-headline mb-0"><?= esc(lang('Tire.assignmentsHeading')) ?></h2><p><?= esc(lang('Tire.assignmentsIntro')) ?></p></div>
@@ -29,6 +29,7 @@
                     <label class="ta-filter-label"><?= esc(lang('Tire.position')) ?><select class="form-select" name="position_id"><option value=""><?= esc(lang('Tire.allPositions')) ?></option><?php foreach ($positions as $position): ?><option value="<?= (int) $position->id ?>" <?= (string) ($filters['position_id'] ?? '') === (string) $position->id ? 'selected' : '' ?>><?= esc(ucfirst($position->asset_type) . ' · ' . $position->position_code) ?></option><?php endforeach; ?></select></label>
                     <label class="ta-filter-label"><?= esc(lang('Tire.status')) ?><select class="form-select" name="status"><option value=""><?= esc(lang('Tire.allStatuses')) ?></option><?php foreach ($assignmentStatuses as $status): ?><option value="<?= $status ?>" <?= ($filters['status'] ?? '') === $status ? 'selected' : '' ?>><?= esc(lang($status === 'ACTIVE' ? 'Tire.active' : 'Tire.closed')) ?></option><?php endforeach; ?></select></label>
                     <label class="ta-filter-label"><?= esc(lang('Tire.assetType')) ?><select class="form-select" name="asset_type"><option value=""><?= esc(lang('Tire.allAssetTypes')) ?></option><?php foreach (['truck', 'trailer', 'spare'] as $asset): ?><option value="<?= $asset ?>" <?= ($filters['asset_type'] ?? '') === $asset ? 'selected' : '' ?>><?= esc(ucfirst($asset)) ?></option><?php endforeach; ?></select></label>
+                    <label class="ta-filter-label">Employee<select class="form-select" name="employee_id" id="assignment-filter-employee"><option value="">All employees</option><?php foreach (($employees ?? []) as $employee): ?><option value="<?= (int) $employee['id'] ?>" <?= (string) ($filters['employee_id'] ?? '') === (string) $employee['id'] ? 'selected' : '' ?>><?= esc($employee['label']) ?></option><?php endforeach; ?></select></label>
                     <label class="ta-filter-label"><?= esc(lang('Tire.installedFrom')) ?><input class="form-control ta-filter-date" type="text" name="installed_from" value="<?= esc($filters['installed_from'] ?? '') ?>" autocomplete="off"></label>
                     <label class="ta-filter-label"><?= esc(lang('Tire.installedTo')) ?><input class="form-control ta-filter-date" type="text" name="installed_to" value="<?= esc($filters['installed_to'] ?? '') ?>" autocomplete="off"></label>
                 </div>
@@ -36,7 +37,7 @@
             </div>
         </form>
         <div class="ta-ajax-results" id="assignment-results">
-            <div class="ta-table-skeleton" id="assignment-table-skeleton" aria-hidden="true" hidden><?php for ($skeletonRow = 0; $skeletonRow < 5; $skeletonRow++): ?><div class="ta-skeleton-row"><?php for ($skeletonCell = 0; $skeletonCell < 10; $skeletonCell++): ?><span></span><?php endfor; ?></div><?php endfor; ?></div>
+            <div class="ta-table-skeleton" id="assignment-table-skeleton" aria-hidden="true" hidden><?php for ($skeletonRow = 0; $skeletonRow < 5; $skeletonRow++): ?><div class="ta-skeleton-row"><?php for ($skeletonCell = 0; $skeletonCell < 11; $skeletonCell++): ?><span></span><?php endfor; ?></div><?php endfor; ?></div>
             <div id="assignment-results-content" aria-live="polite"><?= view(\App\Modules\Tire\Constants\TireViews::TIRE_ASSIGNMENT_RESULTS, ['records' => $records, 'total' => $total, 'canRemove' => $canRemove, 'canViewTires' => $canViewTires, 'canViewVehicleCard' => $canViewVehicleCard]) ?></div>
         </div>
     </section>
@@ -54,7 +55,7 @@
  const filterPanel = document.getElementById('assignment-filter-panel');
  const filterToggle = document.getElementById('assignment-filter-toggle');
  const filterBadge = document.getElementById('assignment-active-filter-count');
- const filterNames = ['vehicle_id', 'position_id', 'status', 'asset_type', 'installed_from', 'installed_to'];
+ const filterNames = ['vehicle_id', 'position_id', 'status', 'asset_type', 'employee_id', 'installed_from', 'installed_to'];
  let dataTable = null;
  let requestController = null;
  let searchTimer = null;
@@ -130,6 +131,8 @@
  if (window.flatpickr) {
   document.querySelectorAll('.ta-filter-date').forEach((input) => flatpickr(input, {dateFormat: 'Y-m-d', disableMobile: true, allowInput: true}));
  }
+ const employeeFilter = document.getElementById('assignment-filter-employee');
+ if (employeeFilter && window.TomSelect) new TomSelect(employeeFilter, {create:false, allowEmptyOption:true, searchField:['text']});
  filterToggle?.addEventListener('click', () => {
   const expanded = filterToggle.getAttribute('aria-expanded') === 'true';
   filterToggle.setAttribute('aria-expanded', String(!expanded));
@@ -145,6 +148,7 @@
    const input = form.elements[name];
    if (!input) return;
    if (input._flatpickr) input._flatpickr.clear();
+   else if (input.tomselect) input.tomselect.clear();
    else input.value = '';
   });
   if (search) {
@@ -169,10 +173,11 @@
   const params = new URLSearchParams(window.location.search);
   Array.from(form.elements).forEach((element) => {
    if (!element.name) return;
-   if (element.type === 'checkbox') element.checked = params.get(element.name) === element.value;
+    if (element.type === 'checkbox') element.checked = params.get(element.name) === element.value;
    else {
     const value = params.get(element.name) || '';
     if (element._flatpickr) element._flatpickr.setDate(value, false);
+    else if (element.tomselect) element.tomselect.setValue(value, false);
     else element.value = value;
    }
   });

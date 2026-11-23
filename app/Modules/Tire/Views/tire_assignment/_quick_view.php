@@ -41,6 +41,9 @@ $specification = trim(implode(' · ', array_filter([
     $assignment->pattern ?? null,
 ])));
 $value = static fn ($item): string => $item === null || $item === '' ? '—' : (string) $item;
+$driverCode = (string) ($assignment->responsible_employee_code ?? '');
+$driverName = (string) ($assignment->responsible_employee_name ?? '');
+$driverLabel = $assignment->employee_id === null ? 'Not recorded' : (($driverCode === '' || $driverCode === 'Not recorded') ? ($driverName !== '' ? $driverName : 'Not recorded') : ($driverName === '' || $driverName === 'Not recorded' ? $driverCode : $driverCode . ' — ' . $driverName));
 ?>
 <div class="modal-backdrop fade show" id="modal-backdrop" aria-hidden="true" onclick="closeTireAssignmentModal()"></div>
 <div class="modal fade show d-block" id="modal" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="assignmentQuickViewTitle">
@@ -73,6 +76,8 @@ $value = static fn ($item): string => $item === null || $item === '' ? '—' : (
                     <div><small><?= esc(lang('Tire.assignmentReason')) ?></small><strong><?= esc($value($assignment->assignment_reason ?? null)) ?></strong></div>
                     <div><small><?= esc(lang('Tire.assignedBy')) ?></small><strong><?= esc($value($assignment->assigned_by_name ?? null)) ?></strong></div>
                     <div><small><?= esc(lang('Tire.removedBy')) ?></small><strong><?= esc($value($assignment->removed_by_name ?? null)) ?></strong></div>
+                    <div><small>Responsible employee</small><strong><?= esc($driverLabel) ?></strong></div>
+                    <div><small>Driver source</small><strong><?= esc($assignment->employee_source ?: 'Not recorded') ?><?= ! empty($assignment->employee_override_reason) ? ' · ' . esc($assignment->employee_override_reason) : '' ?></strong></div>
                     <?php if (! empty($assignment->removal_reason)): ?><div class="ta-detail-wide"><small><?= esc(lang('Tire.removalReason')) ?></small><strong><?= nl2br(esc($assignment->removal_reason)) ?></strong></div><?php endif; ?>
                 </div>
             </div>

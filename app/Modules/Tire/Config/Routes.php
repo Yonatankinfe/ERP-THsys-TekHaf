@@ -23,6 +23,8 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Tire\Controllers'], stat
     $routes->get('tires/assignments', 'TireAssignmentController::listing', ['as' => 'tire-assignment-list']);
     $routes->get('tires/assignments/new', 'TireAssignmentController::assignModal', ['as' => 'tire-assignment-new']);
     $routes->post('tires/assignments', 'TireAssignmentController::store', ['as' => 'tire-assignment-store', 'filter' => 'csrf']);
+    $routes->get('tires/assignments/(:segment)/change-driver', 'TireAssignmentController::changeDriverModal/$1', ['as' => 'tire-assignment-change-driver-modal']);
+    $routes->post('tires/assignments/(:segment)/change-driver', 'TireAssignmentController::changeDriver/$1', ['as' => 'tire-assignment-change-driver', 'filter' => 'csrf']);
     $routes->get('tires/assignments/(:segment)/quick-view', 'TireAssignmentController::quickView/$1', ['as' => 'tire-assignment-quick-view']);
     $routes->get('tires/assignments/(:segment)', 'TireAssignmentController::show/$1', ['as' => 'tire-assignment-show']);
     $routes->get('tires/assignments/(:segment)/remove', 'TireAssignmentController::removeModal/$1', ['as' => 'tire-assignment-remove-modal']);
@@ -35,8 +37,28 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Tire\Controllers'], stat
     $routes->post('vehicles/(:segment)/tire-card/odometer', 'TireAssignmentController::updateOdometer/$1', ['as' => 'tire-vehicle-card-odometer', 'filter' => 'csrf']);
     $routes->get('tires/activity', 'TireAssignmentController::activity', ['as' => 'tire-activity-list']);
     $routes->get('tires/api/vehicles/(:num)/positions', 'TireAssignmentController::vehiclePositions/$1', ['as' => 'tire-vehicle-positions']);
+    $routes->get('api/vehicles/(:num)/assigned-driver', 'TireAssignmentController::assignedDriver/$1', ['as' => 'tire-assigned-driver']);
+    $routes->get('api/employees/search', 'TireAssignmentController::employeeSearch', ['as' => 'tire-employee-search']);
     $routes->get('tires/api/assignable', 'TireAssignmentController::assignableTires', ['as' => 'tire-assignable-tires']);
     $routes->get('tires/api/assignment-validate', 'TireAssignmentController::validateAssignment', ['as' => 'tire-assignment-validate']);
+
+    // Driver request portal. These routes precede the generic tire hash routes below.
+    $routes->get('tires/inspection-requests', 'TireRequestController::inspectionQueue', ['as' => 'tire-inspection-queue']);
+    $routes->post('tires/inspection-requests/(:segment)/inspect', 'TireRequestController::inspect/$1', ['as' => 'tire-request-inspect', 'filter' => 'csrf']);
+    $routes->get('tires/my-requests', 'TireRequestController::index', ['as' => 'tire-my-requests']);
+    $routes->get('tires/my-requests/create', 'TireRequestController::create', ['as' => 'tire-my-request-create']);
+    $routes->post('tires/my-requests', 'TireRequestController::store', ['as' => 'tire-my-request-store', 'filter' => 'csrf']);
+    $routes->get('tires/my-requests/(:segment)/edit', 'TireRequestController::edit/$1', ['as' => 'tire-my-request-edit']);
+    $routes->post('tires/my-requests/(:segment)/edit', 'TireRequestController::update/$1', ['as' => 'tire-my-request-update', 'filter' => 'csrf']);
+    $routes->get('tires/my-requests/(:segment)/photo', 'TireRequestController::photo/$1', ['as' => 'tire-my-request-photo']);
+    $routes->get('tires/my-requests/(:segment)', 'TireRequestController::show/$1', ['as' => 'tire-my-request-show']);
+    $routes->post('tires/my-requests/(:segment)/cancel', 'TireRequestController::cancel/$1', ['as' => 'tire-my-request-cancel', 'filter' => 'csrf']);
+    $routes->post('tires/my-requests/(:segment)/comment', 'TireRequestController::comment/$1', ['as' => 'tire-my-request-comment', 'filter' => 'csrf']);
+    $routes->post('tires/my-requests/(:segment)/advance', 'TireRequestController::advance/$1', ['as' => 'tire-my-request-advance', 'filter' => 'csrf']);
+    $routes->get('api/tires/my-vehicles', 'TireRequestController::myVehicles', ['as' => 'tire-request-my-vehicles']);
+    $routes->get('api/tires/vehicle/(:num)/positions', 'TireRequestController::positions/$1', ['as' => 'tire-request-vehicle-positions']);
+    $routes->get('api/tires/position/(:num)/history', 'TireRequestController::positionHistory/$1', ['as' => 'tire-request-position-history']);
+    $routes->get('api/tires/check-open-request', 'TireRequestController::checkOpenRequest', ['as' => 'tire-request-check-open']);
 
     // Driver Daily Check
     $routes->get('tires/daily-checks', 'TireDailyCheckController::listing', ['as' => 'tire-daily-check-list']);

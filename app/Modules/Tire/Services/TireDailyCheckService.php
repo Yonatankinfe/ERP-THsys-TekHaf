@@ -994,6 +994,10 @@ class TireDailyCheckService
      */
     public function createRequests(string $hashId, array $lineIds, bool $all, ?int $userId): array
     {
+        $userId = $userId ?? $this->currentUserId();
+        if ($userId === null || $userId < 1) {
+            return ['success' => false, 'errors' => ['An authenticated user is required to create a tire request.']];
+        }
         $this->db->transBegin();
 
         try {
@@ -1008,6 +1012,10 @@ class TireDailyCheckService
 
                 return ['success' => false, 'errors' => ['Requests can only be created from a submitted daily check.']];
             }
+
+            // Serialize daily-check and self-service submissions for this vehicle so
+            // both paths enforce the same one-open-request-per-position rule.
+            $this->db->query('SELECT `id` FROM `vehicles` WHERE `id` = ? FOR UPDATE', [(int) $header->vehicle_id])->getRow();
 
             $query = $this->db->table('tire_daily_check_items')->where('daily_check_id', $header->id);
             if (! $all) {
@@ -1036,26 +1044,56 @@ class TireDailyCheckService
                 $requestType = $this->requestTypeFor($item);
                 $priority    = (string) $item->flag_status === V::OVERALL_SAFETY_FAIL ? V::PRIORITY_HIGH : V::PRIORITY_MEDIUM;
 
-                $this->db->table('tire_requests')->insert([
+                $openRequest = $this->db->table('tire_requests')
+                    ->where('vehicle_id', (int) $header->vehicle_id)
+                    ->where('position_id', (int) $item->position_id)
+                    ->whereIn('status', ['DRAFT', 'SUBMITTED', 'INSPECTED', 'VERIFIED', 'PENDING_APPROVAL', 'APPROVED', 'IN_PROGRESS', 'REQUESTED'])
+                    ->where('deleted_at', null)
+                    ->get(1)->getRow();
+                if ($openRequest !== null) {
+                    $errors[] = 'This position already has a tire request.';
+                    continue;
+                }
+
+                $requestNumber = $this->nextNumber(V::NUMBER_TYPE_REQUEST, V::NUMBER_PREFIX_REQUEST);
+                $snapshot = (new TireRequestService())->snapshotFromVehiclePosition(
+                    (int) $header->vehicle_id,
+                    (int) $item->position_id,
+                    (float) $header->odometer
+                ) ?? [];
+                $now = date('Y-m-d H:i:s');
+
+                $this->db->table('tire_requests')->insert(array_merge([
                     'hash_id'             => bin2hex(random_bytes(10)),
-                    'request_number'      => $this->nextNumber(V::NUMBER_TYPE_REQUEST, V::NUMBER_PREFIX_REQUEST),
+                    'request_number'      => $requestNumber,
                     'request_date'        => $header->check_date,
                     'requested_by'        => $userId,
+                    'requested_by_user_id'=> $userId,
                     'vehicle_id'          => (int) $header->vehicle_id,
                     'position_id'         => (int) $item->position_id,
                     'tire_id'             => $item->tire_id,
                     'request_type'        => $requestType,
                     'priority'            => $priority,
                     'current_odometer'    => $header->odometer,
+                    'problem_description' => trim((string) ($item->flag_reason ?? '')) ?: 'Created from a submitted driver tire check.',
                     'reason'              => $item->flag_reason,
                     'flag_status'         => $item->flag_status,
                     'status'              => V::REQUEST_STATUS_REQUESTED,
                     'daily_check_id'      => (int) $header->id,
                     'daily_check_item_id' => (int) $item->id,
+                    'created_by'          => $userId,
+                    'updated_by'          => $userId,
                     'created_at'          => $now,
                     'updated_at'          => $now,
-                ]);
+                ], $snapshot));
                 $requestId = (int) $this->db->insertID();
+
+                $this->db->table('tire_request_activity')->insertBatch([
+                    ['request_id' => $requestId, 'action_type' => 'REQUEST_CREATED', 'field_changed' => null, 'old_value' => null, 'new_value' => null, 'comment' => 'Created from a submitted driver tire check.', 'created_by' => $userId, 'created_at' => $now],
+                    ['request_id' => $requestId, 'action_type' => 'REQUEST_SUBMITTED', 'field_changed' => 'status', 'old_value' => 'DRAFT', 'new_value' => 'REQUESTED', 'comment' => null, 'created_by' => $userId, 'created_at' => $now],
+                ]);
+                $this->pendingAudits[] = ['entity_type' => 'TireRequest', 'entity_id' => $requestId, 'action' => 'CREATE', 'old' => null, 'new' => ['request_number' => $requestNumber, 'status' => V::REQUEST_STATUS_REQUESTED], 'user_id' => $userId];
+                $this->pendingAudits[] = ['entity_type' => 'TireRequest', 'entity_id' => $requestId, 'action' => 'STATUS_CHANGE', 'old' => ['status' => 'DRAFT'], 'new' => ['status' => V::REQUEST_STATUS_REQUESTED], 'user_id' => $userId];
 
                 $this->db->table('tire_daily_check_items')->where('id', $item->id)->update([
                     'request_needed'  => 1,

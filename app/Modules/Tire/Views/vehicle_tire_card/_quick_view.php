@@ -18,6 +18,7 @@ $vehicleCardUrl = url_to('tire-vehicle-card') . '?vehicle=' . rawurlencode($vehi
                         <span class="ta-status-badge is-info"><?= esc(lang('Tire.installedTires')) ?>: <?= (int) $card['occupied_count'] ?></span>
                         <span class="ta-status-badge is-closed"><?= esc(lang('Tire.emptyPositions')) ?>: <?= (int) $card['empty_count'] ?></span>
                     </div>
+                    <p class="mb-0 mt-2"><small>Responsible driver</small><br><strong><?php if (($card['responsible_drivers'] ?? []) === []): ?>Not recorded<?php else: ?><?= esc(implode(', ', array_map(static fn (array $driver): string => trim(($driver['employee_code'] ?? '') . ' — ' . ($driver['employee_name'] ?? 'Not recorded'), ' —'), $card['responsible_drivers']))) ?><?php endif; ?></strong></p>
                 </div>
                 <button type="button" class="btn-close" aria-label="<?= esc(lang('Tire.close')) ?>" onclick="closeTireAssignmentModal()"></button>
             </header>

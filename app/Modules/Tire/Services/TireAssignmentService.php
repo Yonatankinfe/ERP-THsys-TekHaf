@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace App\Modules\Tire\Services;
 
 use App\Modules\Tire\Constants\TireMasterValues;
+use App\Modules\Tire\Constants\TireAssignmentPermissions as P;
+use App\Modules\Tire\Config\TireAccess as TireAccessConfig;
 use CodeIgniter\Database\BaseConnection;
+use Closure;
 use DateTimeImmutable;
 use Throwable;
 
@@ -17,6 +20,10 @@ use Throwable;
 class TireAssignmentService
 {
     private BaseConnection $db;
+
+    /** Optional auth delegates keep the service testable without changing its Shield-backed default. */
+    private ?Closure $permissionChecker;
+    private ?Closure $currentUserIdResolver;
 
     private const VEHICLE_ASSET_TYPES = TireMasterValues::VEHICLE_ASSET_TYPES;
 
@@ -37,9 +44,264 @@ class TireAssignmentService
      */
     private bool $externalTransaction = false;
 
-    public function __construct()
+    public function __construct(?BaseConnection $db = null, ?callable $permissionChecker = null, ?callable $currentUserIdResolver = null)
     {
-        $this->db = db_connect();
+        $this->db = $db ?? db_connect();
+        $this->permissionChecker = $permissionChecker === null ? null : Closure::fromCallable($permissionChecker);
+        $this->currentUserIdResolver = $currentUserIdResolver === null ? null : Closure::fromCallable($currentUserIdResolver);
+    }
+
+    /**
+     * Resolve current vehicle drivers. employee_id is the responsible driver on
+     * tire_assignments and has the same meaning as tire_requests.driver_employee_id.
+     *
+     * @return array{source: string, selected: ?array, employees: list<array>}
+     */
+    public function resolveDriverForVehicle(int $vehicleId): array
+    {
+        if ($vehicleId < 1 || ! $this->db->tableExists('vehicle_assignments')) {
+            return ['source' => 'MANUAL', 'selected' => null, 'employees' => []];
+        }
+
+        $rows = $this->db->table('vehicle_assignments va')
+            ->select("e.id AS employee_id, e.employee_code, e.job_title, COALESCE(NULLIF(TRIM(CONCAT(COALESCE(u.first_name, ''), ' ', COALESCE(u.last_name, ''))), ''), u.username, '') AS employee_name, u.username, d.title AS department_title", false)
+            ->join('employees e', 'e.id = va.employee_id', 'inner')
+            ->join('users u', 'u.id = e.user_id', 'left')
+            ->join('departments d', 'd.id = e.department_id', 'left')
+            ->where('va.vehicle_id', $vehicleId)
+            ->where('va.status', 'Active')
+            ->where('va.return_date', null)
+            ->where('va.deleted_at', null)
+            ->where('e.deleted_at', null)
+            ->where('e.employment_status', 'active')
+            ->orderBy('va.assigned_date', 'DESC')
+            ->orderBy('va.id', 'DESC')
+            ->get()->getResultArray();
+        $employees = array_map(static fn (array $row): array => [
+            'id' => (int) $row['employee_id'],
+            'employee_id' => (int) $row['employee_id'],
+            'employee_code' => (string) ($row['employee_code'] ?? ''),
+            'employee_name' => trim((string) ($row['employee_name'] ?: $row['username'] ?: 'Not recorded')),
+            'job_title' => (string) ($row['job_title'] ?? ''),
+            'username' => (string) ($row['username'] ?? ''),
+            'department_title' => (string) ($row['department_title'] ?? ''),
+        ], $rows);
+        $selected = count($employees) === 1 ? $employees[0] : null;
+
+        return ['source' => $selected === null ? 'MANUAL' : 'AUTO', 'selected' => $selected, 'employees' => $employees];
+    }
+
+    /** @return list<array<string, mixed>> */
+    public function searchAssignableEmployees(string $q, string $scope = 'transport', ?int $vehicleId = null): array
+    {
+        $scope = strtolower(trim($scope)) === 'all' && $this->currentUserHasPermission(P::OVERRIDE_DRIVER)
+            ? 'all'
+            : 'transport';
+        $builder = $this->db->table('employees e')
+            ->select("e.id, e.employee_code, e.job_title, TRIM(CONCAT(COALESCE(u.first_name, ''), ' ', COALESCE(u.last_name, ''))) AS employee_name, u.username, d.title AS department_title", false)
+            ->join('users u', 'u.id = e.user_id', 'left')
+            ->join('departments d', 'd.id = e.department_id', 'left')
+            ->where('e.deleted_at', null)
+            ->where('e.employment_status', 'active');
+        if ($scope !== 'all') {
+            $departmentIds = TireAccessConfig::transportDepartmentIds($this->db);
+            if ($departmentIds === []) return [];
+            $builder->whereIn('e.department_id', $departmentIds);
+
+            // The change-driver picker should offer only this vehicle's active
+            // drivers unless an authorized user explicitly enables overrides.
+            if (($vehicleId ?? 0) > 0 && $this->db->tableExists('vehicle_assignments')) {
+                $builder->distinct()
+                    ->join('vehicle_assignments va', 'va.employee_id = e.id', 'inner')
+                    ->where('va.vehicle_id', $vehicleId)
+                    ->where('va.status', 'Active')
+                    ->where('va.return_date', null)
+                    ->where('va.deleted_at', null);
+            }
+        }
+        $q = trim($q);
+        if ($q !== '') {
+            $builder->groupStart()
+                ->like('e.employee_code', $q)
+                ->orLike('u.first_name', $q)
+                ->orLike('u.last_name', $q)
+                ->orLike('u.username', $q)
+                ->orLike('e.job_title', $q)
+                ->groupEnd();
+        }
+
+        $rows = $builder->orderBy('u.first_name', 'ASC')->orderBy('u.last_name', 'ASC')->orderBy('e.employee_code', 'ASC')->get(100)->getResultArray();
+        return array_map(static function (array $row): array {
+            $name = trim((string) ($row['employee_name'] ?? ''));
+            if ($name === '') $name = trim((string) ($row['username'] ?? ''));
+            if ($name === '') $name = 'Not recorded';
+            $row['employee_name'] = $name;
+            $row['label'] = trim((string) ($row['employee_code'] ?? '')) . ' — ' . $name
+                . (($row['job_title'] ?? '') !== '' ? ' (' . $row['job_title'] . ')' : '');
+            return $row;
+        }, $rows);
+    }
+
+    /** Validates employee existence, active status and vehicle assignment unless overridden. */
+    public function validateEmployeeForAssignment(int $employeeId, int $vehicleId, bool $override): void
+    {
+        if ($employeeId < 1) throw new \DomainException('Responsible employee is required.');
+        $employee = $this->db->table('employees')->select('id, employee_code, employment_status, deleted_at')
+            ->where('id', $employeeId)->get(1)->getRow();
+        if ($employee === null || $employee->deleted_at !== null) throw new \DomainException('Selected employee is not active.');
+        if ($employee->employment_status === 'terminated') throw new \DomainException('Selected employee has been terminated and cannot be assigned.');
+        if ($employee->employment_status !== 'active') throw new \DomainException('Selected employee is not active.');
+
+        if ($vehicleId < 1) return;
+        $assigned = $this->employeeIsAssignedToVehicle($employeeId, $vehicleId);
+        if ($assigned) return;
+        if ($override && $this->currentUserHasPermission(P::OVERRIDE_DRIVER)) return;
+        $vehicle = $this->vehicleById($vehicleId);
+        throw new \DomainException(sprintf('This employee is not currently assigned to vehicle %s.', $vehicle->plate_number ?? $vehicleId));
+    }
+
+    /** @return array{id: int, employee_code: string, employee_name: string} */
+    public function buildEmployeeSnapshot(int $employeeId): array
+    {
+        $row = $this->db->table('employees e')
+            ->select("e.id, e.employee_code, COALESCE(NULLIF(TRIM(CONCAT(COALESCE(u.first_name, ''), ' ', COALESCE(u.last_name, ''))), ''), u.username, '') AS employee_name", false)
+            ->join('users u', 'u.id = e.user_id', 'left')
+            ->where('e.id', $employeeId)->where('e.deleted_at', null)->get(1)->getRow();
+        if ($row === null) throw new \DomainException('Selected employee is not active.');
+        $name = trim((string) $row->employee_name);
+        if ($name === '') $name = 'Not recorded';
+        return [
+            'id' => (int) $row->id,
+            'employee_code' => mb_substr((string) ($row->employee_code ?? ''), 0, 50),
+            'employee_name' => mb_substr($name, 0, 191),
+        ];
+    }
+
+    /** Idempotent backfill; only a unique closest-prior active vehicle assignment is used. */
+    public function backfillAssignmentDrivers(): array
+    {
+        if (! $this->db->tableExists('tire_assignments') || ! $this->db->fieldExists('employee_id', 'tire_assignments')) {
+            return ['total' => 0, 'backfilled' => 0, 'left_null' => 0, 'ambiguous' => 0];
+        }
+        $total = (int) $this->db->table('tire_assignments')->countAllResults();
+        $rows = $this->db->table('tire_assignments')->select('id, vehicle_id, installed_date')
+            ->where('employee_id', null)->get()->getResult();
+        $ambiguous = 0;
+        foreach ($rows as $assignment) {
+            if ($assignment->vehicle_id === null || $assignment->installed_date === null) continue;
+            $matches = $this->db->table('vehicle_assignments va')
+                ->select('va.employee_id, va.assigned_date, e.employee_code, u.first_name, u.last_name, u.username')
+                ->join('employees e', 'e.id = va.employee_id', 'inner')
+                ->join('users u', 'u.id = e.user_id', 'left')
+                ->where('va.vehicle_id', (int) $assignment->vehicle_id)
+                ->where('va.status', 'Active')->where('va.return_date', null)->where('va.deleted_at', null)
+                ->where('e.deleted_at', null)->where('va.assigned_date <=', $assignment->installed_date)
+                ->orderBy('va.assigned_date', 'DESC')->orderBy('va.id', 'DESC')->get()->getResult();
+            if ($matches === []) continue;
+
+            $closestDate = (string) $matches[0]->assigned_date;
+            $closest = array_values(array_filter($matches, static fn (object $match): bool => (string) $match->assigned_date === $closestDate));
+            if (count($closest) !== 1) {
+                $ambiguous++;
+                continue;
+            }
+
+            $match = $closest[0];
+            $name = trim((string) ($match->first_name ?? '') . ' ' . (string) ($match->last_name ?? ''));
+            if ($name === '') $name = trim((string) ($match->username ?? ''));
+            $this->db->table('tire_assignments')->where('id', (int) $assignment->id)->where('employee_id', null)->update([
+                'employee_id' => (int) $match->employee_id,
+                'employee_code' => mb_substr((string) ($match->employee_code ?? ''), 0, 50),
+                'employee_name' => mb_substr($name !== '' ? $name : 'Not recorded', 0, 191),
+                'employee_source' => 'AUTO',
+                'employee_override_reason' => null,
+            ]);
+        }
+        $leftNull = (int) $this->db->table('tire_assignments')->where('employee_id', null)->countAllResults();
+        // The reported backfilled total is cumulative so rerunning this idempotent
+        // operation produces the same report.
+        $cumulativeBackfilled = (int) $this->db->table('tire_assignments')
+            ->where('employee_source', 'AUTO')->where('employee_id !=', null)->countAllResults();
+
+        return ['total' => $total, 'backfilled' => $cumulativeBackfilled, 'left_null' => $leftNull, 'ambiguous' => $ambiguous];
+    }
+
+    /** Change the accountable driver on an active leg without closing that leg. */
+    public function changeAssignmentDriver(int $assignmentId, int $newEmployeeId, string $reason): array
+    {
+        $reason = trim($reason);
+        if (! $this->currentUserHasPermission(P::CHANGE_DRIVER)) {
+            return ['success' => false, 'errors' => ['You are not authorized to change the responsible employee.']];
+        }
+        if ($reason === '') return ['success' => false, 'errors' => ['Handover reason is required.']];
+        if ($newEmployeeId < 1) return ['success' => false, 'errors' => ['Responsible employee is required.']];
+
+        $userId = (int) ($this->currentUserId() ?? 0);
+        $this->opDepth++;
+        try {
+            $this->db->transBegin();
+            $assignment = $this->db->query(
+                'SELECT * FROM ' . $this->db->protectIdentifiers('tire_assignments') . ' WHERE id = ? AND status = ? AND deleted_at IS NULL FOR UPDATE',
+                [$assignmentId, 'ACTIVE']
+            )->getRow();
+            if ($assignment === null) return $this->rollbackResult(['This tire assignment is no longer active.']);
+
+            $old = [
+                'employee_id' => $assignment->employee_id === null ? null : (int) $assignment->employee_id,
+                'employee_code' => (string) ($assignment->employee_code ?? ''),
+                'employee_name' => (string) ($assignment->employee_name ?? ''),
+            ];
+            $vehicleId = $assignment->vehicle_id === null ? 0 : (int) $assignment->vehicle_id;
+            $isAssigned = $vehicleId > 0 && $this->employeeIsAssignedToVehicle($newEmployeeId, $vehicleId);
+            $source = $vehicleId === 0 || $isAssigned ? 'MANUAL' : 'OVERRIDE';
+            if (! $isAssigned && ! $this->currentUserHasPermission(P::OVERRIDE_DRIVER, $userId)) {
+                $vehicle = $this->vehicleById($vehicleId);
+                return $this->rollbackResult([sprintf('This employee is not currently assigned to vehicle %s.', $vehicle->plate_number ?? $vehicleId)]);
+            }
+            if ($source === 'OVERRIDE' && mb_strlen($reason) < 10) {
+                return $this->rollbackResult(['An override reason is required (minimum 10 characters).']);
+            }
+            $this->validateEmployeeForAssignment($newEmployeeId, $vehicleId, $source === 'OVERRIDE');
+            $snapshot = $this->buildEmployeeSnapshot($newEmployeeId);
+            $saved = $this->db->table('tire_assignments')->where('id', $assignmentId)->update([
+                'employee_id' => $snapshot['id'],
+                'employee_code' => $snapshot['employee_code'],
+                'employee_name' => $snapshot['employee_name'],
+                'employee_source' => $source,
+                'employee_override_reason' => $source === 'OVERRIDE' ? $reason : null,
+                'updated_at' => date('Y-m-d H:i:s'),
+            ]);
+            if (! $saved) return $this->rollbackResult(['The responsible employee could not be updated.']);
+
+            $newLabel = trim($snapshot['employee_code'] . ' — ' . $snapshot['employee_name']);
+            $oldLabel = trim($old['employee_code'] . ' — ' . $old['employee_name']);
+            $this->createActivityLog((int) $assignment->tire_id, $assignmentId, 'DRIVER_CHANGED', 'employee_id', $oldLabel, $newLabel, $reason, $userId);
+            $this->queueAudit('TireAssignment', $assignmentId, 'DRIVER_CHANGED', $old, [
+                'employee_id' => $snapshot['id'],
+                'employee_code' => $snapshot['employee_code'],
+                'employee_name' => $snapshot['employee_name'],
+                'employee_source' => $source,
+                'employee_override_reason' => $source === 'OVERRIDE' ? $reason : null,
+                'reason' => $reason,
+            ], $userId);
+
+            if (! $this->db->transStatus()) return $this->rollbackResult(['The responsible employee could not be updated.']);
+            if (! $this->db->transCommit()) return $this->failCommit(['The responsible employee could not be updated.']);
+            $this->finishOperation();
+
+            return ['success' => true];
+        } catch (\DomainException $exception) {
+            $this->db->transRollback();
+            $this->discardAudits();
+            return ['success' => false, 'errors' => [$exception->getMessage()]];
+        } catch (Throwable $exception) {
+            $this->db->transRollback();
+            $this->discardAudits();
+            log_message('error', 'Tire assignment driver change failed: {message}', ['message' => $exception->getMessage()]);
+            return ['success' => false, 'errors' => ['The responsible employee could not be updated. Please try again.']];
+        } finally {
+            $this->opDepth--;
+        }
     }
 
     /** Queue an audit row; it is only written after the outermost commit. */
@@ -132,9 +394,14 @@ class TireAssignmentService
                 ->orLike('ta.assignment_number', $search)
                 ->orLike('v.plate_number', $search)
                 ->orLike('tp.position_code', $search)
+                ->orLike('ta.employee_code', $search)
+                ->orLike('ta.employee_name', $search)
+                ->orLike('driver_user.first_name', $search)
+                ->orLike('driver_user.last_name', $search)
+                ->orLike('driver_user.username', $search)
                 ->groupEnd();
         }
-        foreach (['status' => 'ta.status', 'vehicle_id' => 'ta.vehicle_id', 'position_id' => 'ta.position_id', 'asset_type' => 'ta.asset_type'] as $key => $column) {
+        foreach (['status' => 'ta.status', 'vehicle_id' => 'ta.vehicle_id', 'position_id' => 'ta.position_id', 'asset_type' => 'ta.asset_type', 'employee_id' => 'ta.employee_id'] as $key => $column) {
             $value = trim((string) ($filters[$key] ?? ''));
             if ($value !== '') {
                 $builder->where($column, $value);
@@ -174,6 +441,22 @@ class TireAssignmentService
         $rows = $builder->orderBy('plate_number', 'ASC')->get()->getResult();
 
         return array_values(array_filter($rows, static fn (object $row): bool => isset(self::VEHICLE_ASSET_TYPES[$row->vehicle_type])));
+    }
+
+    /** Employees present on assignment history, including terminated historical drivers. */
+    public function assignmentEmployeeOptions(): array
+    {
+        if (! $this->db->tableExists('tire_assignments')) return [];
+        $rows = $this->db->table('tire_assignments ta')
+            ->select("ta.employee_id AS id, COALESCE(NULLIF(MAX(ta.employee_code), ''), NULLIF(MAX(e.employee_code), ''), 'Not recorded') AS employee_code, COALESCE(NULLIF(MAX(ta.employee_name), ''), NULLIF(MAX(u.username), ''), 'Not recorded') AS employee_name", false)
+            ->join('employees e', 'e.id = ta.employee_id', 'left')
+            ->join('users u', 'u.id = e.user_id', 'left')
+            ->where('ta.employee_id !=', null)
+            ->groupBy('ta.employee_id')
+            ->orderBy('employee_name', 'ASC')->orderBy('employee_code', 'ASC')->get()->getResultArray();
+        foreach ($rows as &$row) $row['label'] = trim($row['employee_code'] . ' — ' . $row['employee_name']);
+        unset($row);
+        return $rows;
     }
 
     /** @return list<object> */
@@ -273,6 +556,7 @@ class TireAssignmentService
         $row = $this->assignmentListBuilder()
             ->where('ta.tire_id', $tireId)
             ->where('ta.status', 'ACTIVE')
+            ->where('ta.deleted_at', null)
             ->get()->getRow();
         if ($row !== null) {
             $row->active_segment_km = $this->calculateActiveSegmentKm($row);
@@ -378,6 +662,7 @@ class TireAssignmentService
         $positions = $this->positionsForVehicle($vehicleId);
         $mismatches = $this->axleMismatchPositions($vehicleId);
         $assetType = self::VEHICLE_ASSET_TYPES[$vehicle->vehicle_type];
+        $driverResolution = $this->resolveDriverForVehicle($vehicleId);
         foreach ($positions as $position) {
             $position->axle_number = preg_match('/^(\d+)-/', (string) $position->position_code, $axleMatch) ? (int) $axleMatch[1] : null;
             $position->badges = ['axle_mismatch' => null, 'long_stored' => false, 'low_tread' => false];
@@ -400,6 +685,8 @@ class TireAssignmentService
 
         return [
             'vehicle' => $vehicle,
+            'responsible_driver' => $driverResolution['selected'],
+            'responsible_drivers' => $driverResolution['employees'],
             'asset_type' => self::VEHICLE_ASSET_TYPES[$vehicle->vehicle_type],
             'positions' => $positions,
             'occupied_count' => count(array_filter($positions, static fn (object $position): bool => (bool) $position->is_occupied)),
@@ -434,7 +721,20 @@ class TireAssignmentService
                 return $this->rollbackResult($evaluation['errors'], $evaluation['warnings'], $evaluation['requires_ack']);
             }
 
+            try {
+                $driver = $this->resolveAssignmentDriver($p, $vehicle, $position, $userId);
+            } catch (\DomainException $exception) {
+                return $this->rollbackResult([$exception->getMessage()]);
+            }
+
             $tireId = (int) $tire->id;
+            if ($driver['employee_id'] !== null && $this->db->table('tire_assignments')
+                ->where('tire_id', $tireId)
+                ->where('employee_id', $driver['employee_id'])
+                ->where('installed_date', $p['installed_date'])
+                ->countAllResults() > 0) {
+                return $this->rollbackResult(['This employee is already recorded for this tire on the selected installed date.']);
+            }
             $hashId = bin2hex(random_bytes(16));
             $number = $this->nextAssignmentNumber();
             $now = date('Y-m-d H:i:s');
@@ -449,6 +749,11 @@ class TireAssignmentService
                 'assignment_reason' => $p['reason'],
                 'installed_date' => $p['installed_date'],
                 'installed_odometer' => $p['installed_odometer'],
+                'employee_id' => $driver['employee_id'],
+                'employee_code' => $driver['employee_code'],
+                'employee_name' => $driver['employee_name'],
+                'employee_source' => $driver['employee_source'],
+                'employee_override_reason' => $driver['employee_override_reason'],
                 'pressure_at_install' => $p['pressure'],
                 'tread_at_install' => $p['tread'],
                 'assigned_by' => $userId,
@@ -465,6 +770,19 @@ class TireAssignmentService
             if ($oldStatus !== self::MOUNTED) $this->recordStatusHistory($tireId, $oldStatus, self::MOUNTED, $p['reason'] ?? 'Tire assigned', $userId, $assignmentId);
 
             $this->createActivityLog($tireId, $assignmentId, 'TIRE_ASSIGNED', 'assignment_number', null, $number, $p['reason'], $userId);
+            if ($driver['employee_id'] !== null) {
+                $driverAction = $driver['employee_source'] === 'OVERRIDE' ? 'DRIVER_OVERRIDE' : 'DRIVER_ASSIGNED';
+                $this->createActivityLog(
+                    $tireId,
+                    $assignmentId,
+                    $driverAction,
+                    'employee_id',
+                    null,
+                    trim($driver['employee_code'] . ' — ' . $driver['employee_name']),
+                    $driver['employee_override_reason'] ?? ('Responsible employee assigned (' . $driver['employee_source'] . ').'),
+                    $userId
+                );
+            }
             if ($oldStatus !== self::MOUNTED) $this->createActivityLog($tireId, $assignmentId, 'STATUS_CHANGED', 'lifecycle_status', $oldStatus, self::MOUNTED, 'Tire assigned', $userId);
             if ($p['tread'] !== null && ($tire->latest_tread_depth === null || (float) $tire->latest_tread_depth !== $p['tread'])) $this->createActivityLog($tireId, $assignmentId, 'FIELD_EDITED', 'latest_tread_depth', $tire->latest_tread_depth, $p['tread'], 'Tread measured at installation', $userId);
             if ($p['pressure'] !== null && ($tire->latest_pressure_bar === null || (float) $tire->latest_pressure_bar !== $p['pressure'])) $this->createActivityLog($tireId, $assignmentId, 'FIELD_EDITED', 'latest_pressure_bar', $tire->latest_pressure_bar, $p['pressure'], 'Pressure measured at installation', $userId);
@@ -479,6 +797,10 @@ class TireAssignmentService
                 'position_id' => $p['position_id'],
                 'installed_date' => $p['installed_date'],
                 'installed_odometer' => $p['installed_odometer'],
+                'employee_id' => $driver['employee_id'],
+                'employee_code' => $driver['employee_code'],
+                'employee_name' => $driver['employee_name'],
+                'employee_source' => $driver['employee_source'],
                 'lifecycle_status' => self::MOUNTED,
             ], $userId);
 
@@ -525,10 +847,17 @@ class TireAssignmentService
         }
         $evaluation = $this->evaluateAssignment($tire, $vehicle, $position, $p, false);
         $axle = $vehicle === null ? null : $this->validateSameAxleCompatibility($tire, (int) $vehicle->id, (string) $position->position_code, $p['ack']);
+        $driverErrors = [];
+        try {
+            $this->resolveAssignmentDriver($p, $vehicle, $position, (int) ($this->currentUserId() ?? 0));
+        } catch (\DomainException $exception) {
+            $driverErrors[] = $exception->getMessage();
+        }
+        $errors = array_values(array_unique([...$p['errors'], ...$evaluation['errors'], ...$driverErrors]));
 
         return [
-            'ready' => $evaluation['errors'] === [],
-            'errors' => $p['errors'] === [] ? $evaluation['errors'] : [...$p['errors'], ...$evaluation['errors']],
+            'ready' => $errors === [],
+            'errors' => $errors,
             'warnings' => $evaluation['warnings'],
             'requires_ack' => $evaluation['requires_ack'],
             'axle' => $axle['axle'] ?? null,
@@ -576,6 +905,9 @@ class TireAssignmentService
             'tread' => $tread,
             'reason' => $this->nullableText($input['assignment_reason'] ?? null),
             'remarks' => $this->nullableText($input['remarks'] ?? null),
+            'employee_id' => $this->positiveInt($input['employee_id'] ?? $input['driver_employee_id'] ?? null),
+            'employee_source' => strtoupper(trim((string) ($input['employee_source'] ?? 'MANUAL'))),
+            'employee_override_reason' => $this->nullableText($input['employee_override_reason'] ?? null),
             'ack' => ($input['axle_mismatch_ack'] ?? '') === '1',
             'approved' => ($input['long_storage_approved'] ?? '') === '1',
             'strict' => $strict,
@@ -1089,6 +1421,92 @@ class TireAssignmentService
         return $builder->get(500)->getResult();
     }
 
+    /** @return array{employee_id: ?int, employee_code: ?string, employee_name: ?string, employee_source: ?string, employee_override_reason: ?string} */
+    private function resolveAssignmentDriver(array $p, ?object $vehicle, object $position, int $userId): array
+    {
+        $employeeId = $p['employee_id'];
+        $source = in_array($p['employee_source'], ['AUTO', 'MANUAL', 'OVERRIDE'], true) ? $p['employee_source'] : 'MANUAL';
+        $overrideReason = $p['employee_override_reason'];
+        $vehicleId = $vehicle === null ? 0 : (int) $vehicle->id;
+
+        if ($employeeId === null && $vehicleId > 0) {
+            $resolved = $this->resolveDriverForVehicle($vehicleId);
+            if ($resolved['selected'] !== null) {
+                $employeeId = (int) $resolved['selected']['id'];
+                $source = 'AUTO';
+            }
+        }
+
+        if ($employeeId === null && $vehicleId === 0 && (string) $position->asset_type === 'spare') {
+            return ['employee_id' => null, 'employee_code' => null, 'employee_name' => null, 'employee_source' => null, 'employee_override_reason' => null];
+        }
+        if ($employeeId === null) throw new \DomainException('Responsible employee is required.');
+
+        $isAssigned = $vehicleId > 0 && $this->employeeIsAssignedToVehicle($employeeId, $vehicleId);
+        if ($source === 'AUTO') {
+            $resolution = $this->resolveDriverForVehicle($vehicleId);
+            if (count($resolution['employees']) !== 1 || (int) $resolution['employees'][0]['id'] !== $employeeId) $source = 'MANUAL';
+        }
+        if ($source === 'OVERRIDE' && $isAssigned) {
+            $source = 'MANUAL';
+            $overrideReason = null;
+        }
+        if ($source === 'OVERRIDE') {
+            if (! $this->currentUserHasPermission(P::OVERRIDE_DRIVER, $userId)) {
+                $source = 'MANUAL';
+            }
+            if ($overrideReason === null || mb_strlen($overrideReason) < 10) {
+                throw new \DomainException('An override reason is required (minimum 10 characters).');
+            }
+        }
+
+        $this->validateEmployeeForAssignment($employeeId, $vehicleId, $source === 'OVERRIDE');
+        $snapshot = $this->buildEmployeeSnapshot($employeeId);
+
+        return [
+            'employee_id' => $snapshot['id'],
+            'employee_code' => $snapshot['employee_code'],
+            'employee_name' => $snapshot['employee_name'],
+            'employee_source' => $source,
+            'employee_override_reason' => $source === 'OVERRIDE' ? $overrideReason : null,
+        ];
+    }
+
+    private function employeeIsAssignedToVehicle(int $employeeId, int $vehicleId): bool
+    {
+        return $this->db->table('vehicle_assignments')
+            ->where('employee_id', $employeeId)
+            ->where('vehicle_id', $vehicleId)
+            ->where('status', 'Active')
+            ->where('return_date', null)
+            ->where('deleted_at', null)
+            ->countAllResults() > 0;
+    }
+
+    private function currentUserHasPermission(string $permission, ?int $userId = null): bool
+    {
+        if ($this->permissionChecker !== null) {
+            $currentUserId = $this->currentUserId();
+            return $currentUserId !== null
+                && ($userId === null || $currentUserId === $userId)
+                && (bool) ($this->permissionChecker)($permission, $currentUserId);
+        }
+        $user = auth()->user();
+        return $user !== null
+            && ($userId === null || (int) ($user->id ?? 0) === $userId)
+            && $user->can($permission);
+    }
+
+    private function currentUserId(): ?int
+    {
+        if ($this->currentUserIdResolver !== null) {
+            $id = ($this->currentUserIdResolver)();
+            return $id === null ? null : (int) $id;
+        }
+        $id = auth()->id();
+        return $id === null ? null : (int) $id;
+    }
+
     private function assignmentListBuilder()
     {
         $builder = $this->db->table('tire_assignments ta')
@@ -1098,6 +1516,12 @@ class TireAssignmentService
             ->join('tire_brands tb', 'tb.id = t.tire_brand_id', 'left')
             ->join('vehicles v', 'v.id = ta.vehicle_id', 'left')
             ->join('tire_positions tp', 'tp.id = ta.position_id', 'left')
+            ->join('employees driver_employee', 'driver_employee.id = ta.employee_id', 'left')
+            ->join('users driver_user', 'driver_user.id = driver_employee.user_id', 'left')
+            ->join('departments driver_department', 'driver_department.id = driver_employee.department_id', 'left')
+            ->select("CASE WHEN ta.employee_id IS NULL THEN 'Not recorded' WHEN ta.status = 'ACTIVE' THEN COALESCE(NULLIF(TRIM(CONCAT(COALESCE(driver_user.first_name, ''), ' ', COALESCE(driver_user.last_name, ''))), ''), NULLIF(driver_user.username, ''), NULLIF(ta.employee_name, ''), 'Not recorded') ELSE COALESCE(NULLIF(ta.employee_name, ''), 'Not recorded') END AS responsible_employee_name", false)
+            ->select("CASE WHEN ta.employee_id IS NULL THEN 'Not recorded' WHEN ta.status = 'ACTIVE' THEN COALESCE(NULLIF(driver_employee.employee_code, ''), NULLIF(ta.employee_code, ''), 'Not recorded') ELSE COALESCE(NULLIF(ta.employee_code, ''), 'Not recorded') END AS responsible_employee_code", false)
+            ->select("CASE WHEN ta.status = 'ACTIVE' THEN driver_employee.job_title ELSE NULL END AS responsible_employee_job_title, CASE WHEN ta.status = 'ACTIVE' THEN driver_department.title ELSE NULL END AS responsible_employee_department", false)
             ->where('ta.deleted_at', null);
         if ($this->db->tableExists('users') && $this->db->fieldExists('username', 'users')) {
             $builder->select('assigned_user.username AS assigned_by_name, removed_user.username AS removed_by_name')

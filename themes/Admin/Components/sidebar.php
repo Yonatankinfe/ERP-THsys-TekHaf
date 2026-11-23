@@ -149,6 +149,11 @@ $canSeeTireMaster    = $canSee('tiremaster.view');
 $canSeeTireAssignments = $canSee('tireassignment.view', 'tireassignment.create', 'tireassignment.remove', 'tireassignment.reassign');
 $canSeeTireVehicleCard = $canSee('tirevehiclecard.view');
 $canSeeTireDailyChecks = $canSee('tire.dailycheck.view', 'tire.dailycheck.create', 'tire.dailycheck.edit', 'tire.dailycheck.submit', 'tire.dailycheck.request');
+$tireAccess = new \App\Modules\Tire\Services\TireAccessService();
+$sidebarUserId = (int) ($authUser->id ?? 0);
+$canSeeDriverTirePortal = $tireAccess->canAccessTireModule($sidebarUserId)
+    && ($tireAccess->canViewAll($sidebarUserId) || $tireAccess->hasPermission($sidebarUserId, \App\Modules\Tire\Constants\TireRequestPermissions::VIEW));
+$hasActiveTireResponsibility = $canSeeDriverTirePortal && $tireAccess->hasActiveTireAssignmentForUser($sidebarUserId);
 $canSeeCrm           = $canSee('clients.list');
 $canSeeHr            = $canSee('employees.list', 'leaves.list', 'jobs.view');
 $canSeePayroll       = $canSee('payroll.view', 'payroll.list', 'loans.view');
@@ -195,6 +200,17 @@ $canSeeReports       = $canSee(
             </a>
         </li>
     </ul>
+
+    <?php if ($hasActiveTireResponsibility): ?>
+    <ul class="nav flex-column px-0">
+        <li class="nav-item">
+            <a class="nav-link <?= url_is(ADMIN_AREA . '/tires/my-requests*') ? 'active' : '' ?>" href="<?= site_url(ADMIN_AREA . '/tires/my-requests') ?>" title="Tires">
+                <i class="fas fa-dot-circle" aria-hidden="true"></i>
+                <span>Tires</span>
+            </a>
+        </li>
+    </ul>
+    <?php endif; ?>
 
     <?php if ($canSeeTireMaster || $canSeeTireAssignments || $canSeeTireVehicleCard || $canSeeTireDailyChecks): ?>
     <ul class="nav flex-column px-0">

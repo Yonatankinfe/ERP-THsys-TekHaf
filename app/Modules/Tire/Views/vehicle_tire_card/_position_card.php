@@ -1,6 +1,9 @@
 <?php
 /** One tire position on the vehicle tire card (occupied or EMPTY). */
 $assignment = $position->assignment;
+$driverCode = (string) ($assignment->responsible_employee_code ?? '');
+$driverName = (string) ($assignment->responsible_employee_name ?? '');
+$driverLabel = $assignment === null || $assignment->employee_id === null ? 'Not recorded' : (($driverCode === '' || $driverCode === 'Not recorded') ? ($driverName !== '' ? $driverName : 'Not recorded') : ($driverName === '' || $driverName === 'Not recorded' ? $driverCode : $driverCode . ' — ' . $driverName));
 $badges = $position->badges ?? ['axle_mismatch' => null, 'long_stored' => false, 'low_tread' => false];
 $returnUrl = rawurlencode(url_to('tire-vehicle-card') . '?vehicle=' . $card['vehicle']->hash_id);
 ?>
@@ -18,6 +21,7 @@ $returnUrl = rawurlencode(url_to('tire-vehicle-card') . '?vehicle=' . $card['veh
             </div>
         <?php endif; ?>
         <div class="ta-position-tire"><strong><?= esc($assignment->serial_no) ?></strong><span><?= esc(trim(($assignment->brand_name ?? '') . ' · ' . ($assignment->tire_size ?? '') . ' · ' . ($assignment->ply_rating ?? '') . ' PR · ' . ($assignment->pattern ?? ''), ' ·')) ?></span></div>
+        <div class="ta-position-driver"><small>Responsible employee</small><strong><?= esc($driverLabel) ?></strong></div>
         <div class="ta-position-metrics">
             <div><small><?= esc(lang('Tire.installedDate')) ?></small><strong><?= esc($assignment->installed_date) ?></strong></div>
             <div><small><?= esc(lang('Tire.installedOdometer')) ?></small><strong><?= $assignment->installed_odometer === null ? '—' : esc(number_format((float) $assignment->installed_odometer, 2) . ' km') ?></strong></div>
