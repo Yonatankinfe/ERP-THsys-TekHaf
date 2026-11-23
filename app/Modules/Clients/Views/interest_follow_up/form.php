@@ -18,10 +18,10 @@ $indId    = 'customer-interest-submit-indicator';
 $ind      = '#' . $indId;
 ?>
 <div id="modal-backdrop" class="modal-backdrop fade"></div>
-<div id="modal" class="modal fade d-block erp-modal" tabindex="-1" role="dialog"
+<div id="modal" class="modal fade d-block" tabindex="-1" role="dialog"
      aria-modal="true" aria-labelledby="erp-modal-title">
 
-    <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content">
 
             <div class="erp-modal__head border-bottom-0">
@@ -59,7 +59,7 @@ $ind      = '#' . $indId;
                 <input type="hidden" readonly id="user_id" name="user_id"
                        value="<?= old('user_id', $client->user_id ?? auth()->id()) ?>">
 
-                <div class="erp-modal__body">
+                <div class="erp-modal__body modal-body">
                     <div class="erp-field<?= has_error('item_id') ? ' erp-field--error' : '' ?>">
                         <label for="item_id" class="erp-field__label">
                             <?= lang('Clients.labelItemCode') ?> <span class="erp-req" aria-hidden="true">*</span>
@@ -71,7 +71,7 @@ $ind      = '#' . $indId;
                                 <?php foreach ($items as $item) : ?>
                                     <option value="<?= $item->id ?>">
                                         <?= esc($item->code) ?> -
-                                        <?= esc(ucwords(mb_strtolower($item->title))) ?>
+                                        <?= esc(standardize_name($item->title)) ?>
                                     </option>
                                 <?php endforeach; ?>
                             </select>
@@ -136,7 +136,7 @@ $ind      = '#' . $indId;
                     <div class="erp-field<?= has_error('notes') ? ' erp-field--error' : '' ?>">
                         <label for="notes" class="erp-field__label"><?= lang('Clients.labelRemarks') ?></label>
                         <div class="erp-field__control">
-                            <textarea class="form-control" id="notes" name="notes" rows="3"
+                            <textarea class="form-control" id="notes" name="notes" rows="2"
                                       placeholder="<?= lang('Clients.labelRemarks') ?>"></textarea>
                         </div>
                         <div id="notes_error" class="erp-field__error">
@@ -161,6 +161,13 @@ $ind      = '#' . $indId;
         </div>
     </div>
 </div>
+
+<style>
+#modal .modal-body {
+    max-height: 70vh;
+    overflow-y: auto;
+}
+</style>
 
 <script>
 (function () {

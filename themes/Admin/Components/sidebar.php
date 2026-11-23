@@ -111,7 +111,7 @@ $general_settings_paths = array_values($general_settings_links);
 $settings_links = [
     'Company'             => 'settings/company',
     'BSC'                 => 'settings/bsc',
-    lang('Tire.tireTitle') => 'settings/tire-setting',
+    //lang('Tire.tireTitle') => 'settings/tire-setting',
     'Document'            => 'settings/documents',
     'Item categories'     => 'items/categories',
     'Banks'               => 'settings/banks',
@@ -213,7 +213,9 @@ $canSeeReports       = $canSee(
     <?php endif; ?>
 
     <?php if ($canSeeTireMaster || $canSeeTireAssignments || $canSeeTireVehicleCard || $canSeeTireDailyChecks): ?>
-    <ul class="nav flex-column px-0">
+    <ul class="nav flex-column px-0 d-none">
+
+
         <li class="nav-item">
             <a class="nav-link <?= is_active_url(['tires']) ? 'active' : '' ?>" data-bs-toggle="collapse" href="#tiresGroup" role="button" aria-expanded="<?= is_active_collapse(['tires']) ? 'true' : 'false' ?>" aria-controls="tiresGroup">
                 <i class="fas fa-truck" aria-hidden="true"></i> <span>Tires <i class="fas fa-angle-down float-end"></i></span>
