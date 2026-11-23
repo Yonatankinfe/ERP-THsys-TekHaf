@@ -274,7 +274,7 @@ final class TireAccessService
         if (! $this->db->tableExists('tire_requests')) return 0;
 
         return (int) $this->db->table('tire_requests')
-            ->whereIn('status', [\App\Modules\Tire\Constants\TireRequestStatus::SUBMITTED, 'REQUESTED'])
+            ->whereIn('status', [\App\Modules\Tire\Constants\TireRequestStatus::PENDING, \App\Modules\Tire\Constants\TireRequestStatus::SUBMITTED, 'REQUESTED'])
             ->where('deleted_at', null)
             ->countAllResults();
     }

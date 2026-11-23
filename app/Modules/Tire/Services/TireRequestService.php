@@ -56,7 +56,9 @@ final class TireRequestService
 
         if (! empty($filters['status']) && in_array(strtoupper((string) $filters['status']), array_merge(S::OPEN, S::TERMINAL), true)) {
             $status = strtoupper((string) $filters['status']);
-            if ($status === S::SUBMITTED) $builder->groupStart()->where('tr.status', S::SUBMITTED)->orWhere('tr.status', 'REQUESTED')->groupEnd();
+            if (in_array($status, [S::PENDING, S::SUBMITTED], true)) {
+                $builder->groupStart()->whereIn('tr.status', [S::PENDING, S::SUBMITTED, 'REQUESTED'])->groupEnd();
+            }
             else $builder->where('tr.status', $status);
         } elseif (strtoupper((string) ($filters['status'] ?? '')) === 'ALL') {
             $builder->where('tr.status !=', S::DRAFT);
@@ -84,16 +86,16 @@ final class TireRequestService
     {
         if (! $this->access->canInspectRequests($userId)) return [];
 
-        $status = strtoupper(trim((string) ($filters['status'] ?? S::SUBMITTED)));
+        $status = strtoupper(trim((string) ($filters['status'] ?? S::PENDING)));
         if (! in_array($status, array_merge(S::OPEN, S::TERMINAL, ['REQUESTED', 'ALL']), true)) {
-            $status = S::SUBMITTED;
+            $status = S::PENDING;
         }
         if ($status === 'ALL') {
             $filters['status'] = 'ALL';
         } elseif ($status === S::DRAFT) {
             return [];
         } else {
-            $filters['status'] = $status === '' ? S::SUBMITTED : $status;
+            $filters['status'] = in_array($status, [S::SUBMITTED, 'REQUESTED'], true) ? S::PENDING : ($status === '' ? S::PENDING : $status);
         }
 
         return $this->listForUser($userId, $filters);
@@ -103,8 +105,9 @@ final class TireRequestService
     public function inspectionQueueSummary(): array
     {
         $base = $this->db->table('tire_requests')->where('deleted_at', null);
-        $pending = (int) (clone $base)->whereIn('status', [S::SUBMITTED, 'REQUESTED'])->countAllResults();
-        $urgent = (int) (clone $base)->whereIn('status', [S::SUBMITTED, 'REQUESTED'])->whereIn('priority', ['HIGH', 'EMERGENCY'])->countAllResults();
+        $pendingStatuses = [S::PENDING, S::SUBMITTED, 'REQUESTED'];
+        $pending = (int) (clone $base)->whereIn('status', $pendingStatuses)->countAllResults();
+        $urgent = (int) (clone $base)->whereIn('status', $pendingStatuses)->whereIn('priority', ['HIGH', 'EMERGENCY'])->countAllResults();
         $inspected = (int) (clone $base)->where('status', S::INSPECTED)->countAllResults();
         $total = (int) (clone $base)->where('status !=', S::DRAFT)->countAllResults();
 
@@ -211,7 +214,6 @@ final class TireRequestService
             return ['success' => false, 'errors' => ['You are not authorized to create tire requests.']];
         }
 
-        $action = strtolower((string) ($input['action'] ?? 'submit')) === 'draft' ? 'draft' : 'submit';
         $validated = $this->validateForm($input, $userId);
         if ($validated['errors'] !== []) return ['success' => false, 'errors' => $validated['errors']];
 
@@ -226,9 +228,8 @@ final class TireRequestService
             $open = $this->openRequestFor((int) $vehicle->id, (int) $position->id);
             if ($open !== null) return $this->rollback([$this->openMessage($open, $position)]);
 
-            $snapshot = $action === 'submit' ? $this->buildSnapshot($position, (float) $validated['data']['current_odometer']) : [];
-            $requestNumber = $action === 'submit' ? $this->nextRequestNumber() : null;
-            $status = $action === 'submit' ? S::SUBMITTED : S::DRAFT;
+            $requestNumber = null;
+            $status = S::DRAFT;
             $employeeId = $this->access->employeeIdForUser($userId);
             $now = date('Y-m-d H:i:s');
             $row = [
@@ -259,19 +260,13 @@ final class TireRequestService
                 'created_at' => $now,
                 'updated_at' => $now,
             ];
-            if ($action === 'submit') $row = array_merge($row, $snapshot);
             $this->db->table('tire_requests')->insert($row);
             $requestId = (int) $this->db->insertID();
             if ($requestId < 1) return $this->rollback(['The tire request could not be saved.']);
-            $this->insertActivity($requestId, 'REQUEST_CREATED', $userId, $action === 'draft' ? 'Draft saved.' : null);
-            if ($action === 'submit') {
-                $this->insertActivity($requestId, 'REQUEST_SUBMITTED', $userId, null, S::DRAFT, S::SUBMITTED);
-                $this->updateOdometer((int) $vehicle->id, (float) $validated['data']['current_odometer']);
-            }
+            $this->insertActivity($requestId, 'REQUEST_CREATED', $userId, 'Draft saved. Submit it when you are ready for inspection.');
             if (! $this->db->transStatus() || ! $this->db->transCommit()) return $this->rollback(['The tire request could not be saved.']);
 
             $this->writeAudit($requestId, 'CREATE', null, ['status' => $status, 'request_number' => $requestNumber], $userId);
-            if ($action === 'submit') $this->writeAudit($requestId, 'STATUS_CHANGE', ['status' => S::DRAFT], ['status' => S::SUBMITTED], $userId);
 
             return ['success' => true, 'hash_id' => $row['hash_id'], 'request_number' => $requestNumber];
         } catch (Throwable $exception) {
@@ -290,8 +285,6 @@ final class TireRequestService
         }
         $validated = $this->validateForm($input, $userId);
         if ($validated['errors'] !== []) return ['success' => false, 'errors' => $validated['errors']];
-        $action = strtolower((string) ($input['action'] ?? 'draft')) === 'submit' ? 'submit' : 'draft';
-
         $this->db->transBegin();
         try {
             $request = $this->lockedRequest($hashId, $userId);
@@ -325,25 +318,109 @@ final class TireRequestService
                 'updated_at' => $now,
             ];
             if ($photoPath !== null) $changes['photo_path'] = $photoPath;
-            if ($action === 'submit') {
-                $changes = array_merge($changes, $this->buildSnapshot($position, (float) $validated['data']['current_odometer']));
-                $changes['request_number'] = $this->nextRequestNumber();
-                $changes['status'] = S::SUBMITTED;
-            }
             $this->db->table('tire_requests')->where('id', (int) $request->id)->update($changes);
-            if ($action === 'submit') {
-                $this->insertActivity((int) $request->id, 'REQUEST_SUBMITTED', $userId, null, S::DRAFT, S::SUBMITTED);
-                $this->updateOdometer((int) $vehicle->id, (float) $validated['data']['current_odometer']);
-            }
+            $this->insertActivity((int) $request->id, 'DRAFT_UPDATED', $userId, 'Draft details saved.');
             if (! $this->db->transStatus() || ! $this->db->transCommit()) return $this->rollback(['The tire request could not be saved.']);
-            if ($action === 'submit') $this->writeAudit((int) $request->id, 'STATUS_CHANGE', ['status' => S::DRAFT], ['status' => S::SUBMITTED], $userId);
+            $this->writeAudit((int) $request->id, 'UPDATE_DRAFT', null, ['status' => S::DRAFT], $userId);
 
-            return ['success' => true, 'hash_id' => $hashId, 'request_number' => $changes['request_number'] ?? $request->request_number];
+            return ['success' => true, 'hash_id' => $hashId, 'request_number' => $request->request_number];
         } catch (Throwable $exception) {
             $this->db->transRollback();
             log_message('error', 'Tire draft update failed: {message}', ['message' => $exception->getMessage()]);
 
             return ['success' => false, 'errors' => ['The tire request could not be saved.']];
+        }
+    }
+
+    /** Moves an owned draft into the inspection queue after rechecking its saved data. */
+    public function submitDraft(string $hashId, int $userId): array
+    {
+        if (! $this->access->canAccessTireModule($userId) || ! $this->access->hasPermission($userId, P::CREATE)) {
+            return ['success' => false, 'errors' => ['You are not authorized to submit this tire request.']];
+        }
+
+        $this->db->transBegin();
+        try {
+            $request = $this->lockedRequest($hashId, $userId);
+            if ($request === null) return $this->rollback(['Tire request not found.']);
+            if (strtoupper((string) $request->status) !== S::DRAFT) return $this->rollback(['Only draft requests can be submitted.']);
+
+            $validated = $this->validateForm([
+                'vehicle_id' => $request->vehicle_id,
+                'trailer_id' => $request->trailer_id,
+                'position_id' => $request->position_id,
+                'request_type' => $request->request_type,
+                'priority' => $request->priority,
+                'current_odometer' => $request->current_odometer,
+                'location' => $request->location,
+                'service_location_id' => $request->service_location_id,
+                'reported_symptoms' => array_filter(array_map('trim', explode(',', (string) $request->reported_symptoms))),
+                'problem_description' => $request->problem_description,
+            ], $userId);
+            if ($validated['errors'] !== []) return $this->rollback($validated['errors']);
+
+            $vehicle = $this->lockedVehicle((int) $validated['data']['vehicle_id']);
+            if ($vehicle === null) return $this->rollback(['This vehicle is no longer assigned to you.']);
+            $odometerError = $this->lockedOdometerError($vehicle, (float) $validated['data']['current_odometer']);
+            if ($odometerError !== null) return $this->rollback([$odometerError]);
+            $position = $this->positionForVehicle((int) $vehicle->id, (int) $validated['data']['position_id'], $userId);
+            if ($position === null) return $this->rollback(['Selected position does not belong to this vehicle type.']);
+            $open = $this->openRequestFor((int) $vehicle->id, (int) $position->id, (int) $request->id);
+            if ($open !== null) return $this->rollback([$this->openMessage($open, $position)]);
+
+            $number = $this->nextRequestNumber();
+            $snapshot = $this->buildSnapshot($position, (float) $validated['data']['current_odometer']);
+            $now = date('Y-m-d H:i:s');
+            $this->db->table('tire_requests')->where('id', (int) $request->id)->update(array_merge($snapshot, [
+                'request_number' => $number,
+                'status' => S::PENDING,
+                'updated_by' => $userId,
+                'updated_at' => $now,
+            ]));
+            $this->updateOdometer((int) $vehicle->id, (float) $validated['data']['current_odometer']);
+            $this->insertActivity((int) $request->id, 'REQUEST_SUBMITTED', $userId, 'Request sent to the tire inspection team.', S::DRAFT, S::PENDING);
+            if (! $this->db->transStatus() || ! $this->db->transCommit()) return $this->rollback(['The tire request could not be submitted.']);
+
+            $this->writeAudit((int) $request->id, 'STATUS_CHANGE', ['status' => S::DRAFT], ['status' => S::PENDING, 'request_number' => $number], $userId);
+
+            return ['success' => true, 'hash_id' => $hashId, 'request_number' => $number];
+        } catch (Throwable $exception) {
+            $this->db->transRollback();
+            log_message('error', 'Tire draft submission failed: {message}', ['message' => $exception->getMessage()]);
+
+            return ['success' => false, 'errors' => ['The tire request could not be submitted. Please try again.']];
+        }
+    }
+
+    /** Soft-deletes an owned draft while retaining its activity and audit history. */
+    public function deleteDraft(string $hashId, int $userId): array
+    {
+        if (! $this->access->canAccessTireModule($userId) || ! $this->access->hasPermission($userId, P::CREATE)) {
+            return ['success' => false, 'errors' => ['You are not authorized to delete this tire draft.']];
+        }
+
+        $this->db->transBegin();
+        try {
+            $request = $this->lockedRequest($hashId, $userId);
+            if ($request === null) return $this->rollback(['Tire draft not found.']);
+            if (strtoupper((string) $request->status) !== S::DRAFT) return $this->rollback(['Only draft requests can be deleted.']);
+
+            $now = date('Y-m-d H:i:s');
+            $this->insertActivity((int) $request->id, 'DRAFT_DELETED', $userId, 'Draft deleted by its owner.', S::DRAFT, 'DELETED');
+            $this->db->table('tire_requests')->where('id', (int) $request->id)->update([
+                'deleted_at' => $now,
+                'updated_by' => $userId,
+                'updated_at' => $now,
+            ]);
+            if (! $this->db->transStatus() || ! $this->db->transCommit()) return $this->rollback(['The tire draft could not be deleted.']);
+            $this->writeAudit((int) $request->id, 'DELETE_DRAFT', ['status' => S::DRAFT], ['deleted_at' => $now], $userId);
+
+            return ['success' => true];
+        } catch (Throwable $exception) {
+            $this->db->transRollback();
+            log_message('error', 'Tire draft deletion failed: {message}', ['message' => $exception->getMessage()]);
+
+            return ['success' => false, 'errors' => ['The tire draft could not be deleted. Please try again.']];
         }
     }
 

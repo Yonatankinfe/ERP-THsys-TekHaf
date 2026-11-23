@@ -42,7 +42,7 @@ final class TireRequestController extends AdminController
             'canCreateRequest' => $this->access->hasPermission($userId, P::CREATE),
             'filters' => $this->request->getGet() ?? [],
             'requestTypes' => ['CHANGE_TIRE' => 'Change Tire', 'NEW_TIRE' => 'New Tire', 'REPAIR' => 'Repair', 'ROTATE' => 'Rotate'],
-            'statuses' => ['DRAFT', 'SUBMITTED', 'INSPECTED', 'VERIFIED', 'PENDING_APPROVAL', 'APPROVED', 'IN_PROGRESS', 'COMPLETED', 'REJECTED', 'CANCELLED'],
+            'statuses' => ['DRAFT', 'PENDING', 'INSPECTED', 'VERIFIED', 'PENDING_APPROVAL', 'APPROVED', 'IN_PROGRESS', 'COMPLETED', 'REJECTED', 'CANCELLED'],
         ]);
     }
 
@@ -55,7 +55,7 @@ final class TireRequestController extends AdminController
             'requests' => $this->requests->inspectionQueue($userId, $this->request->getGet() ?? []),
             'summary' => $this->requests->inspectionQueueSummary(),
             'filters' => $this->request->getGet() ?? [],
-            'statuses' => ['SUBMITTED', 'INSPECTED', 'VERIFIED', 'APPROVED', 'REJECTED', 'COMPLETED', 'ALL'],
+            'statuses' => ['PENDING', 'INSPECTED', 'VERIFIED', 'APPROVED', 'REJECTED', 'COMPLETED', 'ALL'],
             'requestTypes' => ['CHANGE_TIRE' => 'Change Tire', 'NEW_TIRE' => 'New Tire', 'REPAIR' => 'Repair', 'ROTATE' => 'Rotate'],
         ]);
     }
@@ -93,7 +93,7 @@ final class TireRequestController extends AdminController
             return redirect()->back()->withInput()->with('error', implode(' ', $result['errors'] ?? ['The request could not be saved.']));
         }
 
-        $message = ($result['request_number'] ?? null) === null ? 'Draft saved.' : 'Tire request submitted.';
+        $message = 'Tire draft saved. You can edit it or submit it for inspection when ready.';
         return redirect()->to(site_url(ADMIN_AREA . '/tires/my-requests/' . $result['hash_id']))->with('message', $message);
     }
 
@@ -109,7 +109,7 @@ final class TireRequestController extends AdminController
             return redirect()->back()->withInput()->with('error', implode(' ', $result['errors'] ?? ['The request could not be saved.']));
         }
 
-        $message = ($result['request_number'] ?? null) === null ? 'Draft updated.' : 'Tire request submitted.';
+        $message = 'Tire draft updated.';
         return redirect()->to(site_url(ADMIN_AREA . '/tires/my-requests/' . $hashId))->with('message', $message);
     }
 

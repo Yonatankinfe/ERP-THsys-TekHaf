@@ -48,8 +48,11 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Tire\Controllers'], stat
     $routes->get('tires/my-requests', 'TireRequestController::index', ['as' => 'tire-my-requests']);
     $routes->get('tires/my-requests/create', 'TireRequestController::create', ['as' => 'tire-my-request-create']);
     $routes->post('tires/my-requests', 'TireRequestController::store', ['as' => 'tire-my-request-store', 'filter' => 'csrf']);
+    $routes->get('tires/my-requests/(:segment)/quick-view', 'TireRequestController::quickView/$1', ['as' => 'tire-my-request-quick-view']);
     $routes->get('tires/my-requests/(:segment)/edit', 'TireRequestController::edit/$1', ['as' => 'tire-my-request-edit']);
     $routes->post('tires/my-requests/(:segment)/edit', 'TireRequestController::update/$1', ['as' => 'tire-my-request-update', 'filter' => 'csrf']);
+    $routes->post('tires/my-requests/(:segment)/submit', 'TireRequestController::submitDraft/$1', ['as' => 'tire-my-request-submit', 'filter' => 'csrf']);
+    $routes->post('tires/my-requests/(:segment)/delete', 'TireRequestController::deleteDraft/$1', ['as' => 'tire-my-request-delete', 'filter' => 'csrf']);
     $routes->get('tires/my-requests/(:segment)/photo', 'TireRequestController::photo/$1', ['as' => 'tire-my-request-photo']);
     $routes->get('tires/my-requests/(:segment)', 'TireRequestController::show/$1', ['as' => 'tire-my-request-show']);
     $routes->post('tires/my-requests/(:segment)/cancel', 'TireRequestController::cancel/$1', ['as' => 'tire-my-request-cancel', 'filter' => 'csrf']);

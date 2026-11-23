@@ -7,6 +7,8 @@ namespace App\Modules\Tire\Constants;
 final class TireRequestStatus
 {
     public const DRAFT = 'DRAFT';
+    public const PENDING = 'PENDING';
+    /** Legacy status retained for requests created before the pending workflow. */
     public const SUBMITTED = 'SUBMITTED';
     public const INSPECTED = 'INSPECTED';
     public const VERIFIED = 'VERIFIED';
@@ -17,16 +19,16 @@ final class TireRequestStatus
     public const REJECTED = 'REJECTED';
     public const CANCELLED = 'CANCELLED';
 
-    public const OPEN = [self::DRAFT, self::SUBMITTED, self::INSPECTED, self::VERIFIED, self::PENDING_APPROVAL, self::APPROVED, self::IN_PROGRESS, 'REQUESTED'];
-    public const SUMMARY_OPEN = [self::SUBMITTED, self::INSPECTED, self::VERIFIED, self::PENDING_APPROVAL, self::IN_PROGRESS, 'REQUESTED'];
+    public const OPEN = [self::DRAFT, self::PENDING, self::SUBMITTED, self::INSPECTED, self::VERIFIED, self::PENDING_APPROVAL, self::APPROVED, self::IN_PROGRESS, 'REQUESTED'];
+    public const SUMMARY_OPEN = [self::PENDING, self::SUBMITTED, self::INSPECTED, self::VERIFIED, self::PENDING_APPROVAL, self::IN_PROGRESS, 'REQUESTED'];
     public const TERMINAL = [self::COMPLETED, self::REJECTED, self::CANCELLED];
     public const DRIVER_EDITABLE = [self::DRAFT];
-    public const DRIVER_CANCELLABLE = [self::DRAFT, self::SUBMITTED];
+    public const DRIVER_CANCELLABLE = [self::DRAFT, self::PENDING, self::SUBMITTED];
 
     public static function badgeClass(string $status): string
     {
         return match (strtoupper($status)) {
-            self::SUBMITTED, 'REQUESTED' => 'tr-badge tr-badge--blue',
+            self::PENDING, self::SUBMITTED, 'REQUESTED' => 'tr-badge tr-badge--blue',
             self::INSPECTED, self::VERIFIED, self::PENDING_APPROVAL => 'tr-badge tr-badge--amber',
             self::APPROVED, self::COMPLETED => 'tr-badge tr-badge--green',
             self::IN_PROGRESS => 'tr-badge tr-badge--purple',
@@ -37,8 +39,8 @@ final class TireRequestStatus
 
     public static function label(string $status): string
     {
-        if (strtoupper($status) === 'REQUESTED') {
-            return 'SUBMITTED';
+        if (in_array(strtoupper($status), [self::PENDING, self::SUBMITTED, 'REQUESTED'], true)) {
+            return 'Pending';
         }
 
         return strtoupper(str_replace('_', ' ', $status));
