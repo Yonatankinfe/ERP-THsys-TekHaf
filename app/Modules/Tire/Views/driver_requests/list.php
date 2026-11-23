@@ -16,51 +16,39 @@
         </div>
     </x-page-head>
 
-    <section class="row g-2 tr-metrics" aria-label="Tire request totals">
-        <?php foreach ([['Total Requests', 'total', 'total'], ['Open', 'open', 'open'], ['Approved', 'approved', 'approved'], ['Completed', 'completed', 'completed']] as [$label, $key, $variant]): ?>
-            <div class="col-6 col-xl-3 tr-metric-col">
-                <article class="erp-kpi tr-metric tr-metric--<?= esc($variant) ?>">
-                    <div class="tr-metric__copy"><div class="erp-kpi__label"><?= esc($label) ?></div><div class="erp-kpi__value"><?= number_format((int) ($summary[$key] ?? 0)) ?></div></div>
-                </article>
-            </div>
+    <section class="row g-3 tr-metrics" aria-label="Tire request totals">
+        <?php foreach ([['Total Requests', 'total'], ['Open', 'open'], ['Approved', 'approved'], ['Completed', 'completed']] as [$label, $key]): ?>
+            <div class="col-6 col-xl-3"><article class="tr-metric"><div class="tr-metric-label"><?= esc($label) ?></div><div class="tr-metric-value"><?= number_format((int) ($summary[$key] ?? 0)) ?></div></article></div>
         <?php endforeach; ?>
     </section>
 
     <?php
-        $activeFilterCount = count(array_filter([
-            trim((string) ($filters['status'] ?? '')),
-            trim((string) ($filters['request_type'] ?? '')),
+        $moreFiltersOpen = count(array_filter([
             trim((string) ($filters['vehicle_id'] ?? '')),
             trim((string) ($filters['date_from'] ?? '')),
             trim((string) ($filters['date_to'] ?? '')),
         ], static fn (string $value): bool => $value !== ''));
     ?>
-    <section class="erp-card tr-filter-card">
-        <form method="get" class="tr-filter-form">
-            <div class="tr-toolbar" x-data="{ open: <?= $activeFilterCount > 0 ? 'true' : 'false' ?> }">
-                <div class="tr-toolbar-controls">
-                    <label class="tr-search" for="tr-request-search"><i class="fas fa-search" aria-hidden="true"></i><input type="search" id="tr-request-search" name="search" placeholder="Search request number or tire serial" value="<?= esc($filters['search'] ?? '') ?>" autocomplete="off"></label>
-                    <button type="button" class="erp-btn erp-btn--ghost tr-filter-toggle" @click="open = !open" :aria-expanded="open" aria-controls="tr-request-filter-panel"><i class="fas fa-sliders-h" aria-hidden="true"></i><span>Filters</span><?php if ($activeFilterCount > 0): ?><span class="tr-filter-count"><?= $activeFilterCount ?></span><?php endif; ?></button>
+    <section class="erp-card tr-table-card tr-request-list-card">
+        <div class="tr-list-head">
+            <span class="tr-list-title">Tire requests</span>
+            <span class="tr-list-count"><?= number_format(count($requests)) ?> matching</span>
+        </div>
+        <form method="get" class="tr-toolbar" id="tire-request-filters">
+            <label class="tr-search" for="tr-request-search"><i class="fas fa-search" aria-hidden="true"></i><input type="search" id="tr-request-search" name="search" placeholder="Search request number or tire serial" value="<?= esc($filters['search'] ?? '') ?>" autocomplete="off"></label>
+            <select class="form-select tr-filter" name="status" aria-label="Request status"><option value="">All statuses</option><?php foreach ($statuses as $status): ?><option value="<?= esc($status) ?>" <?= strtoupper((string) ($filters['status'] ?? '')) === $status ? 'selected' : '' ?>><?= esc(ucwords(strtolower(str_replace('_', ' ', $status)))) ?></option><?php endforeach; ?></select>
+            <select class="form-select tr-filter" name="request_type" aria-label="Request type"><option value="">All request types</option><?php foreach ($requestTypes as $value => $label): ?><option value="<?= esc($value) ?>" <?= strtoupper((string) ($filters['request_type'] ?? '')) === $value ? 'selected' : '' ?>><?= esc($label) ?></option><?php endforeach; ?></select>
+            <button class="erp-btn erp-btn--ghost tr-filter-submit" type="submit"><i class="fas fa-sliders-h" aria-hidden="true"></i> Filter</button>
+            <details class="tr-toolbar-details" <?= $moreFiltersOpen > 0 ? 'open' : '' ?>>
+                <summary><i class="fas fa-sliders-h" aria-hidden="true"></i> More filters</summary>
+                <div class="tr-advanced-grid">
+                    <?php if (count($vehicles) > 1): ?><label class="tr-filter-field">Vehicle<select class="form-select" name="vehicle_id"><option value="">All my vehicles</option><?php foreach ($vehicles as $vehicle): ?><option value="<?= (int) $vehicle->id ?>" <?= (string) ($filters['vehicle_id'] ?? '') === (string) $vehicle->id ? 'selected' : '' ?>><?= esc($vehicle->plate_number) ?></option><?php endforeach; ?></select></label><?php endif; ?>
+                    <label class="tr-filter-field">Date From<input class="form-control" type="date" name="date_from" value="<?= esc($filters['date_from'] ?? '') ?>"></label>
+                    <label class="tr-filter-field">Date To<input class="form-control" type="date" name="date_to" value="<?= esc($filters['date_to'] ?? '') ?>"></label>
                 </div>
-                <div class="tr-filter-panel" id="tr-request-filter-panel" x-show="open" x-cloak>
-                    <div class="tr-filter-panel-card">
-                        <h3>Filter tire requests</h3>
-                        <div class="tr-filter-grid">
-                            <label class="tr-filter-field"><span>Status</span><select name="status" class="form-select"><option value="">All statuses</option><?php foreach ($statuses as $status): ?><option value="<?= esc($status) ?>" <?= strtoupper((string) ($filters['status'] ?? '')) === $status ? 'selected' : '' ?>><?= esc(ucwords(strtolower(str_replace('_', ' ', $status)))) ?></option><?php endforeach; ?></select></label>
-                            <label class="tr-filter-field"><span>Request Type</span><select name="request_type" class="form-select"><option value="">All types</option><?php foreach ($requestTypes as $value => $label): ?><option value="<?= esc($value) ?>" <?= strtoupper((string) ($filters['request_type'] ?? '')) === $value ? 'selected' : '' ?>><?= esc($label) ?></option><?php endforeach; ?></select></label>
-                            <?php if (count($vehicles) > 1): ?><label class="tr-filter-field"><span>Vehicle</span><select name="vehicle_id" class="form-select"><option value="">All my vehicles</option><?php foreach ($vehicles as $vehicle): ?><option value="<?= (int) $vehicle->id ?>" <?= (string) ($filters['vehicle_id'] ?? '') === (string) $vehicle->id ? 'selected' : '' ?>><?= esc($vehicle->plate_number) ?></option><?php endforeach; ?></select></label><?php endif; ?>
-                            <label class="tr-filter-field"><span>Date From</span><input class="form-control" type="date" name="date_from" value="<?= esc($filters['date_from'] ?? '') ?>"></label>
-                            <label class="tr-filter-field"><span>Date To</span><input class="form-control" type="date" name="date_to" value="<?= esc($filters['date_to'] ?? '') ?>"></label>
-                        </div>
-                        <div class="tr-filter-actions"><a class="erp-btn erp-btn--ghost tr-filter-clear" href="<?= esc(site_url(ADMIN_AREA . '/tires/my-requests')) ?>">Clear filters</a><button class="erp-btn erp-btn--primary tr-filter-apply" type="submit">Apply filters</button></div>
-                    </div>
-                </div>
-            </div>
+                <div class="tr-toolbar-actions"><a class="btn btn-light" href="<?= esc(site_url(ADMIN_AREA . '/tires/my-requests')) ?>">Clear filters</a><button class="btn btn-primary" type="submit">Apply filters</button></div>
+            </details>
         </form>
-    </section>
-
-    <section class="erp-card tr-table-card">
-        <div class="tr-section-heading"><div><h3>Tire requests</h3><p><?= number_format(count($requests)) ?> request<?= count($requests) === 1 ? '' : 's' ?> shown</p></div></div>
         <?php if ($requests === []): ?>
             <div class="tr-empty-state">
                 <span class="tr-empty-icon" aria-hidden="true"><i class="fas fa-dot-circle"></i></span>
@@ -104,7 +92,7 @@
 document.addEventListener('DOMContentLoaded', function () {
     const table = document.getElementById('my-tire-requests-table');
     if (table && window.jQuery && window.jQuery.fn && window.jQuery.fn.DataTable) {
-        window.jQuery(table).DataTable({pageLength: 10, order: [[1, 'desc']], responsive: true, searching: false, lengthChange: false, info: false});
+        window.jQuery(table).DataTable({pageLength: 25, lengthMenu: [10, 25, 50, 100], order: [[1, 'desc']], responsive: true, searching: false, lengthChange: true, info: true});
     }
 });
 </script>
