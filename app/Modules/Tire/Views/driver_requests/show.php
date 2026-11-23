@@ -74,9 +74,9 @@ $backLabel = $isInspector ? 'Back to inspection queue' : 'Back to My Requests';
             </section>
         <?php endif; ?>
 
-        <section class="erp-card tr-detail-panel tr-detail-timeline">
-            <div class="tr-panel-heading"><span class="tr-panel-icon"><i class="fas fa-stream"></i></span><div><h3>Timeline</h3><p>Newest activity first</p></div></div>
-            <?php if ($timeline === []): ?><p>No activity recorded yet.</p><?php else: ?><ol class="tr-timeline"><?php foreach ($timeline as $activity): ?><li><span class="tr-timeline-dot"></span><div><strong><?= esc(ucwords(strtolower(str_replace('_', ' ', (string) $activity->action_type)))) ?></strong><small><?= esc($activity->user_name ?? 'System') ?> · <?= esc($activity->created_at) ?></small><?php if ($activity->comment && strtoupper((string) $activity->action_type) !== 'COMMENT_ADDED'): ?><p><?= nl2br(esc($activity->comment)) ?></p><?php endif; ?></div></li><?php endforeach; ?></ol><?php endif; ?>
+        <section class="erp-card tr-detail-panel tr-detail-timeline" id="activity">
+            <div class="tr-panel-heading"><span class="tr-panel-icon"><i class="fas fa-stream"></i></span><div><h3>Request activity</h3><p>Draft changes, comments, inspections, and status updates</p></div></div>
+            <?= view('App\\Modules\\Tire\\Views\\driver_requests\\_activity', ['activities' => $timeline]) ?>
         </section>
 
         <section class="erp-card tr-detail-panel tr-detail-comments" id="comments">
@@ -86,7 +86,9 @@ $backLabel = $isInspector ? 'Back to inspection queue' : 'Back to My Requests';
         </section>
     </div>
 
-    <div class="tr-detail-actions"><a class="erp-btn erp-btn--ghost" href="<?= esc($backUrl) ?>"><?= esc($backLabel) ?></a><?php if ($canEdit): ?><a class="erp-btn erp-btn--primary" href="<?= esc(site_url(ADMIN_AREA . '/tires/my-requests/' . $hash . '/edit')) ?>">Edit Draft</a><?php endif; ?>
+    <div class="tr-detail-actions"><a class="erp-btn erp-btn--ghost" href="<?= esc($backUrl) ?>"><?= esc($backLabel) ?></a><?php if ($canEdit): ?><a class="erp-btn erp-btn--ghost" href="<?= esc(site_url(ADMIN_AREA . '/tires/my-requests/' . $hash . '/edit')) ?>">Edit Draft</a><?php endif; ?>
+        <?php if ($canSubmit): ?><form method="post" action="<?= esc(site_url(ADMIN_AREA . '/tires/my-requests/' . $hash . '/submit')) ?>" onsubmit="return confirm('Submit this tire request for inspection?')"><?= csrf_field() ?><button class="erp-btn erp-btn--primary" type="submit"><i class="fas fa-paper-plane" aria-hidden="true"></i> Submit Request</button></form><?php endif; ?>
+        <?php if ($canDelete): ?><form method="post" action="<?= esc(site_url(ADMIN_AREA . '/tires/my-requests/' . $hash . '/delete')) ?>" onsubmit="return confirm('Delete this draft? It will no longer appear in your requests.')"><?= csrf_field() ?><button class="erp-btn erp-btn--danger" type="submit"><i class="fas fa-trash-alt" aria-hidden="true"></i> Delete Draft</button></form><?php endif; ?>
         <?php if ($canCancel): ?><form method="post" action="<?= esc(site_url(ADMIN_AREA . '/tires/my-requests/' . $hash . '/cancel')) ?>" class="tr-cancel-form"><?= csrf_field() ?><input type="text" name="cancel_reason" class="form-control form-control-sm" maxlength="1000" placeholder="Reason to cancel" required><button class="erp-btn erp-btn--danger" type="submit">Cancel Request</button></form><?php endif; ?>
     </div>
 

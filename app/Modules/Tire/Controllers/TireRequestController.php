@@ -113,6 +113,34 @@ final class TireRequestController extends AdminController
         return redirect()->to(site_url(ADMIN_AREA . '/tires/my-requests/' . $hashId))->with('message', $message);
     }
 
+    public function submitDraft(string $hashId)
+    {
+        $userId = $this->currentUserId();
+        if (! $this->canUsePortal($userId, P::CREATE)) return $this->denied();
+
+        $result = $this->requests->submitDraft($hashId, $userId);
+        if (! $result['success']) {
+            return redirect()->back()->withInput()->with('error', implode(' ', $result['errors'] ?? ['The draft could not be submitted.']));
+        }
+
+        return redirect()->to(site_url(ADMIN_AREA . '/tires/my-requests/' . rawurlencode($hashId)))
+            ->with('message', 'Tire request submitted and is now pending inspection.');
+    }
+
+    public function deleteDraft(string $hashId)
+    {
+        $userId = $this->currentUserId();
+        if (! $this->canUsePortal($userId, P::CREATE)) return $this->denied();
+
+        $result = $this->requests->deleteDraft($hashId, $userId);
+        if (! $result['success']) {
+            return redirect()->to(site_url(ADMIN_AREA . '/tires/my-requests'))
+                ->with('error', implode(' ', $result['errors'] ?? ['The draft could not be deleted.']));
+        }
+
+        return redirect()->to(site_url(ADMIN_AREA . '/tires/my-requests'))->with('message', 'Draft deleted.');
+    }
+
     public function show(string $hashId)
     {
         $userId = $this->currentUserId();
@@ -124,10 +152,12 @@ final class TireRequestController extends AdminController
         return $this->render('App\\Modules\\Tire\\Views\\driver_requests\\show', [
             'request' => $request,
             'timeline' => $this->requests->timeline((int) $request->id),
-            'canCancel' => in_array(strtoupper((string) $request->status), ['DRAFT', 'SUBMITTED', 'REQUESTED'], true) && ($this->access->hasPermission($userId, P::CANCEL) || $this->access->canViewAll($userId)),
+            'canCancel' => in_array(strtoupper((string) $request->status), ['PENDING', 'SUBMITTED', 'REQUESTED'], true) && ($this->access->hasPermission($userId, P::CANCEL) || $this->access->canViewAll($userId)),
             'canComment' => ! in_array(strtoupper((string) $request->status), ['COMPLETED', 'REJECTED', 'CANCELLED'], true) && ($this->access->hasPermission($userId, P::COMMENT) || $this->access->canViewAll($userId)),
             'canEdit' => strtoupper((string) $request->status) === 'DRAFT' && $this->access->hasPermission($userId, P::CREATE),
-            'canInspect' => $canInspect && in_array(strtoupper((string) $request->status), ['SUBMITTED', 'REQUESTED'], true),
+            'canSubmit' => strtoupper((string) $request->status) === 'DRAFT' && $this->access->hasPermission($userId, P::CREATE),
+            'canDelete' => strtoupper((string) $request->status) === 'DRAFT' && $this->access->hasPermission($userId, P::CREATE),
+            'canInspect' => $canInspect && in_array(strtoupper((string) $request->status), ['PENDING', 'SUBMITTED', 'REQUESTED'], true),
             'isInspector' => $canInspect,
             'inspectionResults' => [
                 'SAFE_TO_RUN' => 'Safe to run',
@@ -137,6 +167,26 @@ final class TireRequestController extends AdminController
                 'MONITOR' => 'Monitor condition',
             ],
             'backUrl' => $canInspect ? site_url(ADMIN_AREA . '/tires/inspection-requests') : site_url(ADMIN_AREA . '/tires/my-requests'),
+        ]);
+    }
+
+    public function quickView(string $hashId)
+    {
+        $userId = $this->currentUserId();
+        $canInspect = $this->access->canInspectRequests($userId);
+        if (! $this->canUsePortal($userId, P::VIEW) && ! $canInspect) return $this->denied();
+
+        $request = $this->requests->findForUser($hashId, $userId);
+        if ($request === null) return $this->response->setStatusCode(404)->setBody('Tire request not found.');
+        $status = strtoupper((string) $request->status);
+
+        return $this->render('App\\Modules\\Tire\\Views\\driver_requests\\quick_view', [
+            'request' => $request,
+            'activities' => array_slice($this->requests->timeline((int) $request->id), 0, 5),
+            'canEdit' => $status === 'DRAFT' && $this->access->hasPermission($userId, P::CREATE),
+            'canSubmit' => $status === 'DRAFT' && $this->access->hasPermission($userId, P::CREATE),
+            'canDelete' => $status === 'DRAFT' && $this->access->hasPermission($userId, P::CREATE),
+            'canInspect' => $canInspect && in_array($status, ['PENDING', 'SUBMITTED', 'REQUESTED'], true),
         ]);
     }
 

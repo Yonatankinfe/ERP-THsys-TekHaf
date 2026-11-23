@@ -90,10 +90,11 @@ $symptomOptions = ['Low pressure', 'Worn tread', 'Cut or crack', 'Bulge', 'Punct
         </section>
 
         <section class="erp-card tr-step" data-step="5" hidden>
-            <div class="tr-section-heading"><div><span class="tr-eyebrow">STEP 5</span><h3>Review and submit</h3><p>Check your request details and the auto-generated tire history.</p></div></div>
+            <div class="tr-section-heading"><div><span class="tr-eyebrow">STEP 5</span><h3>Review and save draft</h3><p>Check your request details and the auto-generated tire history. You can submit it for inspection after saving.</p></div></div>
             <div class="tr-review-summary" id="request-review"></div>
             <div class="tr-history-panel" id="request-history"><h4>TIRE HISTORY <span>auto-generated</span></h4><p>Select a position to preview its history.</p></div>
-            <div class="tr-step-actions tr-submit-actions"><button class="erp-btn erp-btn--ghost tr-back" type="button">Back</button><div><button class="erp-btn erp-btn--ghost" type="submit" name="action" value="draft">Save Draft</button><button class="erp-btn erp-btn--primary" type="submit" name="action" value="submit">Submit Request</button></div></div>
+            <div class="tr-draft-save-note"><i class="fas fa-info-circle" aria-hidden="true"></i><span>Saving keeps this request private to you as a draft. It will only reach the tire inspection team when you choose <strong>Submit request</strong>.</span></div>
+            <div class="tr-step-actions tr-submit-actions"><button class="erp-btn erp-btn--ghost tr-back" type="button">Back</button><button class="erp-btn erp-btn--primary" type="submit" name="action" value="draft"><?= $isEdit ? 'Save Changes' : 'Save Draft' ?></button></div>
         </section>
         <div class="tr-form-error" id="request-form-error" role="alert" hidden></div>
     </form>

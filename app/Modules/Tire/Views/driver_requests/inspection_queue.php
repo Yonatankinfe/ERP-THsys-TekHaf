@@ -23,7 +23,7 @@
 
     <section class="erp-card tr-filter-card tr-inspection-filter-card">
         <form method="get" class="tr-filters">
-            <label><span>Queue</span><select name="status" class="form-select form-select-sm"><?php foreach ($statuses as $status): ?><option value="<?= esc($status) ?>" <?= strtoupper((string) ($filters['status'] ?? 'SUBMITTED')) === $status ? 'selected' : '' ?>><?= $status === 'ALL' ? 'All submitted requests' : esc(\App\Modules\Tire\Constants\TireRequestStatus::label($status)) ?></option><?php endforeach; ?></select></label>
+            <label><span>Queue</span><select name="status" class="form-select form-select-sm"><?php foreach ($statuses as $status): ?><option value="<?= esc($status) ?>" <?= strtoupper((string) ($filters['status'] ?? 'PENDING')) === $status ? 'selected' : '' ?>><?= $status === 'ALL' ? 'All submitted requests' : esc(\App\Modules\Tire\Constants\TireRequestStatus::label($status)) ?></option><?php endforeach; ?></select></label>
             <label><span>Request type</span><select name="request_type" class="form-select form-select-sm"><option value="">All types</option><?php foreach ($requestTypes as $value => $label): ?><option value="<?= esc($value) ?>" <?= strtoupper((string) ($filters['request_type'] ?? '')) === $value ? 'selected' : '' ?>><?= esc($label) ?></option><?php endforeach; ?></select></label>
             <label class="tr-filter-search"><span>Search request or tire</span><input class="form-control form-control-sm" type="search" name="search" placeholder="Request number or tire serial" value="<?= esc($filters['search'] ?? '') ?>"></label>
             <div class="tr-filter-actions"><button class="erp-btn erp-btn--primary erp-btn--sm" type="submit"><i class="fas fa-search" aria-hidden="true"></i> Filter</button><a class="erp-btn erp-btn--ghost erp-btn--sm" href="<?= esc(site_url(ADMIN_AREA . '/tires/inspection-requests')) ?>">Reset</a></div>
@@ -39,7 +39,7 @@
                 <table class="table align-middle tr-request-table tr-inspection-table">
                     <thead><tr><th>Request</th><th>Driver</th><th>Vehicle / Position</th><th>Reported issue</th><th>Priority</th><th>Status</th><th>Received</th><th></th></tr></thead>
                     <tbody>
-                    <?php foreach ($requests as $item): $status = strtoupper((string) ($item->status ?? 'SUBMITTED')); $hash = rawurlencode((string) $item->hash_id); $pending = in_array($status, ['SUBMITTED', 'REQUESTED'], true); ?>
+                    <?php foreach ($requests as $item): $status = strtoupper((string) ($item->status ?? 'PENDING')); $hash = rawurlencode((string) $item->hash_id); $pending = in_array($status, ['PENDING', 'SUBMITTED', 'REQUESTED'], true); ?>
                         <tr>
                             <td><a class="tr-request-number" href="<?= esc(site_url(ADMIN_AREA . '/tires/my-requests/' . $hash)) ?>"><?= esc($item->request_number ?: 'Draft') ?></a><small class="tr-table-subline"><?= esc($requestTypes[strtoupper((string) $item->request_type)] ?? ucwords(strtolower(str_replace('_', ' ', (string) $item->request_type)))) ?></small></td>
                             <td><strong><?= esc($item->requested_by_name ?? 'Unknown driver') ?></strong><small class="tr-table-subline">Driver report</small></td>

@@ -499,9 +499,10 @@ final class TireRequestService
             $request = $this->lockedRequest($hashId, $userId);
             if ($request === null) return $this->rollback(['Tire request not found.']);
             $storedFrom = strtoupper((string) $request->status);
-            $from = $storedFrom === 'REQUESTED' ? S::SUBMITTED : $storedFrom;
+            $from = $storedFrom === 'REQUESTED' ? S::PENDING : $storedFrom;
             if ($target === S::INSPECTED) return $this->rollback(['Use the tire inspection form to record inspection findings.']);
             $allowed = [
+                S::PENDING => [],
                 S::SUBMITTED => [],
                 S::INSPECTED => [S::VERIFIED, S::REJECTED],
                 S::VERIFIED => [S::PENDING_APPROVAL, S::APPROVED, S::REJECTED, S::SUBMITTED],
@@ -578,7 +579,7 @@ final class TireRequestService
             $request = $this->lockedRequest($hashId, $userId);
             if ($request === null) return $this->rollback(['Tire request not found.']);
             $oldStatus = strtoupper((string) $request->status);
-            if (! in_array($oldStatus, [S::SUBMITTED, 'REQUESTED'], true)) {
+            if (! in_array($oldStatus, [S::PENDING, S::SUBMITTED, 'REQUESTED'], true)) {
                 return $this->rollback(['This request has already been inspected or is no longer awaiting inspection.']);
             }
 

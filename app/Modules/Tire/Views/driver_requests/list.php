@@ -59,7 +59,7 @@
         <?php else: ?>
             <div class="table-responsive">
                 <table class="table align-middle tr-request-table" id="my-tire-requests-table">
-                    <thead><tr><th>Request No</th><th>Request Date</th><th>Vehicle Plate</th><th>Position</th><th>Tire Serial</th><th>Type</th><th>Priority</th><th>Status</th><th>Last Updated</th><th>Action</th></tr></thead>
+                    <thead><tr><th>Request No</th><th>Request Date</th><th>Vehicle Plate</th><th>Position</th><th>Tire Serial</th><th>Type</th><th>Priority</th><th>Status</th><th>Last Updated</th><th class="text-end">Actions</th></tr></thead>
                     <tbody>
                     <?php foreach ($requests as $item): $status = strtoupper((string) ($item->status ?? 'DRAFT')); $hash = (string) $item->hash_id; ?>
                         <tr>
@@ -72,13 +72,26 @@
                             <td><span class="tr-priority tr-priority--<?= esc(strtolower((string) ($item->priority ?? 'medium'))) ?>"><?= esc(strtoupper((string) ($item->priority ?? 'MEDIUM'))) ?></span></td>
                             <td><span class="<?= esc(\App\Modules\Tire\Constants\TireRequestStatus::badgeClass($status)) ?>"><?= esc(\App\Modules\Tire\Constants\TireRequestStatus::label($status)) ?></span></td>
                             <td><?= esc($item->updated_at ?? $item->created_at ?? '—') ?></td>
-                            <td class="tr-row-actions">
-                                <a class="erp-btn erp-btn--ghost erp-btn--sm" href="<?= esc(site_url(ADMIN_AREA . '/tires/my-requests/' . rawurlencode($hash))) ?>">View</a>
-                                <?php if ($status === 'DRAFT'): ?><a class="erp-btn erp-btn--ghost erp-btn--sm" href="<?= esc(site_url(ADMIN_AREA . '/tires/my-requests/' . rawurlencode($hash) . '/edit')) ?>">Edit</a><?php endif; ?>
-                                <?php if (in_array($status, ['DRAFT', 'SUBMITTED'], true)): ?>
-                                    <details class="tr-inline-action"><summary>Cancel</summary><form method="post" action="<?= esc(site_url(ADMIN_AREA . '/tires/my-requests/' . rawurlencode($hash) . '/cancel')) ?>"><?= csrf_field() ?><label><span>Reason required</span><input class="form-control form-control-sm" type="text" name="cancel_reason" maxlength="1000" required></label><button class="erp-btn erp-btn--danger erp-btn--sm" type="submit">Confirm cancel</button></form></details>
-                                <?php endif; ?>
-                                <?php if (! in_array($status, ['COMPLETED', 'REJECTED', 'CANCELLED'], true)): ?><a class="erp-btn erp-btn--ghost erp-btn--sm" href="<?= esc(site_url(ADMIN_AREA . '/tires/my-requests/' . rawurlencode($hash))) ?>#comments">Add Comment</a><?php endif; ?>
+                            <td class="tr-row-actions text-end">
+                                <div class="dropdown tr-action-menu">
+                                    <button class="btn btn-light btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-strategy="fixed" data-bs-boundary="viewport" data-bs-popper-config='{"strategy":"fixed"}' aria-haspopup="true" aria-expanded="false" aria-label="Actions for <?= esc($item->request_number ?: 'draft request') ?>">
+                                        <i class="fas fa-ellipsis-h" aria-hidden="true"></i><span>Actions</span>
+                                    </button>
+                                    <ul class="dropdown-menu dropdown-menu-end">
+                                        <li><button class="dropdown-item" type="button" hx-get="<?= esc(site_url(ADMIN_AREA . '/tires/my-requests/' . rawurlencode($hash) . '/quick-view')) ?>" hx-target="#modals-container" hx-swap="innerHTML" _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"><i class="fas fa-eye" aria-hidden="true"></i> Quick view</button></li>
+                                        <li><a class="dropdown-item" href="<?= esc(site_url(ADMIN_AREA . '/tires/my-requests/' . rawurlencode($hash))) ?>"><i class="fas fa-external-link-alt" aria-hidden="true"></i> Open request</a></li>
+                                        <?php if ($status === 'DRAFT' && ! empty($canCreateRequest)): ?>
+                                            <li><a class="dropdown-item" href="<?= esc(site_url(ADMIN_AREA . '/tires/my-requests/' . rawurlencode($hash) . '/edit')) ?>"><i class="fas fa-pen" aria-hidden="true"></i> Edit draft</a></li>
+                                            <li><form method="post" action="<?= esc(site_url(ADMIN_AREA . '/tires/my-requests/' . rawurlencode($hash) . '/submit')) ?>" onsubmit="return confirm('Submit this tire request for inspection?')"><?= csrf_field() ?><button class="dropdown-item" type="submit"><i class="fas fa-paper-plane" aria-hidden="true"></i> Submit request</button></form></li>
+                                            <li><hr class="dropdown-divider"></li>
+                                            <li><form method="post" action="<?= esc(site_url(ADMIN_AREA . '/tires/my-requests/' . rawurlencode($hash) . '/delete')) ?>" onsubmit="return confirm('Delete this draft? It will no longer appear in your requests.')"><?= csrf_field() ?><button class="dropdown-item text-danger" type="submit"><i class="fas fa-trash-alt" aria-hidden="true"></i> Delete draft</button></form></li>
+                                        <?php endif; ?>
+                                        <?php if (! in_array($status, ['COMPLETED', 'REJECTED', 'CANCELLED'], true)): ?>
+                                            <li><a class="dropdown-item" href="<?= esc(site_url(ADMIN_AREA . '/tires/my-requests/' . rawurlencode($hash))) ?>#activity"><i class="fas fa-stream" aria-hidden="true"></i> Activity</a></li>
+                                            <li><a class="dropdown-item" href="<?= esc(site_url(ADMIN_AREA . '/tires/my-requests/' . rawurlencode($hash))) ?>#comments"><i class="fas fa-comment" aria-hidden="true"></i> Add comment</a></li>
+                                        <?php endif; ?>
+                                    </ul>
+                                </div>
                             </td>
                         </tr>
                     <?php endforeach; ?>
