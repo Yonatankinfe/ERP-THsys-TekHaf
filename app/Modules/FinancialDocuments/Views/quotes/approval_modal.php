@@ -5,6 +5,7 @@ $isDraft = $voucher->approval_status === 'draft';
 <div id="modal" class="modal fade d-block" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="erp-modal-title">
 
     <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+
         <div class="modal-content">
 
             <div class="erp-modal__head border-bottom-0">
@@ -30,20 +31,15 @@ $isDraft = $voucher->approval_status === 'draft';
                  hx-swap="innerHTML"
                  hx-indicator="#approval-indicator">
 
-                <div id="approval-indicator" class="htmx-indicator">
-                    
-                                                
+                <div id="approval-indicator" class="htmx-indicator">                   
                     <?= view(
                         'App\Modules\FinancialDocuments\Views\partials\_proforma_review_skeleton',
                         [
                             'rows'  => 5,
                             'label' => lang('FinancialDocuments.loading'),
                         ]
-                    ) ?>                            
+                    ) ?>                   
                         
-
-
-
                 </div>
             </div>
 

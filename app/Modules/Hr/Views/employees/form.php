@@ -2073,7 +2073,7 @@ if (!is_null($employee->id ?? null)) {
     });
 }
 
-
+        // Load Benefit
         function loadBenefits() {
             if (!currentEmployeeHashId) return;
             

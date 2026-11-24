@@ -45,7 +45,7 @@ $term = static function (string $label, $value) use ($fact): string {
     $value = trim((string) ($value ?? ''));
 
     return $value === ''
-        ? $fact($label, 'N/A', 'erp-defgrid__value--muted')
+        ? $fact($label, '--', 'erp-defgrid__value--muted')
         : $fact($label, esc($value));
 };
 ?>

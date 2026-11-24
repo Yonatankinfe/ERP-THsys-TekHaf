@@ -1,7 +1,3 @@
-<?php
-/* Return a pending proforma to Draft. Server contract unchanged: same endpoint, same fields, action = return_to_draft. */
-?>
-
 <form id="approval-form"
       method="post"
       hx-post="<?= $adminLink . 'process-approval' ?>"
@@ -15,7 +11,7 @@
     <input type="hidden" name="hash_id" value="<?= esc($voucher->hash_id, 'attr') ?>">
     <input type="hidden" name="action" value="return_to_draft">
 
-    <div class="erp-modal__body">
+    <div class="erp-modal__body modal-body">
 
         <!-- What will happen: the status change, spelled out -->
         <div class="erp-hint erp-hint--warning" role="note">
@@ -30,7 +26,7 @@
             </div>
         </div>
 
-        <?= view('App\\Modules\\FinancialDocuments\\Views\\quotes\\_proforma_review', [
+        <?= view('App\Modules\FinancialDocuments\Views\quotes\_proforma_review', [
             'voucher'             => $voucher,
             'client'              => $client ?? null,
             'agent'               => $agent ?? null,
