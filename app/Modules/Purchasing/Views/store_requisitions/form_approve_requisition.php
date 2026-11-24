@@ -32,18 +32,7 @@
 
 <div class="modal-body">
 
-<div class="row justify-content-end">
-<div class="col-auto">
 
-<?php if (isset($requisition->id)): ?>
-<?= renderStepper($requisition->approval_status, 'store_requisitions') ?>
-<?php endif ?>
-
-</div>
-</div>      
-
-
-  
 
  <?= view('App\Modules\Purchasing\Views\store_requisitions\_header_info', ['department' => $department, 'requestor' => $requestor, 'approver' => $approver, 'requisition' => $requisition]) ?>
 

@@ -21,7 +21,6 @@
     hx-swap="innerHTML"
 >
 
-
 <?= csrf_field() ?> 
 
 <div class="modal-header border-0">

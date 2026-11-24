@@ -27,17 +27,6 @@ class="back">&larr;
 
 <?php else: ?>
 
-<div class="col-auto">
-<?php if (isset($voucher->id)): ?>
-<?= renderStepper($voucher->status, 'store_issues') ?>
-
-<a href="<?= url_to('store-issue-voucher-show', $voucher->hash_id) ?>" class="d-inline-flex align-items-center btn btn-outline-primary text-decoration-none px-3 rounded-pill"><?= lang('Purchasing.show') ?></a>
-
-<?php else: ?>
-<?= renderStepper('draft', 'store_issues') ?>  
-<?php endif ?>
-</div>
-
 <?php endif; ?>
 </div>
 </x-page-head>
