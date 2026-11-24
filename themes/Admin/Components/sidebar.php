@@ -154,8 +154,7 @@ $canSeeTirePolicy    = $canSee(
 );
 $canSeeTireMaster    = $canSee('tiremaster.view', 'tiremaster.create', 'tiremaster.edit', 'tiremaster.delete');
 $canSeeTireAssignments = $canSee(
-    'tireassignment.view', 'tireassignment.create', 'tireassignment.remove', 'tireassignment.reassign',
-    'tire.assignment.change-driver', 'tire.assignment.override-driver'
+    'tireassignment.view', 'tireassignment.create', 'tireassignment.remove', 'tireassignment.reassign'
 );
 $canSeeTireVehicleCard = $canSee('tirevehiclecard.view', 'tire.vehicle.card.view');
 $canSeeTireActivity    = $canSee('tireactivity.view', 'tireactivity.comment');
@@ -168,17 +167,14 @@ $canSeeDriverTirePortal = $tireAccess->canAccessTireModule($sidebarUserId)
 $canSeeTireRequests = $canSeeDriverTirePortal || $canSee('tire.request.view', 'tire.request.viewall');
 $canCreateTireRequest = $canSeeDriverTirePortal && $tireAccess->hasPermission($sidebarUserId, \App\Modules\Tire\Constants\TireRequestPermissions::CREATE);
 $hasActiveTireResponsibility = $canSeeDriverTirePortal && $tireAccess->hasActiveTireAssignmentForUser($sidebarUserId);
-$canSeeTireWorkspace = $canSeeTireMaster || $canSeeTireAssignments || $canSeeTireVehicleCard
-    || $canSeeTireActivity || $canSeeTireDailyChecks || $canInspectTireRequests
-    || ($canSeeTireRequests && ($tireAccess->canViewAll($sidebarUserId) || $canSee('tire.request.viewall')));
-$isDriverOnly = ($hasActiveTireResponsibility || $canSeeDriverTirePortal)
-    && ! $canSeeTireMaster
-    && ! $canSeeTireAssignments
-    && ! $canSeeTireActivity
-    && ! $canSeeTirePolicy
-    && ! $canInspectTireRequests
-    && ! $tireAccess->canViewAll($sidebarUserId)
-    && ! $canSee('tire.request.viewall');
+$canSeeTireManagement = $canSeeTireMaster
+    || $canSeeTireAssignments
+    || $canSeeTireActivity
+    || $canSeeTirePolicy
+    || $canInspectTireRequests
+    || ($canSee('tire.request.viewall') || $tireAccess->canViewAll($sidebarUserId));
+$canSeeDriverTire = ! $canSeeTireManagement
+    && ($hasActiveTireResponsibility || $canSeeDriverTirePortal || $canSee('tire.request.view', 'tire.request.create', 'tire.vehicle.card.view', 'tirevehiclecard.view', 'tire.dailycheck.view'));
 $canSeeCrm           = $canSee('clients.list');
 $canSeeHr            = $canSee('employees.list', 'leaves.list', 'jobs.view');
 $canSeePayroll       = $canSee('payroll.view', 'payroll.list', 'loans.view');
@@ -226,16 +222,16 @@ $canSeeReports       = $canSee(
         </li>
     </ul>
 
-    <?php if ($isDriverOnly): ?>
+    <?php if ($canSeeDriverTire): ?>
     <ul class="nav flex-column px-0">
         <li class="nav-item">
-            <a class="nav-link <?= url_is(ADMIN_AREA . '/tires*') ? 'active' : '' ?>" href="<?= site_url(ADMIN_AREA . '/tires/my-requests') ?>" title="Tires">
+            <a class="nav-link <?= (url_is(ADMIN_AREA . '/tires*') || url_is(ADMIN_AREA . '/vehicles/*/tire-card*')) ? 'active' : '' ?>" href="<?= site_url(ADMIN_AREA . '/tires/my-requests') ?>" title="Tires">
                 <i class="fas fa-dot-circle" aria-hidden="true"></i>
                 <span>Tires</span>
             </a>
         </li>
     </ul>
-    <?php elseif ($canSeeTireWorkspace || $canSeeDriverTirePortal || $canInspectTireRequests): ?>
+    <?php elseif ($canSeeTireManagement): ?>
     <ul class="nav flex-column px-0">
         <li class="nav-item">
             <a class="nav-link <?= is_active_url(['tires']) ? 'active' : '' ?>" data-bs-toggle="collapse" href="#tiresGroup" role="button" aria-expanded="<?= is_active_collapse(['tires']) ? 'true' : 'false' ?>" aria-controls="tiresGroup">
@@ -257,7 +253,7 @@ $canSeeReports       = $canSee(
                         </a>
                     </li>
                     <?php endif; ?>
-                    <?php if ($canSeeTireVehicleCard || $canSeeDriverTirePortal): ?>
+                    <?php if ($canSeeTireVehicleCard): ?>
                     <li class="nav-item">
                         <a class="nav-link <?= is_active_url(['tires/vehicle-card']) || url_is(ADMIN_AREA . '/vehicles/*/tire-card*') ? 'active' : '' ?>" href="<?= url_to('tire-vehicle-card') ?>">
                             <span>Vehicle Tire Card</span>

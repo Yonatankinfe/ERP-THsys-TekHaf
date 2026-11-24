@@ -1,7 +1,7 @@
 <?php
 $status = strtoupper((string) ($request->status ?? 'DRAFT'));
 $hash = rawurlencode((string) $request->hash_id);
-$inspectionResultLabel = $inspectionResults[$request->inspection_result ?? ''] ?? 'Not inspected';
+$inspectionResultLabel = $inspectionResults[$request->inspection_result ?? ''] ?? null;
 $backLabel = $isInspector ? 'Back to inspection queue' : 'Back to My Requests';
 
 $statusLabel = \App\Modules\Tire\Constants\TireRequestStatus::label($status);
@@ -33,6 +33,41 @@ $isCancelled = $status === 'CANCELLED';
 $isRejected = $status === 'REJECTED';
 $hasTire = ! ($request->snapshot_installed_date === null && $request->snapshot_brand === null && $request->tire_id === null);
 $historyPending = $request->snapshot_installed_date === null && $status === 'DRAFT';
+
+// Inspection & Decision review data
+$isInspected = ! empty($request->inspected_at) || ! empty($request->inspection_result);
+$inspectorName = $request->inspected_by_name ?: ($request->inspected_by ? 'User #' . $request->inspected_by : null);
+$inspectedAt = $request->inspected_at;
+$pressure = $request->inspected_pressure;
+$tread = $request->inspected_tread;
+$notes = $request->inspection_notes;
+
+$isVerified = ! empty($request->verified_at) || ! empty($request->verified_by);
+$supervisorName = $request->verified_by_name ?: ($request->verified_by ? 'User #' . $request->verified_by : null);
+$verifiedAt = $request->verified_at;
+
+$isApproved = ! empty($request->approved_at) || ! empty($request->approved_by);
+$approverName = $request->approved_by_name ?: ($request->approved_by ? 'User #' . $request->approved_by : null);
+$approvedAt = $request->approved_at;
+$source = $request->selected_source;
+$workOrder = $request->work_order_id;
+$decisionReason = $request->decision_reason ?? $request->cancel_reason;
+
+$findingTone = match ((string) ($request->inspection_result ?? '')) {
+    'SAFE_TO_RUN', 'NO_FAULT_FOUND' => 'success',
+    'MONITOR' => 'warning',
+    'REPAIR_REQUIRED' => 'danger',
+    'REPLACEMENT_REQUIRED' => 'danger',
+    default => 'secondary',
+};
+
+$findingIcon = match ((string) ($request->inspection_result ?? '')) {
+    'SAFE_TO_RUN', 'NO_FAULT_FOUND' => 'fa-circle-check',
+    'MONITOR' => 'fa-triangle-exclamation',
+    'REPAIR_REQUIRED' => 'fa-wrench',
+    'REPLACEMENT_REQUIRED' => 'fa-rotate',
+    default => 'fa-clipboard-check',
+};
 ?>
 <?php $this->extend('master'); ?>
 <?php $this->section('styles') ?>
@@ -40,34 +75,42 @@ $historyPending = $request->snapshot_installed_date === null && $status === 'DRA
 <?php $this->endSection() ?>
 <?php $this->section('main') ?>
 <div class="tr-page tr-detail-page">
-    <x-page-head>
-        <header class="tr-detail-hero">
-            <div class="tr-detail-hero__main">
-                <a class="tr-detail-hero__back" href="<?= esc($backUrl) ?>"><i class="fas fa-arrow-left-long" aria-hidden="true"></i><?= esc($backLabel) ?></a>
-                <span class="tr-eyebrow">TIRE REQUEST</span>
-                <div class="tr-detail-hero__title-row">
-                    <h2 class="tr-detail-hero__title"><?= esc($request->request_number ?: 'Draft request') ?></h2>
-                    <span class="<?= esc($statusBadge) ?>"><?= esc($statusLabel) ?></span>
-                </div>
-                <div class="tr-detail-hero__meta">
-                    <span><i class="fas fa-calendar-day" aria-hidden="true"></i>Requested <?= esc($request->request_date ?? '—') ?></span>
-                    <span><i class="fas fa-truck" aria-hidden="true"></i><?= esc($request->plate_number ?? 'No vehicle') ?></span>
-                    <span><i class="fas fa-tag" aria-hidden="true"></i><?= esc($requestType) ?></span>
-                    <span class="tr-priority tr-priority--<?= esc($priorityTone) ?>"><?= esc($priority) ?> priority</span>
-                </div>
+    <!-- Clean, flat Page Header with Stepper on the right -->
+    <div class="row align-items-center justify-content-between g-3 mb-3">
+        <div class="col-lg-auto">
+            <a href="<?= esc($backUrl) ?>" class="text-muted text-decoration-none small d-inline-flex align-items-center gap-1 mb-2">
+                <i class="fas fa-arrow-left"></i> <?= esc($backLabel) ?>
+            </a>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <h1 class="h3 fw-bold mb-0 text-dark"><?= esc($request->request_number ?: 'Draft request') ?></h1>
+                <span class="<?= esc($statusBadge) ?>"><?= esc($statusLabel) ?></span>
+                <span class="tr-priority tr-priority--<?= esc($priorityTone) ?>"><?= esc($priority) ?> priority</span>
             </div>
-            <div class="tr-detail-hero__actions">
-                <?php if ($canSubmit): ?>
-                    <form method="post" action="<?= esc(site_url(ADMIN_AREA . '/tires/my-requests/' . $hash . '/submit')) ?>" onsubmit="return confirm('Submit this tire request for inspection?')"><?= csrf_field() ?><button class="erp-btn erp-btn--primary" type="submit"><i class="fas fa-paper-plane" aria-hidden="true"></i> Submit Request</button></form>
-                <?php elseif ($canEdit): ?>
-                    <a class="erp-btn erp-btn--primary" href="<?= esc(site_url(ADMIN_AREA . '/tires/my-requests/' . $hash . '/edit')) ?>"><i class="fas fa-pen" aria-hidden="true"></i> Edit Draft</a>
-                <?php endif ?>
+            <div class="text-muted small mt-1 d-flex flex-wrap align-items-center gap-3">
+                <span><i class="fas fa-calendar-day me-1"></i>Requested <?= esc($request->request_date ?? '—') ?></span>
+                <span><i class="fas fa-truck me-1"></i><?= esc($request->plate_number ?? 'No vehicle') ?></span>
+                <span><i class="fas fa-tag me-1"></i><?= esc($requestType) ?></span>
             </div>
-        </header>
-    </x-page-head>
-
-    <div class="row justify-content-end tr-detail-stepper-row">
-        <div class="col-auto">
+            <?php if ($canSubmit || $canEdit || $canDelete): ?>
+                <div class="d-flex align-items-center gap-2 mt-2">
+                    <?php if ($canSubmit): ?>
+                        <form method="post" action="<?= esc(site_url(ADMIN_AREA . '/tires/my-requests/' . $hash . '/submit')) ?>" onsubmit="return confirm('Submit this tire request for inspection?')">
+                            <?= csrf_field() ?>
+                            <button class="btn btn-primary btn-sm" type="submit"><i class="fas fa-paper-plane me-1"></i> Submit Request</button>
+                        </form>
+                    <?php elseif ($canEdit): ?>
+                        <a class="btn btn-primary btn-sm" href="<?= esc(site_url(ADMIN_AREA . '/tires/my-requests/' . $hash . '/edit')) ?>"><i class="fas fa-pen me-1"></i> Edit Draft</a>
+                    <?php endif ?>
+                    <?php if ($canDelete): ?>
+                        <form method="post" action="<?= esc(site_url(ADMIN_AREA . '/tires/my-requests/' . $hash . '/delete')) ?>" onsubmit="return confirm('Delete this draft? It will no longer appear in your requests.')">
+                            <?= csrf_field() ?>
+                            <button class="btn btn-outline-danger btn-sm" type="submit"><i class="fas fa-trash-alt me-1"></i> Delete Draft</button>
+                        </form>
+                    <?php endif ?>
+                </div>
+            <?php endif ?>
+        </div>
+        <div class="col-lg-auto ms-lg-auto">
             <?= renderStepper($stepperStatus, 'tire_requests') ?>
         </div>
     </div>
@@ -80,7 +123,7 @@ $historyPending = $request->snapshot_installed_date === null && $status === 'DRA
     <?php endif ?>
 
     <?php if ($isCancelled || $isRejected): ?>
-        <div class="erp-cancelled-note">
+        <div class="erp-cancelled-note mb-3">
             <i class="fas fa-circle-xmark" aria-hidden="true"></i>
             <span><?= $isCancelled ? 'This request was cancelled' : 'This request was rejected' ?><?php if (! empty($request->cancel_reason)): ?> — <?= esc($request->cancel_reason) ?><?php endif ?></span>
         </div>
@@ -198,53 +241,164 @@ $historyPending = $request->snapshot_installed_date === null && $status === 'DRA
                 </div>
             </section>
 
-            <section class="erp-card tr-detail-card">
-                <div class="card-body-custom">
-                    <h2 class="pr-group-title"><i class="fas fa-clipboard-check" aria-hidden="true"></i>Inspection and decision</h2>
-                    <dl class="erp-defgrid">
-                        <div class="erp-defgrid__item">
-                            <dt class="erp-defgrid__label">Inspector</dt>
-                            <dd class="erp-defgrid__value"><?= esc($request->inspected_by_name ?: ($request->inspected_by ? 'User #' . $request->inspected_by : 'Pending')) ?><?= $request->inspected_at ? ' · ' . esc($request->inspected_at) : '' ?></dd>
+            <?php if ($isInspected): ?>
+                <!-- Inspection & Decision Review Board (Only displayed once inspected) -->
+                <section class="erp-card tr-detail-card">
+                    <div class="card-body-custom">
+                        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3 pb-2 border-bottom">
+                            <h2 class="pr-group-title mb-0"><i class="fas fa-clipboard-check text-primary me-2" aria-hidden="true"></i>Inspection & Decision</h2>
+                            <?php if ($isCancelled): ?>
+                                <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-2.5 py-1">
+                                    <i class="fas fa-ban me-1"></i> Cancelled
+                                </span>
+                            <?php elseif ($isRejected): ?>
+                                <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-2.5 py-1">
+                                    <i class="fas fa-circle-xmark me-1"></i> Rejected
+                                </span>
+                            <?php elseif ($isApproved): ?>
+                                <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2.5 py-1">
+                                    <i class="fas fa-circle-check me-1"></i> Approved
+                                </span>
+                            <?php elseif ($isVerified): ?>
+                                <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle rounded-pill px-2.5 py-1">
+                                    <i class="fas fa-user-check me-1"></i> Verified
+                                </span>
+                            <?php else: ?>
+                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-2.5 py-1">
+                                    <i class="fas fa-check me-1"></i> Inspected
+                                </span>
+                            <?php endif; ?>
                         </div>
-                        <div class="erp-defgrid__item">
-                            <dt class="erp-defgrid__label">Finding</dt>
-                            <dd class="erp-defgrid__value"><?= esc($inspectionResultLabel) ?></dd>
+
+                        <!-- Inspected State: Visual Result Banner + Structured Measurements -->
+                        <div class="tr-inspection-result-box tr-inspection-result--<?= esc($findingTone) ?>">
+                            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="tr-result-icon-badge">
+                                        <i class="fas <?= esc($findingIcon) ?>"></i>
+                                    </span>
+                                    <div>
+                                        <div class="text-uppercase small fw-semibold text-muted">Inspection Finding</div>
+                                        <h4 class="mb-0 fw-bold"><?= esc($inspectionResultLabel ?: 'Completed') ?></h4>
+                                    </div>
+                                </div>
+                                <?php if ($inspectorName): ?>
+                                    <div class="text-end small">
+                                        <span class="text-muted">Inspector:</span> <strong><?= esc($inspectorName) ?></strong>
+                                        <?php if ($inspectedAt): ?>
+                                            <div class="text-muted small"><?= esc($inspectedAt) ?></div>
+                                        <?php endif; ?>
+                                    </div>
+                                <?php endif; ?>
+                            </div>
+
+                            <?php if ($pressure !== null || $tread !== null): ?>
+                                <div class="tr-measurements-row">
+                                    <?php if ($pressure !== null): ?>
+                                        <div class="tr-measure-card">
+                                            <i class="fas fa-gauge-high text-primary"></i>
+                                            <div>
+                                                <small class="text-muted d-block">Tire Pressure</small>
+                                                <strong><?= esc(number_format((float) $pressure, 2)) ?></strong> <span class="text-muted small">bar</span>
+                                            </div>
+                                        </div>
+                                    <?php endif; ?>
+                                    <?php if ($tread !== null): ?>
+                                        <div class="tr-measure-card">
+                                            <i class="fas fa-ruler-vertical text-info"></i>
+                                            <div>
+                                                <small class="text-muted d-block">Tread Depth</small>
+                                                <strong><?= esc(number_format((float) $tread, 2)) ?></strong> <span class="text-muted small">mm</span>
+                                            </div>
+                                        </div>
+                                    <?php endif; ?>
+                                </div>
+                            <?php endif; ?>
+
+                            <?php if (! empty($notes)): ?>
+                                <div class="tr-inspection-notes-callout mt-3">
+                                    <div class="small fw-semibold text-muted mb-1"><i class="fas fa-comment-alt me-1"></i>Inspector Observations & Recommendations</div>
+                                    <p class="mb-0 small text-dark"><?= nl2br(esc($notes)) ?></p>
+                                </div>
+                            <?php endif; ?>
                         </div>
-                        <div class="erp-defgrid__item">
-                            <dt class="erp-defgrid__label">Pressure</dt>
-                            <dd class="erp-defgrid__value"><?= $request->inspected_pressure === null ? 'Not recorded' : esc(number_format((float) $request->inspected_pressure, 2) . ' bar') ?></dd>
+
+                        <!-- Subsequent Review Stages -->
+                        <div class="tr-review-stages-list mt-3">
+                            <!-- Stage: Supervisor Verification -->
+                            <div class="tr-stage-item <?= $isVerified ? 'is-completed' : 'is-pending' ?>">
+                                <div class="tr-stage-item__icon">
+                                    <i class="fas <?= $isVerified ? 'fa-check text-success' : 'fa-hourglass-half text-warning' ?>"></i>
+                                </div>
+                                <div class="tr-stage-item__content">
+                                    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+                                        <h6 class="mb-0 fw-semibold text-dark">Supervisor Verification</h6>
+                                        <?php if ($isVerified): ?>
+                                            <span class="badge bg-success-subtle text-success rounded-pill small">Verified</span>
+                                        <?php else: ?>
+                                            <span class="badge bg-warning-subtle text-warning-emphasis rounded-pill small">In Review</span>
+                                        <?php endif; ?>
+                                    </div>
+                                    <p class="text-muted small mb-0 mt-1">
+                                        <?php if ($isVerified): ?>
+                                            Verified by <strong><?= esc($supervisorName) ?></strong><?= $verifiedAt ? ' on ' . esc($verifiedAt) : '' ?>
+                                        <?php else: ?>
+                                            Awaiting workshop supervisor review and verification.
+                                        <?php endif; ?>
+                                    </p>
+                                </div>
+                            </div>
+
+                            <!-- Stage: Final Approval & Work Order -->
+                            <div class="tr-stage-item <?= $isApproved ? 'is-completed' : ($isVerified ? 'is-pending' : 'is-upcoming') ?>">
+                                <div class="tr-stage-item__icon">
+                                    <i class="fas <?= $isApproved ? 'fa-check-double text-success' : ($isVerified ? 'fa-file-signature text-warning' : 'fa-clock text-muted') ?>"></i>
+                                </div>
+                                <div class="tr-stage-item__content">
+                                    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+                                        <h6 class="mb-0 fw-semibold text-dark">Management Authorization</h6>
+                                        <?php if ($isApproved): ?>
+                                            <span class="badge bg-success-subtle text-success rounded-pill small">Approved</span>
+                                        <?php elseif ($isCancelled): ?>
+                                            <span class="badge bg-danger-subtle text-danger rounded-pill small">Cancelled</span>
+                                        <?php elseif ($isRejected): ?>
+                                            <span class="badge bg-danger-subtle text-danger rounded-pill small">Rejected</span>
+                                        <?php elseif ($isVerified): ?>
+                                            <span class="badge bg-warning-subtle text-warning-emphasis rounded-pill small">Awaiting Decision</span>
+                                        <?php else: ?>
+                                            <span class="badge bg-light text-muted rounded-pill small">Queued</span>
+                                        <?php endif; ?>
+                                    </div>
+                                    <p class="text-muted small mb-0 mt-1">
+                                        <?php if ($isApproved): ?>
+                                            Approved by <strong><?= esc($approverName) ?></strong><?= $approvedAt ? ' on ' . esc($approvedAt) : '' ?>
+                                        <?php elseif ($isCancelled || $isRejected): ?>
+                                            <?= $isCancelled ? 'Request was cancelled.' : 'Request was not approved.' ?>
+                                        <?php else: ?>
+                                            Final authorization and workshop assignment.
+                                        <?php endif; ?>
+                                    </p>
+                                    <?php if ($isApproved && ($source || $workOrder || $decisionReason)): ?>
+                                        <div class="tr-approval-details mt-2 pt-2 border-top">
+                                            <div class="d-flex flex-wrap gap-3 small">
+                                                <?php if ($source): ?>
+                                                    <div><span class="text-muted">Source:</span> <strong class="text-dark"><?= esc($source) ?></strong></div>
+                                                <?php endif; ?>
+                                                <?php if ($workOrder): ?>
+                                                    <div><span class="text-muted">Work Order:</span> <span class="badge bg-primary-subtle text-primary">#<?= esc($workOrder) ?></span></div>
+                                                <?php endif; ?>
+                                            </div>
+                                            <?php if ($decisionReason): ?>
+                                                <div class="small text-muted mt-2"><strong>Decision notes:</strong> <?= nl2br(esc($decisionReason)) ?></div>
+                                            <?php endif; ?>
+                                        </div>
+                                    <?php endif; ?>
+                                </div>
+                            </div>
                         </div>
-                        <div class="erp-defgrid__item">
-                            <dt class="erp-defgrid__label">Tread depth</dt>
-                            <dd class="erp-defgrid__value"><?= $request->inspected_tread === null ? 'Not recorded' : esc(number_format((float) $request->inspected_tread, 2) . ' mm') ?></dd>
-                        </div>
-                        <div class="erp-defgrid__item">
-                            <dt class="erp-defgrid__label">Supervisor check</dt>
-                            <dd class="erp-defgrid__value"><?= esc($request->verified_by_name ?: ($request->verified_by ? 'User #' . $request->verified_by : 'Pending')) ?><?= $request->verified_at ? ' · ' . esc($request->verified_at) : '' ?></dd>
-                        </div>
-                        <div class="erp-defgrid__item">
-                            <dt class="erp-defgrid__label">Approver</dt>
-                            <dd class="erp-defgrid__value"><?= esc($request->approved_by_name ?: ($request->approved_by ? 'User #' . $request->approved_by : 'Pending')) ?><?= $request->approved_at ? ' · ' . esc($request->approved_at) : '' ?></dd>
-                        </div>
-                        <div class="erp-defgrid__item">
-                            <dt class="erp-defgrid__label">Selected source</dt>
-                            <dd class="erp-defgrid__value"><?= esc($request->selected_source ?? 'Pending') ?></dd>
-                        </div>
-                        <div class="erp-defgrid__item">
-                            <dt class="erp-defgrid__label">Work order</dt>
-                            <dd class="erp-defgrid__value"><?= esc($request->work_order_id ? '#' . $request->work_order_id : 'Pending') ?></dd>
-                        </div>
-                        <div class="erp-defgrid__item tr-defgrid--wide">
-                            <dt class="erp-defgrid__label">Inspection notes</dt>
-                            <dd class="erp-defgrid__value"><?= nl2br(esc($request->inspection_notes ?? '—')) ?></dd>
-                        </div>
-                        <div class="erp-defgrid__item tr-defgrid--wide">
-                            <dt class="erp-defgrid__label">Decision reason</dt>
-                            <dd class="erp-defgrid__value"><?= nl2br(esc($request->decision_reason ?? $request->cancel_reason ?? '—')) ?></dd>
-                        </div>
-                    </dl>
-                </div>
-            </section>
+                    </div>
+                </section>
+            <?php endif; ?>
 
             <?php if ($canInspect): ?>
                 <section class="erp-card tr-inspection-form-panel">
@@ -282,31 +436,7 @@ $historyPending = $request->snapshot_installed_date === null && $status === 'DRA
         </div>
 
         <aside class="col-lg-4 order-lg-2 tr-detail-side">
-            <section class="erp-card tr-side-card">
-                <div class="card-body-custom">
-                    <h2 class="pr-group-title"><i class="fas fa-bolt" aria-hidden="true"></i>Actions</h2>
-                    <div class="tr-action-stack">
-                        <?php if ($canSubmit): ?>
-                            <form method="post" action="<?= esc(site_url(ADMIN_AREA . '/tires/my-requests/' . $hash . '/submit')) ?>" onsubmit="return confirm('Submit this tire request for inspection?')"><?= csrf_field() ?><button class="erp-btn erp-btn--primary" type="submit"><i class="fas fa-paper-plane" aria-hidden="true"></i> Submit Request</button></form>
-                        <?php endif ?>
-                        <?php if ($canEdit): ?>
-                            <a class="erp-btn erp-btn--ghost" href="<?= esc(site_url(ADMIN_AREA . '/tires/my-requests/' . $hash . '/edit')) ?>"><i class="fas fa-pen" aria-hidden="true"></i> Edit Draft</a>
-                        <?php endif ?>
-                        <?php if ($canCancel): ?>
-                            <form method="post" action="<?= esc(site_url(ADMIN_AREA . '/tires/my-requests/' . $hash . '/cancel')) ?>" class="tr-cancel-form">
-                                <?= csrf_field() ?>
-                                <input type="text" name="cancel_reason" class="form-control form-control-sm" maxlength="1000" placeholder="Reason to cancel" required>
-                                <button class="erp-btn erp-btn--danger" type="submit"><i class="fas fa-ban" aria-hidden="true"></i> Cancel Request</button>
-                            </form>
-                        <?php endif ?>
-                        <?php if ($canDelete): ?>
-                            <form method="post" action="<?= esc(site_url(ADMIN_AREA . '/tires/my-requests/' . $hash . '/delete')) ?>" onsubmit="return confirm('Delete this draft? It will no longer appear in your requests.')"><?= csrf_field() ?><button class="erp-btn erp-btn--danger" type="submit"><i class="fas fa-trash-alt" aria-hidden="true"></i> Delete Draft</button></form>
-                        <?php endif ?>
-                        <a class="erp-btn erp-btn--ghost" href="<?= esc($backUrl) ?>"><i class="fas fa-arrow-left-long" aria-hidden="true"></i> <?= esc($backLabel) ?></a>
-                    </div>
-                </div>
-            </section>
-
+            <!-- Sidebar contains Tire history (Actions card removed) -->
             <section class="erp-card tr-side-card">
                 <div class="card-body-custom">
                     <h2 class="pr-group-title"><i class="fas fa-history" aria-hidden="true"></i>Tire history</h2>

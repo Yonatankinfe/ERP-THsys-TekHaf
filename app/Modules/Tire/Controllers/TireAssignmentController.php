@@ -258,7 +258,7 @@ class TireAssignmentController extends AdminController
     {
         $userId = (int) ($this->currentUserId() ?? 0);
         $portalAccess = $this->portalAccess->canAccessTireModule($userId);
-        if (! $this->canViewAssignments() && ! $this->canViewVehicleCard() && ! $portalAccess) return $this->forbidden();
+        if (! $this->canViewAssignments() && ! $this->canViewVehicleCard() && ! $portalAccess) return $this->jsonForbidden();
         if ($portalAccess && ! $this->portalAccess->canViewAll($userId) && ! $this->portalAccess->canSelectVehicle($userId, $vehicleId)) return $this->jsonForbidden();
         $positions = array_map(static fn (object $position): array => [
             'id' => (int) $position->id,
@@ -395,7 +395,6 @@ class TireAssignmentController extends AdminController
             || $user->can(TireAssignmentPermissions::CREATE)
             || $user->can(TireAssignmentPermissions::REMOVE)
             || $user->can(TireAssignmentPermissions::REASSIGN)
-            || $user->can(TireAssignmentPermissions::CHANGE_DRIVER)
         );
     }
     private function canAssign(): bool { return auth()->user()?->can(TireAssignmentPermissions::CREATE) ?? false; }
@@ -440,6 +439,6 @@ class TireAssignmentController extends AdminController
 
     private function ownVehicleDenied(): ResponseInterface
     {
-        return $this->response->setStatusCode(403)->setBody('This vehicle is not assigned to you.');
+        return $this->forbidden();
     }
 }

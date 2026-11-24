@@ -73,27 +73,32 @@ final class Module extends BaseModule
         );
 
         $hasActiveTireAssignment = $access->hasActiveTireAssignmentForUser($userId);
-        $isDriverOnly = ($hasActiveTireAssignment || $canUseDriverPortal)
-            && ! $canViewTireMaster
-            && ! $canViewAssignments
-            && ! $canViewTireActivity
-            && ! $canViewSettings
-            && ! $canInspectRequests
-            && ! $access->canViewAll($userId);
+        $canSeeTireManagement = $canViewTireMaster
+            || $user->can(
+                TireAssignmentPermission::VIEW,
+                TireAssignmentPermission::CREATE,
+                TireAssignmentPermission::REMOVE,
+                TireAssignmentPermission::REASSIGN
+            )
+            || $canViewTireActivity
+            || $canViewSettings
+            || $canInspectRequests
+            || ($canUseDriverPortal && $access->canViewAll($userId));
 
-        if ($isDriverOnly) {
+        $canSeeDriverTire = ! $canSeeTireManagement
+            && ($hasActiveTireAssignment || $canUseDriverPortal || $user->can(TireRequestPermission::VIEW, TireRequestPermission::CREATE, TireAssignmentPermission::VEHICLE_CARD_VIEW, TireRequestPermission::VEHICLE_CARD_VIEW, TireDailyCheckPermission::VIEW));
+
+        if ($canSeeDriverTire) {
             $sidebar = service('menus')->menu('sidebar');
             $content = $sidebar->collection('content')
                 ?? $sidebar->createCollection('content', 'Content');
-            if ($canUseDriverPortal) {
-                $content->addItem(new MenuItem([
-                    'title' => 'Tires',
-                    'namedRoute' => 'tire-my-requests',
-                    'fontAwesomeIcon' => 'fas fa-dot-circle',
-                    'permission' => '',
-                ]));
-            }
-        } elseif ($canUseDriverPortal || $canInspectRequests || $canViewTireWorkspace) {
+            $content->addItem(new MenuItem([
+                'title' => 'Tires',
+                'namedRoute' => 'tire-my-requests',
+                'fontAwesomeIcon' => 'fas fa-dot-circle',
+                'permission' => '',
+            ]));
+        } elseif ($canSeeTireManagement) {
             $sidebar = service('menus')->menu('sidebar');
             $tireMenu = $sidebar->collection('tires')
                 ?? $sidebar->createCollection('tires', 'Tires');
@@ -117,7 +122,7 @@ final class Module extends BaseModule
                 ]));
             }
 
-            if ($canViewVehicleCard || $canUseDriverPortal) {
+            if ($canViewVehicleCard) {
                 $tireMenu->addItem(new MenuItem([
                     'title' => 'Vehicle Tire Card',
                     'namedRoute' => 'tire-vehicle-card',

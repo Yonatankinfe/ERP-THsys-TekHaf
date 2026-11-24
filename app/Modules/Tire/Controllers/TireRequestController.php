@@ -76,7 +76,9 @@ final class TireRequestController extends AdminController
         if (! $this->canUsePortal($userId, P::CREATE)) return $this->denied();
         $request = $this->requests->findForUser($hashId, $userId);
         if ($request === null) return $this->notFound();
-        if (strtoupper((string) $request->status) !== 'DRAFT') return $this->response->setStatusCode(403)->setBody('Only draft requests can be edited.');
+        if (strtoupper((string) $request->status) !== 'DRAFT') {
+            return redirect()->to(site_url(ADMIN_AREA . '/tires/my-requests'))->with('error', 'Only draft requests can be edited.');
+        }
 
         return $this->renderForm($userId, $this->access->getMyVehicles($userId), $request, (int) $request->vehicle_id);
     }
@@ -296,7 +298,7 @@ final class TireRequestController extends AdminController
         if (! $this->canUsePortal($userId, P::VIEW)) return $this->jsonDenied();
         $vehicleId = filter_var($this->request->getGet('vehicle_id'), FILTER_VALIDATE_INT) ?: 0;
         $positionId = filter_var($this->request->getGet('position_id'), FILTER_VALIDATE_INT) ?: 0;
-        if ($vehicleId < 1 || $positionId < 1 || ! $this->access->canSelectVehicle($userId, $vehicleId)) return $this->response->setStatusCode(403)->setJSON(['error' => 'This vehicle is not assigned to you.']);
+        if ($vehicleId < 1 || $positionId < 1 || ! $this->access->canSelectVehicle($userId, $vehicleId)) return $this->response->setStatusCode(403)->setJSON(['error' => lang('Bonfire.notAuthorized')]);
         $exceptRequestId = null;
         $excludeHash = trim((string) $this->request->getGet('exclude_hash'));
         if ($excludeHash !== '') {
@@ -336,21 +338,30 @@ final class TireRequestController extends AdminController
         return (int) (auth()->user()?->id ?? 0);
     }
 
-    private function denied()
+    private function denied(): ResponseInterface
     {
-        return $this->response->setStatusCode(403)->setBody(
-            '<main class="container py-5"><div class="alert alert-info"><h1 class="h4">Tire request access needed</h1><p class="mb-0">Driver requests are available to active transport employees with an assigned vehicle or active tire responsibility. The inspection queue is available to users with tire inspection permission.</p></div></main>'
-        );
+        $message = lang('Bonfire.notAuthorized');
+        if (strtolower($this->request->getHeaderLine('HX-Request')) === 'true') {
+            session()->setFlashdata('error', $message);
+
+            return $this->response
+                ->setHeader('HX-Redirect', site_url(ADMIN_AREA))
+                ->setStatusCode(200);
+        }
+
+        session()->setFlashdata('error', $message);
+
+        return redirect()->to(ADMIN_AREA)->with('error', $message);
     }
 
-    private function jsonDenied()
+    private function jsonDenied(): ResponseInterface
     {
-        return $this->response->setStatusCode(403)->setJSON(['error' => 'Tire requests are available only to active transport employees with an assigned vehicle or active tire responsibility. Contact Transport Operations.']);
+        return $this->response->setStatusCode(403)->setJSON(['error' => lang('Bonfire.notAuthorized')]);
     }
 
-    private function notFound()
+    private function notFound(): ResponseInterface
     {
-        return $this->response->setStatusCode(404)->setBody('Tire request not found.');
+        return redirect()->to(site_url(ADMIN_AREA . '/tires/my-requests'))->with('error', 'Tire request not found.');
     }
 
     /** @return array{?string, ?string} */
