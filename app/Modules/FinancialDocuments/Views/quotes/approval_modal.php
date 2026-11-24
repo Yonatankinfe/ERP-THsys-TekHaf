@@ -31,15 +31,8 @@ $isDraft = $voucher->approval_status === 'draft';
                  hx-swap="innerHTML"
                  hx-indicator="#approval-indicator">
 
-                <div id="approval-indicator" class="htmx-indicator">                   
-                    <?= view(
-                        'App\Modules\FinancialDocuments\Views\partials\_proforma_review_skeleton',
-                        [
-                            'rows'  => 5,
-                            'label' => lang('FinancialDocuments.loading'),
-                        ]
-                    ) ?>                   
-                        
+                <div id="approval-indicator" class="htmx-indicator">     
+                    <?= view('App\Views\components\skeletons\_approval') ?>
                 </div>
             </div>
 

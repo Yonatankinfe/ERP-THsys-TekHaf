@@ -16,15 +16,6 @@ class="back">&larr;
 </div>
 
 <div class="col-auto">
-<?php if (isset($grv->id)): ?>
-<?= renderStepper($grv->status, 'goods_receiving') ?>
-
-<?php else: ?>
-<?= renderStepper('draft', 'goods_receiving') ?>  
-<?php endif ?>
-</div>
-
-<div class="col-auto">
 <?php if (isset($purchaseOrder)): ?>    
     <a href="<?= url_to('purchaseorder-show', $purchaseOrder->hash_id) ?>" 
        class="d-inline-flex align-items-center btn btn-outline-primary text-decoration-none px-3 me-1 rounded-pill">
