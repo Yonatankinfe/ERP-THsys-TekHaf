@@ -242,7 +242,8 @@ class LeavesModel extends Model
      * Get leave requests with details.
      *
      * - Department head → sees leaves from employees in their department(s)
-     * - Everyone else   → sees leaves assigned to them as approver
+     * - Supervisor      → sees leaves from employees under their supervision
+     * - Approver        → sees leaves assigned to them as approver
      *
      * @param int $userId
      * @param int $employeeId
@@ -252,15 +253,38 @@ class LeavesModel extends Model
     {
         $deptModel = new \App\Modules\Departments\Models\DepartmentsModel();
 
-        $department = $deptModel
-            ->where('employee_id', $employeeId)
-            ->first();
+        $deptIds = [];
+        if ($employeeId > 0) {
+            $headDepts = $deptModel
+                ->where('employee_id', $employeeId)
+                ->where('deleted_at', null)
+                ->findAll();
+            foreach ($headDepts as $d) {
+                if (! empty($d->id)) {
+                    $deptIds[] = (int) $d->id;
+                }
+            }
+        }
+        if ($userId > 0) {
+            $headDeptsByUser = $deptModel
+                ->where('employee_id', $userId)
+                ->where('deleted_at', null)
+                ->findAll();
+            foreach ($headDeptsByUser as $d) {
+                if (! empty($d->id)) {
+                    $deptIds[] = (int) $d->id;
+                }
+            }
+        }
+        $deptIds = array_values(array_unique(array_filter($deptIds)));
 
         $builder = $this->select('
                 leaves.*, 
                 users.first_name, 
                 users.last_name, 
                 employees.cell_phone, 
+                employees.department_id, 
+                employees.supervisor_id, 
                 leave_types.name as leave_type_name
             ')
             ->join('employees', 'employees.id = leaves.employee_id', 'LEFT')
@@ -272,11 +296,46 @@ class LeavesModel extends Model
                 LeaveConstants::STATUS_REJECTED,
             ]);
 
-        if (!empty($department)) {
-            $builder->where('employees.department_id', $department->id);
-        } else {
-            $builder->where('leaves.approver_id', $userId);
+        if ($employeeId > 0) {
+            $builder->where('leaves.employee_id !=', $employeeId);
         }
+
+        $builder->groupStart();
+        $hasClause = false;
+
+        if (! empty($deptIds)) {
+            $builder->whereIn('employees.department_id', $deptIds);
+            $hasClause = true;
+        }
+
+        if ($userId > 0) {
+            if ($hasClause) {
+                $builder->orWhere('employees.supervisor_id', $userId);
+            } else {
+                $builder->where('employees.supervisor_id', $userId);
+                $hasClause = true;
+            }
+        }
+
+        if ($employeeId > 0 && $employeeId !== $userId) {
+            $builder->orWhere('employees.supervisor_id', $employeeId);
+            $hasClause = true;
+        }
+
+        if ($userId > 0) {
+            if ($hasClause) {
+                $builder->orWhere('leaves.approver_id', $userId);
+            } else {
+                $builder->where('leaves.approver_id', $userId);
+                $hasClause = true;
+            }
+        }
+
+        if (! $hasClause) {
+            $builder->where('1 = 0');
+        }
+
+        $builder->groupEnd();
 
         return $builder
             ->orderBy('leaves.created_at', 'DESC')
@@ -303,6 +362,8 @@ class LeavesModel extends Model
                 users.first_name,
                 users.last_name,
                 employees.cell_phone,
+                employees.department_id,
+                employees.supervisor_id,
                 leave_types.name as leave_type_name
             ')
             ->join('employees',   'employees.id = leaves.employee_id',     'left')
@@ -323,6 +384,8 @@ class LeavesModel extends Model
                 users.first_name,
                 users.last_name,
                 employees.cell_phone,
+                employees.department_id,
+                employees.supervisor_id,
                 leave_types.name as leave_type_name
             ')
             ->join('employees',   'employees.id = leaves.employee_id',     'left')

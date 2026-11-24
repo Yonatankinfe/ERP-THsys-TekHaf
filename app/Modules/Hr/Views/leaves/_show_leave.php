@@ -148,10 +148,29 @@ $fullPageUrl = url_to('leave-show', $leave->hash_id);
                     <dt><?= lang('Hr.returningDay') ?></dt>
                     <dd><?= esc($fmtDate($leave->return_date ?? null)) ?></dd>
                 </div>
-                <div class="erp-deflist__row">
-                    <dt><?= lang('Hr.approver') ?></dt>
-                    <dd><?= esc($approver ?: '—') ?></dd>
-                </div>
+                <?php if (! empty($departmentHeadName)): ?>
+                    <div class="erp-deflist__row">
+                        <dt><?= lang('Hr.departmentHead') ?></dt>
+                        <dd><?= esc($departmentHeadName) ?></dd>
+                    </div>
+                <?php endif; ?>
+                <?php if (! empty($supervisorName)): ?>
+                    <div class="erp-deflist__row">
+                        <dt><?= lang('Hr.Supervisor') ?></dt>
+                        <dd><?= esc($supervisorName) ?></dd>
+                    </div>
+                <?php endif; ?>
+                <?php if (! empty($approver) && $approver !== ($departmentHeadName ?? '') && $approver !== ($supervisorName ?? '')): ?>
+                    <div class="erp-deflist__row">
+                        <dt><?= lang('Hr.approver') ?></dt>
+                        <dd><?= esc($approver) ?></dd>
+                    </div>
+                <?php elseif (empty($departmentHeadName) && empty($supervisorName)): ?>
+                    <div class="erp-deflist__row">
+                        <dt><?= lang('Hr.approver') ?></dt>
+                        <dd><?= esc($approver ?: '—') ?></dd>
+                    </div>
+                <?php endif; ?>
                 <div class="erp-deflist__row">
                     <dt><?= lang('Hr.requestedOn') ?></dt>
                     <dd><?= esc($fmtDate($leave->submitted_at ?? $leave->created_at ?? null)) ?></dd>

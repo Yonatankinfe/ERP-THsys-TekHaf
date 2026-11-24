@@ -622,6 +622,17 @@ if (!function_exists("renderStepper")) {
                 //'ready_for_inspection_again' => 'Ready',
                 "completed" => "Complete",
                 "received" => "Received"
+            ],
+
+            "tire_requests" => [
+                "draft" => "Draft",
+                "pending" => "Pending inspection",
+                "inspected" => "Inspected",
+                "verified" => "Verified",
+                "pending_approval" => "Pending approval",
+                "approved" => "Approved",
+                "in_progress" => "In progress",
+                "completed" => "Completed",
             ]
         ];
 

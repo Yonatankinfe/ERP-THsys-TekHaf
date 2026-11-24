@@ -10,6 +10,9 @@ use App\Modules\Tire\Constants\TirePolicyPermissions;
 use App\Modules\Tire\Constants\TirePositionPermissions;
 use App\Modules\Tire\Constants\TireServiceLocationPermissions;
 use App\Modules\Tire\Constants\TireSpecificationPermissions;
+use App\Modules\Tire\Constants\TireMasterPermissions as TireMasterPermission;
+use App\Modules\Tire\Constants\TireAssignmentPermissions as TireAssignmentPermission;
+use App\Modules\Tire\Constants\TireDailyCheckPermissions as TireDailyCheckPermission;
 use App\Modules\Tire\Constants\TireRequestPermissions as TireRequestPermission;
 use App\Modules\Tire\Services\TireAccessService;
 use Bonfire\Core\BaseModule;
@@ -30,6 +33,24 @@ final class Module extends BaseModule
         $canUseDriverPortal = $access->canAccessTireModule($userId)
             && ($access->canViewAll($userId) || $access->hasPermission($userId, TireRequestPermission::VIEW));
         $canInspectRequests = $access->canInspectRequests($userId);
+        $canViewTireMaster = $user->can(TireMasterPermission::VIEW);
+        $canViewAssignments = $user->can(TireAssignmentPermission::VIEW)
+            || $user->can(TireAssignmentPermission::CREATE)
+            || $user->can(TireAssignmentPermission::REMOVE)
+            || $user->can(TireAssignmentPermission::REASSIGN)
+            || $user->can(TireAssignmentPermission::CHANGE_DRIVER)
+            || $user->can(TireAssignmentPermission::OVERRIDE_DRIVER);
+        $canViewVehicleCard = $user->can(TireAssignmentPermission::VEHICLE_CARD_VIEW)
+            || $user->can(TireRequestPermission::VEHICLE_CARD_VIEW);
+        $canViewTireActivity = $user->can(TireAssignmentPermission::ACTIVITY_VIEW);
+        $canViewDailyChecks = $user->can(TireDailyCheckPermission::VIEW)
+            || $user->can(TireDailyCheckPermission::CREATE)
+            || $user->can(TireDailyCheckPermission::EDIT)
+            || $user->can(TireDailyCheckPermission::SUBMIT)
+            || $user->can(TireDailyCheckPermission::REQUEST);
+        $canViewTireWorkspace = $canViewTireMaster || $canViewAssignments || $canViewVehicleCard
+            || $canViewTireActivity || $canViewDailyChecks || $canInspectRequests
+            || ($canUseDriverPortal && $access->canViewAll($userId));
         $canViewSettings = $user->can(
             TirePolicyPermissions::VIEW,
             TirePolicyPermissions::EDIT,
@@ -52,10 +73,15 @@ final class Module extends BaseModule
         );
 
         $hasActiveTireAssignment = $access->hasActiveTireAssignmentForUser($userId);
-        $useFlatTireLinks = ($canUseDriverPortal || $canInspectRequests)
-            && (! $canViewSettings || $hasActiveTireAssignment);
+        $isDriverOnly = ($hasActiveTireAssignment || $canUseDriverPortal)
+            && ! $canViewTireMaster
+            && ! $canViewAssignments
+            && ! $canViewTireActivity
+            && ! $canViewSettings
+            && ! $canInspectRequests
+            && ! $access->canViewAll($userId);
 
-        if ($useFlatTireLinks) {
+        if ($isDriverOnly) {
             $sidebar = service('menus')->menu('sidebar');
             $content = $sidebar->collection('content')
                 ?? $sidebar->createCollection('content', 'Content');
@@ -67,23 +93,60 @@ final class Module extends BaseModule
                     'permission' => '',
                 ]));
             }
-            if ($canInspectRequests) {
-                $content->addItem(new MenuItem([
-                    'title' => 'Inspection Queue (' . $access->pendingInspectionCount() . ')',
-                    'namedRoute' => 'tire-inspection-queue',
-                    'fontAwesomeIcon' => 'fas fa-clipboard-check',
-                    'permission' => '',
-                ]));
-            }
-        } elseif ($canUseDriverPortal || $canInspectRequests) {
+        } elseif ($canUseDriverPortal || $canInspectRequests || $canViewTireWorkspace) {
             $sidebar = service('menus')->menu('sidebar');
             $tireMenu = $sidebar->collection('tires')
                 ?? $sidebar->createCollection('tires', 'Tires');
             $tireMenu->setFontAwesomeIcon('fas fa-dot-circle')->setCollapsible();
 
+            if ($canViewTireMaster) {
+                $tireMenu->addItem(new MenuItem([
+                    'title' => 'Tire Master',
+                    'namedRoute' => 'tire-master-list',
+                    'fontAwesomeIcon' => 'fas fa-dot-circle',
+                    'permission' => '',
+                ]));
+            }
+
+            if ($canViewAssignments) {
+                $tireMenu->addItem(new MenuItem([
+                    'title' => 'Tire Assignments',
+                    'namedRoute' => 'tire-assignment-list',
+                    'fontAwesomeIcon' => 'fas fa-exchange-alt',
+                    'permission' => '',
+                ]));
+            }
+
+            if ($canViewVehicleCard || $canUseDriverPortal) {
+                $tireMenu->addItem(new MenuItem([
+                    'title' => 'Vehicle Tire Card',
+                    'namedRoute' => 'tire-vehicle-card',
+                    'fontAwesomeIcon' => 'fas fa-truck',
+                    'permission' => '',
+                ]));
+            }
+
+            if ($canViewTireActivity) {
+                $tireMenu->addItem(new MenuItem([
+                    'title' => 'Tire Activity',
+                    'namedRoute' => 'tire-activity-list',
+                    'fontAwesomeIcon' => 'fas fa-history',
+                    'permission' => '',
+                ]));
+            }
+
+            if ($canViewDailyChecks) {
+                $tireMenu->addItem(new MenuItem([
+                    'title' => 'Daily Tire Checks',
+                    'namedRoute' => 'tire-daily-check-list',
+                    'fontAwesomeIcon' => 'fas fa-clipboard-check',
+                    'permission' => '',
+                ]));
+            }
+
             if ($canUseDriverPortal) {
                 $myRequests = new MenuItem([
-                    'title' => ($access->canViewAll($userId) ? 'Tire Requests (' : 'My Tire Requests (') . $access->openRequestCount($userId) . ')',
+                    'title' => $access->canViewAll($userId) ? 'Tire Requests' : 'My Tire Requests',
                     'namedRoute' => 'tire-my-requests',
                     'fontAwesomeIcon' => 'fas fa-clipboard-list',
                     'permission' => '',
@@ -100,18 +163,11 @@ final class Module extends BaseModule
                     $tireMenu->addItem($newRequest);
                 }
 
-                $vehicleCard = new MenuItem([
-                    'title' => 'Vehicle Tire Card',
-                    'namedRoute' => 'tire-vehicle-card',
-                    'fontAwesomeIcon' => 'fas fa-truck',
-                    'permission' => '',
-                ]);
-                $tireMenu->addItem($vehicleCard);
             }
 
             if ($canInspectRequests) {
                 $inspectionQueue = new MenuItem([
-                    'title' => 'Inspection Queue (' . $access->pendingInspectionCount() . ')',
+                    'title' => 'Inspection Queue',
                     'namedRoute' => 'tire-inspection-queue',
                     'fontAwesomeIcon' => 'fas fa-clipboard-check',
                     'permission' => '',
