@@ -45,9 +45,9 @@ final class TireInspectionController extends AdminController
         $filters = $this->request->getGet() ?? [];
         $filters['status'] = $filters['status'] ?? S::SUBMITTED;
         $inspections = $this->inspections->reviewQueue($filters);
-        $inspectors = db_connect()->table('tire_inspections ti')->select('ti.inspector_user_id AS id, u.first_name, u.last_name, u.username')
+        $inspectors = db_connect()->table('tire_inspections ti')->distinct()->select('ti.inspector_user_id AS id, u.first_name, u.last_name, u.username')
             ->join('users u', 'u.id = ti.inspector_user_id', 'left')->where('ti.submitted_at IS NOT NULL', null, false)->where('ti.deleted_at', null)
-            ->groupBy('ti.inspector_user_id')->orderBy('u.first_name', 'ASC')->get()->getResult();
+            ->orderBy('u.first_name', 'ASC')->get()->getResult();
         return $this->render('App\\Modules\\Tire\\Views\\inspection\\review-queue', [
             'inspections' => $inspections,
             'filters' => $filters,
@@ -148,11 +148,12 @@ final class TireInspectionController extends AdminController
         if (! $this->allowed(P::VIEW)) return $this->denied();
         $inspection = $this->inspections->findByHash($hash);
         if ($inspection === null) return $this->notFound();
+        if ((string) $inspection->status === S::DRAFT && (int) $inspection->inspector_user_id !== $this->userId()) return $this->denied();
         $ownerOnly = $this->allowed(P::CREATE) && ! $this->allowed(P::APPROVE) && ! $this->allowed(P::REJECT);
         if ($ownerOnly && (int) $inspection->inspector_user_id !== $this->userId()) return $this->denied();
         $user = auth()->user();
         $reviewOptions = ($this->allowed(P::APPROVE) && (string) $inspection->status === S::SUBMITTED)
-            ? $this->inspections->approvalOptions()
+            ? $this->inspections->rotationTargetOptions()
             : [];
         return $this->render('App\\Modules\\Tire\\Views\\inspection\\detail', [
             'inspection' => $inspection,
@@ -211,9 +212,11 @@ final class TireInspectionController extends AdminController
         if (! $this->allowed(P::VIEW)) return $this->denied();
         $photo = db_connect()->table('tire_inspection_photos')->where('id', $photoId)->get(1)->getRow();
         if ($photo === null) return $this->notFound();
+        $photoInspection = $this->inspections->findById((int) $photo->inspection_id);
+        if ($photoInspection === null) return $this->notFound();
+        if ((string) $photoInspection->status === S::DRAFT && (int) $photoInspection->inspector_user_id !== $this->userId()) return $this->denied();
         if ($this->allowed(P::CREATE) && ! $this->allowed(P::APPROVE) && ! $this->allowed(P::REJECT)) {
-            $inspection = $this->inspections->findById((int) $photo->inspection_id);
-            if ($inspection === null || (int) $inspection->inspector_user_id !== $this->userId()) return $this->denied();
+            if ((int) $photoInspection->inspector_user_id !== $this->userId()) return $this->denied();
         }
         $base = realpath(WRITEPATH . 'uploads/tire_inspections');
         $path = realpath(WRITEPATH . ltrim(str_replace(['/', '\\'], DIRECTORY_SEPARATOR, (string) $photo->file_path), DIRECTORY_SEPARATOR));

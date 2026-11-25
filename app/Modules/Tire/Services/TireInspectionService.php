@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Tire\Services;
 
 use App\Modules\Tire\Constants\TireInspectionStatus as InspectionStatus;
+use App\Modules\Tire\Constants\InspectionRequestPermissions as ReviewPermissions;
 use App\Modules\Tire\Constants\TireMasterValues;
 use App\Modules\Tire\Constants\TireRequestStatus as RequestStatus;
 use CodeIgniter\Database\BaseConnection;
@@ -26,6 +27,21 @@ final class TireInspectionService
     {
         $this->db = $db ?? db_connect();
         $this->engine = $engine ?? new TirePolicyEngine();
+    }
+
+    public function assertCanView(int $userId): void
+    {
+        $this->assertPermission($userId, ReviewPermissions::VIEW);
+    }
+
+    public function assertCanApprove(int $userId): void
+    {
+        $this->assertPermission($userId, ReviewPermissions::APPROVE);
+    }
+
+    public function assertCanReject(int $userId): void
+    {
+        $this->assertPermission($userId, ReviewPermissions::REJECT);
     }
 
     /** Create or return the single open inspection for a request. */
@@ -299,32 +315,6 @@ final class TireInspectionService
             if (isset($photos)) $this->removeUploadedFiles($photos);
             return $this->failure($exception->getMessage());
         }
-    }
-
-    public function verifyInspection(string $hashId, int $userId, string $note = ''): array
-    {
-        return $this->advanceStatus($hashId, $userId, InspectionStatus::SUBMITTED, InspectionStatus::VERIFIED, 'INSPECTION_VERIFIED', function (object $inspection, object $request, string $now) use ($userId, $note): void {
-            if ((int) $inspection->inspector_user_id === $userId) throw new RuntimeException('You cannot verify your own inspection.');
-            $this->db->table('tire_inspections')->where('id', (int) $inspection->id)->update(['status' => InspectionStatus::VERIFIED, 'verified_by' => $userId, 'verified_at' => $now, 'verification_note' => trim($note) ?: null, 'updated_by' => $userId, 'updated_at' => $now]);
-            $noActionClose = (string) $inspection->inspector_finding === 'NO_FAULT_FOUND' && (string) $inspection->system_recommendation === 'SAFE_TO_RUN';
-            $requestUpdate = [
-                'status' => $noActionClose ? RequestStatus::COMPLETED : RequestStatus::VERIFIED,
-                'verified_by' => $userId,
-                'verified_at' => $now,
-                'updated_by' => $userId,
-                'updated_at' => $now,
-            ];
-            if ($noActionClose) {
-                $requestUpdate['completed_at'] = $now;
-                $requestUpdate['decision_reason'] = 'Closed after supervisor verification: no fault found; no tire change or work order required.';
-                $this->db->table('tire_inspections')->where('id', (int) $inspection->id)->update([
-                    'decision_reason' => $requestUpdate['decision_reason'],
-                    'updated_by' => $userId,
-                    'updated_at' => $now,
-                ]);
-            }
-            $this->db->table('tire_requests')->where('id', (int) $request->id)->update($requestUpdate);
-        });
     }
 
     public function returnForRework(string $hashId, int $userId, string $note): array
@@ -726,14 +716,11 @@ final class TireInspectionService
         ];
     }
 
-    public function approvalOptions(): array
+    public function rotationTargetOptions(): array
     {
-        $mechanics = $this->db->table('employees e')->select('e.id, e.employee_code, u.first_name, u.last_name, u.username')
-            ->join('users u', 'u.id = e.user_id', 'left')->where('e.employment_status', 'active')
-            ->where('u.active', 1)->orderBy('u.first_name', 'ASC')->get()->getResult();
         $trailers = $this->db->table('vehicles')->select('id, plate_number, current_odometer')->where('vehicle_type', 'trailer')->where('status', 'active')->where('deleted_at', null)->orderBy('plate_number', 'ASC')->get()->getResult();
         $positions = $this->db->table('tire_positions')->select('id, position_code')->where('asset_type', 'trailer')->where('is_active', 1)->where('deleted_at', null)->orderBy('position_code', 'ASC')->get()->getResult();
-        return ['mechanics' => $mechanics, 'trailers' => $trailers, 'trailer_positions' => $positions];
+        return ['trailers' => $trailers, 'trailer_positions' => $positions];
     }
 
     public function photos(int $inspectionId): array
@@ -755,21 +742,6 @@ final class TireInspectionService
         $standard = (float) ($policy['policy_pressure_standard'] ?? 0.0);
         $verdict['pressure_deviation_percent'] = $values['pressure_bar'] === null || $standard <= 0 ? 0.0 : $this->engine->pressureDeviationPercent((float) $values['pressure_bar'], $standard);
         return $this->success($inspection, ['verdict' => $verdict, 'policy' => $policy, 'history' => $history]);
-    }
-
-    public function availableForSource(string $source, string $assetType): array
-    {
-        if (! in_array(strtoupper($source), ['INVENTORY', 'NEW', 'ROTATE'], true)) return [];
-        $builder = $this->db->table('tires t')->select('t.id, t.serial_no, t.condition_status, t.lifecycle_status, t.received_date, t.purchase_date, t.manufacture_date, ts.tire_size, ts.ply_rating, tb.brand_name')
-            ->join('tire_specifications ts', 'ts.id = t.tire_type_id', 'left')
-            ->join('tire_brands tb', 'tb.id = t.tire_brand_id', 'left')
-            ->whereIn('t.lifecycle_status', TireMasterValues::ASSIGNABLE_STATUSES)
-            ->where('t.is_active', 1)->where('t.deleted_at', null)->whereNotIn('t.condition_status', ['SCRAP', 'SCRAPPED'])
-            ->whereNotIn('t.id', $this->db->table('tire_assignments')->select('tire_id')->where('status', 'ACTIVE')->where('deleted_at', null));
-        if (strtoupper($source) === 'NEW') $builder->where('t.condition_status', 'NEW');
-        $tires = $builder->orderBy('t.serial_no', 'ASC')->get(300)->getResult();
-        foreach ($tires as $tire) $tire->long_storage_restriction = $this->checkLongStorage($tire, $assetType, date('Y-m-d'), (int) ( $this->activePolicyNumber('long_storage_days') ?? TireMasterValues::DEFAULT_LONG_STORAGE_DAYS ));
-        return $tires;
     }
 
     /** @param callable(object,object,string):void $mutator */
@@ -1057,12 +1029,18 @@ final class TireInspectionService
         catch (Throwable) { return false; }
     }
 
-    private function isTransportHead(int $userId): bool
+    private function assertPermission(int $userId, string $permission): void
     {
         try {
             $user = auth()->user();
-            return $user !== null && (int) $user->id === $userId && ($user->inGroup('transport_operation_manager') || $user->inGroup('superadmin'));
-        } catch (Throwable) { return false; }
+            if ($user === null || (int) $user->id !== $userId || ! $user->can($permission)) {
+                throw new RuntimeException('You do not have the correct permissions.');
+            }
+        } catch (RuntimeException $exception) {
+            throw $exception;
+        } catch (Throwable) {
+            throw new RuntimeException('You do not have the correct permissions.');
+        }
     }
 
     private function validateRotationTarget(array $data, int $vehicleId): void
@@ -1071,51 +1049,8 @@ final class TireInspectionService
         $targetPositionId = (int) ($data['target_position_id'] ?? 0);
         if ($targetVehicleId < 1 || $targetPositionId < 1) throw new RuntimeException('Select a trailer vehicle and position for rotation.');
         $position = $this->db->table('tire_positions')->where('id', $targetPositionId)->where('asset_type', 'trailer')->where('deleted_at', null)->get(1)->getRow();
-        $vehicle = $this->db->table('vehicles')->where('id', $targetVehicleId)->where('vehicle_type', 'trailer')->where('deleted_at', null)->get(1)->getRow();
-        if ($position === null || $vehicle === null) throw new RuntimeException('Rotation target must be a valid trailer position.');
-    }
-
-    private function validateCannibalizeDetails(array $data): void
-    {
-        foreach (['source_plate', 'target_plate'] as $key) if (trim((string) ($data[$key] ?? '')) === '') throw new RuntimeException('Cannibalisation requires source and target vehicle plates.');
-        foreach (['source_km', 'target_km'] as $key) if (! isset($data[$key]) || ! is_numeric($data[$key]) || (float) $data[$key] < 0) throw new RuntimeException('Cannibalisation requires source and target odometer readings.');
-    }
-
-    private function createWorkOrder(object $inspection, object $request, int $userId, string $source, array $data): array
-    {
-        if (! $this->db->tableExists('maintenance_requests') || ! $this->db->tableExists('work_orders')) throw new RuntimeException('Maintenance work-order tables are unavailable.');
-        $mechanicId = (int) ($data['assigned_mechanic_id'] ?? 0);
-        $garage = trim((string) ($data['garage_section'] ?? ''));
-        if ($mechanicId < 1 || $garage === '') throw new RuntimeException('Select an assigned mechanic and garage section for the work order.');
-        $now = date('Y-m-d H:i:s');
-        $orderNumber = 'TIRE-' . date('Ymd') . '-' . strtoupper(bin2hex(random_bytes(3)));
-        $description = sprintf('Tire inspection %s: %s. Tire %s, position %s, odometer %s km.', $inspection->inspection_number, $source, $inspection->snapshot_serial_no ?: 'position empty', $inspection->position_code ?? '', $inspection->odometer ?? 'unknown');
-        $this->db->table('maintenance_requests')->insert([
-            'hash_id' => bin2hex(random_bytes(10)),
-            'order_number' => $orderNumber,
-            'vehicle_id' => (int) $inspection->vehicle_id,
-            'reported_by' => $userId,
-            'requested_date' => $now,
-            'type' => 'corrective',
-            'severity' => match (strtoupper((string) ($inspection->severity ?? 'MEDIUM'))) { 'CRITICAL', 'HIGH' => 'heavy', 'LOW' => 'light', default => 'medium' },
-            'problem_description' => $description,
-            'status' => 'requested',
-            'assigned_mechanic' => $mechanicId,
-            'created_at' => $now,
-            'updated_at' => $now,
-        ]);
-        $maintenanceRequestId = (int) $this->db->insertID();
-        $this->db->table('work_orders')->insert([
-            'hash_id' => bin2hex(random_bytes(20)),
-            'maintenance_request_id' => $maintenanceRequestId,
-            'assigned_mechanic_id' => $mechanicId,
-            'garage_section' => $garage,
-            'status' => 'assigned',
-            'remarks' => $description,
-            'created_at' => $now,
-            'updated_at' => $now,
-        ]);
-        return [$maintenanceRequestId, (int) $this->db->insertID()];
+        $vehicle = $this->db->table('vehicles')->where('id', $targetVehicleId)->where('vehicle_type', 'trailer')->where('status', 'active')->where('deleted_at', null)->get(1)->getRow();
+        if ($position === null || (int) $position->is_active !== 1 || $vehicle === null) throw new RuntimeException('Rotation target must be a valid active trailer position.');
     }
 
     private function availableTire(int $tireId, string $source = 'INVENTORY'): ?object

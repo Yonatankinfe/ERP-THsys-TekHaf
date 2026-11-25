@@ -2473,7 +2473,10 @@ class AuthGroups extends BonfireAuthGroups
             "tire.inspection.view",
             "tire.inspection.create",
             "tire.inspection.edit",
-            "tire.inspection.submit"
+            "tire.inspection.submit",
+            "inspection_requests_view",
+            "inspection_requests_create",
+            "inspection_requests_submit"
         ],
         "maintenance_officer" => [
             "admin.access",
@@ -2551,7 +2554,10 @@ class AuthGroups extends BonfireAuthGroups
             "tire.inspection.view",
             "tire.inspection.create",
             "tire.inspection.edit",
-            "tire.inspection.submit"
+            "tire.inspection.submit",
+            "inspection_requests_view",
+            "inspection_requests_create",
+            "inspection_requests_submit"
         ],
         "maintenance_team_leader" => [
             "admin.access",

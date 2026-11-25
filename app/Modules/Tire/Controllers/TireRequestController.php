@@ -173,7 +173,7 @@ final class TireRequestController extends AdminController
                 'NO_FAULT_FOUND' => 'No fault found',
                 'MONITOR' => 'Monitor condition',
             ],
-            'backUrl' => $canInspect ? site_url(ADMIN_AREA . '/tires/inspection-requests') : site_url(ADMIN_AREA . '/tires/my-requests'),
+            'backUrl' => $canInspect ? site_url(ADMIN_AREA . '/tires/inspections') : site_url(ADMIN_AREA . '/tires/my-requests'),
         ]);
     }
 

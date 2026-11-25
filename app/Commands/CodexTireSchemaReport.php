@@ -88,6 +88,7 @@ final class CodexTireSchemaReport extends BaseCommand
             'work_orders', 'inventory_number_tracker', 'tire_policy_parameter_history', 'departments',
             'vehicle_assignments',
         ];
+        if ($params !== []) $tables = array_values(array_intersect($tables, $params));
 
         foreach ($tables as $table) {
             if (! $db->tableExists($table)) {
