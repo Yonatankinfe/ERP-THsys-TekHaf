@@ -373,7 +373,7 @@ class QuoteController extends AdminController
         string $clientName,
         string $phone = '',
     ): string {
-        $html = '<div class="fw-medium">' . esc($clientName) . '</div>';
+        $html = '<div>' . esc($clientName) . '</div>';
         if (!empty($phone)) {
             $html .=
                 '<div class="small text-muted">Phone: ' .

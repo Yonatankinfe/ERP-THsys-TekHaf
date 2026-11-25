@@ -27,13 +27,7 @@
                  hx-indicator="#return-to-draft-indicator">
 
                 <div id="return-to-draft-indicator" class="htmx-indicator">
-                    <?= view(
-                        'App\Modules\FinancialDocuments\Views\partials\_proforma_review_skeleton',
-                        [
-                            'rows'  => 5,
-                            'label' => lang('FinancialDocuments.loading'),
-                        ]
-                    ) ?> 
+                   <?= view('App\Views\components\skeletons\_approval') ?>
                 </div>
             </div>
 

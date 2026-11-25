@@ -132,7 +132,7 @@ $userModel = new UserModel();
 <div class="col-12">
 <div class="table-responsive">
 <div class="erp-table-wrap border-0">
-<table id="allCustomersDatatable" class="erp-table nowrap" width="100%" style="width:100%">
+<table id="allCustomersDatatable" class="table erp-table erp-table--compact nowrap" width="100%" style="width:100%">
     <thead>
         <tr>
             <th scope="col"><?= lang('Clients.labelClientNameOrPerson') ?></th>

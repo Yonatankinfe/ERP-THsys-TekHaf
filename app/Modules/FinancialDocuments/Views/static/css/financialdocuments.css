@@ -700,14 +700,14 @@
         padding-top: 0.5rem;
         border-top: 1px dashed var(--erp-border);
         color: var(--erp-text);
-        font-weight: 700;
+        font-weight: 600;
     }
     .wf-items td[data-label]::before {
         content: attr(data-label);
         display: block;
         margin-bottom: 0.125rem;
         font-size: 0.6875rem;
-        font-weight: 600;
+        font-weight: 400;
         letter-spacing: 0.04em;
         text-transform: uppercase;
         color: var(--erp-text-muted);

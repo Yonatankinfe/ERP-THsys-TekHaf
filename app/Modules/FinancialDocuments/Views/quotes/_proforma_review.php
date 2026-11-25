@@ -120,7 +120,7 @@ $term = static function (string $label, $value) use ($fact): string {
     </h6>
 
     <div class="erp-table-wrap">
-        <table class="erp-table wf-items">
+        <table class="erp-table erp-table--compact wf-items">
             <thead>
                 <tr>
                     <th scope="col">#</th>
