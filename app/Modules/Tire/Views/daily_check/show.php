@@ -106,38 +106,55 @@ $damageLabels = \App\Modules\Tire\Constants\TireDailyCheckValues::DAMAGE_FLAGS;
     </section>
 
     <?php if ($canRequest): ?>
-        <?php $pending = array_filter($items, static fn ($item): bool => $item->flag_status !== 'OK' && (int) $item->request_needed === 0); ?>
-        <section class="tdc-surface mb-3">
-            <div class="tdc-grid-head">
-                <div>
-                    <h3 class="h6 mb-0">Create tire request</h3>
-                    <div class="tdc-help">Pick the flagged positions to raise a replacement or inspection request.</div>
+        <?php
+        $flaggedItems = array_values(array_filter($items, static fn ($item): bool => $item->flag_status !== 'OK'));
+        $pending = array_values(array_filter($flaggedItems, static fn ($item): bool => (int) $item->request_needed === 0 && $item->tire_request_id === null));
+        ?>
+        <section class="tdc-surface tdc-request-card mb-3">
+            <div class="tdc-request-head">
+                <div class="tdc-request-heading">
+                    <span class="tdc-request-icon"><i class="fas fa-file-circle-plus" aria-hidden="true"></i></span>
+                    <div>
+                        <h3 class="h6 mb-1">Create tire request</h3>
+                        <p class="mb-0">Choose flagged tire positions that need a replacement or inspection request.</p>
+                    </div>
+                    <span class="tdc-request-count"><?= count($pending) ?> available</span>
                 </div>
                 <form method="post" action="<?= url_to('tire-daily-check-create-requests', $header->hash_id) ?>">
                     <?= csrf_field() ?>
                     <input type="hidden" name="all" value="1">
-                    <button class="btn btn-outline-primary rounded-pill" type="submit" <?= $pending === [] ? 'disabled' : '' ?>><i class="fas fa-list-check me-1"></i>Create All</button>
+                    <button class="btn btn-outline-primary rounded-pill px-3" type="submit" <?= $pending === [] ? 'disabled' : '' ?>><i class="fas fa-list-check me-1" aria-hidden="true"></i>Create all</button>
                 </form>
             </div>
-            <form method="post" action="<?= url_to('tire-daily-check-create-requests', $header->hash_id) ?>" id="tdc-request-form">
-                <?= csrf_field() ?>
-                <div class="tdc-request-picker">
-                    <?php foreach ($items as $item): ?>
-                        <?php if ($item->flag_status === 'OK') continue; ?>
-                        <?php $already = (int) $item->request_needed === 1 || $item->tire_request_id !== null; ?>
-                        <label>
-                            <input class="form-check-input" type="checkbox" name="line_ids[]" value="<?= (int) $item->id ?>" <?= $already ? 'disabled' : '' ?>>
-                            <span>
-                                <strong><?= esc($item->position_code ?? '-') ?></strong>
-                                &middot; <?= esc(str_replace('_', ' ', (string) $item->flag_status)) ?>
-                                &middot; <?= esc($item->flag_reason ?? '') ?>
-                                <?php if ($already): ?><span class="tdc-badge submitted ms-1">Already requested</span><?php endif; ?>
-                            </span>
-                        </label>
-                    <?php endforeach; ?>
-                </div>
-                <button class="btn btn-primary rounded-pill mt-3" type="submit" <?= $pending === [] ? 'disabled' : '' ?>><i class="fas fa-file-circle-plus me-1"></i>Create selected request(s)</button>
-            </form>
+            <?php if ($flaggedItems === []): ?>
+                <div class="tdc-request-empty"><span class="tdc-request-empty-icon"><i class="fas fa-circle-check" aria-hidden="true"></i></span><div><strong>No flagged positions</strong><span>Every checked tire is within the current policy limits.</span></div></div>
+            <?php else: ?>
+                <form method="post" action="<?= url_to('tire-daily-check-create-requests', $header->hash_id) ?>" id="tdc-request-form">
+                    <?= csrf_field() ?>
+                    <div class="tdc-request-picker">
+                        <?php foreach ($flaggedItems as $item): ?>
+                            <?php
+                            $already = (int) $item->request_needed === 1 || $item->tire_request_id !== null;
+                            $requestFlag = str_replace('_', ' ', (string) $item->flag_status);
+                            $requestFlagClass = $item->flag_status === 'SAFETY_FAIL' ? 'fail' : 'warning';
+                            ?>
+                            <label class="tdc-request-option <?= $already ? 'is-requested' : '' ?>" for="tdc-request-item-<?= (int) $item->id ?>">
+                                <input class="form-check-input" type="checkbox" id="tdc-request-item-<?= (int) $item->id ?>" name="line_ids[]" value="<?= (int) $item->id ?>" <?= $already ? 'disabled' : '' ?>>
+                                <span class="tdc-request-info">
+                                    <span class="tdc-request-primary"><strong><?= esc($item->position_code ?? '-') ?></strong><span class="tdc-badge <?= $requestFlagClass ?>"><?= esc($requestFlag) ?></span></span>
+                                    <span class="tdc-request-reason"><?= esc($item->flag_reason ?: 'Review this tire position') ?></span>
+                                    <?php if (! empty($item->serial_no ?? $item->tire_serial_no ?? null)): ?><span class="tdc-request-serial"><i class="fas fa-circle-dot" aria-hidden="true"></i><?= esc($item->serial_no ?? $item->tire_serial_no) ?></span><?php endif; ?>
+                                </span>
+                                <?php if ($already): ?><span class="tdc-requested-pill"><i class="fas fa-check" aria-hidden="true"></i>Already requested</span><?php else: ?><span class="tdc-request-select-hint">Select</span><?php endif; ?>
+                            </label>
+                        <?php endforeach; ?>
+                    </div>
+                    <div class="tdc-request-footer">
+                        <span><i class="fas fa-circle-info me-1" aria-hidden="true"></i><?= count($pending) ?> flagged position<?= count($pending) === 1 ? '' : 's' ?> ready for a request</span>
+                        <button class="btn btn-primary rounded-pill px-4" type="submit" <?= $pending === [] ? 'disabled' : '' ?>><i class="fas fa-file-circle-plus me-1" aria-hidden="true"></i>Create selected request(s)</button>
+                    </div>
+                </form>
+            <?php endif; ?>
         </section>
     <?php endif; ?>
 
@@ -163,17 +180,55 @@ $damageLabels = \App\Modules\Tire\Constants\TireDailyCheckValues::DAMAGE_FLAGS;
             </section>
         </div>
         <div class="col-lg-5">
-            <section class="tdc-surface h-100">
-                <h3 class="h6">Audit trail</h3>
+            <section class="tdc-surface tdc-audit-card h-100">
+                <div class="tdc-panel-heading">
+                    <span class="tdc-panel-heading-icon"><i class="fas fa-clock-rotate-left" aria-hidden="true"></i></span>
+                    <div><h3 class="h6 mb-1">Audit trail</h3><p class="mb-0">A record of changes made to this daily check.</p></div>
+                    <?php if ($audit !== []): ?><span class="tdc-audit-count"><?= count($audit) ?> event<?= count($audit) === 1 ? '' : 's' ?></span><?php endif; ?>
+                </div>
                 <?php if ($audit === []): ?>
-                    <div class="tdc-empty py-3">No audit entries yet.</div>
+                    <div class="tdc-audit-empty"><span><i class="fas fa-clock-rotate-left" aria-hidden="true"></i></span><strong>No audit entries yet</strong><small>Updates to this check will appear here.</small></div>
                 <?php else: ?>
                     <ul class="tdc-audit-list">
                         <?php foreach ($audit as $entry): ?>
-                            <li>
-                                <strong><?= esc($entry->action) ?></strong>
-                                <span class="tdc-sub"><?= esc($entry->created_at) ?> &middot; <?= esc(trim((string) (($entry->first_name ?? '') . ' ' . ($entry->last_name ?? ''))) ?: ($entry->username ?? 'system')) ?></span>
-                                <?php if (! empty($entry->new_values)): ?><code class="small d-block text-break"><?= esc((string) $entry->new_values) ?></code><?php endif; ?>
+                            <?php
+                            $actorName = trim((string) (($entry->first_name ?? '') . ' ' . ($entry->last_name ?? ''))) ?: (trim((string) ($entry->username ?? '')) ?: 'System');
+                            $actorParts = preg_split('/\s+/', trim($actorName), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+                            $actorInitials = strtoupper(mb_substr($actorParts[0] ?? 'S', 0, 1) . (count($actorParts) > 1 ? mb_substr($actorParts[count($actorParts) - 1], 0, 1) : ''));
+                            $actionText = ucwords(strtolower(str_replace('_', ' ', (string) $entry->action)));
+                            $actionKey = strtoupper((string) $entry->action);
+                            $actionTone = in_array($actionKey, ['SUBMIT', 'APPROVE', 'COMPLETE'], true) ? 'success' : (in_array($actionKey, ['DELETE', 'REJECT', 'FAIL'], true) ? 'danger' : 'info');
+                            $createdTimestamp = strtotime((string) $entry->created_at);
+                            $createdLabel = $createdTimestamp === false ? (string) $entry->created_at : date('M j, Y · g:i a', $createdTimestamp);
+                            $newValues = json_decode((string) ($entry->new_values ?? ''), true);
+                            $auditLabels = [
+                                'check_number' => 'Check number', 'status' => 'Status', 'overall_status' => 'Overall result',
+                                'vehicle_id' => 'Vehicle ID', 'check_date' => 'Check date', 'positions_checked' => 'Positions checked',
+                                'flagged_count' => 'Flagged positions', 'safety_fail_count' => 'Safety fails', 'submitted_at' => 'Submitted at',
+                            ];
+                            ?>
+                            <li class="tdc-audit-item">
+                                <span class="tdc-audit-rail"><span class="tdc-audit-dot <?= esc($actionTone) ?>"><i class="fas <?= $actionTone === 'success' ? 'fa-check' : ($actionTone === 'danger' ? 'fa-triangle-exclamation' : 'fa-pen') ?>" aria-hidden="true"></i></span></span>
+                                <div class="tdc-audit-content">
+                                    <div class="tdc-audit-topline"><span class="tdc-audit-action <?= esc($actionTone) ?>"><?= esc($actionText) ?></span><time datetime="<?= esc($entry->created_at) ?>"><?= esc($createdLabel) ?></time></div>
+                                    <div class="tdc-audit-actor"><span class="tdc-audit-avatar"><?= esc($actorInitials ?: 'S') ?></span><strong><?= esc($actorName) ?></strong><span>made this change</span></div>
+                                    <?php if (is_array($newValues) && $newValues !== []): ?>
+                                        <div class="tdc-audit-details">
+                                            <?php foreach ($newValues as $field => $value): ?>
+                                                <?php
+                                                $fieldLabel = $auditLabels[(string) $field] ?? ucwords(str_replace('_', ' ', (string) $field));
+                                                if (is_bool($value)) $displayValue = $value ? 'Yes' : 'No';
+                                                elseif (is_array($value)) $displayValue = json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '';
+                                                elseif ($value === null || $value === '') $displayValue = '—';
+                                                else $displayValue = preg_match('/^[A-Z][A-Z_ ]+$/', (string) $value) ? ucwords(strtolower(str_replace('_', ' ', (string) $value))) : (string) $value;
+                                                ?>
+                                                <div class="tdc-audit-field"><small><?= esc($fieldLabel) ?></small><strong><?= esc($displayValue) ?></strong></div>
+                                            <?php endforeach; ?>
+                                        </div>
+                                    <?php elseif (! empty($entry->new_values)): ?>
+                                        <p class="tdc-audit-raw"><?= esc((string) $entry->new_values) ?></p>
+                                    <?php endif; ?>
+                                </div>
                             </li>
                         <?php endforeach; ?>
                     </ul>
