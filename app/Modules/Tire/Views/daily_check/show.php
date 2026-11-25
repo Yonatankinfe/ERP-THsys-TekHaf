@@ -33,9 +33,6 @@ $damageLabels = \App\Modules\Tire\Constants\TireDailyCheckValues::DAMAGE_FLAGS;
         </div>
     </x-page-head>
 
-    <?php if ($message = session()->getFlashdata('message')): ?><div class="alert alert-success rounded-3 py-2"><?= esc($message) ?></div><?php endif; ?>
-    <?php if ($errors = session()->getFlashdata('errors')): ?><div class="alert alert-danger rounded-3 py-2"><ul class="mb-0"><?php foreach ((array) $errors as $error): ?><li><?= esc($error) ?></li><?php endforeach; ?></ul></div><?php endif; ?>
-
     <section class="tdc-surface mb-3">
         <div class="tdc-detail-hero">
             <div><small>Vehicle</small><strong><?= esc($header->plate_number ?? '-') ?></strong><span class="tdc-sub"><?= esc(trim(($header->vehicle_brand ?? '') . ' ' . ($header->vehicle_model ?? ''))) ?></span></div>
