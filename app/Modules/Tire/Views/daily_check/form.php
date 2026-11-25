@@ -52,16 +52,7 @@ $gridJson = json_encode([
                             <option value="<?= (int) $vehicle->id ?>" <?= (string) ($form['vehicle_id'] ?? '') === (string) $vehicle->id ? 'selected' : '' ?>><?= esc($vehicle->plate_number . ' / ' . ucfirst((string) $vehicle->vehicle_type) . ' / ' . trim(($vehicle->brand ?? '') . ' ' . ($vehicle->model ?? ''))) ?></option>
                         <?php endforeach; ?>
                     </select>
-                    <div class="tdc-help">Supported: power units, long-base trucks and trailers.</div>
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label" for="tdc-trailer">Trailer (optional)</label>
-                    <select class="form-select" id="tdc-trailer" name="trailer_id">
-                        <option value="">No trailer</option>
-                        <?php foreach ($trailers as $trailer): ?>
-                            <option value="<?= (int) $trailer->id ?>" <?= (string) ($form['trailer_id'] ?? '') === (string) $trailer->id ? 'selected' : '' ?>><?= esc($trailer->plate_number) ?></option>
-                        <?php endforeach; ?>
-                    </select>
+                    <div class="tdc-help">Only positions with an assigned tire are shown.</div>
                 </div>
                 <div class="col-md-3">
                     <label class="form-label" for="tdc-driver">Driver</label>
@@ -143,9 +134,9 @@ window.TDC_GRID_URL = <?= json_encode(site_url(ADMIN_AREA . '/api/vehicles')) ?>
 (function () {
     'use strict';
 
-    var state = window.TDC_INITIAL || {policy: {}, lines: [], asset_type: null, driver: null, vehicle: null};
-    var policy = state.policy || {};
-    var currentAssetType = state.asset_type || 'truck';
+    var initial = window.TDC_INITIAL || {policy: {}, asset_type: null};
+    var policy = initial.policy || {};
+    var currentAssetType = initial.asset_type || 'truck';
     var gridContainer = document.getElementById('tdc-grid-container');
     var vehicleSelect = document.getElementById('tdc-vehicle');
     var driverSelect = document.getElementById('tdc-driver');
@@ -187,7 +178,7 @@ window.TDC_GRID_URL = <?= json_encode(site_url(ADMIN_AREA . '/api/vehicles')) ?>
 
     function inputValue(value) { return value === null || value === undefined ? '' : String(value); }
 
-    function rowHtml(line, index) {
+    function rowHtml(line) {
         var id = Number(line.position_id);
         var missing = !!line.is_missing;
         var hasTire = !!line.tire_id;
@@ -197,15 +188,8 @@ window.TDC_GRID_URL = <?= json_encode(site_url(ADMIN_AREA . '/api/vehicles')) ?>
         var check = function (field, label) {
             return '<td><div class="form-check"><input class="form-check-input tdc-damage" type="checkbox" value="1" name="lines[' + id + '][' + field + ']" id="tdc-' + id + '-' + field + '" ' + (line[field] ? 'checked' : '') + '></div></td>';
         };
-        var axle = line.axle_number === null || line.axle_number === undefined ? 'Spare / other' : ('Axle ' + line.axle_number);
-        var group = '';
-        if (index === 0 || String(line.axle_number) !== String(state.lines[index - 1] ? state.lines[index - 1].axle_number : '__none__')) {
-            group = '<tr class="tdc-axle-group"><td colspan="14" style="background:#f4f6fa;font-weight:700;font-size:.72rem;letter-spacing:.05em;text-transform:uppercase;color:#667085">' + escapeHtml(axle) + '</td></tr>';
-        }
-        return group +
-            '<tr data-position-id="' + id + '" data-tire-id="' + (line.tire_id || '') + '" data-code="' + escapeHtml(line.position_code) + '" class="' + rowClass + '">' +
+        return '<tr data-position-id="' + id + '" data-tire-id="' + (line.tire_id || '') + '" data-code="' + escapeHtml(line.position_code) + '" class="' + rowClass + '">' +
             '<td class="tdc-pos">' + escapeHtml(line.position_code) + '</td>' +
-            '<td>' + escapeHtml(line.axle_type ? line.axle_type.charAt(0).toUpperCase() + line.axle_type.slice(1) : '') + '</td>' +
             '<td>' + escapeHtml(line.side ? line.side.charAt(0).toUpperCase() + line.side.slice(1) : '-') + '</td>' +
             '<td><span class="tdc-serial ' + (hasTire ? '' : 'is-empty') + '">' + escapeHtml(serial) + '</span></td>' +
             '<td><input type="number" min="0" step="0.01" inputmode="decimal" class="tdc-input" name="lines[' + id + '][pressure_bar]" value="' + escapeHtml(inputValue(line.pressure_bar)) + '"></td>' +
@@ -280,30 +264,34 @@ window.TDC_GRID_URL = <?= json_encode(site_url(ADMIN_AREA . '/api/vehicles')) ?>
             gridContainer.innerHTML = '<div class="tdc-error">' + escapeHtml(data.error) + '</div>';
             return;
         }
-        state = data;
         currentAssetType = data.asset_type || 'truck';
         policy = data.policy || policy;
         var lines = data.lines || [];
         if (!lines.length) {
-            gridContainer.innerHTML = '<div class="tdc-empty px-3 py-5 text-center text-muted"><strong>No active positions for this vehicle type.</strong></div>';
+            gridContainer.innerHTML = '<div class="tdc-empty px-3 py-5 text-center text-muted"><strong>No tires are currently assigned to this vehicle.</strong></div>';
+            recalcSummary();
             return;
         }
         var html = '<div class="tdc-grid-scroll"><table class="tdc-grid" id="tdc-grid"><thead><tr>' +
-            '<th>Position</th><th>Axle</th><th>Side</th><th>Serial</th><th>Pressure (bar)</th><th>Tread (mm)</th>' +
+            '<th>Position</th><th>Side</th><th>Serial</th><th>Pressure (bar)</th><th>Tread (mm)</th>' +
             '<th>Crack</th><th>Wire</th><th>Punct.</th><th>Bulge</th><th>Uneven</th><th>Missing</th><th>Flag</th><th>Remarks</th>' +
             '</tr></thead><tbody>';
-        lines.forEach(function (line, index) { html += rowHtml(line, index); });
+        lines.forEach(function (line) { html += rowHtml(line); });
         html += '</tbody></table></div>' +
             '<div class="tdc-grid-legend"><span><strong>Policy used:</strong> ' + escapeHtml(policy.standard_tire_pressure || '8.50') + ' bar standard, ' + escapeHtml(policy.low_pressure_value || '7.65') + ' bar low pressure</span>' +
-            '<span>Minimum tread: ' + escapeHtml(policy.minimum_truck_tread_depth || '3.00') + ' mm truck / ' + escapeHtml(policy.minimum_trailer_tread_depth || '1.60') + ' mm trailer</span></div>';
+            '<span>Minimum tread for this vehicle: ' + escapeHtml(currentAssetType === 'trailer' ? (policy.minimum_trailer_tread_depth || '1.60') : (policy.minimum_truck_tread_depth || '3.00')) + ' mm</span></div>';
         gridContainer.innerHTML = html;
         recalcSummary();
     }
 
     function setDriver(driver) {
-        if (!driverSelect || !driver) return;
-        var id = String(driver.employee_id || '');
-        if (!id) return;
+        if (!driverSelect) return;
+        var id = String(driver && driver.employee_id || '');
+        if (!id) {
+            if (driverSelect.tomselect) driverSelect.tomselect.clear(true);
+            else driverSelect.value = '';
+            return;
+        }
         var exists = Array.prototype.some.call(driverSelect.options, function (option) { return option.value === id; });
         if (!exists) {
             var option = new Option(driver.name || ('Employee #' + id), id, true, true);
@@ -315,8 +303,9 @@ window.TDC_GRID_URL = <?= json_encode(site_url(ADMIN_AREA . '/api/vehicles')) ?>
 
     function loadGrid(vehicleId, keepDriver) {
         if (!vehicleId) {
-            state = {policy: policy, lines: [], asset_type: null};
-            gridContainer.innerHTML = '<div class="tdc-empty px-3 py-5 text-center text-muted"><i class="fas fa-truck-moving fa-2x mb-2 d-block"></i><strong>Select a vehicle to load its tire positions.</strong></div>';
+            currentAssetType = 'truck';
+            gridContainer.innerHTML = '<div class="tdc-empty px-3 py-5 text-center text-muted"><i class="fas fa-truck-moving fa-2x mb-2 d-block"></i><strong>Select a vehicle to load its assigned tire positions.</strong></div>';
+            if (!keepDriver) setDriver(null);
             recalcSummary();
             return;
         }
@@ -379,7 +368,7 @@ window.TDC_GRID_URL = <?= json_encode(site_url(ADMIN_AREA . '/api/vehicles')) ?>
         if (dateInput) flatpickr(dateInput, {dateFormat: 'Y-m-d', maxDate: 'today', allowInput: true, disableMobile: true});
     }
     if (window.TomSelect) {
-        [vehicleSelect, document.getElementById('tdc-trailer'), driverSelect].forEach(function (select) {
+        [vehicleSelect, driverSelect].forEach(function (select) {
             if (select && !select.tomselect) new TomSelect(select, {create: false, allowEmptyOption: true, maxOptions: 500});
         });
     }

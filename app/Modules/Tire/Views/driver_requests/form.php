@@ -30,7 +30,7 @@ $symptomOptions = ['Low pressure', 'Worn tread', 'Cut or crack', 'Bulge', 'Punct
     </x-page-head>
 
     <ol class="tr-stepper" aria-label="Request steps">
-        <li class="is-current" data-step-label="1"><span>1</span> Vehicle</li><li data-step-label="2"><span>2</span> Request</li><li data-step-label="3"><span>3</span> Position</li><li data-step-label="4"><span>4</span> Details</li><li data-step-label="5"><span>5</span> Review</li>
+        <li class="is-current" data-step-label="1"><span>1</span> Vehicle &amp; request</li><li data-step-label="2"><span>2</span> Position</li><li data-step-label="3"><span>3</span> Details</li><li data-step-label="4"><span>4</span> Review</li>
     </ol>
 
     <?php if (! $isEdit): ?><div class="tr-routing-note"><span class="tr-routing-note__icon"><i class="fas fa-user-shield" aria-hidden="true"></i></span><div><strong>Sent to the tire inspection team</strong><p>Your request includes the vehicle, tire position, current reading, and any photo you attach.</p></div></div><?php endif; ?>
@@ -38,7 +38,7 @@ $symptomOptions = ['Low pressure', 'Worn tread', 'Cut or crack', 'Bulge', 'Punct
     <form id="tire-request-form" method="post" action="<?= esc($actionUrl) ?>" enctype="multipart/form-data" novalidate>
         <?= csrf_field() ?>
         <section class="erp-card tr-step" data-step="1">
-            <div class="tr-section-heading"><div><span class="tr-eyebrow">STEP 1</span><h3>Which vehicle needs attention?</h3><p>Select one of your active vehicle assignments.</p></div></div>
+            <div class="tr-section-heading"><div><span class="tr-eyebrow">STEP 1</span><h3>Vehicle and request</h3><p>Select the vehicle and the type of work needed.</p></div></div>
             <?php if (count($vehicles) === 1): $vehicle = $vehicles[0]; ?>
                 <input type="hidden" name="vehicle_id" id="request-vehicle" value="<?= (int) $vehicle->id ?>" data-odometer="<?= esc($vehicle->current_odometer ?? '') ?>">
                 <div class="tr-selected-vehicle" id="selected-vehicle-card">
@@ -55,28 +55,24 @@ $symptomOptions = ['Low pressure', 'Worn tread', 'Cut or crack', 'Bulge', 'Punct
             <?php else: ?>
                 <div class="tr-no-trailer-note"><i class="fas fa-trailer" aria-hidden="true"></i><span>No active trailer is linked to your assignments. Trailer rotation is unavailable until a trailer is assigned.</span></div>
             <?php endif; ?>
-            <div class="tr-step-actions"><span></span><button class="erp-btn erp-btn--primary tr-next" type="button">Continue</button></div>
-        </section>
-
-        <section class="erp-card tr-step" data-step="2" hidden>
-            <div class="tr-section-heading"><div><span class="tr-eyebrow">STEP 2</span><h3>What do you need?</h3><p>Choose the option that best describes the work requested.</p></div></div>
+            <div class="tr-section-heading mt-4"><div><h3>What do you need?</h3><p>Choose the option that best describes the work requested.</p></div></div>
             <div class="tr-type-tiles">
                 <?php foreach ([['CHANGE_TIRE', 'Change Tire', 'Replace the tire on a fitted position.', 'fa-sync-alt'], ['NEW_TIRE', 'New Tire', 'Fit a tire to an empty position or spare.', 'fa-plus-circle'], ['REPAIR', 'Repair', 'Report a puncture or minor tire damage.', 'fa-tools'], ['ROTATE', 'Rotate', 'Move a fitted tire from this truck to a trailer.', 'fa-random']] as [$value, $label, $hint, $icon]): $rotationUnavailable = $value === 'ROTATE' && $trailers === []; ?>
                     <label class="tr-type-tile <?= $selectedType === $value ? 'is-selected' : '' ?> <?= $rotationUnavailable ? 'is-disabled' : '' ?>"><input type="radio" name="request_type" value="<?= esc($value) ?>" <?= $selectedType === $value ? 'checked' : '' ?> <?= $rotationUnavailable ? 'disabled' : '' ?>><span class="tr-type-icon"><i class="fas <?= esc($icon) ?>"></i></span><strong><?= esc($label) ?></strong><small><?= $rotationUnavailable ? 'No assigned trailer is available for this request.' : esc($hint) ?></small></label>
                 <?php endforeach; ?>
             </div>
-            <div class="tr-step-actions"><button class="erp-btn erp-btn--ghost tr-back" type="button">Back</button><button class="erp-btn erp-btn--primary tr-next" type="button">Continue</button></div>
+            <div class="tr-step-actions"><span></span><button class="erp-btn erp-btn--primary tr-next" type="button">Continue</button></div>
         </section>
 
-        <section class="erp-card tr-step" data-step="3" hidden>
-            <div class="tr-section-heading"><div><span class="tr-eyebrow">STEP 3</span><h3>Which position?</h3><p>Pick the tire position that matches the request type.</p></div><span class="tr-layout-key"><i class="is-filled"></i> Tire fitted <i class="is-empty"></i> Empty position</span></div>
+        <section class="erp-card tr-step" data-step="2" hidden>
+            <div class="tr-section-heading"><div><span class="tr-eyebrow">STEP 2</span><h3>Which position?</h3><p id="request-position-help"><?= $selectedType === 'NEW_TIRE' ? 'Only empty positions that can receive a tire are shown.' : 'Only positions with an assigned tire are shown.' ?></p></div></div>
             <input type="hidden" name="position_id" id="request-position" value="<?= $selectedPosition ?: '' ?>">
             <div class="tr-position-grid" id="request-position-grid"><div class="tr-position-loading">Choose a request type to load the vehicle layout.</div></div>
             <div class="tr-step-actions"><button class="erp-btn erp-btn--ghost tr-back" type="button">Back</button><button class="erp-btn erp-btn--primary tr-next" type="button">Continue</button></div>
         </section>
 
-        <section class="erp-card tr-step" data-step="4" hidden>
-            <div class="tr-section-heading"><div><span class="tr-eyebrow">STEP 4</span><h3>Tell us what you noticed</h3><p>Add the current reading and a short description.</p></div></div>
+        <section class="erp-card tr-step" data-step="3" hidden>
+            <div class="tr-section-heading"><div><span class="tr-eyebrow">STEP 3</span><h3>Tell us what you noticed</h3><p>Add the current reading and a short description.</p></div></div>
             <div class="tr-form-grid">
                 <label class="tr-field"><span>Current odometer <b>*</b></span><div class="input-group"><input class="form-control" type="number" min="0" step="0.01" name="current_odometer" id="request-odometer" value="<?= esc(old('current_odometer', $request->current_odometer ?? '')) ?>" required><span class="input-group-text">km</span></div><small>Must be at least the last recorded vehicle reading.</small></label>
                 <label class="tr-field"><span>Where is the vehicle now?</span><input class="form-control" type="text" name="location" maxlength="150" value="<?= esc(old('location', $request->location ?? '')) ?>" placeholder="Town, site, or road"></label>
@@ -89,8 +85,8 @@ $symptomOptions = ['Low pressure', 'Worn tread', 'Cut or crack', 'Bulge', 'Punct
             <div class="tr-step-actions"><button class="erp-btn erp-btn--ghost tr-back" type="button">Back</button><button class="erp-btn erp-btn--primary tr-next" type="button">Review request</button></div>
         </section>
 
-        <section class="erp-card tr-step" data-step="5" hidden>
-            <div class="tr-section-heading"><div><span class="tr-eyebrow">STEP 5</span><h3>Review and save draft</h3><p>Check your request details and the auto-generated tire history. You can submit it for inspection after saving.</p></div></div>
+        <section class="erp-card tr-step" data-step="4" hidden>
+            <div class="tr-section-heading"><div><span class="tr-eyebrow">STEP 4</span><h3>Review and save draft</h3><p>Check your request details and the auto-generated tire history. You can submit it for inspection after saving.</p></div></div>
             <div class="tr-review-summary" id="request-review"></div>
             <div class="tr-history-panel" id="request-history"><h4>TIRE HISTORY <span>auto-generated</span></h4><p>Select a position to preview its history.</p></div>
             <div class="tr-draft-save-note"><i class="fas fa-info-circle" aria-hidden="true"></i><span>Saving keeps this request private to you as a draft. It will only reach the tire inspection team when you choose <strong>Submit request</strong>.</span></div>
@@ -114,14 +110,18 @@ $symptomOptions = ['Low pressure', 'Worn tread', 'Cut or crack', 'Bulge', 'Punct
     let stepIndex = 0;
     let currentPositions = [];
 
+    if (vehicle.tagName === 'SELECT' && window.TomSelect && !vehicle.tomselect) {
+        new TomSelect(vehicle, {create:false, allowEmptyOption:true, maxOptions:500, placeholder:'Choose your vehicle', searchField:['text']});
+    }
+
     function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
     function message(text) { errorBox.textContent = text; errorBox.hidden = !text; }
     function setStep(index) {
-        stepIndex = Math.max(0, Math.min(4, index));
+        stepIndex = Math.max(0, Math.min(3, index));
         steps.forEach((s, i) => { s.hidden = i !== stepIndex; });
         stepLabels.forEach((s, i) => { s.classList.toggle('is-current', i === stepIndex); s.classList.toggle('is-done', i < stepIndex); });
         message('');
-        if (stepIndex === 4) updateReview();
+        if (stepIndex === 3) updateReview();
     }
     function selectedType() { return form.querySelector('input[name="request_type"]:checked')?.value ?? ''; }
     function selectedVehicleOption() {
@@ -157,14 +157,18 @@ $symptomOptions = ['Low pressure', 'Worn tread', 'Cut or crack', 'Bulge', 'Punct
     }
     async function loadPositions() {
         const type = selectedType();
+        const positionHelp = document.getElementById('request-position-help');
+        if (positionHelp) positionHelp.textContent = type === 'NEW_TIRE' ? 'Only empty positions that can receive a tire are shown.' : 'Only positions with an assigned tire are shown.';
         if (!vehicle.value || !type) { grid.innerHTML = '<div class="tr-position-loading">Choose a vehicle and request type to load its layout.</div>'; return; }
         grid.innerHTML = '<div class="tr-position-loading">Loading the vehicle layout…</div>';
         const url = root.dataset.positionsUrl + '/' + encodeURIComponent(vehicle.value) + '/positions?type=' + encodeURIComponent(type) + (root.dataset.excludeHash ? '&exclude_hash=' + encodeURIComponent(root.dataset.excludeHash) : '');
         try {
             const response = await fetch(url, {headers:{'X-Requested-With':'XMLHttpRequest'}});
             const data = await response.json();
-            currentPositions = Array.isArray(data.positions) ? data.positions : [];
-            grid.innerHTML = currentPositions.length ? currentPositions.map(positionHtml).join('') : '<div class="tr-position-loading">No positions are available for this vehicle.</div>';
+            const positions = Array.isArray(data.positions) ? data.positions : [];
+            currentPositions = type === 'NEW_TIRE' ? positions.filter(p => !p.occupied) : positions.filter(p => p.occupied);
+            if (!currentPositions.some(p => String(p.id) === String(positionField.value))) positionField.value = '';
+            grid.innerHTML = currentPositions.length ? currentPositions.map(positionHtml).join('') : '<div class="tr-position-loading">No matching tire positions are available for this vehicle.</div>';
             grid.querySelectorAll('[data-position-id]').forEach(tile => tile.addEventListener('click', () => {
                 positionField.value = tile.dataset.positionId;
                 grid.querySelectorAll('.tr-position-tile').forEach(item => item.classList.toggle('is-selected', item === tile));
@@ -193,9 +197,9 @@ $symptomOptions = ['Low pressure', 'Worn tread', 'Cut or crack', 'Bulge', 'Punct
     }
     function validateStep(index) {
         if (index === 0 && !vehicle.value) return 'Vehicle is required.';
-        if (index === 1 && !selectedType()) return 'Request type is required.';
-        if (index === 2 && !positionField.value) return 'Position is required.';
-        if (index === 3) {
+        if (index === 0 && !selectedType()) return 'Request type is required.';
+        if (index === 1 && !positionField.value) return 'Position is required.';
+        if (index === 2) {
             if (!document.getElementById('request-odometer').value) return 'Current odometer is required.';
             if (!document.getElementById('request-description').value.trim()) return 'Please describe the problem.';
             if (!form.querySelector('input[name="reported_symptoms[]"]:checked')) return 'Select at least one symptom.';
@@ -215,17 +219,18 @@ $symptomOptions = ['Low pressure', 'Worn tread', 'Cut or crack', 'Bulge', 'Punct
     root.querySelectorAll('.tr-next').forEach(button => button.addEventListener('click', () => {
         const error = validateStep(stepIndex);
         if (error) { message(error); return; }
-        if (stepIndex === 1) loadPositions();
-        if (stepIndex === 3) updateReview();
+        if (stepIndex === 0) loadPositions();
         setStep(stepIndex + 1);
     }));
     root.querySelectorAll('.tr-back').forEach(button => button.addEventListener('click', () => setStep(stepIndex - 1)));
     root.querySelectorAll('input[name="request_type"]').forEach(input => input.addEventListener('change', () => { updateTypeTiles(); positionField.value = ''; loadPositions(); }));
-    vehicle.addEventListener('change', () => { updateVehicleCard(); positionField.value = ''; loadPositions(); });
-    document.getElementById('pulling-trailer').addEventListener('change', event => { document.getElementById('trailer-select-wrap').hidden = !event.target.checked; });
+    const onVehicleChange = () => { updateVehicleCard(); positionField.value = ''; loadPositions(); };
+    if (vehicle.tomselect) vehicle.tomselect.on('change', onVehicleChange);
+    else vehicle.addEventListener('change', onVehicleChange);
+    document.getElementById('pulling-trailer')?.addEventListener('change', event => { document.getElementById('trailer-select-wrap').hidden = !event.target.checked; });
     document.getElementById('request-odometer').addEventListener('input', () => { if (positionField.value) loadHistory(); });
     form.addEventListener('submit', event => {
-        for (let i = 0; i < 4; i++) { const error = validateStep(i); if (error) { event.preventDefault(); setStep(i); message(error); return; } }
+        for (let i = 0; i < 3; i++) { const error = validateStep(i); if (error) { event.preventDefault(); setStep(i); message(error); return; } }
     });
     updateVehicleCard();
     updateTypeTiles();

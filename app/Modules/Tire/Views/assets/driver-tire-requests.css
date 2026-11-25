@@ -181,6 +181,9 @@
 .tr-wizard .tr-position-tile { box-shadow:0 2px 7px rgba(26,48,76,.035); transition:border-color .15s,box-shadow .15s,transform .15s; }
 .tr-wizard .tr-position-tile:not(.is-disabled):hover { transform:translateY(-2px); border-color:#8aafd8; box-shadow:0 7px 16px rgba(27,72,120,.09); }
 .tr-wizard .tr-field .form-control,.tr-wizard .tr-field .form-select { min-height:42px; border-color:#dce4ed; border-radius:9px; }
+.tr-wizard .tr-vehicle-select .ts-wrapper { width:100%; }
+.tr-wizard .tr-vehicle-select .ts-control { min-height:42px; border-color:#dce4ed; border-radius:9px; box-shadow:none; }
+.tr-wizard .tr-vehicle-select .ts-wrapper.focus .ts-control { border-color:#6fa2d5; box-shadow:0 0 0 3px rgba(34,105,174,.12); }
 .tr-wizard .tr-field textarea.form-control { min-height:unset; }
 .tr-wizard .tr-field .form-control:focus,.tr-wizard .tr-field .form-select:focus { border-color:#6fa2d5; box-shadow:0 0 0 3px rgba(34,105,174,.12); }
 .tr-wizard .tr-step-actions button,.tr-wizard .tr-step-actions a { min-height:40px; border-radius:999px; }

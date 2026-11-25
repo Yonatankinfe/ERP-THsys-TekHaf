@@ -63,13 +63,11 @@ class TireDailyCheckController extends AdminController
         return $this->render(TireViews::TIRE_DAILY_CHECK_FORM, [
             'grid'       => $grid,
             'vehicles'   => $this->service->vehicleOptions(),
-            'trailers'   => $this->service->trailerOptions(),
             'drivers'    => $this->service->driverOptions(),
             'form'       => [
                 'hash_id'            => null,
                 'check_number'       => null,
                 'vehicle_id'         => $vehicleId > 0 ? $vehicleId : null,
-                'trailer_id'         => null,
                 'driver_employee_id' => $grid['driver']['employee_id'] ?? null,
                 'check_date'         => date('Y-m-d'),
                 'odometer'           => $vehicle->current_odometer ?? null,
@@ -155,13 +153,11 @@ class TireDailyCheckController extends AdminController
         return $this->render(TireViews::TIRE_DAILY_CHECK_FORM, [
             'grid'       => $grid,
             'vehicles'   => $this->service->vehicleOptions(),
-            'trailers'   => $this->service->trailerOptions(),
             'drivers'    => $this->service->driverOptions(),
             'form'       => [
                 'hash_id'            => $header->hash_id,
                 'check_number'       => $header->check_number,
                 'vehicle_id'         => (int) $header->vehicle_id,
-                'trailer_id'         => $header->trailer_id === null ? null : (int) $header->trailer_id,
                 'driver_employee_id' => $header->driver_employee_id === null ? null : (int) $header->driver_employee_id,
                 'check_date'         => $header->check_date,
                 'odometer'           => $header->odometer,

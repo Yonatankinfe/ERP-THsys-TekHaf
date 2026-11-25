@@ -9,13 +9,14 @@ $assetType = (string) ($grid['asset_type'] ?? 'truck');
 $policy = $grid['policy'] ?? [];
 $summary = ['positions_checked' => 0, 'flagged_count' => 0, 'safety_fail_count' => 0];
 $overall = 'OK';
-$lastAxle = '__none__';
+$minimumTread = $assetType === 'trailer'
+    ? ($policy['minimum_trailer_tread_depth'] ?? '1.60')
+    : ($policy['minimum_truck_tread_depth'] ?? '3.00');
 ?>
 <?php if ($lines === []): ?>
     <div class="tdc-empty px-3 py-5 text-center text-muted" id="tdc-grid-placeholder">
         <i class="fas fa-truck-moving fa-2x mb-2 d-block"></i>
-        <strong>Select a vehicle to load its tire positions.</strong>
-        <div class="tdc-help">The grid uses the same position and fitment data as the Vehicle Tire Card.</div>
+        <strong><?= empty($grid['vehicle']) ? 'Select a vehicle to load its assigned tire positions.' : 'No tires are currently assigned to this vehicle.' ?></strong>
     </div>
 <?php else: ?>
     <div class="tdc-grid-scroll">
@@ -23,7 +24,6 @@ $lastAxle = '__none__';
             <thead>
                 <tr>
                     <th>Position</th>
-                    <th>Axle</th>
                     <th>Side</th>
                     <th>Serial</th>
                     <th>Pressure (bar)</th>
@@ -41,8 +41,6 @@ $lastAxle = '__none__';
             <tbody>
             <?php foreach ($lines as $line): ?>
                 <?php
-                $axleNumber = $line['axle_number'];
-                $axleKey = $axleNumber === null ? 'spare' : (string) $axleNumber;
                 $isMissing = (bool) ($line['is_missing'] ?? false);
                 $tireId = $line['tire_id'] ?? null;
                 $status = (string) ($line['flag_status'] ?? 'OK');
@@ -57,12 +55,8 @@ $lastAxle = '__none__';
                     $summary['safety_fail_count']++;
                 }
                 ?>
-                <?php if ($axleKey !== $lastAxle): $lastAxle = $axleKey; ?>
-                    <tr class="tdc-axle-group"><td colspan="14" style="background:#f4f6fa;font-weight:700;font-size:.72rem;letter-spacing:.05em;text-transform:uppercase;color:#667085"><?= $axleNumber === null ? 'Spare / other' : 'Axle ' . (int) $axleNumber ?></td></tr>
-                <?php endif; ?>
                 <tr data-position-id="<?= (int) $line['position_id'] ?>" data-tire-id="<?= $tireId === null ? '' : (int) $tireId ?>" data-code="<?= esc($line['position_code']) ?>" data-default-status="<?= esc($status) ?>" class="<?= esc($rowClass) ?>">
                     <td class="tdc-pos"><?= esc($line['position_code']) ?></td>
-                    <td><?= esc(ucfirst((string) $line['axle_type'])) ?></td>
                     <td><?= esc(ucfirst((string) ($line['side'] ?? '-'))) ?></td>
                     <td><span class="tdc-serial <?= $tireId === null ? 'is-empty' : '' ?>" title="<?= esc((string) ($line['serial_no'] ?? '')) ?>"><?= $tireId === null ? 'EMPTY' : esc((string) ($line['serial_no'] ?? '-')) ?></span></td>
                     <td><input type="number" min="0" step="0.01" inputmode="decimal" class="tdc-input" name="lines[<?= (int) $line['position_id'] ?>][pressure_bar]" value="<?= $line['pressure_bar'] === null ? '' : esc((string) $line['pressure_bar']) ?>" aria-label="Pressure for <?= esc($line['position_code']) ?>"></td>
@@ -86,7 +80,7 @@ $lastAxle = '__none__';
     ?>
     <div class="tdc-grid-legend">
         <span><strong>Policy used:</strong> <?= esc((string) ($policy['standard_tire_pressure'] ?? '8.50')) ?> bar standard, <?= esc((string) ($policy['low_pressure_value'] ?? '7.65')) ?> bar low pressure</span>
-        <span>Minimum tread: <?= esc((string) ($policy['minimum_truck_tread_depth'] ?? '3.00')) ?> mm truck / <?= esc((string) ($policy['minimum_trailer_tread_depth'] ?? '1.60')) ?> mm trailer</span>
+        <span>Minimum tread for this vehicle: <?= esc((string) $minimumTread) ?> mm</span>
     </div>
 <?php endif; ?>
 <div id="tdc-summary-data" data-overall="<?= esc($overall) ?>" data-checked="<?= (int) $summary['positions_checked'] ?>" data-flagged="<?= (int) $summary['flagged_count'] ?>" data-fails="<?= (int) $summary['safety_fail_count'] ?>" hidden></div>

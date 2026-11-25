@@ -84,15 +84,6 @@ class TireDailyCheckService
     }
 
     /** @return list<object> */
-    public function trailerOptions(): array
-    {
-        return array_values(array_filter(
-            $this->vehicleOptions(),
-            static fn (object $vehicle): bool => $vehicle->vehicle_type === 'trailer'
-        ));
-    }
-
-    /** @return list<object> */
     public function driverOptions(): array
     {
         return $this->db->table('employees e')
@@ -193,16 +184,16 @@ class TireDailyCheckService
 
         $lines = [];
         foreach ($card['positions'] as $position) {
+            if (! (bool) $position->is_occupied || $position->tire_id === null) {
+                continue;
+            }
+
             $assignment = $position->assignment ?? null;
-            $axleNumber = preg_match('/^(\d+)-/', (string) $position->position_code, $match) ? (int) $match[1] : null;
 
             $line = [
                 'position_id'   => (int) $position->id,
                 'position_code' => (string) $position->position_code,
-                'axle_type'     => (string) $position->axle_type,
                 'side'          => $position->side,
-                'axle_number'   => $axleNumber,
-                'is_occupied'   => (bool) $position->is_occupied,
                 'tire_id'       => $position->tire_id === null ? null : (int) $position->tire_id,
                 'assignment_id' => $assignment === null ? null : (int) $assignment->id,
                 'serial_no'     => $position->tire_serial_no,
@@ -354,13 +345,11 @@ class TireDailyCheckService
             ->select(
                 'c.*, v.plate_number, v.brand AS vehicle_brand, v.model AS vehicle_model, v.vehicle_type, v.hash_id AS vehicle_hash_id, '
                 . 'v.current_odometer AS vehicle_current_odometer, '
-                . 't.plate_number AS trailer_plate_number, '
                 . 'e.employee_number, e.job_title, '
                 . "COALESCE(NULLIF(TRIM(CONCAT_WS(' ', u.first_name, u.last_name)), ''), e.employee_number, CONCAT('Employee #', e.id)) AS driver_name",
                 false
             )
             ->join('vehicles v', 'v.id = c.vehicle_id', 'left')
-            ->join('vehicles t', 't.id = c.trailer_id', 'left')
             ->join('employees e', 'e.id = c.driver_employee_id', 'left')
             ->join('users u', 'u.id = COALESCE(c.driver_user_id, e.user_id)', 'left')
             ->where('c.hash_id', $hashId)
@@ -372,7 +361,7 @@ class TireDailyCheckService
     public function itemsForCheck(int $checkId): array
     {
         return $this->db->table('tire_daily_check_items i')
-            ->select('i.*, p.position_code, p.axle_type, p.side, p.asset_type AS position_asset_type, t.hash_id AS tire_hash_id, t.serial_no AS tire_serial_no')
+            ->select('i.*, p.position_code, p.side, t.hash_id AS tire_hash_id, t.serial_no AS tire_serial_no')
             ->join('tire_positions p', 'p.id = i.position_id', 'left')
             ->join('tires t', 't.id = i.tire_id', 'left')
             ->where('i.daily_check_id', $checkId)
@@ -549,7 +538,6 @@ class TireDailyCheckService
 
         $input = [
             'vehicle_id'        => $header->vehicle_id,
-            'trailer_id'        => $header->trailer_id,
             'driver_employee_id'=> $header->driver_employee_id,
             'check_date'        => $header->check_date,
             'odometer'          => $header->odometer,
@@ -615,15 +603,6 @@ class TireDailyCheckService
                 return ['success' => false, 'errors' => ['Vehicle type is not supported for tire daily check.']];
             }
 
-            if ($data['trailer_id'] !== null) {
-                $trailer = $this->db->table('vehicles')->where('id', $data['trailer_id'])->where('deleted_at', null)->get()->getRow();
-                if ($trailer === null || $trailer->vehicle_type !== 'trailer') {
-                    $this->db->transRollback();
-
-                    return ['success' => false, 'errors' => ['The selected trailer could not be found.']];
-                }
-            }
-
             if ($data['odometer'] !== null && $vehicle->current_odometer !== null && (float) $data['odometer'] < (float) $vehicle->current_odometer) {
                 $this->db->transRollback();
 
@@ -671,7 +650,10 @@ class TireDailyCheckService
                 $data['driver_user_id'] = null;
             }
 
-            $positions = $this->assignmentService->positionsForVehicle((int) $data['vehicle_id']);
+            $positions = array_values(array_filter(
+                $this->assignmentService->positionsForVehicle((int) $data['vehicle_id']),
+                static fn (object $position): bool => (bool) $position->is_occupied && $position->tire_id !== null
+            ));
             $assetType = (string) V::ASSET_TYPE_BY_VEHICLE[$vehicle->vehicle_type];
             $policy    = $this->policy();
 
@@ -682,6 +664,11 @@ class TireDailyCheckService
 
                 return ['success' => false, 'errors' => array_values(array_unique($errors))];
             }
+            if ($lines === []) {
+                $this->db->transRollback();
+
+                return ['success' => false, 'errors' => ['This vehicle has no tires assigned to active positions.']];
+            }
 
             $summary = $this->summarise($lines);
             $now     = date('Y-m-d H:i:s');
@@ -689,7 +676,7 @@ class TireDailyCheckService
             $header = [
                 'check_date'         => $data['check_date'],
                 'vehicle_id'         => (int) $data['vehicle_id'],
-                'trailer_id'         => $data['trailer_id'],
+                'trailer_id'         => null,
                 'driver_employee_id' => $data['driver_employee_id'],
                 'driver_user_id'     => $data['driver_user_id'],
                 'odometer'           => $data['odometer'],
@@ -860,7 +847,6 @@ class TireDailyCheckService
             }
         }
 
-        $trailerId = isset($posted['trailer_id']) && (int) $posted['trailer_id'] > 0 ? (int) $posted['trailer_id'] : null;
         $driverId  = isset($posted['driver_employee_id']) && (int) $posted['driver_employee_id'] > 0 ? (int) $posted['driver_employee_id'] : null;
 
         return [
@@ -868,7 +854,7 @@ class TireDailyCheckService
             'data'   => [
                 'vehicle_id'         => $vehicleId,
                 'check_date'         => $checkDate,
-                'trailer_id'         => $trailerId,
+                'trailer_id'         => null,
                 'driver_employee_id' => $driverId,
                 'driver_user_id'     => null,
                 'odometer'           => $odometer,

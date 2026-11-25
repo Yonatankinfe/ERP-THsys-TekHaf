@@ -141,7 +141,10 @@ final class TireRequestService
 
         $positions = [];
         foreach ($card['positions'] as $position) {
-            $positions[] = $this->positionPayload($position, $requestType, $vehicleId, $exceptRequestId);
+            $payload = $this->positionPayload($position, $requestType, $vehicleId, $exceptRequestId);
+            if ($requestType === 'NEW_TIRE' ? ! $payload['occupied'] : $payload['occupied']) {
+                $positions[] = $payload;
+            }
         }
 
         if ($requestType === 'NEW_TIRE') {
@@ -163,7 +166,10 @@ final class TireRequestService
                     'segment_km' => 0,
                     'total_life_km' => 0,
                 ];
-                $positions[] = $this->positionPayload($position, $requestType, $vehicleId, $exceptRequestId);
+                $payload = $this->positionPayload($position, $requestType, $vehicleId, $exceptRequestId);
+                if (! $payload['occupied']) {
+                    $positions[] = $payload;
+                }
             }
         }
 

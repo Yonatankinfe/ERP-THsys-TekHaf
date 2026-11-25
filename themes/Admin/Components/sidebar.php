@@ -156,22 +156,18 @@ $canSeeTireMaster    = $canSee('tiremaster.view', 'tiremaster.create', 'tiremast
 $canSeeTireAssignments = $canSee(
     'tireassignment.view', 'tireassignment.create', 'tireassignment.remove', 'tireassignment.reassign'
 );
-$canSeeTireVehicleCard = $canSee('tirevehiclecard.view', 'tire.vehicle.card.view');
-$canSeeTireActivity    = $canSee('tireactivity.view', 'tireactivity.comment');
 $canSeeTireDailyChecks = $canSee('tire.dailycheck.view', 'tire.dailycheck.create', 'tire.dailycheck.edit', 'tire.dailycheck.submit', 'tire.dailycheck.request');
+$canSeeTireInspections = $canSee('tire.inspection.view');
 $tireAccess = new \App\Modules\Tire\Services\TireAccessService();
 $sidebarUserId = (int) ($authUser->id ?? 0);
-$canInspectTireRequests = $tireAccess->canInspectRequests($sidebarUserId) || $canSee('tire.request.inspect');
 $canSeeDriverTirePortal = $tireAccess->canAccessTireModule($sidebarUserId)
     && ($tireAccess->canViewAll($sidebarUserId) || $tireAccess->hasPermission($sidebarUserId, \App\Modules\Tire\Constants\TireRequestPermissions::VIEW));
 $canSeeTireRequests = $canSeeDriverTirePortal || $canSee('tire.request.view', 'tire.request.viewall');
-$canCreateTireRequest = $canSeeDriverTirePortal && $tireAccess->hasPermission($sidebarUserId, \App\Modules\Tire\Constants\TireRequestPermissions::CREATE);
 $hasActiveTireResponsibility = $canSeeDriverTirePortal && $tireAccess->hasActiveTireAssignmentForUser($sidebarUserId);
 $canSeeTireManagement = $canSeeTireMaster
     || $canSeeTireAssignments
-    || $canSeeTireActivity
     || $canSeeTirePolicy
-    || $canInspectTireRequests
+    || $canSeeTireInspections
     || ($canSee('tire.request.viewall') || $tireAccess->canViewAll($sidebarUserId));
 $canSeeDriverTire = ! $canSeeTireManagement
     && ($hasActiveTireResponsibility || $canSeeDriverTirePortal || $canSee('tire.request.view', 'tire.request.create', 'tire.vehicle.card.view', 'tirevehiclecard.view', 'tire.dailycheck.view'));
@@ -253,20 +249,6 @@ $canSeeReports       = $canSee(
                         </a>
                     </li>
                     <?php endif; ?>
-                    <?php if ($canSeeTireVehicleCard): ?>
-                    <li class="nav-item">
-                        <a class="nav-link <?= is_active_url(['tires/vehicle-card']) || url_is(ADMIN_AREA . '/vehicles/*/tire-card*') ? 'active' : '' ?>" href="<?= url_to('tire-vehicle-card') ?>">
-                            <span>Vehicle Tire Card</span>
-                        </a>
-                    </li>
-                    <?php endif; ?>
-                    <?php if ($canSeeTireActivity): ?>
-                    <li class="nav-item">
-                        <a class="nav-link <?= is_active_url(['tires/activity']) ?>" href="<?= url_to('tire-activity-list') ?>">
-                            <span>Tire Activity</span>
-                        </a>
-                    </li>
-                    <?php endif; ?>
                     <?php if ($canSeeTireDailyChecks): ?>
                     <li class="nav-item">
                         <a class="nav-link <?= is_active_url(['tires/daily-checks']) ?>" href="<?= url_to('tire-daily-check-list') ?>">
@@ -274,24 +256,17 @@ $canSeeReports       = $canSee(
                         </a>
                     </li>
                     <?php endif; ?>
+                    <?php if ($canSeeTireInspections): ?>
+                    <li class="nav-item">
+                        <a class="nav-link <?= url_is(ADMIN_AREA . '/tires/inspections*') ? 'active' : '' ?>" href="<?= url_to('tire-inspection-list') ?>">
+                            <span>Tire Inspection</span>
+                        </a>
+                    </li>
+                    <?php endif; ?>
                     <?php if ($canSeeTireRequests): ?>
                     <li class="nav-item">
                         <a class="nav-link <?= (url_is(ADMIN_AREA . '/tires/my-requests') || url_is(ADMIN_AREA . '/tires/my-requests/*')) && ! url_is(ADMIN_AREA . '/tires/my-requests/create') ? 'active' : '' ?>" href="<?= url_to('tire-my-requests') ?>">
                             <span><?= $tireAccess->canViewAll($sidebarUserId) ? 'Tire Requests' : 'My Tire Requests' ?></span>
-                        </a>
-                    </li>
-                    <?php endif; ?>
-                    <?php if ($canCreateTireRequest): ?>
-                    <li class="nav-item">
-                        <a class="nav-link <?= url_is(ADMIN_AREA . '/tires/my-requests/create*') ? 'active' : '' ?>" href="<?= url_to('tire-my-request-create') ?>">
-                            <span>Request Tire Inspection</span>
-                        </a>
-                    </li>
-                    <?php endif; ?>
-                    <?php if ($canInspectTireRequests): ?>
-                    <li class="nav-item">
-                        <a class="nav-link <?= is_active_url(['tires/inspection-requests']) ?>" href="<?= url_to('tire-inspection-queue') ?>">
-                            <span>Inspection Queue</span>
                         </a>
                     </li>
                     <?php endif; ?>

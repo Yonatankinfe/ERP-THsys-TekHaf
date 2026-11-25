@@ -39,7 +39,6 @@ $damageLabels = \App\Modules\Tire\Constants\TireDailyCheckValues::DAMAGE_FLAGS;
     <section class="tdc-surface mb-3">
         <div class="tdc-detail-hero">
             <div><small>Vehicle</small><strong><?= esc($header->plate_number ?? '-') ?></strong><span class="tdc-sub"><?= esc(trim(($header->vehicle_brand ?? '') . ' ' . ($header->vehicle_model ?? ''))) ?></span></div>
-            <div><small>Trailer</small><strong><?= esc($header->trailer_plate_number ?? '-') ?></strong></div>
             <div><small>Driver</small><strong><?= esc($header->driver_name ?? '-') ?></strong></div>
             <div><small>Odometer</small><strong><?= $header->odometer === null ? '-' : esc(number_format((float) $header->odometer, 2) . ' km') ?></strong></div>
             <div><small>Overall</small><span class="tdc-badge <?= $overallClass ?>"><?= esc(str_replace('_', ' ', (string) $header->overall_status)) ?></span></div>
@@ -80,7 +79,7 @@ $damageLabels = \App\Modules\Tire\Constants\TireDailyCheckValues::DAMAGE_FLAGS;
                     $request = $requestsByItem[(int) $item->id] ?? null;
                     ?>
                     <tr>
-                        <td><strong><?= esc($item->position_code ?? '-') ?></strong><span class="tdc-sub"><?= esc(ucfirst((string) ($item->axle_type ?? '')) . ' / ' . ucfirst((string) ($item->side ?? ''))) ?></span></td>
+                        <td><strong><?= esc($item->position_code ?? '-') ?></strong><span class="tdc-sub"><?= esc(ucfirst((string) ($item->side ?? ''))) ?></span></td>
                         <td>
                             <?php if (! empty($item->tire_hash_id)): ?>
                                 <a href="<?= url_to('tire-master-show', $item->tire_hash_id) ?>"><?= esc($item->serial_no ?? $item->tire_serial_no ?? '-') ?></a>
