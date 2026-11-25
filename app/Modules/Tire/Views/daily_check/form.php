@@ -195,7 +195,7 @@ $overrideChecked = (bool) old('override_duplicate', ! empty($form['override_dupl
                     </div>
                     <div class="tdcw-card-tools">
                         <span class="tdcw-card-note" id="tdcw-pos-count"><?= (int) $initialTotal ?> position<?= $initialTotal === 1 ? '' : 's' ?></span>
-                        <button class="tdcw-btn tdcw-btn--sm tdcw-btn--outline" type="button" id="tdc-reload-grid"><i class="fas fa-rotate" aria-hidden="true"></i> Reload</button>
+                        <button class="tdcw-btn tdcw-btn--sm tdcw-btn--outline" type="button" id="tdc-reload-grid" title="Reload positions from the vehicle record"><i class="fas fa-rotate" aria-hidden="true"></i> Reload</button>
                     </div>
                 </div>
                 <div class="tdcw-card-body">
@@ -442,7 +442,11 @@ window.TDC_GRID_URL = <?= json_encode(site_url(ADMIN_AREA . '/api/vehicles')) ?>
         var missingInput = row.querySelector('.tdc-missing');
         var missing = !!(missingInput && missingInput.checked);
         row.classList.toggle('is-missing', missing);
-        row.querySelectorAll('.tdcw-measures input, .tdcw-defect input').forEach(function (input) {
+        row.querySelectorAll('.tdcw-measures input').forEach(function (input) {
+            input.disabled = missing;
+            input.required = !missing;
+        });
+        row.querySelectorAll('.tdcw-defect input').forEach(function (input) {
             input.disabled = missing;
         });
     }

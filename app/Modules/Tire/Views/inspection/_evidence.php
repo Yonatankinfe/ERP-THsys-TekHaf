@@ -32,7 +32,7 @@ $hash = rawurlencode((string) $inspection->hash_id);
         <dt class="col-7">Specification</dt><dd class="col-5"><?= esc($inspection->snapshot_specification ?? '—') ?></dd>
         <dt class="col-7">Installed</dt><dd class="col-5"><?= esc($inspection->snapshot_installed_date ?? 'Unknown') ?></dd>
         <dt class="col-7">Installed km</dt><dd class="col-5"><?= $inspection->snapshot_installed_km === null ? 'Unknown' : esc(number_format((float) $inspection->snapshot_installed_km, 0) . ' km') ?></dd>
-        <dt class="col-7">Segment / total km</dt><dd class="col-5"><?= $inspection->snapshot_segment_km === null ? 'Unknown' : esc(number_format((float) $inspection->snapshot_segment_km, 0) . ' / ' . number_format((float) $inspection->snapshot_total_km, 0) . ' km') ?></dd>
+        <dt class="col-7">Segment / total km</dt><dd class="col-5"><?= $inspection->snapshot_segment_km === null || $inspection->snapshot_total_km === null ? 'Unknown' : esc(number_format((float) $inspection->snapshot_segment_km, 0) . ' / ' . number_format((float) $inspection->snapshot_total_km, 0) . ' km') ?></dd>
         <dt class="col-7">Days in service</dt><dd class="col-5"><?= $inspection->snapshot_days_in_service === null ? 'Unknown' : esc($inspection->snapshot_days_in_service . ' days') ?></dd>
         <dt class="col-7">Repair cost</dt><dd class="col-5"><?= $inspection->snapshot_repair_cost === null ? 'Unknown' : esc(number_format((float) $inspection->snapshot_repair_cost, 2) . ' ETB') ?></dd></dl>
         <div class="small text-muted">Tyre-related maintenance cost (vehicle level)</div>

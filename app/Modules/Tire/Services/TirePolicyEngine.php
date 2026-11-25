@@ -87,7 +87,6 @@ final class TirePolicyEngine
     public function isRotationEligible(array|object $inspection, array|object|null $tire, array|object|null $assignment, array $policy): bool
     {
         if (strtolower((string) $this->value($inspection, 'asset_type', '')) !== 'truck') return false;
-        if (strtoupper((string) $this->value($tire, 'condition_status', '')) === 'REPAIRABLE' || in_array(strtoupper((string) $this->value($tire, 'condition_status', '')), ['SCRAP', 'SCRAPPED'], true)) return false;
         if ($this->flag($inspection, 'wire_exposed_flag') || $this->flag($inspection, 'bulge_flag') || $this->flag($inspection, 'sidewall_damage_flag')) return false;
 
         $limit = (float) ($policy['truck_limit_km'] ?? 0.0);

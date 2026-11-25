@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Tire\Controllers;
 
-use App\Modules\Tire\Constants\TireInspectionPermissions as P;
+use App\Modules\Tire\Constants\InspectionRequestPermissions as P;
 use App\Modules\Tire\Constants\TireInspectionStatus as S;
-use App\Modules\Tire\Services\TireAccessService;
 use App\Modules\Tire\Services\TireInspectionService;
 use Bonfire\Core\AdminController;
 use CodeIgniter\HTTP\RequestInterface;
@@ -18,26 +17,42 @@ use Throwable;
 final class TireInspectionController extends AdminController
 {
     protected $theme = 'Admin';
-    private TireAccessService $access;
     private TireInspectionService $inspections;
 
     public function initController(RequestInterface $request, ResponseInterface $response, LoggerInterface $logger)
     {
         parent::initController($request, $response, $logger);
-        $this->access = new TireAccessService();
         $this->inspections = new TireInspectionService();
     }
 
     public function index()
     {
-        if (! $this->allowed(P::VIEW)) return $this->denied();
+        if (! $this->allowed(P::CREATE)) return $this->denied();
         $filters = $this->request->getGet() ?? [];
         $filters['status'] = $filters['status'] ?? 'PENDING';
         return $this->render('App\\Modules\\Tire\\Views\\inspection\\queue', [
-            'requests' => $this->inspections->queue($filters),
+            'requests' => $this->inspections->queue($filters, $this->userId()),
             'filters' => $filters,
             'vehicles' => db_connect()->table('vehicles')->select('id, plate_number')->where('deleted_at', null)->orderBy('plate_number', 'ASC')->get()->getResult(),
             'statuses' => ['PENDING', 'INSPECTED', 'SUBMITTED', 'VERIFIED', 'RETURNED_FOR_REWORK', 'APPROVED', 'REJECTED', 'COMPLETED', 'ALL'],
+        ]);
+    }
+
+    /** Garage Head's submitted inspection queue. */
+    public function reviewQueue()
+    {
+        if (! $this->allowed(P::VIEW)) return $this->denied();
+        $filters = $this->request->getGet() ?? [];
+        $filters['status'] = $filters['status'] ?? S::SUBMITTED;
+        $inspections = $this->inspections->reviewQueue($filters);
+        $inspectors = db_connect()->table('tire_inspections ti')->select('ti.inspector_user_id AS id, u.first_name, u.last_name, u.username')
+            ->join('users u', 'u.id = ti.inspector_user_id', 'left')->where('ti.submitted_at IS NOT NULL', null, false)->where('ti.deleted_at', null)
+            ->groupBy('ti.inspector_user_id')->orderBy('u.first_name', 'ASC')->get()->getResult();
+        return $this->render('App\\Modules\\Tire\\Views\\inspection\\review-queue', [
+            'inspections' => $inspections,
+            'filters' => $filters,
+            'inspectors' => $inspectors,
+            'vehicles' => db_connect()->table('vehicles')->select('id, plate_number')->where('deleted_at', null)->orderBy('plate_number', 'ASC')->get()->getResult(),
         ]);
     }
 
@@ -75,9 +90,26 @@ final class TireInspectionController extends AdminController
         }
     }
 
+    public function saveDraft()
+    {
+        if (! $this->allowed(P::CREATE)) return $this->denied();
+        $hash = trim((string) $this->request->getPost('inspection_hash'));
+        $inspection = $this->inspections->findByHash($hash);
+        if ($inspection === null) return $this->notFound();
+        if ((int) $inspection->inspector_user_id !== $this->userId()) return $this->denied();
+        [$photos, $photoError] = $this->movePhotos();
+        if ($photoError !== null) return redirect()->back()->withInput()->with('error', $photoError);
+        $result = $this->inspections->saveDraft($hash, $this->userId(), $this->postData($photos));
+        if (! $result['success']) {
+            $this->cleanupPhotos($photos);
+            return redirect()->back()->withInput()->with('error', implode(' ', $result['errors']));
+        }
+        return redirect()->to(site_url(ADMIN_AREA . '/tires/inspections/' . rawurlencode($hash) . '/edit'))->with('message', 'Draft saved.');
+    }
+
     public function edit(string $hash)
     {
-        if (! $this->allowed(P::EDIT)) return $this->denied();
+        if (! $this->allowed(P::CREATE)) return $this->denied();
         $inspection = $this->inspections->findByHash($hash);
         if ($inspection === null) return $this->notFound();
         if (! in_array((string) $inspection->status, [S::DRAFT, S::RETURNED], true)) return redirect()->to(site_url(ADMIN_AREA . '/tires/inspections/' . rawurlencode($hash)))->with('error', 'Only draft or returned inspections can be edited.');
@@ -87,7 +119,7 @@ final class TireInspectionController extends AdminController
 
     public function update(string $hash)
     {
-        if (! $this->allowed(P::EDIT)) return $this->denied();
+        if (! $this->allowed(P::CREATE)) return $this->denied();
         [$photos, $photoError] = $this->movePhotos();
         if ($photoError !== null) return redirect()->back()->withInput()->with('error', $photoError);
         $result = $this->inspections->saveDraft($hash, $this->userId(), $this->postData($photos));
@@ -108,7 +140,7 @@ final class TireInspectionController extends AdminController
             $this->cleanupPhotos($photos);
             return redirect()->back()->withInput()->with('error', implode(' ', $result['errors']));
         }
-        return redirect()->to(site_url(ADMIN_AREA . '/tires/inspections/' . rawurlencode($hash)))->with('message', 'Inspection finding submitted for supervisor verification.');
+        return redirect()->to(site_url(ADMIN_AREA . '/tires/inspections/' . rawurlencode($hash)))->with('message', 'Inspection submitted to Garage Head.');
     }
 
     public function show(string $hash)
@@ -116,52 +148,20 @@ final class TireInspectionController extends AdminController
         if (! $this->allowed(P::VIEW)) return $this->denied();
         $inspection = $this->inspections->findByHash($hash);
         if ($inspection === null) return $this->notFound();
+        $ownerOnly = $this->allowed(P::CREATE) && ! $this->allowed(P::APPROVE) && ! $this->allowed(P::REJECT);
+        if ($ownerOnly && (int) $inspection->inspector_user_id !== $this->userId()) return $this->denied();
         $user = auth()->user();
+        $reviewOptions = ($this->allowed(P::APPROVE) && (string) $inspection->status === S::SUBMITTED)
+            ? $this->inspections->approvalOptions()
+            : [];
         return $this->render('App\\Modules\\Tire\\Views\\inspection\\detail', [
             'inspection' => $inspection,
-            'canEdit' => $this->allowed(P::EDIT) && in_array((string) $inspection->status, [S::DRAFT, S::RETURNED], true) && (int) $inspection->inspector_user_id === $this->userId(),
-            'canVerify' => $this->allowed(P::VERIFY) && (string) $inspection->status === S::SUBMITTED && (int) $inspection->inspector_user_id !== $this->userId(),
-            'canApprove' => $this->allowed(P::APPROVE) && (string) $inspection->status === S::VERIFIED && ! ((string) $inspection->inspector_finding === 'NO_FAULT_FOUND' && (string) $inspection->system_recommendation === 'SAFE_TO_RUN'),
+            'reviewOptions' => $reviewOptions,
+            'canEdit' => $this->allowed(P::CREATE) && in_array((string) $inspection->status, [S::DRAFT, S::RETURNED], true) && (int) $inspection->inspector_user_id === $this->userId(),
+            'canApprove' => $this->allowed(P::APPROVE) && (string) $inspection->status === S::SUBMITTED,
+            'canReject' => $this->allowed(P::REJECT) && (string) $inspection->status === S::SUBMITTED,
             'actorName' => trim((string) ($user->first_name ?? '') . ' ' . (string) ($user->last_name ?? '')) ?: ($user->username ?? '—'),
         ]);
-    }
-
-    public function verifyForm(string $hash)
-    {
-        if (! $this->allowed(P::VERIFY)) return $this->denied();
-        $inspection = $this->inspections->findByHash($hash);
-        if ($inspection === null) return $this->notFound();
-        if ((string) $inspection->status !== S::SUBMITTED) return redirect()->to(site_url(ADMIN_AREA . '/tires/inspections/' . rawurlencode($hash)))->with('error', 'Only submitted inspections can be verified.');
-        if ((int) $inspection->inspector_user_id === $this->userId()) return redirect()->to(site_url(ADMIN_AREA . '/tires/inspections/' . rawurlencode($hash)))->with('error', 'You cannot verify your own inspection.');
-        return $this->render('App\\Modules\\Tire\\Views\\inspection\\verify', ['inspection' => $inspection]);
-    }
-
-    public function verify(string $hash)
-    {
-        if (! $this->allowed(P::VERIFY)) return $this->denied();
-        $result = $this->inspections->verifyInspection($hash, $this->userId(), trim((string) $this->request->getPost('verification_note')));
-        if (! $result['success']) return redirect()->back()->withInput()->with('error', implode(' ', $result['errors']));
-        return redirect()->to(site_url(ADMIN_AREA . '/tires/inspections/' . rawurlencode($hash) . '/approve'))->with('message', 'Inspection verified.');
-    }
-
-    public function returnForRework(string $hash)
-    {
-        if (! $this->allowed(P::VERIFY)) return $this->denied();
-        $result = $this->inspections->returnForRework($hash, $this->userId(), trim((string) $this->request->getPost('verification_note')));
-        if (! $result['success']) return redirect()->back()->withInput()->with('error', implode(' ', $result['errors']));
-        return redirect()->to(site_url(ADMIN_AREA . '/tires/inspections'))->with('message', 'Inspection returned for rework.');
-    }
-
-    public function approveForm(string $hash)
-    {
-        if (! $this->allowed(P::APPROVE)) return $this->denied();
-        $inspection = $this->inspections->findByHash($hash);
-        if ($inspection === null) return $this->notFound();
-        if ((string) $inspection->status !== S::VERIFIED) return redirect()->to(site_url(ADMIN_AREA . '/tires/inspections/' . rawurlencode($hash)))->with('error', 'Only verified inspections can be approved.');
-        if ((string) $inspection->inspector_finding === 'NO_FAULT_FOUND' && (string) $inspection->system_recommendation === 'SAFE_TO_RUN') return redirect()->to(site_url(ADMIN_AREA . '/tires/inspections/' . rawurlencode($hash)))->with('message', 'This no-fault request was closed after supervisor verification.');
-        $options = $this->inspections->approvalOptions();
-        $options['inventory_tires'] = $this->inspections->availableForSource('INVENTORY', (string) $inspection->asset_type);
-        return $this->render('App\\Modules\\Tire\\Views\\inspection\\approve', ['inspection' => $inspection] + $options);
     }
 
     public function approve(string $hash)
@@ -169,39 +169,41 @@ final class TireInspectionController extends AdminController
         if (! $this->allowed(P::APPROVE)) return $this->denied();
         $result = $this->inspections->approveInspection($hash, $this->userId(), $this->request->getPost() ?? []);
         if (! $result['success']) return redirect()->back()->withInput()->with('error', implode(' ', $result['errors']));
-        return redirect()->to(site_url(ADMIN_AREA . '/tires/inspections/' . rawurlencode($hash)))->with('message', 'Management decision approved and work order linked.');
+        return redirect()->to(site_url(ADMIN_AREA . '/tires/inspection-requests/' . rawurlencode($hash)))->with('message', 'Inspection approved.');
     }
 
     public function reject(string $hash)
     {
-        if (! $this->allowed(P::APPROVE)) return $this->denied();
+        if (! $this->allowed(P::REJECT)) return $this->denied();
         $result = $this->inspections->rejectInspection($hash, $this->userId(), trim((string) $this->request->getPost('decision_reason')));
         if (! $result['success']) return redirect()->back()->withInput()->with('error', implode(' ', $result['errors']));
-        return redirect()->to(site_url(ADMIN_AREA . '/tires/inspections'))->with('message', 'Inspection rejected.');
+        return redirect()->to(site_url(ADMIN_AREA . '/tires/inspection-requests/' . rawurlencode($hash)))->with('message', 'Inspection rejected.');
+    }
+
+    public function returnForReworkDecision(string $hash)
+    {
+        if (! $this->allowed(P::REJECT)) return $this->denied();
+        $result = $this->inspections->returnForRework($hash, $this->userId(), trim((string) $this->request->getPost('rework_note')));
+        if (! $result['success']) return redirect()->back()->withInput()->with('error', implode(' ', $result['errors']));
+        return redirect()->to(site_url(ADMIN_AREA . '/tires/inspection-requests/' . rawurlencode($hash)))->with('message', 'Inspection returned for rework.');
     }
 
     public function previewVerdict()
     {
-        if (! $this->allowed(P::VIEW)) return $this->denied();
+        if (! $this->allowed(P::CREATE)) return $this->denied();
         $hash = trim((string) $this->request->getGet('hash'));
+        $inspection = $this->inspections->findByHash($hash);
+        if ($inspection === null || ((int) $inspection->inspector_user_id !== $this->userId() && ! $this->allowed(P::APPROVE) && ! $this->allowed(P::REJECT))) return $this->denied();
         $result = $this->inspections->preview($hash, $this->request->getGet() ?? []);
         return $this->response->setJSON($result)->setStatusCode($result['success'] ? 200 : 422);
     }
 
     public function inspectionContext(int $requestId)
     {
-        if (! $this->allowed(P::VIEW)) return $this->denied();
+        if (! $this->allowed(P::CREATE)) return $this->denied();
         $context = $this->inspections->requestContext($requestId);
         if ($context === []) return $this->response->setJSON(['success' => false, 'errors' => ['Request not found.']])->setStatusCode(404);
         return $this->response->setJSON(['success' => true] + $context);
-    }
-
-    public function availableForSource()
-    {
-        if (! $this->allowed(P::APPROVE)) return $this->denied();
-        $source = strtoupper(trim((string) $this->request->getGet('source')));
-        $assetType = strtolower(trim((string) $this->request->getGet('asset_type')));
-        return $this->response->setJSON(['success' => true, 'tires' => $this->inspections->availableForSource($source, $assetType)]);
     }
 
     public function photo(int $photoId)
@@ -209,6 +211,10 @@ final class TireInspectionController extends AdminController
         if (! $this->allowed(P::VIEW)) return $this->denied();
         $photo = db_connect()->table('tire_inspection_photos')->where('id', $photoId)->get(1)->getRow();
         if ($photo === null) return $this->notFound();
+        if ($this->allowed(P::CREATE) && ! $this->allowed(P::APPROVE) && ! $this->allowed(P::REJECT)) {
+            $inspection = $this->inspections->findById((int) $photo->inspection_id);
+            if ($inspection === null || (int) $inspection->inspector_user_id !== $this->userId()) return $this->denied();
+        }
         $base = realpath(WRITEPATH . 'uploads/tire_inspections');
         $path = realpath(WRITEPATH . ltrim(str_replace(['/', '\\'], DIRECTORY_SEPARATOR, (string) $photo->file_path), DIRECTORY_SEPARATOR));
         if ($base === false || $path === false || ! str_starts_with($path, $base . DIRECTORY_SEPARATOR) || ! is_file($path)) return $this->notFound();
@@ -263,7 +269,8 @@ final class TireInspectionController extends AdminController
 
     private function allowed(string $permission): bool
     {
-        return $this->access->hasPermission($this->userId(), $permission);
+        $user = auth()->user();
+        return $user !== null && (int) $user->id === $this->userId() && $user->can($permission);
     }
 
     private function userId(): int
@@ -273,7 +280,7 @@ final class TireInspectionController extends AdminController
 
     private function denied()
     {
-        return redirect()->to(site_url(ADMIN_AREA))->with('error', 'You do not have permission to access tire inspections.');
+        return redirect()->to(site_url(ADMIN_AREA))->with('error', 'You do not have the correct permissions.');
     }
 
     private function notFound()

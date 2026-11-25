@@ -7,7 +7,7 @@ $policy = $inspection->policy ?? [];
 $hash = rawurlencode((string) $inspection->hash_id);
 $requestHash = rawurlencode((string) ($request->hash_id ?? ''));
 $isEmpty = $inspection->tire_id === null;
-$draftUrl = $editing ? site_url(ADMIN_AREA . '/tires/inspections/' . $hash) : site_url(ADMIN_AREA . '/tires/inspections');
+$draftUrl = site_url(ADMIN_AREA . '/tires/inspections/save-draft');
 $submitUrl = site_url(ADMIN_AREA . '/tires/inspections/' . $hash . '/submit');
 $initialFinding = old('inspector_finding', $inspection->inspector_finding ?? '');
 $currentOdometerValue = $request->current_odometer ?? null;
@@ -109,11 +109,8 @@ $lifeTone = $lifePct === null ? '' : ($lifePct >= 95 ? ' is-danger' : ($lifePct 
         <div class="ti-main">
             <form id="inspection-form" method="post" enctype="multipart/form-data" action="<?= esc($draftUrl) ?>">
                 <?= csrf_field() ?>
-                <?php if ($editing): ?>
-                    <input type="hidden" name="_method" value="PUT">
-                <?php else: ?>
-                    <input type="hidden" name="request_hash" value="<?= esc($request->hash_id ?? '') ?>">
-                <?php endif ?>
+                <input type="hidden" name="inspection_hash" value="<?= esc($inspection->hash_id) ?>">
+                <?php if ($error = session()->getFlashdata('error')): ?><div class="alert alert-danger" role="alert"><?= esc($error) ?></div><?php endif ?>
 
                 <section class="ti-card ti-context" aria-label="Request and vehicle context">
                     <div class="ti-context-hero">
@@ -219,7 +216,7 @@ $lifeTone = $lifePct === null ? '' : ($lifePct >= 95 ? ' is-danger' : ($lifePct 
                             </div>
                             <div class="ti-field ti-field--wide">
                                 <label class="ti-label" for="technical_notes">Technical notes</label>
-                                <textarea class="form-control" id="technical_notes" name="technical_notes" rows="3" placeholder="Add observations that help the verifier understand the condition."><?= esc(old('technical_notes', $inspection->technical_notes ?? '')) ?></textarea>
+                                <textarea class="form-control" id="technical_notes" name="technical_notes" rows="3" <?= $isEmpty ? 'required' : '' ?> placeholder="Add observations that help the Garage Head understand the condition."><?= esc(old('technical_notes', $inspection->technical_notes ?? '')) ?></textarea>
                             </div>
                         </div>
                     </div>
@@ -293,7 +290,7 @@ $lifeTone = $lifePct === null ? '' : ($lifePct >= 95 ? ' is-danger' : ($lifePct 
                         <div class="ti-finding-row">
                             <div class="ti-field">
                                 <label class="ti-label" for="inspector_finding">Finding</label>
-                                <select class="form-select ti-finding-select" name="inspector_finding" id="inspector_finding">
+                                <select class="form-select ti-finding-select" name="inspector_finding" id="inspector_finding" required>
                                     <option value="">Select finding</option>
                                     <?php foreach ($findings as $key => $label): ?>
                                         <option value="<?= $key ?>" <?= $initialFinding === $key ? 'selected' : '' ?>><?= esc($label) ?></option>
@@ -332,11 +329,11 @@ $lifeTone = $lifePct === null ? '' : ($lifePct >= 95 ? ' is-danger' : ($lifePct 
                 </section>
 
                 <div class="ti-actionbar">
-                    <span class="ti-action-note"><i class="fas fa-lock" aria-hidden="true"></i> Verdict and policy values freeze when you submit.</span>
+                    <span class="ti-action-note"><i class="fas fa-lock" aria-hidden="true"></i> Submitted measurements are locked while the Garage Head reviews them.</span>
                     <div class="ti-actions">
                         <a class="ti-btn ti-btn--ghost" href="<?= esc($queueUrl) ?>">Cancel</a>
-                        <button class="ti-btn ti-btn--outline" type="submit"><i class="fas fa-floppy-disk ti-btn-icon" aria-hidden="true"></i> Save draft</button>
-                        <button class="ti-btn ti-btn--primary" type="button" id="submit-finding"><i class="fas fa-paper-plane ti-btn-icon" aria-hidden="true"></i><span class="spinner-border spinner-border-sm ti-spinner" aria-hidden="true"></span> Submit finding</button>
+                        <button class="ti-btn ti-btn--outline" type="submit" formnovalidate><i class="fas fa-floppy-disk ti-btn-icon" aria-hidden="true"></i> Save Draft</button>
+                        <button class="ti-btn ti-btn--primary" type="button" id="submit-finding"><i class="fas fa-paper-plane ti-btn-icon" aria-hidden="true"></i><span class="spinner-border spinner-border-sm ti-spinner" aria-hidden="true"></span> Submit</button>
                     </div>
                 </div>
             </form>
@@ -381,7 +378,7 @@ $lifeTone = $lifePct === null ? '' : ($lifePct >= 95 ? ' is-danger' : ($lifePct 
                         <div class="ti-mini-row"><dt>Current segment</dt><dd><?= esc($unit($history['snapshot_segment_km'] ?? null, ' km')) ?></dd></div>
                         <div class="ti-mini-row"><dt>Total tire life</dt><dd><?= esc($unit($totalKm, ' km')) ?></dd></div>
                         <div class="ti-mini-row"><dt>Time in service</dt><dd><?= ($history['snapshot_days_in_service'] ?? null) === null ? '—' : esc((int) $history['snapshot_days_in_service'] . ' days') ?></dd></div>
-                        <div class="ti-mini-row"><dt>Repair cost</dt><dd><?= ($history['snapshot_repair_cost'] ?? null) === null ? '—' : esc($unit($history['snapshot_repair_cost'], ' ETB')) ?></dd></div>
+                        <div class="ti-mini-row"><dt>Repair cost</dt><dd><?= ($history['snapshot_repair_cost'] ?? null) === null ? 'Unknown' : esc($unit($history['snapshot_repair_cost'], ' ETB')) ?></dd></div>
                     </dl>
                     <?php if ($lifePct !== null): ?>
                         <div class="ti-meter<?= esc($lifeTone) ?>" role="progressbar" aria-label="Total tire life used" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?= (int) $lifePct ?>">
@@ -415,6 +412,33 @@ $lifeTone = $lifePct === null ? '' : ($lifePct >= 95 ? ' is-danger' : ($lifePct 
         </aside>
     </div>
 </div>
+<div class="modal fade" id="submit-inspection-modal" tabindex="-1" aria-labelledby="submit-inspection-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="submit-inspection-title">Submit Inspection to Garage Head</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to submit this inspection to the Garage Head?</p>
+                <dl class="row small mb-3">
+                    <dt class="col-4">Request</dt><dd class="col-8"><?= esc($request->request_number ?? '—') ?></dd>
+                    <dt class="col-4">Vehicle</dt><dd class="col-8"><?= esc($request->vehicle_plate ?? '—') ?> · Position <?= esc($request->position_code ?? '—') ?></dd>
+                    <dt class="col-4">Tire</dt><dd class="col-8"><?= esc($request->serial_no ?? 'Empty position') ?></dd>
+                    <dt class="col-4">Pressure</dt><dd class="col-8" id="submit-summary-pressure">—</dd>
+                    <dt class="col-4">Tread</dt><dd class="col-8" id="submit-summary-tread">—</dd>
+                    <dt class="col-4">Finding</dt><dd class="col-8" id="submit-summary-finding">—</dd>
+                    <dt class="col-4">System says</dt><dd class="col-8" id="submit-summary-verdict">—</dd>
+                </dl>
+                <div class="alert alert-warning mb-0" role="note">After submitting, you cannot edit these measurements. The Garage Head will review and decide.</div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="confirm-submit-inspection"><span class="spinner-border spinner-border-sm me-2 d-none" aria-hidden="true"></span>Yes, Submit</button>
+            </div>
+        </div>
+    </div>
+</div>
 <script>
 (() => {
     const root = document.querySelector('.ti-page[data-preview-url]');
@@ -422,21 +446,28 @@ $lifeTone = $lifePct === null ? '' : ($lifePct >= 95 ? ' is-danger' : ($lifePct 
     if (!root || !form) return;
 
     const fields = ['pressure_bar', 'tread_depth_mm', 'odometer', 'inspection_date', 'tread_measured_at', 'inspector_finding'];
-    const defects = ['crack_flag', 'wire_exposed_flag', 'bulge_flag', 'sidewall_damage_flag', 'puncture_flag', 'cut_flag', 'uneven_wear_flag'];
+    const defectNames = ['crack_flag', 'wire_exposed_flag', 'bulge_flag', 'sidewall_damage_flag', 'puncture_flag', 'cut_flag', 'uneven_wear_flag'];
     const badge = document.getElementById('verdict-badge');
     const panelBadge = document.getElementById('verdict-badge-panel');
     const reasonEl = document.getElementById('verdict-reason');
     const severityEl = document.getElementById('verdict-severity');
     const severityLabel = document.getElementById('verdict-severity-label');
     const overrideWrap = document.getElementById('override-wrap');
+    const overrideReason = document.getElementById('override_reason');
     const negligenceWrap = document.getElementById('negligence-wrap');
+    const negligenceSelect = document.getElementById('driver_negligence_flag');
+    const negligenceNote = document.getElementById('negligence_note');
     const findingSelect = document.getElementById('inspector_finding');
     const submitButton = document.getElementById('submit-finding');
+    const confirmButton = document.getElementById('confirm-submit-inspection');
+    const modalElement = document.getElementById('submit-inspection-modal');
+    const modal = modalElement && window.bootstrap?.Modal ? bootstrap.Modal.getOrCreateInstance(modalElement) : null;
     const defectCount = document.getElementById('defect-count');
     const photoInput = document.getElementById('photos');
     const fileList = document.getElementById('ti-file-list');
     const dropZone = document.getElementById('ti-drop');
     let timer;
+    let currentVerdict = null;
 
     const severityFor = (verdict) => {
         if (verdict.safety_fail) return {tone: 'is-danger', meter: 'danger', level: 4, label: 'Critical'};
@@ -468,73 +499,37 @@ $lifeTone = $lifePct === null ? '' : ($lifePct >= 95 ? ' is-danger' : ($lifePct 
         }
     };
 
-    const evaluateMirror = (inputs, flags, result) => {
-        const policy = result.policy || {};
-        const history = result.history || {};
-        const asset = <?= json_encode(strtolower((string) $inspection->asset_type)) ?>;
-        const pressure = inputs.pressure_bar === '' ? null : Number(inputs.pressure_bar);
-        const tread = inputs.tread_depth_mm === '' ? null : Number(inputs.tread_depth_mm);
-        const segment = Number(history.snapshot_segment_km || 0);
-        const total = Number(history.snapshot_total_km || 0);
-        const truckLimit = Number(policy.policy_truck_limit_km || 0);
-        const totalLife = Number(policy.policy_total_life_km || 0);
-        const minimumTread = Number(policy.policy_min_tread || 0);
-        const trailerMinimum = Number(policy.policy_min_trailer_tread || 0);
-        const standard = Number(policy.policy_pressure_standard || 0);
-        const lowPressure = Number(policy.policy_pressure_low || 0);
-        const deviation = pressure === null || standard <= 0 ? 0 : ((standard - pressure) / standard) * 100;
-        const candidate = deviation >= Number(policy.policy_low_warning_percent || 0);
-        const empty = root.dataset.empty === '1';
-        if (empty) {
-            const replace = ['REPLACEMENT_REQUIRED', 'REPLACE'].includes((inputs.inspector_finding || '').toUpperCase());
-            return {safety_fail: false, system_recommendation: replace ? 'REPLACE' : 'SAFE_TO_RUN', recommendation_reason: replace ? 'Inspector requires a replacement for the empty position' : 'No fault found at the empty position', severity: 'LOW', rotation_eligible: false, driver_negligence_candidate: false, pressure_deviation_percent: deviation};
-        }
-        const condition = (root.dataset.conditionStatus || '').toUpperCase();
-        const hardSafety = flags.wire_exposed_flag || flags.bulge_flag || flags.sidewall_damage_flag;
-        if (hardSafety) return {safety_fail: true, system_recommendation: 'REPLACE', recommendation_reason: 'Wire exposed / bulge / sidewall damage — unsafe to run', severity: 'CRITICAL', rotation_eligible: false, driver_negligence_candidate: candidate, pressure_deviation_percent: deviation};
-        if (tread !== null && tread < minimumTread) return {safety_fail: false, system_recommendation: 'REPLACE', recommendation_reason: `Tread ${tread.toFixed(2)} mm below ${minimumTread.toFixed(2)} mm limit`, severity: 'HIGH', rotation_eligible: false, driver_negligence_candidate: candidate, pressure_deviation_percent: deviation};
-        if (totalLife > 0 && total >= totalLife) return {safety_fail: false, system_recommendation: 'REPLACE', recommendation_reason: `Total life ${total.toFixed(0)} km reached ${totalLife.toFixed(0)} km`, severity: 'HIGH', rotation_eligible: false, driver_negligence_candidate: candidate, pressure_deviation_percent: deviation};
-        const canRotate = asset === 'truck' && segment >= truckLimit && truckLimit > 0 && total < totalLife && totalLife > 0 && tread !== null && tread >= trailerMinimum && !['REPAIRABLE', 'SCRAP', 'SCRAPPED'].includes(condition);
-        if (canRotate) return {safety_fail: false, system_recommendation: 'ROTATE_TO_TRAILER', recommendation_reason: `${history.snapshot_brand_category || 'Custom'} truck limit ${truckLimit.toFixed(0)} km reached; ${Math.max(0, totalLife - total).toFixed(0)} km trailer life remaining`, severity: 'MEDIUM', rotation_eligible: true, driver_negligence_candidate: candidate, pressure_deviation_percent: deviation};
-        if (flags.puncture_flag || flags.cut_flag || flags.crack_flag) return {safety_fail: false, system_recommendation: 'REPAIR', recommendation_reason: 'Repairable puncture, cut, or crack found', severity: 'MEDIUM', rotation_eligible: false, driver_negligence_candidate: candidate, pressure_deviation_percent: deviation};
-        if (pressure !== null && pressure < lowPressure) return {safety_fail: false, system_recommendation: 'MONITOR', recommendation_reason: `Pressure ${pressure.toFixed(2)} bar below ${lowPressure.toFixed(2)} bar (${Math.max(0, deviation).toFixed(1)}% under standard)`, severity: 'MEDIUM', rotation_eligible: false, driver_negligence_candidate: candidate, pressure_deviation_percent: deviation};
-        if (flags.uneven_wear_flag) return {safety_fail: false, system_recommendation: 'MONITOR', recommendation_reason: 'Uneven wear — check alignment and pressure habit', severity: 'MEDIUM', rotation_eligible: false, driver_negligence_candidate: candidate, pressure_deviation_percent: deviation};
-        if (asset === 'truck' && truckLimit > 0 && segment >= truckLimit * 0.9) return {safety_fail: false, system_recommendation: 'MONITOR', recommendation_reason: `Approaching truck limit (${segment.toFixed(0)}/${truckLimit.toFixed(0)} km)`, severity: 'LOW', rotation_eligible: false, driver_negligence_candidate: candidate, pressure_deviation_percent: deviation};
-        return {safety_fail: false, system_recommendation: 'SAFE_TO_RUN', recommendation_reason: 'Measurements and condition are within policy limits', severity: 'LOW', rotation_eligible: false, driver_negligence_candidate: candidate, pressure_deviation_percent: deviation};
-    };
-
     const update = async () => {
         const params = new URLSearchParams({hash: root.dataset.inspectionHash, asset_type: <?= json_encode((string) $inspection->asset_type) ?>});
         fields.forEach((name) => { const field = document.getElementById(name); if (field && field.value !== '') params.set(name, field.value); });
-        const inputs = {};
-        fields.forEach((name) => { const field = document.getElementById(name); inputs[name] = field?.value ?? ''; });
-        const flags = {};
-        defects.forEach((name) => { const field = form.querySelector(`[name="${name}"]`); flags[name] = !!field?.checked; params.set(name, flags[name] ? '1' : '0'); });
+        defectNames.forEach((name) => { const field = form.querySelector(`[name="${name}"]`); params.set(name, field?.checked ? '1' : '0'); });
         try {
             const response = await fetch(root.dataset.previewUrl + '?' + params.toString(), {headers: {'Accept': 'application/json'}});
             const result = await response.json();
-            if (!result.success) {
+            if (!result.success || !result.verdict) {
+                currentVerdict = null;
                 setVerdict({safety_fail: false, system_recommendation: 'PREVIEW UNAVAILABLE', recommendation_reason: 'The verdict preview is unavailable right now. You can still save or submit the inspection.', severity: 'LOW'});
                 return;
             }
-            const verdict = evaluateMirror(inputs, flags, result);
+            const verdict = result.verdict;
+            currentVerdict = verdict;
             setVerdict(verdict);
             const finding = findingSelect.value;
-            const matching = verdict.system_recommendation === 'SAFE_TO_RUN'
-                ? ['SAFE_TO_RUN', 'NO_FAULT_FOUND'].includes(finding)
-                : verdict.system_recommendation === 'MONITOR'
-                    ? finding === 'MONITOR'
-                    : verdict.system_recommendation === 'REPAIR'
-                        ? finding === 'REPAIR_REQUIRED'
-                        : ['ROTATE_TO_TRAILER', 'REPLACE'].includes(verdict.system_recommendation)
-                            ? finding === 'REPLACEMENT_REQUIRED'
-                            : true;
-            overrideWrap.hidden = !finding || matching;
+            const expected = verdict.system_recommendation === 'SAFE_TO_RUN' ? ['SAFE_TO_RUN', 'NO_FAULT_FOUND']
+                : verdict.system_recommendation === 'MONITOR' ? ['MONITOR']
+                : verdict.system_recommendation === 'REPAIR' ? ['REPAIR_REQUIRED']
+                : ['ROTATE_TO_TRAILER', 'REPLACE'].includes(verdict.system_recommendation) ? ['REPLACEMENT_REQUIRED'] : [];
+            const needsOverride = finding !== '' && !expected.includes(finding);
+            overrideWrap.hidden = !needsOverride;
+            overrideReason.required = needsOverride;
             negligenceWrap.hidden = !verdict.driver_negligence_candidate;
+            negligenceSelect.required = !!verdict.driver_negligence_candidate;
+            negligenceNote.required = !!verdict.driver_negligence_candidate && negligenceSelect.value === '1';
             if (verdict.driver_negligence_candidate) {
                 document.getElementById('negligence-message').textContent = `Pressure is ${Number(verdict.pressure_deviation_percent || 0).toFixed(1)}% below standard. Per 12.10 this can increase fuel consumption by about 2%. Confirm whether driver negligence applies.`;
             }
         } catch (_) {
+            currentVerdict = null;
             setVerdict({safety_fail: false, system_recommendation: 'PREVIEW UNAVAILABLE', recommendation_reason: 'The verdict preview could not be reached. You can still save or submit the inspection.', severity: 'LOW'});
         }
     };
@@ -586,15 +581,28 @@ $lifeTone = $lifePct === null ? '' : ($lifePct >= 95 ? ' is-danger' : ($lifePct 
     form.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(update, 250); });
     form.addEventListener('change', () => { clearTimeout(timer); timer = setTimeout(update, 60); });
     form.querySelectorAll('.defect-input').forEach((input) => input.addEventListener('change', syncDefects));
+    negligenceSelect?.addEventListener('change', () => { negligenceNote.required = negligenceSelect.required && negligenceSelect.value === '1'; });
 
     submitButton?.addEventListener('click', () => {
         if (!form.reportValidity()) return;
-        const methodOverride = form.querySelector('input[name="_method"]');
-        if (methodOverride) methodOverride.remove();
+        const pressure = document.getElementById('pressure_bar').value;
+        const tread = document.getElementById('tread_depth_mm').value;
+        document.getElementById('submit-summary-pressure').textContent = pressure ? `${pressure} bar` : 'Unknown';
+        document.getElementById('submit-summary-tread').textContent = tread ? `${tread} mm` : 'Unknown';
+        document.getElementById('submit-summary-finding').textContent = findingSelect.selectedOptions[0]?.textContent?.trim() || 'Unknown';
+        document.getElementById('submit-summary-verdict').textContent = currentVerdict?.system_recommendation
+            ? `${String(currentVerdict.system_recommendation).replaceAll('_', ' ')} · ${currentVerdict.recommendation_reason || ''}`
+            : 'Preview unavailable; the server will calculate the verdict on submit.';
+        if (modal) modal.show();
+    });
+
+    confirmButton?.addEventListener('click', () => {
+        confirmButton.disabled = true;
+        confirmButton.querySelector('.spinner-border')?.classList.remove('d-none');
+        submitButton.disabled = true;
+        submitButton.classList.add('is-loading');
         form.action = root.dataset.submitUrl;
         form.method = 'post';
-        submitButton.classList.add('is-loading');
-        submitButton.disabled = true;
         form.submit();
     });
 
