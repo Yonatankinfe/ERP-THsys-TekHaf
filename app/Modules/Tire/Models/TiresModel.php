@@ -19,7 +19,7 @@ class TiresModel extends Model
     protected $updatedField   = 'updated_at';
     protected $deletedField   = 'deleted_at';
     protected $allowedFields  = [
-        'hash_id', 'serial_no', 'barcode', 'item_id', 'tire_type_id', 'tire_specification_id', 'tire_brand_id',
+        'hash_id', 'serial_no', 'barcode', 'item_id', 'tire_type_id', 'tire_brand_id',
         'condition_status', 'lifecycle_status', 'supplier_id', 'warehouse_location_id', 'source_type',
         'source_reference', 'goods_receiving_item_id', 'manufacture_date', 'purchase_date', 'received_date',
         'purchase_cost', 'initial_tread_depth', 'latest_tread_depth', 'latest_pressure_bar', 'latest_measurement_date', 'total_life_km',

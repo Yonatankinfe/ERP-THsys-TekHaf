@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Modules\Tire\Controllers;
 
 use App\Modules\Tire\Constants\TireRequestPermissions as P;
+use App\Modules\Tire\Constants\TireInspectionPermissions as InspectionP;
 use App\Modules\Tire\Services\TireAccessService;
+use App\Modules\Tire\Services\TireInspectionService;
 use App\Modules\Tire\Services\TireRequestService;
 use Bonfire\Core\AdminController;
 use CodeIgniter\HTTP\RequestInterface;
@@ -50,14 +52,7 @@ final class TireRequestController extends AdminController
     {
         $userId = $this->currentUserId();
         if (! $this->access->canInspectRequests($userId)) return $this->denied();
-
-        return $this->render('App\\Modules\\Tire\\Views\\driver_requests\\inspection_queue', [
-            'requests' => $this->requests->inspectionQueue($userId, $this->request->getGet() ?? []),
-            'summary' => $this->requests->inspectionQueueSummary(),
-            'filters' => $this->request->getGet() ?? [],
-            'statuses' => ['PENDING', 'INSPECTED', 'VERIFIED', 'APPROVED', 'REJECTED', 'COMPLETED', 'ALL'],
-            'requestTypes' => ['CHANGE_TIRE' => 'Change Tire', 'NEW_TIRE' => 'New Tire', 'REPAIR' => 'Repair', 'ROTATE' => 'Rotate'],
-        ]);
+        return redirect()->to(site_url(ADMIN_AREA . '/tires/inspections'));
     }
 
     public function create()
@@ -150,6 +145,12 @@ final class TireRequestController extends AdminController
         if (! $this->canUsePortal($userId, P::VIEW) && ! $canInspect) return $this->denied();
         $request = $this->requests->findForUser($hashId, $userId);
         if ($request === null) return $this->notFound();
+        $requestStatus = strtoupper((string) $request->status);
+        $canStartInspection = $this->access->hasPermission($userId, InspectionP::CREATE)
+            && in_array($requestStatus, ['PENDING', 'SUBMITTED', 'REQUESTED'], true);
+        $inspection = $this->access->hasPermission($userId, InspectionP::VIEW)
+            ? (new TireInspectionService())->findForRequest((int) $request->id)
+            : null;
 
         return $this->render('App\\Modules\\Tire\\Views\\driver_requests\\show', [
             'request' => $request,
@@ -159,7 +160,11 @@ final class TireRequestController extends AdminController
             'canEdit' => strtoupper((string) $request->status) === 'DRAFT' && $this->access->hasPermission($userId, P::CREATE),
             'canSubmit' => strtoupper((string) $request->status) === 'DRAFT' && $this->access->hasPermission($userId, P::CREATE),
             'canDelete' => strtoupper((string) $request->status) === 'DRAFT' && $this->access->hasPermission($userId, P::CREATE),
-            'canInspect' => $canInspect && in_array(strtoupper((string) $request->status), ['PENDING', 'SUBMITTED', 'REQUESTED'], true),
+            'canInspect' => $canInspect && in_array($requestStatus, ['PENDING', 'SUBMITTED', 'REQUESTED'], true),
+            'canStartInspection' => $canStartInspection,
+            'inspection' => $inspection,
+            'inspectionDetailsUrl' => $inspection === null ? null : site_url(ADMIN_AREA . '/tires/inspections/' . rawurlencode((string) $inspection->hash_id)),
+            'startInspectionUrl' => $canStartInspection ? site_url(ADMIN_AREA . '/tires/inspections/' . rawurlencode((string) $request->hash_id) . '/create') : null,
             'isInspector' => $canInspect,
             'inspectionResults' => [
                 'SAFE_TO_RUN' => 'Safe to run',
@@ -238,14 +243,9 @@ final class TireRequestController extends AdminController
     {
         $userId = $this->currentUserId();
         if (! $this->access->canInspectRequests($userId)) return $this->denied();
-
-        $result = $this->requests->inspectRequest($hashId, $userId, $this->request->getPost() ?? []);
-        if (! $result['success']) {
-            return redirect()->back()->withInput()->with('error', implode(' ', $result['errors'] ?? ['Inspection could not be saved.']));
-        }
-
-        return redirect()->to(site_url(ADMIN_AREA . '/tires/my-requests/' . rawurlencode($hashId)))
-            ->with('message', 'Inspection saved. The request is now ready for review.');
+        $request = (new TireInspectionService())->findRequestByHash($hashId);
+        if ($request === null) return $this->notFound();
+        return redirect()->to(site_url(ADMIN_AREA . '/tires/inspections/' . rawurlencode($hashId) . '/create'));
     }
 
     public function myVehicles()

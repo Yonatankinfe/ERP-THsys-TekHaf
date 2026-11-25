@@ -43,6 +43,10 @@ $tread = $request->inspected_tread;
 $notes = $request->inspection_notes;
 
 $isVerified = ! empty($request->verified_at) || ! empty($request->verified_by);
+$isNoActionCompleted = $status === 'COMPLETED'
+    && strtoupper((string) ($request->inspection_result ?? '')) === 'NO_FAULT_FOUND'
+    && empty($request->selected_source)
+    && empty($request->work_order_id);
 $supervisorName = $request->verified_by_name ?: ($request->verified_by ? 'User #' . $request->verified_by : null);
 $verifiedAt = $request->verified_at;
 
@@ -247,6 +251,7 @@ $findingIcon = match ((string) ($request->inspection_result ?? '')) {
                     <div class="card-body-custom">
                         <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3 pb-2 border-bottom">
                             <h2 class="pr-group-title mb-0"><i class="fas fa-clipboard-check text-primary me-2" aria-hidden="true"></i>Inspection & Decision</h2>
+                            <?php if (! empty($inspectionDetailsUrl)): ?><a class="btn btn-sm btn-outline-primary" href="<?= esc($inspectionDetailsUrl) ?>">Open measured inspection</a><?php endif ?>
                             <?php if ($isCancelled): ?>
                                 <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-2.5 py-1">
                                     <i class="fas fa-ban me-1"></i> Cancelled
@@ -269,6 +274,14 @@ $findingIcon = match ((string) ($request->inspection_result ?? '')) {
                                 </span>
                             <?php endif; ?>
                         </div>
+
+                        <?php if (isset($inspection)): ?>
+                            <div class="alert <?= (int) $inspection->safety_fail === 1 ? 'alert-danger' : 'alert-info' ?> py-2 mt-3 mb-0">
+                                <strong>System recommendation: <?= esc(str_replace('_', ' ', (string) $inspection->system_recommendation)) ?></strong>
+                                <span class="ms-2"><?= esc($inspection->severity ?? '—') ?></span>
+                                <?php if (! empty($inspection->recommendation_reason)): ?><div class="small mt-1"><?= esc($inspection->recommendation_reason) ?></div><?php endif ?>
+                            </div>
+                        <?php endif ?>
 
                         <!-- Inspected State: Visual Result Banner + Structured Measurements -->
                         <div class="tr-inspection-result-box tr-inspection-result--<?= esc($findingTone) ?>">
@@ -357,7 +370,9 @@ $findingIcon = match ((string) ($request->inspection_result ?? '')) {
                                 <div class="tr-stage-item__content">
                                     <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
                                         <h6 class="mb-0 fw-semibold text-dark">Management Authorization</h6>
-                                        <?php if ($isApproved): ?>
+                                        <?php if ($isNoActionCompleted): ?>
+                                            <span class="badge bg-success-subtle text-success rounded-pill small">Completed · no tire change</span>
+                                        <?php elseif ($isApproved): ?>
                                             <span class="badge bg-success-subtle text-success rounded-pill small">Approved</span>
                                         <?php elseif ($isCancelled): ?>
                                             <span class="badge bg-danger-subtle text-danger rounded-pill small">Cancelled</span>
@@ -370,7 +385,9 @@ $findingIcon = match ((string) ($request->inspection_result ?? '')) {
                                         <?php endif; ?>
                                     </div>
                                     <p class="text-muted small mb-0 mt-1">
-                                        <?php if ($isApproved): ?>
+                                        <?php if ($isNoActionCompleted): ?>
+                                            Closed after supervisor verification. No tire change or work order was required.
+                                        <?php elseif ($isApproved): ?>
                                             Approved by <strong><?= esc($approverName) ?></strong><?= $approvedAt ? ' on ' . esc($approvedAt) : '' ?>
                                         <?php elseif ($isCancelled || $isRejected): ?>
                                             <?= $isCancelled ? 'Request was cancelled.' : 'Request was not approved.' ?>
@@ -400,22 +417,13 @@ $findingIcon = match ((string) ($request->inspection_result ?? '')) {
                 </section>
             <?php endif; ?>
 
-            <?php if ($canInspect): ?>
+            <?php if (! empty($canStartInspection) && ! empty($startInspectionUrl)): ?>
                 <section class="erp-card tr-inspection-form-panel">
                     <div class="tr-inspection-form-heading">
                         <span class="tr-inspection-form-icon"><i class="fas fa-clipboard-check" aria-hidden="true"></i></span>
-                        <div><span class="tr-eyebrow">INSPECT THIS TIRE</span><h3>Record your findings</h3><p>Save the inspection result, measurements, and notes. This moves the request to the next review step.</p></div>
+                        <div><span class="tr-eyebrow">INSPECT THIS TIRE</span><h3>Record measured findings</h3><p>Use the inspection workflow to record measurements, photos, defects, and the system recommendation.</p></div>
                     </div>
-                    <form method="post" action="<?= esc(site_url(ADMIN_AREA . '/tires/inspection-requests/' . $hash . '/inspect')) ?>" class="tr-inspection-form">
-                        <?= csrf_field() ?>
-                        <div class="tr-inspection-measurements">
-                            <label class="tr-field"><span>Inspection finding <b>*</b></span><select class="form-select" name="inspection_result" required><option value="">Choose a finding</option><?php foreach ($inspectionResults as $value => $label): ?><option value="<?= esc($value) ?>" <?= old('inspection_result') === $value ? 'selected' : '' ?>><?= esc($label) ?></option><?php endforeach ?></select></label>
-                            <label class="tr-field"><span>Pressure (optional)</span><div class="input-group"><input class="form-control" type="number" name="inspected_pressure" min="0" max="9999.99" step="0.01" inputmode="decimal" value="<?= esc(old('inspected_pressure', '')) ?>" placeholder="e.g. 8.20"><span class="input-group-text">bar</span></div></label>
-                            <label class="tr-field"><span>Tread depth (optional)</span><div class="input-group"><input class="form-control" type="number" name="inspected_tread" min="0" max="9999.99" step="0.01" inputmode="decimal" value="<?= esc(old('inspected_tread', '')) ?>" placeholder="e.g. 12.50"><span class="input-group-text">mm</span></div></label>
-                        </div>
-                        <label class="tr-field"><span>Inspection notes <b>*</b></span><textarea class="form-control" name="inspection_notes" rows="4" maxlength="5000" required placeholder="Describe the tire condition and what should happen next."><?= esc(old('inspection_notes', '')) ?></textarea></label>
-                        <div class="tr-inspection-submit"><small><i class="fas fa-info-circle" aria-hidden="true"></i> Your name and inspection time are recorded automatically.</small><button class="erp-btn erp-btn--primary" type="submit"><i class="fas fa-check" aria-hidden="true"></i> Save Inspection</button></div>
-                    </form>
+                    <a class="erp-btn erp-btn--primary" href="<?= esc($startInspectionUrl) ?>"><i class="fas fa-ruler-combined" aria-hidden="true"></i> Start measured inspection</a>
                 </section>
             <?php endif ?>
 

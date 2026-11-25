@@ -755,7 +755,6 @@ class TireMasterService
             'barcode' => $barcode === '' ? null : $barcode,
             'item_id' => (int) $type->item_id,
             'tire_type_id' => (int) $type->id,
-            'tire_specification_id' => (int) $type->id,
             'tire_brand_id' => (int) $type->tire_brand_id,
             'condition_status' => $condition,
             'lifecycle_status' => $status,
@@ -1018,7 +1017,7 @@ class TireMasterService
             ->select($select, false)
             ->join('items', 'items.id = tires.item_id', 'left')
             ->join('item_categories ic', 'ic.id = items.category_id', 'left')
-            ->join('tire_specifications', 'tire_specifications.id = COALESCE(tires.tire_specification_id, tires.tire_type_id)', 'left')
+            ->join('tire_specifications', 'tire_specifications.id = tires.tire_type_id', 'left')
             ->join('tire_brands', 'tire_brands.id = tires.tire_brand_id', 'left')
             ->join('tire_brand_categories', 'tire_brand_categories.id = tire_brands.category_id', 'left');
 
@@ -1273,7 +1272,7 @@ class TireMasterService
     private function buildActivityEvents(object $existing, array $newValues, string $statusReason): array
     {
         $trackedFields = [
-            'serial_no', 'barcode', 'tire_type_id', 'tire_specification_id', 'condition_status', 'lifecycle_status',
+            'serial_no', 'barcode', 'tire_type_id', 'condition_status', 'lifecycle_status',
             'supplier_id', 'warehouse_location_id', 'source_type', 'source_reference', 'manufacture_date', 'purchase_date', 'received_date', 'purchase_cost',
             'initial_tread_depth', 'latest_tread_depth', 'latest_pressure_bar', 'remarks',
         ];

@@ -6,6 +6,25 @@ use CodeIgniter\Router\RouteCollection;
 
 /** @var RouteCollection $routes */
 $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Tire\Controllers'], static function ($routes): void {
+    // Fleet-wide inspection workflow; controller actions perform the matching Shield checks.
+    $routes->get('tires/inspections', 'TireInspectionController::index', ['as' => 'tire-inspection-list']);
+    $routes->get('tires/inspections/(:segment)/create', 'TireInspectionController::create/$1', ['as' => 'tire-inspection-create']);
+    $routes->post('tires/inspections', 'TireInspectionController::store', ['as' => 'tire-inspection-store', 'filter' => 'csrf']);
+    $routes->get('tires/inspections/(:segment)/edit', 'TireInspectionController::edit/$1', ['as' => 'tire-inspection-edit']);
+    $routes->match(['put', 'post'], 'tires/inspections/(:segment)', 'TireInspectionController::update/$1', ['as' => 'tire-inspection-update', 'filter' => 'csrf']);
+    $routes->post('tires/inspections/(:segment)/submit', 'TireInspectionController::submit/$1', ['as' => 'tire-inspection-submit', 'filter' => 'csrf']);
+    $routes->get('tires/inspections/(:segment)/verify', 'TireInspectionController::verifyForm/$1', ['as' => 'tire-inspection-verify-form']);
+    $routes->post('tires/inspections/(:segment)/verify', 'TireInspectionController::verify/$1', ['as' => 'tire-inspection-verify', 'filter' => 'csrf']);
+    $routes->post('tires/inspections/(:segment)/return', 'TireInspectionController::returnForRework/$1', ['as' => 'tire-inspection-return', 'filter' => 'csrf']);
+    $routes->get('tires/inspections/(:segment)/approve', 'TireInspectionController::approveForm/$1', ['as' => 'tire-inspection-approve-form']);
+    $routes->post('tires/inspections/(:segment)/approve', 'TireInspectionController::approve/$1', ['as' => 'tire-inspection-approve', 'filter' => 'csrf']);
+    $routes->post('tires/inspections/(:segment)/reject', 'TireInspectionController::reject/$1', ['as' => 'tire-inspection-reject', 'filter' => 'csrf']);
+    $routes->get('tires/inspections/(:segment)/photo/(:num)', 'TireInspectionController::photo/$2', ['as' => 'tire-inspection-photo']);
+    $routes->get('tires/inspections/(:segment)', 'TireInspectionController::show/$1', ['as' => 'tire-inspection-show']);
+    $routes->get('api/tires/inspections/preview-verdict', 'TireInspectionController::previewVerdict', ['as' => 'tire-inspection-preview-verdict']);
+    $routes->get('api/tires/requests/(:num)/inspection-context', 'TireInspectionController::inspectionContext/$1', ['as' => 'tire-request-inspection-context']);
+    $routes->get('api/tires/available-for-source', 'TireInspectionController::availableForSource', ['as' => 'tire-available-for-source']);
+
     $routes->get('tires/list', 'TireMasterController::listing', ['as' => 'tire-master-list']);
     $routes->get('tires/new', 'TireMasterController::create', ['as' => 'tire-master-new']);
     $routes->get('tires', 'TireMasterController::listing');

@@ -32,7 +32,6 @@ final class Module extends BaseModule
         $userId = (int) ($user->id ?? 0);
         $canUseDriverPortal = $access->canAccessTireModule($userId)
             && ($access->canViewAll($userId) || $access->hasPermission($userId, TireRequestPermission::VIEW));
-        $canInspectRequests = $access->canInspectRequests($userId);
         $canViewTireMaster = $user->can(TireMasterPermission::VIEW);
         $canViewAssignments = $user->can(TireAssignmentPermission::VIEW)
             || $user->can(TireAssignmentPermission::CREATE)
@@ -40,17 +39,11 @@ final class Module extends BaseModule
             || $user->can(TireAssignmentPermission::REASSIGN)
             || $user->can(TireAssignmentPermission::CHANGE_DRIVER)
             || $user->can(TireAssignmentPermission::OVERRIDE_DRIVER);
-        $canViewVehicleCard = $user->can(TireAssignmentPermission::VEHICLE_CARD_VIEW)
-            || $user->can(TireRequestPermission::VEHICLE_CARD_VIEW);
-        $canViewTireActivity = $user->can(TireAssignmentPermission::ACTIVITY_VIEW);
         $canViewDailyChecks = $user->can(TireDailyCheckPermission::VIEW)
             || $user->can(TireDailyCheckPermission::CREATE)
             || $user->can(TireDailyCheckPermission::EDIT)
             || $user->can(TireDailyCheckPermission::SUBMIT)
             || $user->can(TireDailyCheckPermission::REQUEST);
-        $canViewTireWorkspace = $canViewTireMaster || $canViewAssignments || $canViewVehicleCard
-            || $canViewTireActivity || $canViewDailyChecks || $canInspectRequests
-            || ($canUseDriverPortal && $access->canViewAll($userId));
         $canViewSettings = $user->can(
             TirePolicyPermissions::VIEW,
             TirePolicyPermissions::EDIT,
@@ -80,9 +73,7 @@ final class Module extends BaseModule
                 TireAssignmentPermission::REMOVE,
                 TireAssignmentPermission::REASSIGN
             )
-            || $canViewTireActivity
             || $canViewSettings
-            || $canInspectRequests
             || ($canUseDriverPortal && $access->canViewAll($userId));
 
         $canSeeDriverTire = ! $canSeeTireManagement
@@ -122,24 +113,6 @@ final class Module extends BaseModule
                 ]));
             }
 
-            if ($canViewVehicleCard) {
-                $tireMenu->addItem(new MenuItem([
-                    'title' => 'Vehicle Tire Card',
-                    'namedRoute' => 'tire-vehicle-card',
-                    'fontAwesomeIcon' => 'fas fa-truck',
-                    'permission' => '',
-                ]));
-            }
-
-            if ($canViewTireActivity) {
-                $tireMenu->addItem(new MenuItem([
-                    'title' => 'Tire Activity',
-                    'namedRoute' => 'tire-activity-list',
-                    'fontAwesomeIcon' => 'fas fa-history',
-                    'permission' => '',
-                ]));
-            }
-
             if ($canViewDailyChecks) {
                 $tireMenu->addItem(new MenuItem([
                     'title' => 'Daily Tire Checks',
@@ -157,27 +130,6 @@ final class Module extends BaseModule
                     'permission' => '',
                 ]);
                 $tireMenu->addItem($myRequests);
-
-                if ($access->hasPermission($userId, TireRequestPermission::CREATE)) {
-                    $newRequest = new MenuItem([
-                        'title' => 'Request Tire Inspection',
-                        'namedRoute' => 'tire-my-request-create',
-                        'fontAwesomeIcon' => 'fas fa-plus-circle',
-                        'permission' => '',
-                    ]);
-                    $tireMenu->addItem($newRequest);
-                }
-
-            }
-
-            if ($canInspectRequests) {
-                $inspectionQueue = new MenuItem([
-                    'title' => 'Inspection Queue',
-                    'namedRoute' => 'tire-inspection-queue',
-                    'fontAwesomeIcon' => 'fas fa-clipboard-check',
-                    'permission' => '',
-                ]);
-                $tireMenu->addItem($inspectionQueue);
             }
         }
 

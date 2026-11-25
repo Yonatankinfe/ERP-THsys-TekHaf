@@ -482,8 +482,8 @@ class TireAssignmentService
         }
 
         $builder = $this->db->table('tires t')
-            ->select('t.id, t.hash_id, t.serial_no, t.barcode, t.condition_status, t.lifecycle_status, t.long_storage_flag, COALESCE(t.tire_specification_id, t.tire_type_id) AS tire_specification_id, ts.tire_size, ts.ply_rating, ts.pattern, tb.brand_name')
-            ->join('tire_specifications ts', 'ts.id = COALESCE(t.tire_specification_id, t.tire_type_id)', 'inner')
+            ->select('t.id, t.hash_id, t.serial_no, t.barcode, t.condition_status, t.lifecycle_status, t.long_storage_flag, t.tire_type_id, ts.tire_size, ts.ply_rating, ts.pattern, tb.brand_name')
+            ->join('tire_specifications ts', 'ts.id = t.tire_type_id', 'inner')
             ->join('tire_brands tb', 'tb.id = t.tire_brand_id', 'inner')
             ->join('items i', 'i.id = ts.item_id', 'inner')
             ->join('item_categories ic', 'ic.id = i.category_id', 'left')
@@ -1137,7 +1137,7 @@ class TireAssignmentService
             }
         }
 
-        $specificationId = (int) ($tire->tire_specification_id ?? $tire->tire_type_id ?? 0);
+        $specificationId = (int) ($tire->tire_type_id ?? 0);
         if ($specificationId > 0) {
             $spec = $this->db->table('tire_specifications ts')
                 ->select('ts.is_active AS specification_active, ts.deleted_at AS specification_deleted_at, ts.item_id, tb.is_active AS brand_active, tb.deleted_at AS brand_deleted_at, i.is_in_active AS item_active, i.deleted_at AS item_deleted_at, i.category_type, ic.name AS item_category_name')
@@ -1194,7 +1194,7 @@ class TireAssignmentService
     private function validateAxleSuitability(object $tire, object $position): array
     {
         if ($position->asset_type === 'spare') return [];
-        $specificationId = (int) ($tire->tire_specification_id ?? $tire->tire_type_id ?? 0);
+        $specificationId = (int) ($tire->tire_type_id ?? 0);
         if ($specificationId <= 0 || ! $this->db->fieldExists('suitable_axle_types', 'tire_specifications')) return [];
         $specification = $this->db->table('tire_specifications')->select('suitable_axle_types')->where('id', $specificationId)->get()->getRow();
         $allowed = array_filter(array_map('trim', explode(',', strtolower((string) ($specification->suitable_axle_types ?? '')))));
@@ -1222,14 +1222,14 @@ class TireAssignmentService
             ->select('tp.position_code, t.serial_no, ts.tire_size, ts.ply_rating, ts.pattern, ts.tube_type, tb.id AS brand_id')
             ->join('tire_positions tp', 'tp.id = ta.position_id', 'inner')
             ->join('tires t', 't.id = ta.tire_id', 'inner')
-            ->join('tire_specifications ts', 'ts.id = COALESCE(t.tire_specification_id, t.tire_type_id)', 'left')
+            ->join('tire_specifications ts', 'ts.id = t.tire_type_id', 'left')
             ->join('tire_brands tb', 'tb.id = t.tire_brand_id', 'left')
             ->where('ta.vehicle_id', $vehicleId)
             ->where('ta.status', 'ACTIVE')
             ->where('ta.deleted_at', null)
             ->where('ta.tire_id !=', $tire->id)
             ->get()->getResult();
-        $specificationId = (int) ($tire->tire_specification_id ?? $tire->tire_type_id ?? 0);
+        $specificationId = (int) ($tire->tire_type_id ?? 0);
         $newSpec = $this->db->table('tire_specifications')->where('id', $specificationId)->get()->getRow();
         $newBrand = (int) ($tire->tire_brand_id ?? 0);
 
@@ -1292,7 +1292,7 @@ class TireAssignmentService
             ->select('ta.position_id, tp.position_code, ts.tire_size, ts.ply_rating, ts.pattern, t.tire_brand_id')
             ->join('tire_positions tp', 'tp.id = ta.position_id', 'inner')
             ->join('tires t', 't.id = ta.tire_id', 'inner')
-            ->join('tire_specifications ts', 'ts.id = COALESCE(t.tire_specification_id, t.tire_type_id)', 'left')
+            ->join('tire_specifications ts', 'ts.id = t.tire_type_id', 'left')
             ->where('ta.vehicle_id', $vehicleId)->where('ta.status', 'ACTIVE')->where('ta.deleted_at', null)
             ->get()->getResult();
 
@@ -1512,7 +1512,7 @@ class TireAssignmentService
         $builder = $this->db->table('tire_assignments ta')
             ->select('ta.*, t.hash_id AS tire_hash_id, t.serial_no, t.barcode, t.condition_status, t.lifecycle_status, t.total_life_km, t.latest_tread_depth, t.latest_pressure_bar, t.long_storage_flag, ts.tire_size, ts.ply_rating, ts.pattern, ts.tube_type, ts.standard_pressure, tb.brand_name, v.hash_id AS vehicle_hash_id, v.plate_number, v.brand AS vehicle_brand, v.model AS vehicle_model, v.vehicle_type, v.current_odometer, tp.position_code, tp.axle_type, tp.side')
             ->join('tires t', 't.id = ta.tire_id', 'inner')
-            ->join('tire_specifications ts', 'ts.id = COALESCE(t.tire_specification_id, t.tire_type_id)', 'left')
+            ->join('tire_specifications ts', 'ts.id = t.tire_type_id', 'left')
             ->join('tire_brands tb', 'tb.id = t.tire_brand_id', 'left')
             ->join('vehicles v', 'v.id = ta.vehicle_id', 'left')
             ->join('tire_positions tp', 'tp.id = ta.position_id', 'left')
