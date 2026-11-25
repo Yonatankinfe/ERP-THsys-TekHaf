@@ -124,7 +124,7 @@ final class TireInspectionService
         $inspection = $this->findByHash($hashId);
         if ($inspection === null) return $this->failure('Inspection was not found.');
         if (! in_array((string) $inspection->status, [InspectionStatus::DRAFT, InspectionStatus::RETURNED], true)) return $this->failure('Only draft or returned inspections can be edited.');
-        if ((int) $inspection->inspector_user_id !== $userId) return $this->failure('Only the assigned inspector can edit this inspection.');
+        if ((int) $inspection->inspector_user_id !== $userId && ! $this->userCanApprove($userId)) return $this->failure('Only your own draft inspections can be edited.');
 
         $values = $this->inputValues($inspection, $data);
         $errors = array_merge($this->validateMeasurementInput($data), $this->validateDraftMeasurements($values));
@@ -148,8 +148,11 @@ final class TireInspectionService
         $this->db->transBegin();
         try {
             $locked = $this->lockInspection((int) $inspection->id);
-            if (! in_array((string) $locked->status, [InspectionStatus::DRAFT, InspectionStatus::RETURNED], true) || (int) $locked->inspector_user_id !== $userId) {
+            if (! in_array((string) $locked->status, [InspectionStatus::DRAFT, InspectionStatus::RETURNED], true)) {
                 throw new RuntimeException('Only draft or returned inspections can be edited.');
+            }
+            if ((int) $locked->inspector_user_id !== $userId && ! $this->userCanApprove($userId)) {
+                throw new RuntimeException('Only your own draft inspections can be edited.');
             }
             $draftSnapshot = (string) $locked->status === InspectionStatus::DRAFT
                 ? array_merge($history, $this->policyFields($policy))
@@ -186,7 +189,7 @@ final class TireInspectionService
             if (! in_array((string) $inspection->status, [InspectionStatus::DRAFT, InspectionStatus::RETURNED], true)) {
                 throw new RuntimeException('Only draft or returned inspections can be submitted.');
             }
-            if ((int) $inspection->inspector_user_id !== $userId) throw new RuntimeException('Only the assigned inspector can submit this inspection.');
+            if ((int) $inspection->inspector_user_id !== $userId && ! $this->userCanApprove($userId)) throw new RuntimeException('Only your own draft inspections can be submitted.');
 
             $others = $this->db->table('tire_inspections')->where('request_id', (int) $request->id)->where('id !=', (int) $inspection->id)->whereIn('status', InspectionStatus::OPEN)->where('deleted_at', null)->countAllResults();
             if ($others > 0) throw new RuntimeException('An inspection is already in progress for this request by another inspector.');
@@ -1027,6 +1030,16 @@ final class TireInspectionService
     {
         try { $user = auth()->user(); return $user !== null && (int) $user->id === $userId && $user->can('tire.inspection.override'); }
         catch (Throwable) { return false; }
+    }
+
+    private function userCanApprove(int $userId): bool
+    {
+        try {
+            $user = auth()->user();
+            return $user !== null && (int) $user->id === $userId && $user->can(ReviewPermissions::APPROVE);
+        } catch (Throwable) {
+            return false;
+        }
     }
 
     private function assertPermission(int $userId, string $permission): void

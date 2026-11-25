@@ -96,7 +96,7 @@ final class TireInspectionController extends AdminController
         $hash = trim((string) $this->request->getPost('inspection_hash'));
         $inspection = $this->inspections->findByHash($hash);
         if ($inspection === null) return $this->notFound();
-        if ((int) $inspection->inspector_user_id !== $this->userId()) return $this->denied();
+        if ((int) $inspection->inspector_user_id !== $this->userId() && ! $this->allowed(P::APPROVE)) return $this->denied();
         [$photos, $photoError] = $this->movePhotos();
         if ($photoError !== null) return redirect()->back()->withInput()->with('error', $photoError);
         $result = $this->inspections->saveDraft($hash, $this->userId(), $this->postData($photos));
@@ -113,7 +113,7 @@ final class TireInspectionController extends AdminController
         $inspection = $this->inspections->findByHash($hash);
         if ($inspection === null) return $this->notFound();
         if (! in_array((string) $inspection->status, [S::DRAFT, S::RETURNED], true)) return redirect()->to(site_url(ADMIN_AREA . '/tires/inspections/' . rawurlencode($hash)))->with('error', 'Only draft or returned inspections can be edited.');
-        if ((int) $inspection->inspector_user_id !== $this->userId()) return $this->denied();
+        if ((int) $inspection->inspector_user_id !== $this->userId() && ! $this->allowed(P::APPROVE)) return $this->denied();
         return $this->renderForm($inspection, true);
     }
 
@@ -148,7 +148,7 @@ final class TireInspectionController extends AdminController
         if (! $this->allowed(P::VIEW)) return $this->denied();
         $inspection = $this->inspections->findByHash($hash);
         if ($inspection === null) return $this->notFound();
-        if ((string) $inspection->status === S::DRAFT && (int) $inspection->inspector_user_id !== $this->userId()) return $this->denied();
+        if ((string) $inspection->status === S::DRAFT && (int) $inspection->inspector_user_id !== $this->userId() && ! $this->allowed(P::APPROVE)) return $this->denied();
         $ownerOnly = $this->allowed(P::CREATE) && ! $this->allowed(P::APPROVE) && ! $this->allowed(P::REJECT);
         if ($ownerOnly && (int) $inspection->inspector_user_id !== $this->userId()) return $this->denied();
         $user = auth()->user();
@@ -158,7 +158,8 @@ final class TireInspectionController extends AdminController
         return $this->render('App\\Modules\\Tire\\Views\\inspection\\detail', [
             'inspection' => $inspection,
             'reviewOptions' => $reviewOptions,
-            'canEdit' => $this->allowed(P::CREATE) && in_array((string) $inspection->status, [S::DRAFT, S::RETURNED], true) && (int) $inspection->inspector_user_id === $this->userId(),
+            'canEdit' => $this->allowed(P::CREATE) && in_array((string) $inspection->status, [S::DRAFT, S::RETURNED], true)
+                && ((int) $inspection->inspector_user_id === $this->userId() || $this->allowed(P::APPROVE)),
             'canApprove' => $this->allowed(P::APPROVE) && (string) $inspection->status === S::SUBMITTED,
             'canReject' => $this->allowed(P::REJECT) && (string) $inspection->status === S::SUBMITTED,
             'actorName' => trim((string) ($user->first_name ?? '') . ' ' . (string) ($user->last_name ?? '')) ?: ($user->username ?? '—'),
@@ -214,7 +215,7 @@ final class TireInspectionController extends AdminController
         if ($photo === null) return $this->notFound();
         $photoInspection = $this->inspections->findById((int) $photo->inspection_id);
         if ($photoInspection === null) return $this->notFound();
-        if ((string) $photoInspection->status === S::DRAFT && (int) $photoInspection->inspector_user_id !== $this->userId()) return $this->denied();
+        if ((string) $photoInspection->status === S::DRAFT && (int) $photoInspection->inspector_user_id !== $this->userId() && ! $this->allowed(P::APPROVE)) return $this->denied();
         if ($this->allowed(P::CREATE) && ! $this->allowed(P::APPROVE) && ! $this->allowed(P::REJECT)) {
             if ((int) $photoInspection->inspector_user_id !== $this->userId()) return $this->denied();
         }

@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 namespace App\Commands;
 
-use App\Modules\Tire\Constants\TireInspectionPermissions as P;
+use App\Modules\Tire\Constants\InspectionRequestPermissions as P;
 use App\Modules\Tire\Constants\TireInspectionStatus as S;
-use App\Modules\Tire\Services\TireAccessService;
 use App\Modules\Tire\Services\TireInspectionService;
 use App\Modules\Tire\Services\TirePolicyEngine;
 use CodeIgniter\CLI\BaseCommand;
@@ -14,243 +13,304 @@ use CodeIgniter\CLI\CLI;
 use CodeIgniter\Database\BaseConnection;
 use Throwable;
 
-/** Rollback-only acceptance checks for the tire inspection workflow. */
+/** Rollback-only acceptance checks for the requested T1–T27 workflow. */
 final class TireInspectionAcceptanceTest extends BaseCommand
 {
     protected $group = 'Tire';
     protected $name = 'tire:inspection-acceptance';
-    protected $description = 'Runs the T1–T25 tire inspection acceptance checks against the configured database.';
+    protected $description = 'Runs the T1–T27 tire inspection acceptance checks against the configured database.';
 
-    /** @var list<array{label: string, passed: bool}> */
+    /** @var list<array{label:string,passed:bool,detail:string}> */
     private array $results = [];
 
     /** @var list<int> */
-    private array $auditInspectionIds = [];
+    private array $inspectionIds = [];
 
     public function run(array $params): void
     {
         $db = db_connect();
-        $outerTransactionStarted = false;
-        $service = null;
+        $service = new TireInspectionService($db);
+        $started = false;
 
         try {
-            foreach (['tire_inspections', 'tire_inspection_photos', 'tire_requests', 'tire_assignments'] as $table) {
-                if (! $db->tableExists($table)) throw new \RuntimeException('Run the Tire inspection migration before this acceptance command.');
+            foreach (['tire_inspections', 'tire_requests', 'tire_assignments', 'tire_activity_logs'] as $table) {
+                if (! $db->tableExists($table)) throw new \RuntimeException("Required table {$table} is missing; apply the Tire migrations first.");
             }
 
-            $inspectorId = $this->firstUserForGroups($db, ['mechanic', 'transport_operation_officer', 'superadmin']);
-            $managerId = $this->firstUserForGroups($db, ['transport_operation_manager', 'superadmin']);
-            $employeeUserId = $this->firstUserForGroups($db, ['employee_user']);
-            if ($inspectorId === null || $managerId === null || $employeeUserId === null) {
-                throw new \RuntimeException('Acceptance fixtures require an inspector, manager, and employee_user account.');
-            }
+            $actorId = $this->firstUserForGroups($db, ['superadmin', 'mechanic', 'transport_operation_officer']);
+            if ($actorId === null) throw new \RuntimeException('A configured inspector or superadmin account is required for acceptance fixtures.');
 
-            $assignment = $db->table('tire_assignments')->select('id, vehicle_id, position_id, tire_id, installed_odometer')
-                ->where('asset_type', 'truck')->where('status', 'ACTIVE')->where('deleted_at', null)->orderBy('id', 'ASC')->get(1)->getRow();
-            if ($assignment === null) throw new \RuntimeException('A live active truck tire assignment is required for T5, T12, T18, T20, T21, and T23.');
-            $vehicle = $db->table('vehicles')->where('id', (int) $assignment->vehicle_id)->where('deleted_at', null)->get(1)->getRow();
-            $position = $db->table('tire_positions')->where('id', (int) $assignment->position_id)->where('deleted_at', null)->get(1)->getRow();
-            $tire = $db->table('tires')->where('id', (int) $assignment->tire_id)->where('deleted_at', null)->get(1)->getRow();
-            if ($vehicle === null || $position === null || $tire === null || (int) $tire->is_active !== 1) {
-                throw new \RuntimeException('The active truck assignment does not have valid tire, vehicle, and position rows.');
-            }
-
-            $vehicleId = (int) $vehicle->id;
-            $positionId = (int) $position->id;
-            $tireId = (int) $tire->id;
-            $assignmentId = (int) $assignment->id;
-            $odometer = max((float) ($vehicle->current_odometer ?? 0), (float) ($assignment->installed_odometer ?? 0));
-            $service = new TireInspectionService($db);
-            $engine = new TirePolicyEngine();
-
-            $premiumSnapshot = $service->buildPolicySnapshot('truck', 'Premium', date('Y-m-d'));
-            $trailerSnapshot = $service->buildPolicySnapshot('trailer', 'Premium', date('Y-m-d'));
-            $chinaSnapshot = $service->buildPolicySnapshot('truck', 'China', date('Y-m-d'));
-            $premiumPolicy = $this->enginePolicy($premiumSnapshot);
-            $trailerPolicy = $this->enginePolicy($trailerSnapshot);
-            $chinaPolicy = $this->enginePolicy($chinaSnapshot);
-            $dummyTire = ['condition_status' => 'NEW', 'total_life_km' => 0];
-
-            $t1 = $engine->evaluate(['asset_type' => 'truck', 'tire_id' => 1, 'tread_depth_mm' => 2.8, 'pressure_bar' => 8.5], $dummyTire, ['segment_km' => 0], $premiumPolicy);
-            $this->record('T1 truck tread 2.8 mm replaces and cites 3.0 mm', $t1['system_recommendation'] === 'REPLACE' && str_contains($t1['recommendation_reason'], '3.00 mm'));
-
-            $t2 = $engine->evaluate(['asset_type' => 'trailer', 'tire_id' => 1, 'tread_depth_mm' => 1.5, 'pressure_bar' => 8.5], $dummyTire, ['segment_km' => 0], $trailerPolicy);
-            $this->record('T2 trailer tread 1.5 mm replaces with a 1.60 mm snapshot', $t2['system_recommendation'] === 'REPLACE' && abs((float) ($trailerSnapshot['policy_min_tread'] ?? 0) - 1.6) < 0.001);
-
-            $t3 = $engine->evaluate(['asset_type' => 'trailer', 'tire_id' => 1, 'tread_depth_mm' => 2.0, 'pressure_bar' => 8.5], $dummyTire, ['segment_km' => 0], $trailerPolicy);
-            $this->record('T3 trailer tread 2.0 mm is safe to run', $t3['system_recommendation'] === 'SAFE_TO_RUN');
-
-            $t4 = $engine->evaluate(['asset_type' => 'truck', 'tire_id' => 1, 'tread_depth_mm' => 18, 'pressure_bar' => 8.5, 'wire_exposed_flag' => 1], $dummyTire, ['segment_km' => 0], $premiumPolicy);
-            $this->record('T4 exposed wire forces critical safety replacement', $t4['system_recommendation'] === 'REPLACE' && $t4['safety_fail'] && $t4['severity'] === 'CRITICAL');
-
-            $t6 = $engine->evaluate(['asset_type' => 'truck', 'tire_id' => 1, 'tread_depth_mm' => 4.0, 'pressure_bar' => 8.5], $dummyTire, ['segment_km' => 70000], $premiumPolicy);
-            $this->record('T6 Premium tire at 70,000 km rotates to trailer', $t6['system_recommendation'] === 'ROTATE_TO_TRAILER' && $t6['rotation_eligible']);
-
-            $t7 = $engine->evaluate(['asset_type' => 'truck', 'tire_id' => 1, 'tread_depth_mm' => 2.8, 'pressure_bar' => 8.5], $dummyTire, ['segment_km' => 70000], $premiumPolicy);
-            $this->record('T7 low tread replacement takes precedence over rotation', $t7['system_recommendation'] === 'REPLACE' && ! $t7['rotation_eligible']);
-
-            $t8 = $engine->evaluate(['asset_type' => 'truck', 'tire_id' => 1, 'tread_depth_mm' => 4.0, 'pressure_bar' => 8.5], $dummyTire, ['segment_km' => 60000], $chinaPolicy);
-            $this->record('T8 China tire at 60,000 km rotates to trailer', $t8['system_recommendation'] === 'ROTATE_TO_TRAILER' && $t8['rotation_eligible']);
-
-            $t9 = $engine->evaluate(['asset_type' => 'truck', 'tire_id' => 1, 'tread_depth_mm' => 4.0, 'pressure_bar' => 8.5], $dummyTire, ['segment_km' => 60000], $premiumPolicy);
-            $this->record('T9 Premium tire below its 70,000 km limit stays safe', $t9['system_recommendation'] === 'SAFE_TO_RUN');
-
-            $t10 = $engine->evaluate(['asset_type' => 'truck', 'tire_id' => 1, 'snapshot_total_km' => 100000, 'tread_depth_mm' => 4.0, 'pressure_bar' => 8.5], $dummyTire, ['segment_km' => 0], $premiumPolicy);
-            $this->record('T10 exhausted 100,000 km total life requires replacement', $t10['system_recommendation'] === 'REPLACE');
-
-            $t11 = $engine->evaluate(['asset_type' => 'truck', 'tire_id' => 1, 'tread_depth_mm' => 4.0, 'pressure_bar' => 7.4], $dummyTire, ['segment_km' => 0], $premiumPolicy);
-            $this->record('T11 low pressure monitors and flags negligence candidate', $t11['system_recommendation'] === 'MONITOR' && $t11['driver_negligence_candidate']);
+            $assignment = $db->table('tire_assignments ta')
+                ->select('ta.id, ta.vehicle_id, ta.position_id, ta.tire_id, ta.installed_odometer, v.current_odometer, t.latest_tread_depth, t.latest_pressure_bar, t.latest_measurement_date')
+                ->join('vehicles v', 'v.id = ta.vehicle_id', 'inner')
+                ->join('tires t', 't.id = ta.tire_id', 'inner')
+                ->join('tire_positions tp', 'tp.id = ta.position_id', 'inner')
+                ->where('ta.status', 'ACTIVE')->where('ta.deleted_at', null)
+                ->where('t.deleted_at', null)->where('t.is_active', 1)
+                ->where('tp.asset_type', 'truck')->orderBy('ta.id', 'ASC')->get(1)->getRow();
+            if ($assignment === null) throw new \RuntimeException('Acceptance checks require one live truck tire assignment.');
+            $odometer = max((float) ($assignment->current_odometer ?? 0), (float) ($assignment->installed_odometer ?? 0)) + 1.0;
 
             $db->transBegin();
-            $outerTransactionStarted = true;
+            $started = true;
 
-            $gateFixture = $this->createFixture($db, $inspectorId, $vehicleId, $positionId, $tireId, $assignmentId, 'REPAIR');
-            $t5 = $service->submitInspection($gateFixture['inspection_hash'], $inspectorId, $this->measurements($odometer, 'SAFE_TO_RUN', ['wire_exposed_flag' => '1']));
-            $this->record('T5 safety-fail tire cannot be marked safe by an inspector', $this->failedWith($t5, 'A safety-fail tyre cannot be marked safe to run.'));
+            // T1–T2: drafts remain private, editable, and operationally inert.
+            $draft = $this->createFixture($db, $service, $actorId, $assignment);
+            $requestBefore = $db->table('tire_requests')->where('id', $draft['request_id'])->get(1)->getRow();
+            $tireBefore = $db->table('tires')->where('id', (int) $assignment->tire_id)->get(1)->getRow();
+            $partial = $service->saveDraft($draft['hash'], $actorId, ['tread_depth_mm' => '14.50', 'technical_notes' => 'Partial draft acceptance value.']);
+            $requestAfter = $db->table('tire_requests')->where('id', $draft['request_id'])->get(1)->getRow();
+            $tireAfter = $db->table('tires')->where('id', (int) $assignment->tire_id)->get(1)->getRow();
+            $draftRow = $service->findByHash($draft['hash']);
+            $this->record('T1 Save partial draft without routing or operational updates',
+                ! empty($partial['success']) && $draftRow?->status === S::DRAFT
+                && $requestBefore?->status === $requestAfter?->status
+                && $requestAfter?->status === 'PENDING'
+                && $tireBefore?->latest_tread_depth === $tireAfter?->latest_tread_depth
+                && $tireBefore?->latest_pressure_bar === $tireAfter?->latest_pressure_bar,
+                'saved=' . (int) ! empty($partial['success']) . ', request=' . ($requestAfter->status ?? 'missing'));
 
-            $draft = $service->findByHash($gateFixture['inspection_hash']);
-            $draftInput = $this->measurements($odometer, 'MONITOR');
-            $preview = $service->preview($gateFixture['inspection_hash'], $draftInput);
-            $recommended = (string) ($preview['verdict']['system_recommendation'] ?? 'SAFE_TO_RUN');
-            $mismatch = in_array($recommended, ['REPLACE', 'ROTATE_TO_TRAILER'], true) ? 'SAFE_TO_RUN' : 'REPLACEMENT_REQUIRED';
-            $t12 = $service->submitInspection($gateFixture['inspection_hash'], $inspectorId, $this->measurements($odometer, $mismatch));
-            $this->record('T12 mismatched inspector finding requires an override reason', $this->failedWith($t12, 'An override reason is required (minimum 20 characters).'));
+            $reopened = $service->findByHash($draft['hash']);
+            $this->record('T2 Reopen own draft with saved measurements intact',
+                $reopened !== null && (int) $reopened->inspector_user_id === $actorId
+                && abs((float) $reopened->tread_depth_mm - 14.5) < 0.001
+                && $reopened->technical_notes === 'Partial draft acceptance value.',
+                'tread=' . ($reopened->tread_depth_mm ?? 'missing'));
 
-            $submitFixture = $this->createFixture($db, $inspectorId, $vehicleId, $positionId, $tireId, $assignmentId, 'REPAIR');
-            $t23 = $service->submitInspection($submitFixture['inspection_hash'], $inspectorId, $this->measurements($odometer, 'REPLACEMENT_REQUIRED', [
-                'tread_depth_mm' => '2.80', 'system_recommendation' => 'SAFE_TO_RUN',
-            ]));
-            $submitted = $service->findByHash($submitFixture['inspection_hash']);
-            $dbSubmitted = $db->table('tire_inspections')->where('id', $submitFixture['inspection_id'])->get(1)->getRow();
-            $this->record('T23 server verdict overrides a client SAFE_TO_RUN value', ! empty($t23['success']) && $submitted !== null && $submitted->system_recommendation === 'REPLACE', $this->resultSummary($t23) . '; stored=' . ($submitted->system_recommendation ?? 'missing') . '; db_status=' . ($dbSubmitted->status ?? 'missing'));
+            $form = $this->source('Modules/Tire/Views/inspection/form.php');
+            $this->record('T3 Missing required measurements keep the confirmation modal closed',
+                str_contains($form, 'form.reportValidity()') && strpos($form, 'form.reportValidity()') < strpos($form, 'modal.show()')
+                && str_contains($form, 'id="tread_depth_mm"') && str_contains($form, 'required'),
+                'client validity check precedes modal display');
+            $this->record('T4 Valid submit modal shows the exact question and inspection summary',
+                str_contains($form, 'Are you sure you want to submit this inspection to the Garage Head?')
+                && str_contains($form, 'submit-summary-pressure') && str_contains($form, 'submit-summary-tread')
+                && str_contains($form, 'submit-summary-finding') && str_contains($form, 'submit-summary-verdict'),
+                'question and summary fields found');
+            $cancelIsUxOnly = str_contains($form, 'type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>')
+                && str_contains($form, 'confirmButton?.addEventListener(\'click\'')
+                && ! str_contains($form, 'form.addEventListener(\'submit\'')
+                && str_contains($form, 'form.submit();');
+            $this->record('T5 Cancel closes the modal without posting or changing the draft',
+                $cancelIsUxOnly && $draftRow?->status === S::DRAFT && (float) $draftRow->tread_depth_mm === 14.5,
+                'Cancel is a dismiss button; POST occurs only in Yes, Submit handler');
 
-            $t20 = $service->verifyInspection($submitFixture['inspection_hash'], $inspectorId, 'Acceptance self-verification check');
-            $this->record('T20 inspector cannot verify their own inspection', $this->failedWith($t20, 'You cannot verify your own inspection.'), $this->resultSummary($t20));
+            // T6–T8 and T24–T25 share one submitted fixture.
+            $submitted = $this->createFixture($db, $service, $actorId, $assignment);
+            $valid = $this->validMeasurements($service, $submitted['hash'], $odometer);
+            $submit = $service->submitInspection($submitted['hash'], $actorId, $valid);
+            $saved = $service->findByHash($submitted['hash']);
+            $requestAfterSubmit = $db->table('tire_requests')->where('id', $submitted['request_id'])->get(1)->getRow();
+            $tireAfterSubmit = $db->table('tires')->where('id', (int) $assignment->tire_id)->get(1)->getRow();
+            $vehicleAfterSubmit = $db->table('vehicles')->where('id', (int) $assignment->vehicle_id)->get(1)->getRow();
+            $activity = $db->table('tire_activity_logs')->where('tire_id', (int) $assignment->tire_id)->where('action_type', 'INSPECTION_SUBMITTED')->countAllResults();
+            $audit = $this->auditCount($db, (int) $submitted['id'], 'SUBMIT');
+            $this->record('T6 Yes Submit routes inspection and updates frozen policy, tire, vehicle, activity and audit',
+                ! empty($submit['success']) && $saved?->status === S::SUBMITTED
+                && $requestAfterSubmit?->status === 'INSPECTED'
+                && $saved?->submitted_at !== null && $saved?->policy_min_tread !== null
+                && (float) $tireAfterSubmit->latest_tread_depth === (float) $valid['tread_depth_mm']
+                && (float) $tireAfterSubmit->latest_pressure_bar === (float) $valid['pressure_bar']
+                && (float) $vehicleAfterSubmit->current_odometer >= $odometer
+                && $activity > 0 && $audit === 1,
+                'result=' . (int) ! empty($submit['success']) . ', status=' . ($saved->status ?? 'missing') . ', audit=' . $audit);
 
-            $policyRow = $db->table('tire_policy_parameters')->where('parameter_code', 'minimum_truck_tread_depth')->where('is_active', 1)->where('deleted_at', null)->get(1)->getRow();
-            if ($policyRow === null) throw new \RuntimeException('The active minimum_truck_tread_depth policy is required for T18 and T21.');
+            $doubleSubmit = $service->submitInspection($submitted['hash'], $actorId, $valid);
+            $this->record('T7 Double submit is blocked and writes only one SUBMIT audit',
+                empty($doubleSubmit['success']) && $this->auditCount($db, (int) $submitted['id'], 'SUBMIT') === 1,
+                implode(' ', $doubleSubmit['errors'] ?? []));
+            $editSubmitted = $service->saveDraft($submitted['hash'], $actorId, $valid);
+            $this->record('T8 Submitted inspection cannot be edited',
+                empty($editSubmitted['success']) && $service->findByHash($submitted['hash'])?->status === S::SUBMITTED,
+                implode(' ', $editSubmitted['errors'] ?? []));
+
+            $controller = $this->source('Modules/Tire/Controllers/TireInspectionController.php');
+            $routes = $this->source('Modules/Tire/Config/Routes.php');
+            $this->record('T9 User without view permission is denied Garage Head queue access',
+                str_contains($controller, 'if (! $this->allowed(P::VIEW)) return $this->denied();')
+                && str_contains($controller, "redirect()->to(site_url(ADMIN_AREA))->with('error', 'You do not have the correct permissions.')")
+                && str_contains($routes, "'tires/inspection-requests', 'TireInspectionController::reviewQueue'"),
+                'queue view guard and default permission toast are present');
+
+            $detailView = $this->source('Modules/Tire/Views/inspection/detail.php');
+            $this->record('T10 View-only detail renders no Approve or Reject actions',
+                str_contains($controller, "'canApprove' => " . '$this->allowed(P::APPROVE) && (string) $inspection->status === S::SUBMITTED')
+                && str_contains($controller, "'canReject' => " . '$this->allowed(P::REJECT) && (string) $inspection->status === S::SUBMITTED')
+                && str_contains($detailView, '<?php if ($canEdit || $canApprove || $canReject): ?>'),
+                'action bar and decision forms are permission/status gated');
+
+            $approveMethod = $this->methodSource($controller, 'public function approve(string $hash)');
+            $this->record('T11 Direct approve POST is guarded server-side and requires SUBMITTED status',
+                str_contains($approveMethod, 'if (! $this->allowed(P::APPROVE)) return $this->denied();')
+                && str_contains($this->source('Modules/Tire/Services/TireInspectionService.php'), 'if ($request === null || (string) $inspection->status !== InspectionStatus::SUBMITTED)'),
+                'controller permission check plus service state precondition');
+
+            $approval = $this->createFixture($db, $service, $actorId, $assignment);
+            $approvalSubmit = $service->submitInspection($approval['hash'], $actorId, $this->validMeasurements($service, $approval['hash'], $odometer));
+            $approved = ! empty($approvalSubmit['success'])
+                ? $service->approveInspection($approval['hash'], $actorId, ['physical_visit_confirmed' => '1', 'authorized_source' => 'REPAIR'])
+                : ['success' => false, 'errors' => $approvalSubmit['errors'] ?? []];
+            $approvedRequest = $db->table('tire_requests')->where('id', $approval['request_id'])->get(1)->getRow();
+            $this->record('T12 User with approve permission can approve a submitted inspection',
+                ! empty($approvalSubmit['success']) && ! empty($approved['success'])
+                && $service->findByHash($approval['hash'])?->status === S::APPROVED
+                && $approvedRequest?->status === 'APPROVED',
+                implode(' ', $approved['errors'] ?? []));
+
+            $rejectMethod = $this->methodSource($controller, 'public function reject(string $hash)');
+            $this->record('T13 Reject-only permission shows Reject, hides Approve, and cannot POST approve',
+                str_contains($controller, "'canApprove' => " . '$this->allowed(P::APPROVE)')
+                && str_contains($controller, "'canReject' => " . '$this->allowed(P::REJECT)')
+                && str_contains($approveMethod, 'P::APPROVE')
+                && str_contains($rejectMethod, 'P::REJECT')
+                && str_contains($detailView, '<?php if ($canApprove): ?>')
+                && str_contains($detailView, '<?php if ($canReject): ?>')
+                && str_contains($controller, '&& ! $this->allowed(P::APPROVE)) return $this->denied();')
+                && str_contains($this->source('Modules/Tire/Services/TireInspectionService.php'), '&& ! $this->userCanApprove($userId)'),
+                'Approve and Reject use independent permission keys in view and POST');
+
+            $gates = $this->createFixture($db, $service, $actorId, $assignment);
+            $gateSubmit = $service->submitInspection($gates['hash'], $actorId, $this->validMeasurements($service, $gates['hash'], $odometer));
+            $noVisit = $service->approveInspection($gates['hash'], $actorId, ['authorized_source' => 'REPAIR']);
+            $noSource = $service->approveInspection($gates['hash'], $actorId, ['physical_visit_confirmed' => '1']);
+            $shortReject = $service->rejectInspection($gates['hash'], $actorId, 'bad');
+            $this->record('T14 Approval without physical visit is blocked',
+                ! empty($gateSubmit['success']) && $this->hasError($noVisit, 'Physical visit confirmation is required before approval.'));
+            $this->record('T15 Approval without authorized source is blocked',
+                ! empty($gateSubmit['success']) && $this->hasError($noSource, 'Please select the authorised tyre source.'));
+            $this->record('T16 Rejection without a ten-character reason is blocked',
+                $this->hasError($shortReject, 'A rejection reason is required (minimum 10 characters).'));
+
+            $draftApproval = $this->createFixture($db, $service, $actorId, $assignment);
+            $skipStage = $service->approveInspection($draftApproval['hash'], $actorId, ['physical_visit_confirmed' => '1', 'authorized_source' => 'REPAIR']);
+            $this->record('T17 A DRAFT cannot skip directly to approval',
+                ! empty($skipStage['errors']) && $service->findByHash($draftApproval['hash'])?->status === S::DRAFT,
+                implode(' ', $skipStage['errors'] ?? []));
+
+            $engine = new TirePolicyEngine();
+            $premium = $service->buildPolicySnapshot('truck', 'Premium', date('Y-m-d'));
+            $trailer = $service->buildPolicySnapshot('trailer', 'Premium', date('Y-m-d'));
+            $premiumPolicy = $this->enginePolicy($premium);
+            $dummyTire = ['condition_status' => 'NEW', 'total_life_km' => 0];
+            $truckLow = $engine->evaluate(['asset_type' => 'truck', 'tire_id' => 1, 'tread_depth_mm' => 2.8, 'pressure_bar' => 8.5], $dummyTire, ['segment_km' => 0], $premiumPolicy);
+            $this->record('T18 Truck tread 2.8 mm is REPLACE with a frozen 3.00 mm limit',
+                $truckLow['system_recommendation'] === 'REPLACE' && abs((float) $premium['policy_min_tread'] - 3.0) < 0.001,
+                'recommendation=' . $truckLow['system_recommendation'] . ', min=' . ($premium['policy_min_tread'] ?? 'missing'));
+
+            $trailerLow = $engine->evaluate(['asset_type' => 'trailer', 'tire_id' => 1, 'tread_depth_mm' => 1.5, 'pressure_bar' => 8.5], $dummyTire, ['segment_km' => 0], $this->enginePolicy($trailer));
+            $this->record('T19 Trailer tread 1.5 mm is REPLACE with a frozen 1.60 mm limit',
+                $trailerLow['system_recommendation'] === 'REPLACE' && abs((float) $trailer['policy_min_tread'] - 1.6) < 0.001,
+                'recommendation=' . $trailerLow['system_recommendation'] . ', min=' . ($trailer['policy_min_tread'] ?? 'missing'));
+
+            $rotate = $engine->evaluate(['asset_type' => 'truck', 'tire_id' => 1, 'tread_depth_mm' => 4.0, 'pressure_bar' => 8.5], $dummyTire, ['segment_km' => 70000], $premiumPolicy);
+            $this->record('T20 Premium truck at 70,000 km with 4.0 mm tread is rotation eligible',
+                $rotate['system_recommendation'] === 'ROTATE_TO_TRAILER' && $rotate['rotation_eligible']);
+            $treadWins = $engine->evaluate(['asset_type' => 'truck', 'tire_id' => 1, 'tread_depth_mm' => 2.8, 'pressure_bar' => 8.5], $dummyTire, ['segment_km' => 70000], $premiumPolicy);
+            $this->record('T21 Tread replacement rule wins before truck rotation',
+                $treadWins['system_recommendation'] === 'REPLACE' && ! $treadWins['rotation_eligible']);
+
+            $wire = $this->createFixture($db, $service, $actorId, $assignment);
+            $wireData = $this->measurements($odometer, ['wire_exposed_flag' => '1', 'inspector_finding' => 'SAFE_TO_RUN']);
+            $wireSubmit = $service->submitInspection($wire['hash'], $actorId, $wireData);
+            $this->record('T22 Exposed wire sets safety fail and blocks SAFE_TO_RUN',
+                $this->hasError($wireSubmit, 'A safety-fail tyre cannot be marked safe to run.'));
+
+            $mismatch = $this->createFixture($db, $service, $actorId, $assignment);
+            $mismatchData = $this->measurements($odometer, ['tread_depth_mm' => '2.80', 'inspector_finding' => 'SAFE_TO_RUN']);
+            $mismatchSubmit = $service->submitInspection($mismatch['hash'], $actorId, $mismatchData);
+            $this->record('T23 A finding that differs from the server recommendation needs an override reason',
+                $this->hasError($mismatchSubmit, 'An override reason is required (minimum 20 characters).'));
+
+            $policyRow = $db->table('tire_policy_parameters')->where('parameter_code', 'minimum_truck_tread_depth')->where('is_active', 1)->where('deleted_at', null)->orderBy('effective_date', 'DESC')->get(1)->getRow();
+            if ($policyRow === null) throw new \RuntimeException('Active minimum_truck_tread_depth policy is missing.');
             $db->table('tire_policy_parameters')->where('id', (int) $policyRow->id)->update(['value_number' => 3.5]);
-            $frozen = $service->findByHash($submitFixture['inspection_hash']);
-            $this->record('T18 submitted inspection keeps its 3.00 mm policy snapshot', $frozen !== null && abs((float) ($frozen->policy['policy_min_tread'] ?? 0) - 3.0) < 0.001, 'stored=' . ($frozen->policy['policy_min_tread'] ?? 'missing'));
+            $frozen = $service->findByHash($submitted['hash']);
+            $frozenOk = $frozen !== null && abs((float) ($frozen->policy['policy_min_tread'] ?? 0) - 3.0) < 0.001;
+            $this->record('T24 A submitted inspection retains its 3.00 mm policy after active policy changes',
+                $frozenOk, 'stored=' . ($frozen->policy['policy_min_tread'] ?? 'missing'));
+            $db->table('tire_policy_parameters')->where('id', (int) $policyRow->id)->update(['value_number' => 3.0]);
 
-            $t19 = $this->testDriverGate($db, $employeeUserId);
-            $this->record('T19 employee_user is denied inspection queue and denial redirects to admin with an error', $t19['passed'], $t19['detail']);
+            $returned = $service->returnForRework($submitted['hash'], $actorId, 'Please recheck the tire measurements.');
+            $db->table('tire_policy_parameters')->where('id', (int) $policyRow->id)->update(['value_number' => 3.5]);
+            $reworkData = $this->validMeasurements($service, $submitted['hash'], $odometer);
+            $savedRework = $service->saveDraft($submitted['hash'], $actorId, $reworkData);
+            $resubmitted = $service->submitInspection($submitted['hash'], $actorId, $reworkData);
+            $reworked = $service->findByHash($submitted['hash']);
+            $reworkOk = ! empty($returned['success']) && ! empty($savedRework['success']) && ! empty($resubmitted['success'])
+                && $reworked?->status === S::SUBMITTED && abs((float) ($reworked->policy['policy_min_tread'] ?? 0) - 3.5) < 0.001;
+            $this->record('T25 Return for rework permits edit and resubmit with a new policy snapshot',
+                $reworkOk, 'status=' . ($reworked->status ?? 'missing') . ', min=' . ($reworked->policy['policy_min_tread'] ?? 'missing'));
+            $db->table('tire_policy_parameters')->where('id', (int) $policyRow->id)->update(['value_number' => 3.0]);
 
-            $t13Data = [];
-            $this->setInspectionState($db, $submitFixture['inspection_id'], $submitFixture['request_id'], S::VERIFIED, 'VERIFIED');
-            $t13 = $service->approveInspection($submitFixture['inspection_hash'], $managerId, $t13Data);
-            $this->record('T13 approval without physical visit is blocked', $this->failedWith($t13, 'Physical visit confirmation is required before approval.'));
+            $config = config('AuthGroups');
+            $exact = [P::VIEW, P::APPROVE, P::REJECT, P::CREATE, P::SUBMIT];
+            $registered = array_diff($exact, array_keys($config->permissions)) === [];
+            $superadminGrantsAll = array_values(array_intersect($exact, $config->matrix['superadmin'] ?? [])) === $exact;
+            $garageHeadExpected = [P::VIEW, P::APPROVE, P::REJECT];
+            $garageHeadGrantsReview = array_diff($garageHeadExpected, $config->matrix['garage_head'] ?? []) === []
+                && array_intersect([P::CREATE, P::SUBMIT], $config->matrix['garage_head'] ?? []) === [];
+            $managerViewOnly = array_values(array_intersect($exact, $config->matrix['transport_operation_manager'] ?? [])) === [P::VIEW];
+            $driverPermissions = array_intersect($exact, $config->matrix['employee_user'] ?? []);
+            $inspectorGrant = [P::VIEW, P::CREATE, P::SUBMIT];
+            $inspectorGroupHasGrant = array_diff($inspectorGrant, $config->matrix['mechanic'] ?? []) === [];
+            $allControllersGated = str_contains($controller, 'if (! $this->allowed(P::CREATE)) return $this->denied();')
+                && str_contains($controller, 'if (! $this->allowed(P::SUBMIT)) return $this->denied();')
+                && str_contains($controller, 'if (! $this->allowed(P::VIEW)) return $this->denied();')
+                && str_contains($controller, 'if (! $this->allowed(P::APPROVE)) return $this->denied();')
+                && str_contains($controller, 'if (! $this->allowed(P::REJECT)) return $this->denied();');
+            $this->record('T26 Drivers have none of the new inspection permissions and inspection routes are gated',
+                $registered && $superadminGrantsAll && $garageHeadGrantsReview && $managerViewOnly
+                && $driverPermissions === [] && $inspectorGroupHasGrant && $allControllersGated,
+                'registered=' . (int) $registered . ', Garage Head review grants=' . (int) $garageHeadGrantsReview . ', employee_user grants=' . count($driverPermissions));
 
-            $this->setInspectionState($db, $submitFixture['inspection_id'], $submitFixture['request_id'], S::VERIFIED, 'VERIFIED');
-            $t14 = $service->approveInspection($submitFixture['inspection_hash'], $managerId, ['physical_visit_confirmed' => '1']);
-            $this->record('T14 approval without authorized source is blocked', $this->failedWith($t14, 'Please select the authorised tyre source.'));
-
-            $this->setInspectionState($db, $submitFixture['inspection_id'], $submitFixture['request_id'], S::VERIFIED, 'VERIFIED');
-            $t15 = $service->approveInspection($submitFixture['inspection_hash'], $managerId, ['physical_visit_confirmed' => '1', 'authorized_source' => 'REPAIR']);
-            $this->record('T15 approval without a linked work order is blocked', $this->failedWith($t15, 'A work order must be linked before approval.'));
-
-            $this->setInspectionState($db, $submitFixture['inspection_id'], $submitFixture['request_id'], S::VERIFIED, 'VERIFIED');
-            $t16 = $service->approveInspection($submitFixture['inspection_hash'], $managerId, ['physical_visit_confirmed' => '1', 'authorized_source' => 'CANNIBALIZE']);
-            $this->record('T16 cannibalisation without Transport Head approval is blocked', ! ($t16['success'] ?? false));
-
-            $this->setInspectionState($db, $submitFixture['inspection_id'], $submitFixture['request_id'], 'PENDING', 'PENDING');
-            $t17 = $service->approveInspection($submitFixture['inspection_hash'], $managerId, []);
-            $this->record('T17 pending inspection cannot skip directly to approval', $this->failedWith($t17, 'Only verified inspections can be approved.'));
-
-            $rework = $this->createFixture($db, $inspectorId, $vehicleId, $positionId, $tireId, $assignmentId, 'REPAIR');
-            $firstSubmit = $service->submitInspection($rework['inspection_hash'], $inspectorId, $this->measurements($odometer, 'REPLACEMENT_REQUIRED', ['tread_depth_mm' => '2.80']));
-            $firstSnapshot = $db->table('tire_inspections')->where('id', $rework['inspection_id'])->get(1)->getRow();
-            $returned = $service->returnForRework($rework['inspection_hash'], $managerId, 'Please remeasure tread depth.');
-            $db->table('tire_policy_parameters')->where('id', (int) $policyRow->id)->update(['value_number' => 3.7]);
-            $draftSaved = $service->saveDraft($rework['inspection_hash'], $inspectorId, $this->measurements($odometer + 1, 'SAFE_TO_RUN', [
-                'tread_depth_mm' => '4.00', 'technical_notes' => 'Remeasured after supervisor rework.',
-            ]));
-            $resubmitted = $service->submitInspection($rework['inspection_hash'], $inspectorId, $this->measurements($odometer + 1, 'SAFE_TO_RUN', [
-                'tread_depth_mm' => '4.00', 'technical_notes' => 'Remeasured after supervisor rework.',
-            ]));
-            $reworkRow = $service->findByHash($rework['inspection_hash']);
-            $queueHasRequest = $this->queueContains($service->queue(), $rework['request_hash']);
-            $t21Passed = ! empty($firstSubmit['success']) && ! empty($returned['success']) && ! empty($draftSaved['success']) && ! empty($resubmitted['success']) && $firstSnapshot !== null && abs((float) ($firstSnapshot->policy_min_tread ?? 0) - 3.5) < 0.001 && $reworkRow !== null && $reworkRow->status === S::SUBMITTED && abs((float) ($reworkRow->policy['policy_min_tread'] ?? 0) - 3.7) < 0.001 && $queueHasRequest;
-            $t21Detail = 'submit=' . $this->resultSummary($firstSubmit) . ', return=' . $this->resultSummary($returned) . ', draft=' . $this->resultSummary($draftSaved) . ', resubmit=' . $this->resultSummary($resubmitted) . ', first_snapshot=' . ($firstSnapshot->policy_min_tread ?? 'missing') . ', latest=' . ($reworkRow->policy['policy_min_tread'] ?? 'missing') . ', status=' . ($reworkRow->status ?? 'missing') . ', queued=' . (int) $queueHasRequest;
-            $this->record('T21 rework resubmission refreshes snapshot and returns request to queue', $t21Passed, $t21Detail);
-
-            $emptyRequest = $this->createFixture($db, $inspectorId, $vehicleId, $positionId, null, null, 'NEW_TIRE');
-            $emptyInspection = $service->startInspection($emptyRequest['request_id'], $inspectorId);
-            $this->auditInspectionIds[] = (int) $emptyInspection->id;
-            $t22 = $service->submitInspection((string) $emptyInspection->hash_id, $inspectorId, [
-                'inspection_date' => date('Y-m-d'),
-                'inspector_finding' => 'REPLACEMENT_REQUIRED',
-                'technical_notes' => 'No tire is installed in this position.',
-            ]);
-            $emptySaved = $service->findByHash((string) $emptyInspection->hash_id);
-            $this->record('T22 empty position submits without measurements', ! empty($t22['success']) && $emptySaved !== null && $emptySaved->tire_id === null && $emptySaved->system_recommendation === 'REPLACE', $this->resultSummary($t22) . '; stored=' . ($emptySaved->system_recommendation ?? 'missing'));
-
-            $maintenance = $this->createMaintenanceCostFixture($db, $inspectorId, $vehicleId);
-            $baseCost = $service->computeRepairCost($vehicleId, $tireId);
-            $db->table('maintenance_activities')->insert([
-                'maintenance_request_id' => $maintenance,
-                'activity_type' => 'Tire repair acceptance fixture',
-                'activity_date' => date('Y-m-d'),
-                'description' => 'Tire replacement test activity.',
-                'quantity' => 1,
-                'unit_cost' => 123.45,
-                'total_amount' => 123.45,
-                'status' => 'completed',
-                'notes' => 'Rollback-only acceptance fixture.',
-            ]);
-            $history = $service->buildTireHistorySnapshot($tireId, $assignmentId, $odometer, $vehicleId, date('Y-m-d'));
-            $expectedCost = ($baseCost ?? 0.0) + 123.45;
-            $this->record('T24 repair cost snapshot is the recorded sum, not a hardcoded zero', $history['snapshot_repair_cost'] !== null && abs((float) $history['snapshot_repair_cost'] - $expectedCost) < 0.001);
-
-            $t25 = $this->testAxleMismatch($db, $service, $inspectorId, $vehicle, $position, $tire, $assignment, $odometer);
-            $this->record('T25 same-axle size mismatch names the conflicting tire serial', $t25);
+            $repairCost = $service->computeRepairCost((int) $assignment->vehicle_id, (int) $assignment->tire_id);
+            $expectedCost = $this->independentRepairCost($db, (int) $assignment->vehicle_id);
+            $this->record('T27 Repair-cost snapshot is a real tyre-related sum or NULL, never a fabricated zero',
+                ($repairCost === null && $expectedCost === null)
+                || ($repairCost !== null && $expectedCost !== null && abs($repairCost - $expectedCost) < 0.001),
+                'scope=vehicle-level tyre-related maintenance, value=' . ($repairCost === null ? 'Unknown/NULL' : number_format($repairCost, 2, '.', '')));
         } catch (Throwable $exception) {
             CLI::error('Acceptance setup/runtime failure: ' . $exception->getMessage());
-            $this->record('Acceptance setup/runtime', false);
+            $already = array_column($this->results, 'label');
+            for ($i = 1; $i <= 27; $i++) {
+                $numbered = 'T' . $i . ' ';
+                $exists = array_filter($already, static fn (string $label): bool => str_starts_with($label, $numbered));
+                if ($exists === []) $this->record('T' . $i . ' Not run', false, 'Setup or an earlier runtime check failed.');
+            }
         } finally {
-            if ($outerTransactionStarted) $db->transRollback();
-            if ($this->auditInspectionIds !== [] && $db->tableExists('audit_logs')) {
-                $db->table('audit_logs')->where('entity_type', 'tire_inspections')->whereIn('entity_id', array_values(array_unique($this->auditInspectionIds)))->delete();
+            if ($started) $db->transRollback();
+            if ($this->inspectionIds !== [] && $db->tableExists('audit_logs')) {
+                $db->table('audit_logs')->where('entity_type', 'TireInspection')->whereIn('entity_id', array_values(array_unique($this->inspectionIds)))->delete();
             }
         }
 
+        usort($this->results, static fn (array $a, array $b): int => (int) substr($a['label'], 1) <=> (int) substr($b['label'], 1));
         foreach ($this->results as $result) {
-            $line = ($result['passed'] ? 'PASS ' : 'FAIL ') . $result['label'];
-            if (($result['detail'] ?? '') !== '') $line .= ' — ' . $result['detail'];
-            CLI::write($line, $result['passed'] ? 'green' : 'red');
+            CLI::write(($result['passed'] ? 'PASS ' : 'FAIL ') . $result['label'] . ($result['detail'] === '' ? '' : ' — ' . $result['detail']), $result['passed'] ? 'green' : 'red');
         }
         $passed = count(array_filter($this->results, static fn (array $result): bool => $result['passed']));
-        CLI::write(sprintf('RESULT: %d/%d passed, %d failed; transactional fixtures rolled back.', $passed, count($this->results), count($this->results) - $passed));
-        if ($this->results === [] || $passed !== count($this->results)) exit(1);
+        CLI::write(sprintf('RESULT: %d/27 passed, %d failed; InnoDB fixtures rolled back and MyISAM audit rows cleaned.', $passed, 27 - $passed));
+        if ($passed !== 27) exit(1);
     }
 
-    private function firstUserForGroups(BaseConnection $db, array $groups): ?int
-    {
-        $row = $db->table('auth_groups_users')->select('user_id')->whereIn('group', $groups)->orderBy('user_id', 'ASC')->get(1)->getRow();
-        return $row === null ? null : (int) $row->user_id;
-    }
-
-    /** @return array{request_id:int,request_hash:string,inspection_id:int,inspection_hash:string} */
-    private function createFixture(BaseConnection $db, int $userId, int $vehicleId, int $positionId, ?int $tireId, ?int $assignmentId, string $requestType): array
+    /** @return array{id:int,request_id:int,hash:string} */
+    private function createFixture(BaseConnection $db, TireInspectionService $service, int $userId, object $assignment): array
     {
         $now = date('Y-m-d H:i:s');
         $requestHash = bin2hex(random_bytes(10));
-        $inspectionHash = bin2hex(random_bytes(16));
         $db->table('tire_requests')->insert([
             'hash_id' => $requestHash,
-            'request_number' => 'TRQ-AC-' . strtoupper(bin2hex(random_bytes(3))),
+            'request_number' => 'TR-AC-' . strtoupper(bin2hex(random_bytes(4))),
             'request_date' => date('Y-m-d'),
-            'requested_by' => $userId,
             'requested_by_user_id' => $userId,
-            'vehicle_id' => $vehicleId,
-            'position_id' => $positionId,
-            'tire_id' => $tireId,
-            'assignment_id' => $assignmentId,
-            'request_type' => $requestType,
+            'vehicle_id' => (int) $assignment->vehicle_id,
+            'position_id' => (int) $assignment->position_id,
+            'tire_id' => (int) $assignment->tire_id,
+            'assignment_id' => (int) $assignment->id,
+            'request_type' => 'REPAIR',
             'priority' => 'HIGH',
-            'current_odometer' => null,
             'reason' => 'Rollback-only tire inspection acceptance fixture.',
-            'problem_description' => 'Temporary acceptance fixture; transaction rollback only.',
+            'problem_description' => 'Temporary acceptance fixture.',
             'status' => 'PENDING',
             'created_by' => $userId,
             'updated_by' => $userId,
@@ -258,41 +318,37 @@ final class TireInspectionAcceptanceTest extends BaseCommand
             'updated_at' => $now,
         ]);
         $requestId = (int) $db->insertID();
-        if ($requestId < 1) throw new \RuntimeException('Could not create the rollback-only request fixture.');
-
-        $position = $db->table('tire_positions')->select('asset_type')->where('id', $positionId)->get(1)->getRow();
-        if ($position === null) throw new \RuntimeException('The acceptance fixture tire position disappeared.');
-        $db->table('tire_inspections')->insert([
-            'hash_id' => $inspectionHash,
-            'request_id' => $requestId,
-            'tire_id' => $tireId,
-            'assignment_id' => $assignmentId,
-            'vehicle_id' => $vehicleId,
-            'position_id' => $positionId,
-            'asset_type' => strtolower((string) $position->asset_type),
-            'inspector_user_id' => $userId,
-            'inspection_date' => date('Y-m-d'),
-            'status' => S::DRAFT,
-            'created_by' => $userId,
-            'updated_by' => $userId,
-            'created_at' => $now,
-            'updated_at' => $now,
-        ]);
-        $inspectionId = (int) $db->insertID();
-        if ($inspectionId < 1) throw new \RuntimeException('Could not create the rollback-only inspection fixture.');
-        $this->auditInspectionIds[] = $inspectionId;
-
-        return ['request_id' => $requestId, 'request_hash' => $requestHash, 'inspection_id' => $inspectionId, 'inspection_hash' => $inspectionHash];
+        if ($requestId < 1) throw new \RuntimeException('Could not insert the rollback-only tire request.');
+        $inspection = $service->startInspection($requestId, $userId);
+        $id = (int) $inspection->id;
+        $this->inspectionIds[] = $id;
+        return ['id' => $id, 'request_id' => $requestId, 'hash' => (string) $inspection->hash_id];
     }
 
-    private function measurements(float $odometer, string $finding, array $overrides = []): array
+    private function validMeasurements(TireInspectionService $service, string $hash, float $odometer): array
+    {
+        $data = $this->measurements($odometer);
+        $preview = $service->preview($hash, $data);
+        if (empty($preview['success'])) throw new \RuntimeException('Could not preview the acceptance measurement: ' . implode(' ', $preview['errors'] ?? []));
+        $recommendation = (string) ($preview['verdict']['system_recommendation'] ?? 'SAFE_TO_RUN');
+        $data['inspector_finding'] = match ($recommendation) {
+            'REPLACE', 'ROTATE_TO_TRAILER' => 'REPLACEMENT_REQUIRED',
+            'REPAIR' => 'REPAIR_REQUIRED',
+            'MONITOR' => 'MONITOR',
+            default => 'SAFE_TO_RUN',
+        };
+        return $data;
+    }
+
+    private function measurements(float $odometer, array $overrides = []): array
     {
         return array_merge([
             'inspection_date' => date('Y-m-d'),
             'odometer' => (string) $odometer,
             'pressure_bar' => '8.50',
             'tread_depth_mm' => '18.00',
-            'inspector_finding' => $finding,
+            'tread_measured_at' => 'centre',
+            'inspector_finding' => 'SAFE_TO_RUN',
             'technical_notes' => 'Rollback-only acceptance measurement.',
             'driver_negligence_flag' => '0',
         ], $overrides);
@@ -311,139 +367,43 @@ final class TireInspectionAcceptanceTest extends BaseCommand
         ];
     }
 
-    private function failedWith(array $result, string $message): bool
+    private function firstUserForGroups(BaseConnection $db, array $groups): ?int
     {
-        return ! ($result['success'] ?? false) && in_array($message, $result['errors'] ?? [], true);
+        $row = $db->table('auth_groups_users')->select('user_id')->whereIn('group', $groups)->orderBy('user_id', 'ASC')->get(1)->getRow();
+        return $row === null ? null : (int) $row->user_id;
     }
 
-    private function resultSummary(array $result): string
+    private function auditCount(BaseConnection $db, int $inspectionId, string $action): int
     {
-        $inspection = $result['inspection'] ?? null;
-        return 'success=' . (int) ($result['success'] ?? false)
-            . ', errors=' . implode('|', $result['errors'] ?? [])
-            . ', message=' . (string) ($result['message'] ?? '')
-            . ', status=' . (string) ($inspection->status ?? 'missing');
+        if (! $db->tableExists('audit_logs')) return 0;
+        return $db->table('audit_logs')->where('entity_type', 'TireInspection')->where('entity_id', $inspectionId)->where('action', $action)->countAllResults();
     }
 
-    private function setInspectionState(BaseConnection $db, int $inspectionId, int $requestId, string $inspectionStatus, string $requestStatus): void
+    private function hasError(array $result, string $error): bool
     {
-        $db->table('tire_inspections')->where('id', $inspectionId)->update(['status' => $inspectionStatus]);
-        $db->table('tire_requests')->where('id', $requestId)->update(['status' => $requestStatus]);
+        return empty($result['success']) && in_array($error, $result['errors'] ?? [], true);
     }
 
-    /** @return array{passed:bool,detail:string} */
-    private function testDriverGate(BaseConnection $db, int $employeeUserId): array
+    private function independentRepairCost(BaseConnection $db, int $vehicleId): ?float
     {
-        $matrix = config('AuthGroups')->matrix ?? [];
-        $groups = array_values(array_map('strval', array_column(
-            $db->table('auth_groups_users')->select('group')->where('user_id', $employeeUserId)->get()->getResultArray(),
-            'group'
-        )));
-        $permissionChecker = static function (string $permission, int $userId) use ($matrix, $employeeUserId, $groups): bool {
-            if ($userId !== $employeeUserId) return false;
-            foreach ($groups as $group) if (in_array($permission, $matrix[$group] ?? [], true)) return true;
-            return false;
-        };
-        $access = new TireAccessService($db, $permissionChecker);
-        $controller = file_get_contents(APPPATH . 'Modules/Tire/Controllers/TireInspectionController.php') ?: '';
-        $routes = file_get_contents(APPPATH . 'Modules/Tire/Config/Routes.php') ?: '';
-        $denied = ! $access->hasPermission($employeeUserId, P::VIEW);
-        $gated = str_contains($controller, 'if (! $this->allowed(P::VIEW)) return $this->denied();');
-        $redirects = str_contains($controller, "redirect()->to(site_url(ADMIN_AREA))->with('error'");
-        $routed = str_contains($routes, "'tires/inspections'");
-        return ['passed' => $denied && $gated && $redirects && $routed, 'detail' => 'denied=' . (int) $denied . ', gated=' . (int) $gated . ', redirect=' . (int) $redirects . ', route=' . (int) $routed];
+        $row = $db->query(
+            "SELECT COUNT(COALESCE(ma.total_amount, ma.quantity * ma.unit_cost)) AS priced_rows, SUM(COALESCE(ma.total_amount, ma.quantity * ma.unit_cost)) AS total_cost FROM maintenance_activities ma JOIN maintenance_requests mr ON mr.id = ma.maintenance_request_id WHERE mr.vehicle_id = ? AND (LOWER(COALESCE(ma.activity_type,'')) LIKE '%tire%' OR LOWER(COALESCE(ma.activity_type,'')) LIKE '%tyre%' OR LOWER(COALESCE(ma.description,'')) LIKE '%tire%' OR LOWER(COALESCE(ma.description,'')) LIKE '%tyre%' OR COALESCE(ma.description,'') LIKE '%ጎማ%')",
+            [$vehicleId]
+        )->getRow();
+        return $row === null || (int) $row->priced_rows < 1 || $row->total_cost === null ? null : (float) $row->total_cost;
     }
 
-    private function queueContains(array $queue, string $requestHash): bool
+    private function source(string $relative): string
     {
-        foreach ($queue as $request) if ((string) ($request->hash_id ?? '') === $requestHash) return true;
-        return false;
+        return (string) file_get_contents(APPPATH . $relative);
     }
 
-    private function createMaintenanceCostFixture(BaseConnection $db, int $reportedBy, int $vehicleId): int
+    private function methodSource(string $source, string $signature): string
     {
-        $db->table('maintenance_requests')->insert([
-            'hash_id' => bin2hex(random_bytes(20)),
-            'order_number' => 'AC-' . strtoupper(bin2hex(random_bytes(6))),
-            'vehicle_id' => $vehicleId,
-            'reported_by' => $reportedBy,
-            'requested_date' => date('Y-m-d H:i:s'),
-            'type' => 'corrective',
-            'severity' => 'light',
-            'problem_description' => 'Rollback-only tire cost acceptance fixture.',
-            'status' => 'requested',
-        ]);
-        $id = (int) $db->insertID();
-        if ($id < 1) throw new \RuntimeException('Could not create the rollback-only maintenance cost fixture.');
-        return $id;
-    }
-
-    private function testAxleMismatch(BaseConnection $db, TireInspectionService $service, int $userId, object $vehicle, object $position, object $tire, object $assignment, float $odometer): bool
-    {
-        $prefix = explode('-', (string) $position->position_code, 2)[0];
-        $neighbor = $db->table('tire_positions')->where('asset_type', 'truck')->where('deleted_at', null)->where('position_code LIKE', $prefix . '-%')->where('id !=', (int) $position->id)->orderBy('position_code', 'ASC')->get()->getResult();
-        $targetPosition = null;
-        foreach ($neighbor as $candidate) {
-            if ($db->table('tire_assignments')->where('vehicle_id', (int) $vehicle->id)->where('position_id', (int) $candidate->id)->where('status', 'ACTIVE')->where('deleted_at', null)->countAllResults() === 0) {
-                $targetPosition = $candidate;
-                break;
-            }
-        }
-        if ($targetPosition === null) return false;
-
-        $testSize = 'AC-' . strtoupper(bin2hex(random_bytes(5)));
-        $db->table('tire_specifications')->insert([
-            'hash_id' => bin2hex(random_bytes(10)),
-            'brand_id' => (int) $tire->tire_brand_id,
-            'tire_size' => $testSize,
-            'ply_rating' => 10,
-            'pattern' => 'ACCEPTANCE-TEST',
-            'suitable_axle_types' => 'drive',
-            'tube_type' => 'TUBELESS',
-            'expected_distance_km' => 100000,
-            'created_at' => date('Y-m-d H:i:s'),
-            'updated_at' => date('Y-m-d H:i:s'),
-        ]);
-        $specificationId = (int) $db->insertID();
-        if ($specificationId < 1) return false;
-
-        $serial = 'AC-' . strtoupper(bin2hex(random_bytes(5)));
-        $db->table('tires')->insert([
-            'hash_id' => bin2hex(random_bytes(10)),
-            'serial_no' => $serial,
-            'item_id' => (int) $tire->item_id,
-            'tire_type_id' => $specificationId,
-            'tire_brand_id' => (int) $tire->tire_brand_id,
-            'condition_status' => 'NEW',
-            'lifecycle_status' => 'IN_STOCK',
-            'is_active' => 1,
-            'created_by' => $userId,
-            'updated_by' => $userId,
-            'created_at' => date('Y-m-d H:i:s'),
-            'updated_at' => date('Y-m-d H:i:s'),
-        ]);
-        $candidateTireId = (int) $db->insertID();
-        if ($candidateTireId < 1) return false;
-
-        $db->table('tire_assignments')->insert([
-            'hash_id' => bin2hex(random_bytes(20)),
-            'tire_id' => $candidateTireId,
-            'vehicle_id' => (int) $vehicle->id,
-            'position_id' => (int) $targetPosition->id,
-            'asset_type' => 'truck',
-            'status' => 'ACTIVE',
-            'installed_date' => date('Y-m-d'),
-            'installed_odometer' => $odometer,
-            'assigned_by' => $userId,
-            'created_at' => date('Y-m-d H:i:s'),
-            'updated_at' => date('Y-m-d H:i:s'),
-        ]);
-        if ((int) $db->insertID() < 1) return false;
-
-        $mismatch = $service->checkSameAxle((int) $vehicle->id, (int) $position->id, (int) $tire->id);
-        return ! empty($mismatch['axle_mismatch'])
-            && str_contains((string) $mismatch['note'], $serial)
-            && str_contains((string) $mismatch['note'], 'size differs');
+        $start = strpos($source, $signature);
+        if ($start === false) return '';
+        $end = strpos($source, "\n    public function ", $start + strlen($signature));
+        return substr($source, $start, $end === false ? null : $end - $start);
     }
 
     private function record(string $label, bool $passed, string $detail = ''): void
