@@ -1443,6 +1443,12 @@ display: flex;
     text-align: right;
 }
 
+/* Numeric headers in compact ERP tables */
+.erp-table.erp-table--compact thead th.erp-th--num {
+    text-align: right;
+}
+
+
 .erp-table thead th.erp-th--cov {
     text-align: left;
     width: 12rem;
@@ -1477,6 +1483,40 @@ display: flex;
     color: var(--erp-text);
 }
 
+/* --------------------------------------------------------------------------
+   Compact table modifier
+   Usage: <table class="erp-table erp-table--compact">
+   -------------------------------------------------------------------------- */
+
+.erp-table.erp-table--compact thead th {
+    padding: 0.625rem 0.75rem;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--erp-surface-variant);
+    color: var(--erp-text-muted);
+    font-size: 0.6875rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    text-align: left;
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--erp-border);
+    white-space: nowrap;  
+}
+
+.erp-table.erp-table--compact tbody td {
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+}
+
+.erp-table.erp-table--compact tfoot td {
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+}
+
+
+
 .erp-table.erp-table--audit {
     min-width: 46rem;
 }
@@ -1488,7 +1528,7 @@ display: flex;
 .erp-td--num {
     text-align: right;
     white-space: nowrap;
-    font-weight: 500;
+    font-weight: 400;
     font-variant-numeric: tabular-nums;
     color: var(--erp-text-muted);
 }
@@ -1529,7 +1569,7 @@ display: flex;
 }
 
 .erp-desc {
-    font-weight: 500;
+    font-weight: 400;
     color: var(--erp-text);
     line-height: 1.35;
 }
@@ -1552,7 +1592,7 @@ display: flex;
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     font-variant-numeric: tabular-nums;
     font-size: 0.875rem;
-    font-weight: 500;
+    font-weight: 400;
     color: var(--erp-text);
     background: var(--erp-surface);
     border: 1px solid var(--erp-border);
@@ -2995,7 +3035,7 @@ Uses design tokens: --erp-surface-variant, --erp-border, --erp-radius-*.
 .erp-node__name {
     display: block;
     font-size: 1.0625rem;
-    font-weight: 700;
+    font-weight: 600;
     line-height: 1.3;
     color: var(--erp-text);
     overflow-wrap: break-word;

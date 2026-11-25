@@ -151,7 +151,7 @@ $canSeeTireVehicleCard = $canSee('tirevehiclecard.view');
 $canSeeTireDailyChecks = $canSee('tire.dailycheck.view', 'tire.dailycheck.create', 'tire.dailycheck.edit', 'tire.dailycheck.submit', 'tire.dailycheck.request');
 $canSeeCrm           = $canSee('clients.list');
 $canSeeHr            = $canSee('employees.list', 'leaves.list', 'jobs.view');
-$canSeePayroll       = $canSee('payroll.view', 'payroll.list', 'loans.view');
+$canSeePayroll       = $canSee('payroll.view', 'payroll.list');
 $canSeeTransactions  = $canSee('quotes.list', 'salesinvoices.list');
 $canSeePurchasing    = $canSee(
     'storerequisitions.list',
