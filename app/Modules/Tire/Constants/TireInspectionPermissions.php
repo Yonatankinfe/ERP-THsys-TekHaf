@@ -14,6 +14,9 @@ final class TireInspectionPermissions
     public const VERIFY = 'tire.inspection.verify';
     public const APPROVE = 'tire.inspection.approve';
     public const OVERRIDE = 'tire.inspection.override';
+    public const VIEW_INSPECTED = 'tire.inspection.view_inspected';
+    public const SUBMIT_FOR_APPROVAL = 'tire.inspection.submit_for_approval';
+    public const REJECT_INSPECTED = 'tire.inspection.reject';
 
     private function __construct()
     {

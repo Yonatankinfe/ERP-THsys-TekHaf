@@ -157,7 +157,7 @@ $canSeeTireAssignments = $canSee(
     'tireassignment.view', 'tireassignment.create', 'tireassignment.remove', 'tireassignment.reassign'
 );
 $canSeeTireDailyChecks = $canSee('tire.dailycheck.view', 'tire.dailycheck.create', 'tire.dailycheck.edit', 'tire.dailycheck.submit', 'tire.dailycheck.request');
-$canSeeTireInspections = $canSee('tire.inspection.view');
+$canSeeTireInspections = $canSee('tire.inspection.view', 'tire.inspection.view_inspected');
 $tireAccess = new \App\Modules\Tire\Services\TireAccessService();
 $sidebarUserId = (int) ($authUser->id ?? 0);
 $canSeeDriverTirePortal = $tireAccess->canAccessTireModule($sidebarUserId)

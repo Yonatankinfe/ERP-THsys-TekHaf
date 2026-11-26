@@ -342,6 +342,29 @@ final class TireInspectionService
         }, trim($note));
     }
 
+    /** Move a Garage Head-reviewed inspection into the approval queue. */
+    public function submitForApproval(string $hashId, int $userId): array
+    {
+        return $this->advanceStatus($hashId, $userId, InspectionStatus::SUBMITTED, InspectionStatus::VERIFIED, 'INSPECTION_SUBMITTED_FOR_APPROVAL', function (object $inspection, object $request, string $now) use ($userId): void {
+            $this->db->table('tire_inspections')->where('id', (int) $inspection->id)->update([
+                'status' => InspectionStatus::VERIFIED,
+                'verified_by' => $userId,
+                'verified_at' => $now,
+                'reviewed_by' => $userId,
+                'reviewed_at' => $now,
+                'updated_by' => $userId,
+                'updated_at' => $now,
+            ]);
+            $this->db->table('tire_requests')->where('id', (int) $request->id)->update([
+                'status' => RequestStatus::PENDING_APPROVAL,
+                'verified_by' => $userId,
+                'verified_at' => $now,
+                'updated_by' => $userId,
+                'updated_at' => $now,
+            ]);
+        }, 'Submitted for approval.');
+    }
+
     public function rejectInspection(string $hashId, int $userId, string $reason): array
     {
         $reason = trim($reason);
@@ -352,7 +375,7 @@ final class TireInspectionService
         try {
             $request = $this->db->query('SELECT * FROM tire_requests WHERE id = ? AND deleted_at IS NULL FOR UPDATE', [(int) $initial->request_id])->getRow();
             $inspection = $this->lockInspection((int) $initial->id);
-            if ($request === null || (string) $inspection->status !== InspectionStatus::SUBMITTED) throw new RuntimeException('Only submitted inspections can be approved or rejected.');
+            if ($request === null || (string) $inspection->status !== InspectionStatus::SUBMITTED) throw new RuntimeException('Only submitted inspections can be rejected.');
             $now = date('Y-m-d H:i:s');
             $this->db->table('tire_inspections')->where('id', (int) $inspection->id)->update([
                 'status' => InspectionStatus::REJECTED,
@@ -383,7 +406,7 @@ final class TireInspectionService
         try {
             $request = $this->db->query('SELECT * FROM tire_requests WHERE id = ? AND deleted_at IS NULL FOR UPDATE', [(int) $initial->request_id])->getRow();
             $inspection = $this->lockInspection((int) $initial->id);
-            if ($request === null || (string) $inspection->status !== InspectionStatus::SUBMITTED) throw new RuntimeException('Only submitted inspections can be approved or rejected.');
+            if ($request === null || (string) $inspection->status !== InspectionStatus::VERIFIED) throw new RuntimeException('Only inspections submitted for approval can be approved.');
             if (! $this->truthy($data['physical_visit_confirmed'] ?? false)) throw new RuntimeException('Physical visit confirmation is required before approval.');
             $source = strtoupper(trim((string) ($data['authorized_source'] ?? '')));
             if (! in_array($source, self::SOURCES, true)) throw new RuntimeException('Please select the authorised tyre source.');
@@ -626,7 +649,7 @@ final class TireInspectionService
     /** Queue data for the inspection screens. */
     public function queue(array $filters = [], ?int $inspectorUserId = null): array
     {
-        $builder = $this->requestDetailsBuilder()->whereIn('tr.status', [RequestStatus::PENDING, RequestStatus::SUBMITTED, 'REQUESTED', RequestStatus::INSPECTED, RequestStatus::VERIFIED, RequestStatus::APPROVED, RequestStatus::REJECTED, RequestStatus::COMPLETED])->where('tr.deleted_at', null);
+        $builder = $this->requestDetailsBuilder()->whereIn('tr.status', [RequestStatus::PENDING, RequestStatus::SUBMITTED, 'REQUESTED', RequestStatus::INSPECTED, RequestStatus::VERIFIED, RequestStatus::PENDING_APPROVAL, RequestStatus::APPROVED, RequestStatus::REJECTED, RequestStatus::COMPLETED])->where('tr.deleted_at', null);
         if (! empty($filters['status']) && strtoupper((string) $filters['status']) !== 'ALL') {
             $status = strtoupper((string) $filters['status']);
             if (in_array($status, InspectionStatus::OPEN, true) || $status === InspectionStatus::APPROVED || $status === InspectionStatus::REJECTED) $builder->where('ti.status', $status);
@@ -658,12 +681,12 @@ final class TireInspectionService
             ->join('tire_positions tp', 'tp.id = ti.position_id', 'left')
             ->join('tires t', 't.id = ti.tire_id', 'left')
             ->join('users iu', 'iu.id = ti.inspector_user_id', 'left')
-            ->whereIn('ti.status', [InspectionStatus::SUBMITTED, InspectionStatus::APPROVED, InspectionStatus::REJECTED, InspectionStatus::RETURNED])
+            ->whereIn('ti.status', [InspectionStatus::SUBMITTED, InspectionStatus::VERIFIED, InspectionStatus::APPROVED, InspectionStatus::REJECTED, InspectionStatus::RETURNED])
             ->where('ti.deleted_at', null)
             ->where('tr.deleted_at', null);
 
         $status = strtoupper((string) ($filters['status'] ?? InspectionStatus::SUBMITTED));
-        if ($status !== 'ALL' && in_array($status, [InspectionStatus::SUBMITTED, InspectionStatus::APPROVED, InspectionStatus::REJECTED, InspectionStatus::RETURNED], true)) {
+        if ($status !== 'ALL' && in_array($status, [InspectionStatus::SUBMITTED, InspectionStatus::VERIFIED, InspectionStatus::APPROVED, InspectionStatus::REJECTED, InspectionStatus::RETURNED], true)) {
             $builder->where('ti.status', $status);
         }
         if (! empty($filters['vehicle_id']) && ctype_digit((string) $filters['vehicle_id'])) $builder->where('ti.vehicle_id', (int) $filters['vehicle_id']);

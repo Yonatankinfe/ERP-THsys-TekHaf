@@ -5,7 +5,7 @@ $request = $inspection->request;
 $timeline = $inspection->timeline ?? [];
 $history = $inspection->history ?? [];
 $policy = $inspection->policy ?? [];
-$backUrl = ($canApprove || $canReject || ! $canEdit) ? site_url(ADMIN_AREA . '/tires/inspection-requests') : site_url(ADMIN_AREA . '/tires/inspections');
+$backUrl = ($canSubmitForApproval || $canApprove || $canReject || ! $canEdit) ? site_url(ADMIN_AREA . '/tires/inspection-requests') : site_url(ADMIN_AREA . '/tires/inspections');
 $trailerVehicles = $reviewOptions['trailers'] ?? [];
 $trailerPositions = $reviewOptions['trailer_positions'] ?? [];
 ?>
@@ -17,11 +17,17 @@ $trailerPositions = $reviewOptions['trailer_positions'] ?? [];
             <h1 class="h3 mt-2 mb-1">Inspection <?= esc($inspection->inspection_number) ?></h1>
             <div class="text-muted"><?= esc($request->request_number ?? '—') ?> · <?= esc($inspection->inspection_date) ?> · <?= esc($inspection->status) ?></div>
         </div>
-        <?php if ($canEdit || $canApprove || $canReject): ?>
+        <?php if ($canEdit || $canSubmitForApproval || $canApprove || $canReject || $canReturnForRework): ?>
             <div class="d-flex flex-wrap gap-2">
                 <?php if ($canEdit): ?><a class="btn btn-outline-primary" href="<?= esc(site_url(ADMIN_AREA . '/tires/inspections/' . $hash . '/edit')) ?>">Edit draft</a><?php endif ?>
+                <?php if ($canSubmitForApproval): ?>
+                    <form method="post" action="<?= esc(site_url(ADMIN_AREA . '/tires/inspection-requests/' . $hash . '/submit-for-approval')) ?>" onsubmit="return confirm('Submit this inspected tire for approval?')">
+                        <?= csrf_field() ?><button class="btn btn-primary" type="submit">Submit for approval</button>
+                    </form>
+                <?php endif ?>
                 <?php if ($canApprove): ?><button class="btn btn-success" type="button" data-bs-toggle="modal" data-bs-target="#approve-inspection-modal">Approve</button><?php endif ?>
-                <?php if ($canReject): ?><button class="btn btn-outline-danger" type="button" data-bs-toggle="modal" data-bs-target="#reject-inspection-modal">Reject</button><button class="btn btn-outline-warning" type="button" data-bs-toggle="modal" data-bs-target="#rework-inspection-modal">Return for rework</button><?php endif ?>
+                <?php if ($canReject): ?><button class="btn btn-outline-danger" type="button" data-bs-toggle="modal" data-bs-target="#reject-inspection-modal">Reject</button><?php endif ?>
+                <?php if ($canReturnForRework): ?><button class="btn btn-outline-warning" type="button" data-bs-toggle="modal" data-bs-target="#rework-inspection-modal">Return for rework</button><?php endif ?>
             </div>
         <?php endif ?>
     </div>
@@ -129,6 +135,8 @@ $trailerPositions = $reviewOptions['trailer_positions'] ?? [];
         <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-danger">Reject inspection</button></div>
     </form></div></div>
 </div>
+<?php endif ?>
+<?php if ($canReturnForRework): ?>
 <div class="modal fade" id="rework-inspection-modal" tabindex="-1" aria-labelledby="rework-inspection-title" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered"><div class="modal-content"><form method="post" action="<?= esc(site_url(ADMIN_AREA . '/tires/inspection-requests/' . $hash . '/return')) ?>">
         <?= csrf_field() ?><div class="modal-header"><h2 class="modal-title fs-5" id="rework-inspection-title">Return for rework</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>

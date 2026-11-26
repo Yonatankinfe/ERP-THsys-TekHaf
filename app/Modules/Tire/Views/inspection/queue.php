@@ -26,6 +26,8 @@ $filters = $filters ?? [];
 $requests = $requests ?? [];
 $statuses = $statuses ?? [];
 $vehicles = $vehicles ?? [];
+$canSubmitForApproval = (bool) ($canSubmitForApproval ?? false);
+$canRejectInspected = (bool) ($canRejectInspected ?? false);
 $selectedStatus = strtoupper((string) ($filters['status'] ?? 'ALL'));
 $formatStatus = static fn (string $status): string => ucwords(strtolower(str_replace('_', ' ', $status)));
 $requestCount = count($requests);
@@ -119,7 +121,7 @@ foreach ($requests as $requestRow) {
                             $priorityTone = match ($priority) { 'EMERGENCY', 'HIGH' => 'red', 'MEDIUM' => 'amber', 'LOW' => 'blue', default => 'gray' };
                             $statusTone = match ($requestStatus !== '' ? $requestStatus : $inspectionStatus) {
                                 'APPROVED', 'VERIFIED', 'COMPLETED' => 'green',
-                                'INSPECTED', 'SUBMITTED' => 'blue',
+                                'INSPECTED', 'SUBMITTED', 'PENDING_APPROVAL' => 'blue',
                                 'PENDING', 'REQUESTED', 'DRAFT', 'RETURNED_FOR_REWORK' => 'amber',
                                 'REJECTED' => 'red',
                                 default => 'gray',
@@ -134,8 +136,8 @@ foreach ($requests as $requestRow) {
                             } else {
                                 $actions[] = ['Record inspection', site_url(ADMIN_AREA . '/tires/inspections/' . $requestHash . '/create')];
                             }
-                            if ($inspectionHash !== '' && $inspectionStatus === 'SUBMITTED') $actions[] = ['Verify', site_url(ADMIN_AREA . '/tires/inspections/' . $inspectionHash . '/verify')];
-                            if ($inspectionHash !== '' && $inspectionStatus === 'VERIFIED' && $requestStatus !== 'COMPLETED') $actions[] = ['Approve', site_url(ADMIN_AREA . '/tires/inspections/' . $inspectionHash . '/approve')];
+                            $canSubmitRow = $canSubmitForApproval && $inspectionHash !== '' && $inspectionStatus === 'SUBMITTED';
+                            $canRejectRow = $canRejectInspected && $inspectionHash !== '' && $inspectionStatus === 'SUBMITTED';
                         ?>
                             <tr>
                                 <td><a class="ti-request-link" href="<?= esc(site_url(ADMIN_AREA . '/tires/my-requests/' . $requestHash)) ?>"><?= esc($row->request_number ?: 'Draft') ?></a></td>
@@ -151,14 +153,19 @@ foreach ($requests as $requestRow) {
                                 </td>
                                 <td><?= esc($inspectorName) ?></td>
                                 <td class="ti-actions-cell text-nowrap">
-                                    <?php if ($actions !== []): ?>
-                                        <div class="dropdown">
+                                    <div class="d-flex justify-content-end align-items-center flex-wrap gap-1">
+                                        <?php if ($actions !== []): ?>
+                                            <div class="dropdown">
                                             <button type="button" class="btn btn-default btn-sm dropdown-toggle btn-3-dots" data-bs-toggle="dropdown" data-bs-strategy="fixed" data-bs-boundary="viewport" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" aria-haspopup="true" title="Inspection actions" aria-label="Inspection actions: <?= esc($row->request_number ?: 'Draft') ?>"><i class="fas fa-ellipsis-v" aria-hidden="true"></i></button>
                                             <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">
                                                 <?php foreach ($actions as [$actionLabel, $actionUrl]): ?><li><a class="dropdown-item" href="<?= esc($actionUrl) ?>"><?= esc($actionLabel) ?></a></li><?php endforeach; ?>
                                             </ul>
                                         </div>
-                                    <?php else: ?><span class="text-muted">—</span><?php endif; ?>
+                                        <?php endif; ?>
+                                        <?php if ($canSubmitRow): ?><form method="post" action="<?= esc(site_url(ADMIN_AREA . '/tires/inspection-requests/' . $inspectionHash . '/submit-for-approval')) ?>" onsubmit="return confirm('Submit this inspected tire for approval?')"><?= csrf_field() ?><button class="btn btn-sm btn-success" type="submit">Submit for approval</button></form><?php endif; ?>
+                                        <?php if ($canRejectRow): ?><button class="btn btn-sm btn-outline-danger" type="button" data-bs-toggle="modal" data-bs-target="#reject-inspection-list-modal" data-reject-url="<?= esc(site_url(ADMIN_AREA . '/tires/inspection-requests/' . $inspectionHash . '/reject')) ?>">Reject</button><?php endif; ?>
+                                        <?php if ($actions === [] && ! $canSubmitRow && ! $canRejectRow): ?><span class="text-muted">—</span><?php endif; ?>
+                                    </div>
                                 </td>
                             </tr>
                         <?php endforeach; ?>
@@ -169,11 +176,29 @@ foreach ($requests as $requestRow) {
         </section>
     </div>
 </div>
+<?php if ($canRejectInspected): ?>
+<div class="modal fade" id="reject-inspection-list-modal" tabindex="-1" aria-labelledby="reject-inspection-list-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+        <form id="reject-inspection-list-form" method="post" action="">
+            <?= csrf_field() ?>
+            <div class="modal-header"><h2 class="modal-title fs-5" id="reject-inspection-list-title">Reject inspection</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+            <div class="modal-body"><label class="form-label" for="reject-inspection-list-reason">Reason for rejection</label><textarea class="form-control" id="reject-inspection-list-reason" name="decision_reason" rows="4" minlength="10" required></textarea><div class="form-text">Enter at least 10 characters.</div></div>
+            <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-danger">Reject inspection</button></div>
+        </form>
+    </div></div>
+</div>
+<?php endif; ?>
 <?php $this->endSection() ?>
 
 <?php $this->section('scripts') ?>
 <script>
 (() => {
+    const rejectForm = document.getElementById('reject-inspection-list-form');
+    document.addEventListener('click', (event) => {
+        const button = event.target.closest('[data-reject-url]');
+        if (button && rejectForm) rejectForm.action = button.dataset.rejectUrl || '';
+    });
+
     const table = document.getElementById('tire-inspection-table');
     const search = document.getElementById('inspection-search');
     const count = document.getElementById('inspection-request-count');

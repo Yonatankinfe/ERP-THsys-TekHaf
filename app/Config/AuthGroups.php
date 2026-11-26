@@ -1052,6 +1052,9 @@ class AuthGroups extends BonfireAuthGroups
         "inspection_requests.reject" => "Can reject or return submitted tire inspections",
         "inspection_requests.create" => "Can record and save tire inspection drafts",
         "inspection_requests.submit" => "Can submit tire inspections to the Garage Head",
+        "tire.inspection.view_inspected" => "Can view inspected tires and inspection findings",
+        "tire.inspection.submit_for_approval" => "Can submit inspected tires for approval",
+        "tire.inspection.reject" => "Can reject inspected tires",
         "tire.vehicle.card.view" => "Can view assigned vehicle tire cards",
         "tire.assignment.override-driver" => "Can assign tire responsibility to an employee outside the vehicle's active driver assignment",
         "tire.assignment.change-driver" => "Can record a driver handover on an active tire assignment"
@@ -1173,6 +1176,9 @@ class AuthGroups extends BonfireAuthGroups
             "inspection_requests.reject",
             "inspection_requests.create",
             "inspection_requests.submit",
+            "tire.inspection.view_inspected",
+            "tire.inspection.submit_for_approval",
+            "tire.inspection.reject",
             "tire.vehicle.card.view",
             "tire.assignment.override-driver",
             "tire.assignment.change-driver"
@@ -2617,8 +2623,9 @@ class AuthGroups extends BonfireAuthGroups
             "admin.access",
             "me.security",
             "inspection_requests.view",
-            "inspection_requests.approve",
-            "inspection_requests.reject"
+            "tire.inspection.view_inspected",
+            "tire.inspection.submit_for_approval",
+            "tire.inspection.reject"
         ],
         "general_management" => [
             "admin.access",

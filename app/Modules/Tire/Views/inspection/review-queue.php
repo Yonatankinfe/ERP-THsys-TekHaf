@@ -18,6 +18,8 @@ $inspections = $inspections ?? [];
 $filters = $filters ?? [];
 $vehicles = $vehicles ?? [];
 $inspectors = $inspectors ?? [];
+$canSubmitForApproval = (bool) ($canSubmitForApproval ?? false);
+$canRejectInspected = (bool) ($canRejectInspected ?? false);
 $statusFilter = strtoupper((string) ($filters['status'] ?? 'SUBMITTED'));
 $safetyCount = count(array_filter($inspections, static fn ($row): bool => (int) $row->safety_fail === 1));
 ?>
@@ -42,7 +44,7 @@ $safetyCount = count(array_filter($inspections, static fn ($row): bool => (int) 
         <form method="get" action="<?= esc(url_to('tire-inspection-queue')) ?>" class="tm-toolbar">
             <label class="tm-search" for="inspection-search"><i class="fas fa-search" aria-hidden="true"></i><input type="search" id="inspection-search" name="search" value="<?= esc($filters['search'] ?? '') ?>" placeholder="Search inspection, request, vehicle..." aria-label="Search inspections"></label>
             <select class="form-select tm-filter" name="status" aria-label="Inspection status">
-                <?php foreach (['SUBMITTED' => 'Submitted', 'APPROVED' => 'Approved', 'REJECTED' => 'Rejected', 'RETURNED_FOR_REWORK' => 'Returned for rework', 'ALL' => 'All review statuses'] as $value => $label): ?><option value="<?= esc($value) ?>" <?= $statusFilter === $value ? 'selected' : '' ?>><?= esc($label) ?></option><?php endforeach ?>
+                <?php foreach (['SUBMITTED' => 'Submitted', 'VERIFIED' => 'Awaiting approval', 'APPROVED' => 'Approved', 'REJECTED' => 'Rejected', 'RETURNED_FOR_REWORK' => 'Returned for rework', 'ALL' => 'All review statuses'] as $value => $label): ?><option value="<?= esc($value) ?>" <?= $statusFilter === $value ? 'selected' : '' ?>><?= esc($label) ?></option><?php endforeach ?>
             </select>
             <select class="form-select tm-filter" name="vehicle_id" aria-label="Vehicle"><option value="">All vehicles</option><?php foreach ($vehicles as $vehicle): ?><option value="<?= (int) $vehicle->id ?>" <?= (string) ($filters['vehicle_id'] ?? '') === (string) $vehicle->id ? 'selected' : '' ?>><?= esc($vehicle->plate_number) ?></option><?php endforeach ?></select>
             <button class="btn btn-light border d-flex align-items-center px-4 rounded-pill" type="submit"><i class="fas fa-sliders-h me-2" aria-hidden="true"></i>Filter</button>
@@ -68,6 +70,8 @@ $safetyCount = count(array_filter($inspections, static fn ($row): bool => (int) 
                     $status = (string) $row->status;
                     $tone = match ($status) { 'SUBMITTED' => 'blue', 'APPROVED' => 'green', 'REJECTED' => 'red', default => 'amber' };
                     $inspectorName = trim((string) ($row->inspector_name ?? '')) ?: (string) ($row->inspector_username ?? '—');
+                    $canSubmitRow = $canSubmitForApproval && $status === 'SUBMITTED';
+                    $canRejectRow = $canRejectInspected && $status === 'SUBMITTED';
                 ?>
                     <tr>
                         <td><a href="<?= esc(site_url(ADMIN_AREA . '/tires/inspection-requests/' . $hash)) ?>"><strong><?= esc($row->inspection_number) ?></strong></a></td>
@@ -83,18 +87,40 @@ $safetyCount = count(array_filter($inspections, static fn ($row): bool => (int) 
                         <td><?= esc($inspectorName) ?></td>
                         <td class="ti-review-date"><?= esc($row->submitted_at ?? '—') ?></td>
                         <td><span class="tm-status-badge <?= esc($tone) ?>"><?= esc(ucwords(strtolower(str_replace('_', ' ', $status)))) ?></span></td>
-                        <td class="ti-review-actions"><a class="btn btn-sm btn-outline-primary" href="<?= esc(site_url(ADMIN_AREA . '/tires/inspection-requests/' . $hash)) ?>">Review</a></td>
+                        <td class="ti-review-actions"><div class="d-flex justify-content-end flex-wrap gap-1">
+                            <a class="btn btn-sm btn-outline-primary" href="<?= esc(site_url(ADMIN_AREA . '/tires/inspection-requests/' . $hash)) ?>">Review</a>
+                            <?php if ($canSubmitRow): ?><form method="post" action="<?= esc(site_url(ADMIN_AREA . '/tires/inspection-requests/' . $hash . '/submit-for-approval')) ?>" onsubmit="return confirm('Submit this inspected tire for approval?')"><?= csrf_field() ?><button class="btn btn-sm btn-success" type="submit">Submit for approval</button></form><?php endif ?>
+                            <?php if ($canRejectRow): ?><button class="btn btn-sm btn-outline-danger" type="button" data-bs-toggle="modal" data-bs-target="#reject-review-inspection-modal" data-reject-review-url="<?= esc(site_url(ADMIN_AREA . '/tires/inspection-requests/' . $hash . '/reject')) ?>">Reject</button><?php endif ?>
+                        </div></td>
                     </tr>
                 <?php endforeach ?></tbody>
             </table></div>
         <?php endif ?>
     </section></div>
 </div>
+<?php if ($canRejectInspected): ?>
+<div class="modal fade" id="reject-review-inspection-modal" tabindex="-1" aria-labelledby="reject-review-inspection-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+        <form id="reject-review-inspection-form" method="post" action="">
+            <?= csrf_field() ?>
+            <div class="modal-header"><h2 class="modal-title fs-5" id="reject-review-inspection-title">Reject inspection</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+            <div class="modal-body"><label class="form-label" for="reject-review-inspection-reason">Reason for rejection</label><textarea class="form-control" id="reject-review-inspection-reason" name="decision_reason" rows="4" minlength="10" required></textarea><div class="form-text">Enter at least 10 characters.</div></div>
+            <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-danger">Reject inspection</button></div>
+        </form>
+    </div></div>
+</div>
+<?php endif ?>
 <?php $this->endSection() ?>
 
 <?php $this->section('scripts') ?>
 <script>
 (() => {
+    const rejectForm = document.getElementById('reject-review-inspection-form');
+    document.addEventListener('click', (event) => {
+        const button = event.target.closest('[data-reject-review-url]');
+        if (button && rejectForm) rejectForm.action = button.dataset.rejectReviewUrl || '';
+    });
+
     const table = document.getElementById('tire-review-table');
     if (table && typeof $.fn.DataTable !== 'undefined') $(table).DataTable({paging:true, searching:true, info:true, autoWidth:false, pageLength:25, order:[[11,'asc']], columnDefs:[{orderable:false,searchable:false,targets:[13]}]});
 })();

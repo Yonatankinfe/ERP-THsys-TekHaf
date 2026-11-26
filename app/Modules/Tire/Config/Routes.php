@@ -19,6 +19,7 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Tire\Controllers'], stat
     // Garage Head queue and decision gate.
     $routes->get('tires/inspection-requests', 'TireInspectionController::reviewQueue', ['as' => 'tire-inspection-queue']);
     $routes->get('tires/inspection-requests/(:segment)', 'TireInspectionController::show/$1', ['as' => 'tire-inspection-review']);
+    $routes->post('tires/inspection-requests/(:segment)/submit-for-approval', 'TireInspectionController::submitForApproval/$1', ['as' => 'tire-inspection-submit-for-approval', 'filter' => 'csrf']);
     $routes->post('tires/inspection-requests/(:segment)/approve', 'TireInspectionController::approve/$1', ['as' => 'tire-inspection-approve', 'filter' => 'csrf']);
     $routes->post('tires/inspection-requests/(:segment)/reject', 'TireInspectionController::reject/$1', ['as' => 'tire-inspection-reject', 'filter' => 'csrf']);
     $routes->post('tires/inspection-requests/(:segment)/return', 'TireInspectionController::returnForReworkDecision/$1', ['as' => 'tire-inspection-return', 'filter' => 'csrf']);
