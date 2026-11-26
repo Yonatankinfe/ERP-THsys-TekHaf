@@ -40,7 +40,7 @@ final class CodexTireSchemaReport extends BaseCommand
             CLI::write('CONFIG GROUPS', 'yellow');
             foreach ($groups as $group) CLI::write(sprintf('  %s=%s', $group, isset($authConfig->groups[$group]) ? 'yes' : 'no'));
             CLI::write('CONFIG PERMISSIONS', 'yellow');
-            foreach (['inspection_requests_view', 'inspection_requests_approve', 'inspection_requests_reject', 'inspection_requests_create', 'inspection_requests_submit', 'tire.inspection.view'] as $permission) CLI::write(sprintf('  %s=%s', $permission, isset($authConfig->permissions[$permission]) ? 'yes' : 'no'));
+            foreach (['inspection_requests.view', 'inspection_requests.approve', 'inspection_requests.reject', 'inspection_requests.create', 'inspection_requests.submit', 'tire.inspection.view'] as $permission) CLI::write(sprintf('  %s=%s', $permission, isset($authConfig->permissions[$permission]) ? 'yes' : 'no'));
             if ($db->tableExists('auth_groups')) {
                 CLI::write('LIVE GROUPS', 'yellow');
                 foreach ($db->table('auth_groups')->select('name, title')->whereIn('name', $groups)->orderBy('name')->get()->getResult() as $group) {
@@ -69,7 +69,7 @@ final class CodexTireSchemaReport extends BaseCommand
                 if (! is_array($value)) continue;
                 if ($key === 'permissions') {
                     CLI::write('SAVED PERMISSIONS', 'yellow');
-                    foreach (['inspection_requests_view', 'inspection_requests_approve', 'inspection_requests_reject', 'inspection_requests_create', 'inspection_requests_submit', 'tire.inspection.view'] as $permission) CLI::write(sprintf('  %s=%s', $permission, array_key_exists($permission, $value) ? 'yes' : 'no'));
+                    foreach (['inspection_requests.view', 'inspection_requests.approve', 'inspection_requests.reject', 'inspection_requests.create', 'inspection_requests.submit', 'tire.inspection.view'] as $permission) CLI::write(sprintf('  %s=%s', $permission, array_key_exists($permission, $value) ? 'yes' : 'no'));
                 } else {
                     CLI::write('SAVED INSPECTION GRANTS', 'yellow');
                     foreach ($groups as $group) {
@@ -150,7 +150,7 @@ final class CodexTireSchemaReport extends BaseCommand
         foreach (['superadmin', 'garage_head', 'transport_operation_manager', 'tire_inspector', 'inspector', 'employee_user'] as $group) {
             CLI::write(sprintf('  config group %s=%s', $group, isset($authConfig->groups[$group]) ? 'yes' : 'no'));
         }
-        foreach (['inspection_requests_view', 'inspection_requests_approve', 'inspection_requests_reject', 'inspection_requests_create', 'inspection_requests_submit', 'tire.inspection.view', 'tire.inspection.approve'] as $permission) {
+        foreach (['inspection_requests.view', 'inspection_requests.approve', 'inspection_requests.reject', 'inspection_requests.create', 'inspection_requests.submit', 'tire.inspection.view', 'tire.inspection.approve'] as $permission) {
             CLI::write(sprintf('  permission %s=%s', $permission, isset($authConfig->permissions[$permission]) ? 'yes' : 'no'));
         }
 
@@ -162,7 +162,7 @@ final class CodexTireSchemaReport extends BaseCommand
             $value = $setting === null ? null : @unserialize((string) $setting->value, ['allowed_classes' => false]);
             if (! is_array($value)) continue;
             if ($key === 'permissions') {
-                foreach (['inspection_requests_view', 'inspection_requests_approve', 'inspection_requests_reject', 'inspection_requests_create', 'inspection_requests_submit', 'tire.inspection.view'] as $permission) {
+                foreach (['inspection_requests.view', 'inspection_requests.approve', 'inspection_requests.reject', 'inspection_requests.create', 'inspection_requests.submit', 'tire.inspection.view'] as $permission) {
                     CLI::write(sprintf('  saved permission %s=%s', $permission, array_key_exists($permission, $value) ? 'yes' : 'no'));
                 }
             } else {

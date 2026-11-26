@@ -107,7 +107,7 @@ $lifeTone = $lifePct === null ? '' : ($lifePct >= 95 ? ' is-danger' : ($lifePct 
 
     <div class="ti-layout">
         <div class="ti-main">
-            <form id="inspection-form" method="post" enctype="multipart/form-data" action="<?= esc($draftUrl) ?>">
+            <form id="inspection-form" method="post" enctype="multipart/form-data" action="<?= esc($submitUrl) ?>">
                 <?= csrf_field() ?>
                 <input type="hidden" name="inspection_hash" value="<?= esc($inspection->hash_id) ?>">
                 <?php if ($error = session()->getFlashdata('error')): ?><div class="alert alert-danger" role="alert"><?= esc($error) ?></div><?php endif ?>
@@ -332,8 +332,8 @@ $lifeTone = $lifePct === null ? '' : ($lifePct >= 95 ? ' is-danger' : ($lifePct 
                     <span class="ti-action-note"><i class="fas fa-lock" aria-hidden="true"></i> Submitted measurements are locked while the Garage Head reviews them.</span>
                     <div class="ti-actions">
                         <a class="ti-btn ti-btn--ghost" href="<?= esc($queueUrl) ?>">Cancel</a>
-                        <button class="ti-btn ti-btn--outline" type="submit" formnovalidate><i class="fas fa-floppy-disk ti-btn-icon" aria-hidden="true"></i> Save Draft</button>
-                        <button class="ti-btn ti-btn--primary" type="button" id="submit-finding"><i class="fas fa-paper-plane ti-btn-icon" aria-hidden="true"></i><span class="spinner-border spinner-border-sm ti-spinner" aria-hidden="true"></span> Submit</button>
+                        <button class="ti-btn ti-btn--outline" type="submit" id="save-inspection-draft" formaction="<?= esc($draftUrl) ?>" formnovalidate><i class="fas fa-floppy-disk ti-btn-icon" aria-hidden="true"></i> Save as Draft</button>
+                        <button class="ti-btn ti-btn--primary" type="submit" id="submit-finding"><i class="fas fa-floppy-disk ti-btn-icon" aria-hidden="true"></i><span class="spinner-border spinner-border-sm ti-spinner" aria-hidden="true"></span> Save</button>
                     </div>
                 </div>
             </form>
@@ -416,11 +416,11 @@ $lifeTone = $lifePct === null ? '' : ($lifePct >= 95 ? ' is-danger' : ($lifePct 
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header">
-                <h2 class="modal-title fs-5" id="submit-inspection-title">Submit Inspection to Garage Head</h2>
+                <h2 class="modal-title fs-5" id="submit-inspection-title">Confirm Submission</h2>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
-                <p>Are you sure you want to submit this inspection to the Garage Head?</p>
+                <p>Are you sure you want to save and submit this inspection to the Garage Head?</p>
                 <dl class="row small mb-3">
                     <dt class="col-4">Request</dt><dd class="col-8"><?= esc($request->request_number ?? '—') ?></dd>
                     <dt class="col-4">Vehicle</dt><dd class="col-8"><?= esc($request->vehicle_plate ?? '—') ?> · Position <?= esc($request->position_code ?? '—') ?></dd>
@@ -434,7 +434,7 @@ $lifeTone = $lifePct === null ? '' : ($lifePct >= 95 ? ' is-danger' : ($lifePct 
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                <button type="button" class="btn btn-primary" id="confirm-submit-inspection"><span class="spinner-border spinner-border-sm me-2 d-none" aria-hidden="true"></span>Yes, Submit</button>
+                <button type="button" class="btn btn-primary" id="confirm-submit-inspection"><span class="spinner-border spinner-border-sm me-2 d-none" aria-hidden="true"></span>Yes, Save &amp; Submit</button>
             </div>
         </div>
     </div>
@@ -583,7 +583,11 @@ $lifeTone = $lifePct === null ? '' : ($lifePct >= 95 ? ' is-danger' : ($lifePct 
     form.querySelectorAll('.defect-input').forEach((input) => input.addEventListener('change', syncDefects));
     negligenceSelect?.addEventListener('change', () => { negligenceNote.required = negligenceSelect.required && negligenceSelect.value === '1'; });
 
-    submitButton?.addEventListener('click', () => {
+    submitButton?.addEventListener('click', (event) => {
+        // Without Bootstrap's modal script, let the real submit button post
+        // directly to the submit endpoint instead of leaving it inert.
+        if (!modal) return;
+        event.preventDefault();
         if (!form.reportValidity()) return;
         const pressure = document.getElementById('pressure_bar').value;
         const tread = document.getElementById('tread_depth_mm').value;
@@ -593,7 +597,7 @@ $lifeTone = $lifePct === null ? '' : ($lifePct >= 95 ? ' is-danger' : ($lifePct 
         document.getElementById('submit-summary-verdict').textContent = currentVerdict?.system_recommendation
             ? `${String(currentVerdict.system_recommendation).replaceAll('_', ' ')} · ${currentVerdict.recommendation_reason || ''}`
             : 'Preview unavailable; the server will calculate the verdict on submit.';
-        if (modal) modal.show();
+        modal.show();
     });
 
     confirmButton?.addEventListener('click', () => {
@@ -603,7 +607,7 @@ $lifeTone = $lifePct === null ? '' : ($lifePct >= 95 ? ' is-danger' : ($lifePct 
         submitButton.classList.add('is-loading');
         form.action = root.dataset.submitUrl;
         form.method = 'post';
-        form.submit();
+        HTMLFormElement.prototype.submit.call(form);
     });
 
     syncDefects();

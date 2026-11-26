@@ -26,7 +26,7 @@ $filters = $filters ?? [];
 $requests = $requests ?? [];
 $statuses = $statuses ?? [];
 $vehicles = $vehicles ?? [];
-$selectedStatus = strtoupper((string) ($filters['status'] ?? 'PENDING'));
+$selectedStatus = strtoupper((string) ($filters['status'] ?? 'ALL'));
 $formatStatus = static fn (string $status): string => ucwords(strtolower(str_replace('_', ' ', $status)));
 $requestCount = count($requests);
 $safetyFailCount = 0;

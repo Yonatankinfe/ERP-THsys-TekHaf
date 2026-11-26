@@ -26,6 +26,7 @@ $currentStatus = old('lifecycle_status', $tire->lifecycle_status ?? $conditionDe
 $currentSource = old('source_type', $tire->source_type ?? ($editing ? 'OPENING' : ''));
 $selectedSupplierId = (string) old('supplier_id', $tire->supplier_id ?? '');
 $selectedLocationId = (string) old('warehouse_location_id', $tire->warehouse_location_id ?? '');
+$selectedVehicleId = (string) old('current_vehicle_id', $tire->current_vehicle_id ?? '');
 $notSelectedLabel = lang('Tire.notSelected');
 $selectedLocationLabel = $notSelectedLabel;
 $selectedSupplierOption = null;
@@ -115,6 +116,12 @@ $statusesForForm = array_values(array_unique([
     ...(in_array($currentStatus, \App\Modules\Tire\Constants\TireMasterValues::LEGACY_LIFECYCLE_STATUSES, true) ? [$currentStatus] : []),
 ]));
 $currentAssignment = $currentAssignment ?? null;
+$currentEmployeeCode = trim((string) ($currentAssignment->responsible_employee_code ?? $currentAssignment->employee_code ?? ''));
+$currentEmployeeName = trim((string) ($currentAssignment->responsible_employee_name ?? $currentAssignment->employee_name ?? ''));
+$currentEmployeeLabel = $currentAssignment !== null && $currentAssignment->employee_id === null
+    ? lang('Tire.notRecorded')
+    : implode(' — ', array_values(array_filter([$currentEmployeeCode, $currentEmployeeName], static fn (string $value): bool => $value !== '')));
+$selectedEmployeeId = (string) old('employee_id', $currentAssignment->employee_id ?? '');
 ?>
 
 <main class="tm-master tm-form-page">
@@ -157,7 +164,7 @@ $currentAssignment = $currentAssignment ?? null;
         'id' => 'tire-master-form',
         'hx-post' => $action,
         'hx-target' => '#tire-form-feedback',
-        'hx-swap' => 'none',
+        'hx-swap' => 'innerHTML',
         'novalidate' => 'novalidate',
         'data-active-assignment' => $currentAssignment !== null ? '1' : '0',
     ]) ?>
@@ -268,7 +275,7 @@ $currentAssignment = $currentAssignment ?? null;
                     <div class="row g-3 mt-1 <?= in_array($currentStatus, ['AVAILABLE', 'IN_STOCK', 'USABLE_STORE', 'UNDER_REPAIR', 'SCRAP'], true) ? '' : 'd-none' ?>" id="warehouse-location-row">
                         <div class="col-12" id="warehouse-location-group"><label class="form-label" for="warehouse-location"><?= esc(lang('Tire.storeLocation')) ?> <span class="tm-required-mark <?= in_array($currentStatus, ['AVAILABLE', 'IN_STOCK', 'USABLE_STORE', 'UNDER_REPAIR'], true) ? '' : 'd-none' ?>" id="warehouse-location-required-mark" aria-hidden="true">*</span></label><select class="form-select" name="warehouse_location_id" id="warehouse-location" aria-required="<?= in_array($currentStatus, ['AVAILABLE', 'IN_STOCK', 'USABLE_STORE', 'UNDER_REPAIR'], true) ? 'true' : 'false' ?>" data-required="<?= esc(lang('Tire.storeLocation')) ?>"><option value=""><?= esc(lang('Tire.chooseLocation')) ?></option><?php foreach ($locations as $location): ?><option value="<?= (int) $location->id ?>" <?= $selectedLocationId === (string) $location->id ? 'selected' : '' ?> data-warehouse-name="<?= esc($location->warehouse_name ?? '') ?>" data-zone-identifier="<?= esc($location->zone_identifier ?? '') ?>" data-location-type="<?= esc($location->location_type ?? '') ?>" data-capacity="<?= esc($location->capacity ?? '') ?>" data-current-occupancy="<?= esc($location->current_occupancy ?? '') ?>" data-is-active="<?= esc(isset($location->is_active) ? ((bool) $location->is_active ? '1' : '0') : '') ?>"><?= esc(trim(($location->warehouse_name ?? '') . ' · ' . $location->name, ' ·')) ?></option><?php endforeach; ?></select></div>
                     </div>
-                    <?php $isTireInUse = in_array($currentStatus, ['IN_USE', 'INSTALLED'], true); ?>
+                    <?php $isTireInUse = in_array($currentStatus, ['IN_USE', 'INSTALLED', 'ISSUED'], true); ?>
                     <div class="tm-assignment-fields <?= $isTireInUse ? '' : 'd-none' ?>" id="installed-details">
                         <div class="tm-assignment-fields-head"><div><strong><?= esc(lang('Tire.assignmentDetails')) ?></strong><small><?= esc(lang('Tire.assignmentOnSaveHint')) ?></small></div><span class="badge rounded-pill text-bg-primary-subtle text-primary-emphasis"><?= esc(lang('Tire.inUse')) ?></span></div>
                         <?php if ($currentAssignment !== null): ?>
@@ -278,6 +285,7 @@ $currentAssignment = $currentAssignment ?? null;
                             <div class="tm-assignment-current">
                                 <strong><?= esc($currentAssignment->plate_number ?? lang('Tire.sparePosition')) ?> &middot; <?= esc($currentAssignment->position_code) ?></strong>
                                 <span><?= esc($currentAssignment->installed_date . ' &middot; ' . ($currentAssignment->installed_odometer === null ? '-' : number_format((float) $currentAssignment->installed_odometer, 2) . ' km')) ?></span>
+                                <span><?= esc(lang('Tire.responsibleEmployee')) ?>: <strong><?= esc($currentEmployeeLabel !== '' ? $currentEmployeeLabel : lang('Tire.notRecorded')) ?></strong></span>
                                 <span class="d-block"><?= esc(lang('Tire.segmentKm')) ?>: <strong><?= esc(number_format((float) $currentAssignment->active_segment_km, 2)) ?> km</strong> &middot; <?= esc(lang('Tire.totalLife')) ?>: <strong><?= esc(number_format((float) $currentAssignment->display_total_life_km, 2)) ?> km</strong></span>
                                 <small><?= esc(lang('Tire.useAssignmentActionsToMove')) ?></small>
                                 <?php $canRemoveAssignment = auth()->user()?->can(\App\Modules\Tire\Constants\TireAssignmentPermissions::REMOVE) ?? false; $canReassignAssignment = auth()->user()?->can(\App\Modules\Tire\Constants\TireAssignmentPermissions::REASSIGN) ?? false; ?>
@@ -289,8 +297,9 @@ $currentAssignment = $currentAssignment ?? null;
                             <input type="hidden" name="current_vehicle_id" value="<?= esc($currentAssignment->vehicle_id ?? '') ?>"><input type="hidden" name="current_position_id" value="<?= (int) $currentAssignment->position_id ?>"><input type="hidden" name="installed_date" value="<?= esc($currentAssignment->installed_date) ?>"><input type="hidden" name="installed_odometer" value="<?= esc($currentAssignment->installed_odometer ?? '') ?>">
                         <?php else: ?>
                             <div class="row g-3">
-                                <div class="col-md-6"><label class="form-label" for="current-vehicle"><?= esc(lang('Tire.vehicle')) ?></label><select class="form-select" id="current-vehicle" name="current_vehicle_id"><option value=""><?= esc(lang('Tire.spareWithoutVehicle')) ?></option><?php foreach ($vehicles as $vehicle): ?><option value="<?= (int) $vehicle->id ?>" data-type="<?= esc($vehicle->vehicle_type ?? '') ?>" data-odometer="<?= esc($vehicle->current_odometer ?? '') ?>" <?= (string) old('current_vehicle_id', $tire->current_vehicle_id ?? '') === (string) $vehicle->id ? 'selected' : '' ?>><?= esc(trim(($vehicle->plate_number ?? '') . ' · ' . ($vehicle->brand ?? '') . ' ' . ($vehicle->model ?? ''), ' ·')) ?></option><?php endforeach; ?></select></div>
-                                <div class="col-md-6"><label class="form-label" for="current-position"><?= esc(lang('Tire.position')) ?> <span class="tm-required-mark" aria-hidden="true">*</span></label><select class="form-select" id="current-position" name="current_position_id" data-position-url="<?= url_to('tire-vehicle-positions', 0) ?>" required><option value=""><?= esc(lang('Tire.choosePosition')) ?></option><?php foreach ($positions as $position): ?><option value="<?= (int) $position->id ?>" data-asset="<?= esc($position->asset_type) ?>" <?= (string) old('current_position_id', $tire->current_position_id ?? '') === (string) $position->id ? 'selected' : '' ?>><?= esc(ucfirst((string) $position->asset_type) . ' · ' . $position->position_code . ' · ' . ucfirst((string) $position->axle_type)) ?></option><?php endforeach; ?></select></div>
+                        <div class="col-md-6"><label class="form-label" for="current-vehicle"><?= esc(lang('Tire.vehicle')) ?></label><select class="form-select" id="current-vehicle" name="current_vehicle_id"><option value=""><?= esc(lang('Tire.spareWithoutVehicle')) ?></option><?php foreach ($vehicles as $vehicle): ?><option value="<?= (int) $vehicle->id ?>" data-type="<?= esc($vehicle->vehicle_type ?? '') ?>" data-odometer="<?= esc($vehicle->current_odometer ?? '') ?>" <?= $selectedVehicleId === (string) $vehicle->id ? 'selected' : '' ?>><?= esc(trim(($vehicle->plate_number ?? '') . ' · ' . ($vehicle->brand ?? '') . ' ' . ($vehicle->model ?? ''), ' ·')) ?></option><?php endforeach; ?></select></div>
+                        <div class="col-md-6"><label class="form-label" for="current-employee"><?= esc(lang('Tire.responsibleEmployee')) ?> <span class="tm-required-mark <?= $isTireInUse ? '' : 'd-none' ?>" id="responsible-employee-required-mark" aria-hidden="true">*</span></label><select class="form-select" id="current-employee" name="employee_id" data-required="<?= esc(lang('Tire.responsibleEmployee')) ?>" aria-required="<?= $isTireInUse ? 'true' : 'false' ?>" <?= $isTireInUse ? 'required' : '' ?>><option value=""><?= esc(lang('Tire.chooseResponsibleEmployee')) ?></option><?php foreach (($employees ?? []) as $employee): $employeeId = (int) ($employee['id'] ?? $employee['employee_id'] ?? 0); ?><option value="<?= $employeeId ?>" <?= $selectedEmployeeId === (string) $employeeId ? 'selected' : '' ?>><?= esc($employee['label'] ?? (string) ($employee['employee_name'] ?? $employee['username'] ?? lang('Tire.notRecorded'))) ?></option><?php endforeach; ?></select></div>
+                        <div class="col-md-6"><label class="form-label" for="current-position"><?= esc(lang('Tire.position')) ?> <span class="tm-required-mark" aria-hidden="true">*</span></label><select class="form-select" id="current-position" name="current_position_id" required><option value=""><?= esc(lang('Tire.choosePosition')) ?></option><?php foreach ($positions as $position): ?><option value="<?= (int) $position->id ?>" data-asset="<?= esc($position->asset_type) ?>" data-axle="<?= esc($position->axle_type) ?>" <?= (string) old('current_position_id', $tire->current_position_id ?? '') === (string) $position->id ? 'selected' : '' ?>><?= esc(ucfirst((string) $position->asset_type) . ' · ' . $position->position_code . ' · ' . ucfirst((string) $position->axle_type)) ?></option><?php endforeach; ?></select></div>
                                 <div class="col-md-6"><label class="form-label" for="installed-date"><?= esc(lang('Tire.installedDate')) ?> <span class="tm-required-mark" aria-hidden="true">*</span></label><input class="form-control tm-date-picker" type="text" id="installed-date" name="installed_date" value="<?= esc(old('installed_date', date('Y-m-d'))) ?>" placeholder="<?= esc(lang('Tire.selectDate')) ?>" autocomplete="off" readonly required></div>
                                 <div class="col-md-6"><label class="form-label" for="installed-odometer"><?= esc(lang('Tire.installedOdometer')) ?> <span class="tm-required-mark" id="installed-odometer-required" aria-hidden="true">*</span></label><div class="input-group"><input class="form-control" type="number" min="0" step="0.01" id="installed-odometer" name="installed_odometer" value="<?= esc(old('installed_odometer', $tire->installed_odometer_km ?? '')) ?>" placeholder="km"><span class="input-group-text">km</span></div></div>
                                 <div class="col-md-4"><label class="form-label" for="pressure-at-install"><?= esc(lang('Tire.pressureAtInstallation')) ?></label><div class="input-group"><input class="form-control" type="number" min="0" step="0.01" id="pressure-at-install" name="pressure_at_install" value="<?= esc(old('pressure_at_install', $tire->latest_pressure_bar ?? '')) ?>"><span class="input-group-text">bar</span></div></div>
@@ -506,6 +515,10 @@ $currentAssignment = $currentAssignment ?? null;
         'searchSuppliers'     => lang('Tire.searchSuppliers'),
         'searchStoreLocations' => lang('Tire.searchStoreLocations'),
         'searchVehicles'      => lang('Tire.searchVehicles'),
+        'searchEmployees'     => lang('Tire.searchEmployees'),
+        'chooseResponsibleEmployee' => lang('Tire.chooseResponsibleEmployee'),
+        'notRecorded'         => lang('Tire.notRecorded'),
+        'chooseVehicleFirst'  => lang('Tire.chooseVehicleFirst'),
         'searchPositions'     => lang('Tire.searchPositions'),
         'searchStatus'        => lang('Tire.searchStatus'),
         'searchCondition'     => lang('Tire.searchCondition'),
@@ -616,7 +629,7 @@ $currentAssignment = $currentAssignment ?? null;
         const costApplicable = ['PURCHASE', 'OPENING'].includes(source);
         const initialTreadRequired = ['USED_USABLE', 'REPAIRABLE'].includes(conditionValue);
         const remarksRequired = ['SCRAP', 'LOST'].includes(lifecycle);
-        const isInstalled = ['IN_USE', 'INSTALLED'].includes(lifecycle);
+        const isInstalled = ['IN_USE', 'INSTALLED', 'ISSUED'].includes(lifecycle);
 
         setRequired(serial, true);
         setRequired(type, true);
@@ -645,12 +658,14 @@ $currentAssignment = $currentAssignment ?? null;
         }
         setVisible($('warehouse-location-row'), locationVisible);
         setRequired(location_, locationRequired, 'warehouse-location-required-mark');
+        setRequired($('current-employee'), isInstalled, 'responsible-employee-required-mark');
         if (!locationVisible && location_?.value) setSelectValue(location_, '');
         setVisible(locationCard, locationVisible);
         setVisible(installedDetails, isInstalled);
         if (!isInstalled && !$('current-vehicle')?.dataset.keepAssignment) {
             setSelectValue($('current-vehicle'), '');
             setSelectValue($('current-position'), '');
+            setSelectValue($('current-employee'), '');
             if ($('installed-date')) { $('installed-date').value = ''; $('installed-date')._flatpickr?.clear(); }
             if ($('installed-odometer')) $('installed-odometer').value = '';
         }
@@ -671,7 +686,7 @@ $currentAssignment = $currentAssignment ?? null;
     updateConditionalFields();
 
     /* --------------------------------------------------------------- *
-     * Toast for transport errors. Validation feedback uses the shared alert helper.
+     * Toasts for transport errors.
      * --------------------------------------------------------------- */
     const showToast = (message, type = 'error') => {
         const toastElement = $('successToast');
@@ -687,13 +702,9 @@ $currentAssignment = $currentAssignment ?? null;
         const tokenField = form.querySelector(`input[name="${csrfTokenName}"]`);
         if (tokenField) event.detail.headers[csrfHeaderName] = tokenField.value;
     });
-    document.body.addEventListener('htmx:beforeSwap', (event) => {
-        if (event.detail.xhr.status === 422 && event.detail.target?.id === 'tire-form-feedback') {
-            event.detail.shouldSwap = true;
-        }
-    });
     form.addEventListener('htmx:afterRequest', (event) => {
-        const refreshedToken = event.detail?.xhr?.getResponseHeader(csrfHeaderName);
+        const xhr = event.detail?.xhr;
+        const refreshedToken = xhr?.getResponseHeader(csrfHeaderName);
         if (!refreshedToken) return;
         form.querySelectorAll(`input[name="${csrfTokenName}"]`).forEach((tokenField) => {
             tokenField.value = refreshedToken;
@@ -787,6 +798,7 @@ $currentAssignment = $currentAssignment ?? null;
     const firstIncomplete = () => [...form.querySelectorAll('[required]')]
         .filter((el) => !el.closest('.d-none'))
         .find((el) => !String(el.value || '').trim());
+    const feedback = $('tire-form-feedback');
     const showPanelTab = (panel) => {
         const pane = panel?.closest('.tab-pane');
         if (!pane || pane.classList.contains('active')) return;
@@ -860,6 +872,7 @@ $currentAssignment = $currentAssignment ?? null;
     initSearchableSelect($('supplier-id'), L.searchSuppliers);
     initSearchableSelect($('warehouse-location'), L.searchStoreLocations);
     initSearchableSelect($('current-vehicle'), L.searchVehicles);
+    initSearchableSelect($('current-employee'), L.searchEmployees);
     initSearchableSelect($('current-position'), L.searchPositions);
     initSearchableSelect(status, L.searchStatus, false);
     initSearchableSelect(condition, L.searchCondition, false);
@@ -868,40 +881,9 @@ $currentAssignment = $currentAssignment ?? null;
     const assignmentVehicle = $('current-vehicle');
     const assignmentPosition = $('current-position');
     const assignmentOdometer = $('installed-odometer');
-    const loadAssignmentPositions = async (preserve = false) => {
-        if (!assignmentPosition?.dataset.positionUrl) return;
-        const previous = preserve ? assignmentPosition.value : '';
-        const vehicleId = assignmentVehicle?.value || '0';
-        const positionsUrl = assignmentPosition.dataset.positionUrl.replace(/\/0\/positions$/, `/${vehicleId}/positions`);
-        try {
-            const response = await fetch(positionsUrl, {headers: {Accept: 'application/json'}});
-            if (!response.ok) return;
-            const payload = await response.json();
-            const options = (payload.positions || []).map((position) => ({
-                value: String(position.id),
-                text: position.code + ' · ' + position.axle + (position.occupied ? ' — ' + position.serial : ''),
-                disabled: position.occupied,
-            }));
-            if (assignmentPosition.tomselect) {
-                assignmentPosition.tomselect.clear(true);
-                assignmentPosition.tomselect.clearOptions();
-                options.forEach((option) => assignmentPosition.tomselect.addOption(option));
-                if (previous && options.some((option) => option.value === previous && !option.disabled)) assignmentPosition.tomselect.setValue(previous, true);
-            } else {
-                assignmentPosition.innerHTML = '';
-                const placeholder = new Option(L.searchPositions, '');
-                assignmentPosition.add(placeholder);
-                options.forEach((option) => { const item = new Option(option.text, option.value); item.disabled = option.disabled; assignmentPosition.add(item); });
-                if (previous && options.some((option) => option.value === previous && !option.disabled)) assignmentPosition.value = previous;
-            }
-            updateAssignmentOdometerRequirement();
-        } catch (error) {
-            console.warn('Could not load tire positions for the selected vehicle.', error);
-        }
-    };
     const updateAssignmentOdometerRequirement = () => {
         const option = assignmentPosition?.selectedOptions[0];
-        const isSpare = option?.dataset.asset === 'spare' || option?.textContent?.includes('spare');
+        const isSpare = option?.dataset.asset === 'spare' || option?.textContent?.toLowerCase().includes('spare');
         if (assignmentOdometer) assignmentOdometer.required = !isSpare;
         $('installed-odometer-required')?.classList.toggle('d-none', isSpare);
         if (assignmentVehicle?.value && assignmentOdometer && !assignmentOdometer.value) {
@@ -913,9 +895,12 @@ $currentAssignment = $currentAssignment ?? null;
         const trailer = assignmentVehicle?.selectedOptions[0]?.dataset.type === 'trailer';
         approval?.classList.toggle('d-none', !(longStored && newTire && trailer));
     };
-    assignmentVehicle?.addEventListener('change', () => loadAssignmentPositions(false));
+    assignmentVehicle?.addEventListener('change', () => {
+        setSelectValue(assignmentPosition, '');
+        updateAssignmentOdometerRequirement();
+    });
     assignmentPosition?.addEventListener('change', updateAssignmentOdometerRequirement);
-    loadAssignmentPositions(true);
+    updateAssignmentOdometerRequirement();
 
     /* --------------------------------------------------------------- *
      * Suggested status when condition changes
@@ -980,11 +965,29 @@ $currentAssignment = $currentAssignment ?? null;
     let lastProblemCheck = 0;
     const markFirstProblem = () => {
         const el = firstIncomplete();
-        if (!el) return true;
+        if (!el) {
+            if (feedback?.dataset.clientValidation === '1') {
+                feedback.replaceChildren();
+                feedback.hidden = true;
+                delete feedback.dataset.clientValidation;
+            }
+            return true;
+        }
         const now = Date.now();
         const suppressed = now - lastProblemCheck < 500;
         lastProblemCheck = now;
         if (!suppressed) {
+            if (feedback) {
+                feedback.replaceChildren();
+                const message = document.createElement('div');
+                message.className = 'tm-alert error';
+                message.setAttribute('role', 'alert');
+                message.textContent = (el.dataset.required || el.name) + L.requiredFieldSuffix;
+                feedback.appendChild(message);
+                feedback.hidden = false;
+                feedback.dataset.clientValidation = '1';
+                feedback.scrollIntoView({behavior: 'smooth', block: 'center'});
+            }
             el.classList.add('is-missing');
             setTimeout(() => el.classList.remove('is-missing'), 2400);
             const panel = el.closest('.tm-panel');
@@ -1001,8 +1004,7 @@ $currentAssignment = $currentAssignment ?? null;
             const focusTarget = el.tomselect?.control_input || el.tomselect?.control || el;
             setTimeout(() => focusTarget?.focus?.(), collapse ? 450 : 350);
         }
-        // Let backend validation return the standard alerts_helper message.
-        return true;
+        return false;
     };
     form.addEventListener('submit', (event) => {
         if (!markFirstProblem()) event.preventDefault();

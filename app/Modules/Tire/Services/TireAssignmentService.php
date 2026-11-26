@@ -130,7 +130,7 @@ class TireAssignmentService
                 ->groupEnd();
         }
 
-        $rows = $builder->orderBy('u.first_name', 'ASC')->orderBy('u.last_name', 'ASC')->orderBy('e.employee_code', 'ASC')->get(100)->getResultArray();
+        $rows = $builder->orderBy('employee_name', 'ASC')->orderBy('employee_code', 'ASC')->get(100)->getResultArray();
         return array_map(static function (array $row): array {
             $name = trim((string) ($row['employee_name'] ?? ''));
             if ($name === '') $name = trim((string) ($row['username'] ?? ''));
@@ -138,6 +138,29 @@ class TireAssignmentService
             $row['employee_name'] = $name;
             $row['label'] = trim((string) ($row['employee_code'] ?? '')) . ' — ' . $name
                 . (($row['job_title'] ?? '') !== '' ? ' (' . $row['job_title'] . ')' : '');
+            return $row;
+        }, $rows);
+    }
+
+    /** @return list<array<string, mixed>> Active employees for manual assignment entry. */
+    public function activeEmployeeOptions(): array
+    {
+        $rows = $this->db->table('employees e')
+            ->select("e.id, e.employee_code, e.job_title, TRIM(CONCAT(COALESCE(u.first_name, ''), ' ', COALESCE(u.last_name, ''))) AS employee_name, u.username", false)
+            ->join('users u', 'u.id = e.user_id', 'left')
+            ->where('e.deleted_at', null)
+            ->where('e.employment_status', 'active')
+            ->orderBy('employee_name', 'ASC')
+            ->orderBy('employee_code', 'ASC')
+            ->get()->getResultArray();
+
+        return array_map(static function (array $row): array {
+            $name = trim((string) ($row['employee_name'] ?? ''));
+            if ($name === '') $name = trim((string) ($row['username'] ?? ''));
+            if ($name === '') $name = 'Employee #' . (int) $row['id'];
+            $row['employee_name'] = $name;
+            $row['label'] = $name;
+
             return $row;
         }, $rows);
     }
@@ -722,7 +745,7 @@ class TireAssignmentService
             }
 
             try {
-                $driver = $this->resolveAssignmentDriver($p, $vehicle, $position, $userId);
+                $driver = $this->resolveAssignmentDriver($p, $vehicle, $position, $userId, $fromTireMaster);
             } catch (\DomainException $exception) {
                 return $this->rollbackResult([$exception->getMessage()]);
             }
@@ -1422,7 +1445,7 @@ class TireAssignmentService
     }
 
     /** @return array{employee_id: ?int, employee_code: ?string, employee_name: ?string, employee_source: ?string, employee_override_reason: ?string} */
-    private function resolveAssignmentDriver(array $p, ?object $vehicle, object $position, int $userId): array
+    private function resolveAssignmentDriver(array $p, ?object $vehicle, object $position, int $userId, bool $fromTireMaster = false): array
     {
         $employeeId = $p['employee_id'];
         $source = in_array($p['employee_source'], ['AUTO', 'MANUAL', 'OVERRIDE'], true) ? $p['employee_source'] : 'MANUAL';
@@ -1460,7 +1483,7 @@ class TireAssignmentService
             }
         }
 
-        $this->validateEmployeeForAssignment($employeeId, $vehicleId, $source === 'OVERRIDE');
+        $this->validateEmployeeForAssignment($employeeId, $fromTireMaster ? 0 : $vehicleId, $source === 'OVERRIDE');
         $snapshot = $this->buildEmployeeSnapshot($employeeId);
 
         return [

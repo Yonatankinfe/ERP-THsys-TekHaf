@@ -268,6 +268,7 @@ class TireMasterController extends AdminController
     private function renderForm(?object $tire)
     {
         $options = $this->tireService->formOptions($tire);
+        $assignmentService = service('tireAssignmentService');
         $selectedType = null;
         foreach ($options['tireTypes'] as $type) {
             if ($tire !== null && (int) $type->id === (int) $tire->tire_type_id) {
@@ -281,7 +282,8 @@ class TireMasterController extends AdminController
             'activityHistory' => $tire === null ? [] : $this->tireService->activityHistory((int) $tire->id),
             'activityTireHashId' => $tire?->hash_id,
             'canCommentActivity' => $tire !== null && (auth()->user()?->can(TireAssignmentPermissions::ACTIVITY_COMMENT) ?? false),
-            'currentAssignment' => $tire === null ? null : service('tireAssignmentService')->currentAssignment((int) $tire->id),
+            'currentAssignment' => $tire === null ? null : $assignmentService->currentAssignment((int) $tire->id),
+            'employees' => $assignmentService->activeEmployeeOptions(),
             'tireTypes' => $options['tireTypes'],
             'suppliers' => $options['suppliers'],
             'locations' => $options['locations'],
@@ -315,10 +317,16 @@ class TireMasterController extends AdminController
     {
         $messages = array_values(array_filter(array_map(
             static fn ($message): string => trim((string) $message),
-            (array) ($result['errors'] ?? [$result['message'] ?? 'The tire could not be saved.'])
+            (array) ($result['errors'] ?? [])
         )));
+        if ($messages === []) {
+            $messages[] = trim((string) ($result['message'] ?? '')) ?: lang('Tire.checkTireDetails');
+        }
 
-        return $this->response->setStatusCode(422)->setBody(alert('danger', implode(' ', $messages)));
+        return $this->response
+            ->setStatusCode(200)
+            ->setContentType('text/html')
+            ->setBody(alert('danger', implode(' ', $messages)));
     }
 
     private function canView(): bool

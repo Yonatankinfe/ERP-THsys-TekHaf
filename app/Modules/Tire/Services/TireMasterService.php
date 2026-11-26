@@ -208,7 +208,7 @@ class TireMasterService
             ->orderBy('name', 'ASC')->get()->getResult();
         $locations = $this->warehouseLocationOptions(true, (int) ($tire->warehouse_location_id ?? 0));
         $vehicles = $this->vehicleOptions((int) ($tire->current_vehicle_id ?? 0));
-        $positions = $this->tirePositionOptions((int) ($tire->current_position_id ?? 0));
+        $positions = $this->tirePositionOptions();
 
         return [
             'brands' => $brands,
@@ -652,6 +652,10 @@ class TireMasterService
         $currentPositionId = $isInUse
             ? $this->nullablePositiveInt($input['current_position_id'] ?? ($existing->current_position_id ?? null))
             : null;
+        $currentAssignment = $existing === null ? null : $this->assignmentService->currentAssignment((int) $existing->id);
+        $responsibleEmployeeId = $isInUse
+            ? $this->nullablePositiveInt($input['employee_id'] ?? ($currentAssignment->employee_id ?? null))
+            : null;
         $installedDate = $isInUse
             ? $this->nullableString($input['installed_date'] ?? ($existing->installed_date ?? null))
             : null;
@@ -660,6 +664,9 @@ class TireMasterService
             : '';
         $selectedPosition = $currentPositionId === null ? null : $this->db->table('tire_positions')->where('id', $currentPositionId)->where('deleted_at', null)->get()->getRow();
         $positionIsSpare = $selectedPosition !== null && $selectedPosition->asset_type === 'spare';
+        if ($isInUse && $currentAssignment === null && $responsibleEmployeeId === null) {
+            $errors[] = 'Responsible employee is required.';
+        }
         if ($isInUse && $currentVehicleId === null && ! $positionIsSpare) $errors[] = 'Choose a valid current vehicle or trailer.';
         if ($isInUse && $currentVehicleId !== null && $this->db->tableExists('vehicles')) {
             $vehicleBuilder = $this->db->table('vehicles')->where('id', $currentVehicleId);
@@ -699,7 +706,6 @@ class TireMasterService
             $errors[] = 'Installed odometer cannot be negative.';
         }
 
-        $currentAssignment = $existing === null ? null : $this->assignmentService->currentAssignment((int) $existing->id);
         if ($currentAssignment !== null && $condition === 'REPAIRABLE') {
             $errors[] = 'Remove the active assignment before marking this tire as repairable.';
         }
@@ -811,6 +817,7 @@ class TireMasterService
             'assignment_reason' => $input['assignment_reason'] ?? $statusReason,
             'long_storage_approved' => $input['long_storage_approved'] ?? null,
             'axle_mismatch_ack' => $input['axle_mismatch_ack'] ?? null,
+            'employee_id' => $responsibleEmployeeId,
             'remarks' => $remarks,
         ];
 
@@ -1123,24 +1130,17 @@ class TireMasterService
     }
 
     /** @return list<object> */
-    private function tirePositionOptions(int $includeId = 0): array
+    private function tirePositionOptions(): array
     {
         if (! $this->db->tableExists('tire_positions')) {
             return [];
         }
 
-        $builder = $this->db->table('tire_positions')->select('id, asset_type, position_code, axle_type, side, is_active');
-        $builder->groupStart()->where('is_active', 1);
-        if ($includeId > 0) {
-            $builder->orWhere('id', $includeId);
-        }
-        $builder->groupEnd();
+        $builder = $this->db->table('tire_positions')
+            ->select('id, asset_type, position_code, axle_type, side, is_active')
+            ->where('is_active', 1);
         if ($this->db->fieldExists('deleted_at', 'tire_positions')) {
-            $builder->groupStart()->where('deleted_at', null);
-            if ($includeId > 0) {
-                $builder->orWhere('id', $includeId);
-            }
-            $builder->groupEnd();
+            $builder->where('deleted_at', null);
         }
 
         $positions = $builder->orderBy('asset_type', 'ASC')->orderBy('position_code', 'ASC')->get()->getResult();

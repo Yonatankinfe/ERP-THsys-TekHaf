@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Tire\Controllers;
 
 use App\Modules\Tire\Constants\InspectionRequestPermissions as P;
+use App\Modules\Tire\Constants\TireInspectionPermissions as TireInspectionP;
 use App\Modules\Tire\Constants\TireInspectionStatus as S;
 use App\Modules\Tire\Services\TireInspectionService;
 use Bonfire\Core\AdminController;
@@ -29,7 +30,9 @@ final class TireInspectionController extends AdminController
     {
         if (! $this->allowed(P::CREATE)) return $this->denied();
         $filters = $this->request->getGet() ?? [];
-        $filters['status'] = $filters['status'] ?? 'PENDING';
+        // Keep completed and submitted rows visible after they leave the
+        // inspector's pending work queue. Users can still filter to PENDING.
+        $filters['status'] = $filters['status'] ?? 'ALL';
         return $this->render('App\\Modules\\Tire\\Views\\inspection\\queue', [
             'requests' => $this->inspections->queue($filters, $this->userId()),
             'filters' => $filters,
@@ -132,7 +135,15 @@ final class TireInspectionController extends AdminController
 
     public function submit(string $hash)
     {
-        if (! $this->allowed(P::SUBMIT)) return $this->denied();
+        // Both permission namespaces are in use during the workflow migration.
+        // Accept the canonical tire-inspection grant as well as the Garage Head
+        // workflow alias so inspectors with either valid grant can submit.
+        if (! $this->allowed(P::SUBMIT) && ! $this->allowed(TireInspectionP::SUBMIT)) return $this->denied();
+        $inspection = $this->inspections->findByHash($hash);
+        if ($inspection === null) return $this->notFound();
+        $requestHash = trim((string) ($inspection->request->hash_id ?? ''));
+        if ($requestHash === '') return $this->notFound();
+
         [$photos, $photoError] = $this->movePhotos();
         if ($photoError !== null) return redirect()->back()->withInput()->with('error', $photoError);
         $result = $this->inspections->submitInspection($hash, $this->userId(), $this->postData($photos));
@@ -140,7 +151,7 @@ final class TireInspectionController extends AdminController
             $this->cleanupPhotos($photos);
             return redirect()->back()->withInput()->with('error', implode(' ', $result['errors']));
         }
-        return redirect()->to(site_url(ADMIN_AREA . '/tires/inspections/' . rawurlencode($hash)))->with('message', 'Inspection submitted to Garage Head.');
+        return redirect()->to(site_url(ADMIN_AREA . '/tires/my-requests/' . rawurlencode($requestHash)))->with('message', 'Inspection submitted to Garage Head.');
     }
 
     public function show(string $hash)
