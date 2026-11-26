@@ -1,509 +1,392 @@
 <?php $this->extend('master') ?>
 <?php $this->section('main') ?>
+<?php
+$itemTitle   = old('title', $item->title ?? '');
+$itemCode    = old('code', $item->code ?? '');
+$categoryNm  = trim((string) ($category->name ?? ''));
+$currentQty  = old('current_quantity', $item->current_quantity ?? 0);
+$minStock    = old('minimum_stock', $item->minimum_stock ?? 0);
+$reorderQty  = old('reorder_quantity', $item->reorder_quantity ?? '');
+$stockUnit   = old('stocking_unit_measurement', $item->stocking_unit_measurement ?? '');
 
-<x-page-head>
+$qtyNum      = (float) $currentQty;
+$minNum      = (float) $minStock;
+$isOut       = $qtyNum <= 0;
+$isLow       = !$isOut && $qtyNum <= $minNum;
+$inStock     = !$isOut && !$isLow;
 
-    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
-        <div class="d-flex align-items-center gap-3">
-            <a href="<?= site_url(ADMIN_AREA . '/items') ?>" 
-               class="btn btn-outline-secondary btn-sm rounded-circle p-0" 
-               style="width: 38px; height: 38px; display: inline-flex; align-items: center; justify-content: center;">
-                <i class="fas fa-arrow-left"></i>
-            </a>
-            <div>
-                <div class="d-flex align-items-center gap-2 flex-wrap">
-                    <h1 class="h3 mb-0 fw-semibold"><?= old('title', $item->title ?? '') ?></h1>
-                    <span class="badge bg-primary-soft text-primary px-3 py-2 rounded-pill">
-                        <i class="fas fa-hashtag me-1"></i> <?= old('code', $item->code ?? '') ?>
+if ($isOut) {
+    $stockBadgeTheme  = 'theme-danger';
+    $stockStatusLabel = lang('Items.outOfStock');
+} elseif ($isLow) {
+    $stockBadgeTheme  = 'theme-warning';
+    $stockStatusLabel = lang('Items.lowStock');
+} else {
+    $stockBadgeTheme  = 'theme-success';
+    $stockStatusLabel = lang('Items.inStock');
+}
+
+$canEditItem = (bool) ($canEdit ?? auth()->user()->can('items.edit'));
+$hasSpecs    = ! empty($category) && (! empty($generalParameters) || ! empty($groups));
+
+$metaItem = static function (string $label, string $valueHtml): string {
+    return '<div class="erp-defgrid__item">'
+        . '<span class="erp-defgrid__label">' . esc($label) . '</span>'
+        . $valueHtml
+        . '</div>';
+};
+
+$valueOrMuted = static function ($value) use ($metaItem): array {
+    $str = trim((string) ($value ?? ''));
+    return $str === ''
+        ? ['<p class="erp-defgrid__value erp-defgrid__value--muted">—</p>', false]
+        : ['<p class="erp-defgrid__value">' . esc($str) . '</p>', true];
+};
+?>
+
+<div class="mt-3">
+
+    <!-- ================================================================
+         PAGE HEADER — breadcrumb, title, status, primary actions
+         ================================================================ -->
+    <div class="erp-page-head">
+        <div class="erp-page-head__main">
+            <nav class="erp-breadcrumb" aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item">
+                        <a href="<?= site_url(ADMIN_AREA . '/items') ?>">
+                            <i class="fas fa-arrow-left me-1" aria-hidden="true"></i><?= lang('Items.itemTitle') ?>
+                        </a>
+                    </li>
+                    <li class="breadcrumb-item active" aria-current="page">
+                        <?= esc($itemCode !== '' ? $itemCode : $itemTitle) ?>
+                    </li>
+                </ol>
+            </nav>
+
+            <div class="erp-page-head__title-row">
+                <h1 class="erp-page-head__title"><?= esc($itemTitle) ?></h1>
+            </div>
+
+            <div class="erp-page-head__sub">
+                <span class="badge badge-subtle <?= $stockBadgeTheme ?>"><?= esc($stockStatusLabel) ?></span>
+                <?php if ($itemCode !== ''): ?>
+                    <span class="erp-chip erp-chip--primary">
+                        <i class="fas fa-hashtag" aria-hidden="true"></i><?= esc($itemCode) ?>
                     </span>
-                </div>
-                <p class="text-muted mb-0 mt-1">
-                    <?php 
-                        $categoryNm  = esc($category->name ?? '');
-                        $notAvailable       = 'N/A';
-                    ?>
-                    <i class="fas fa-tag me-1"></i> <?= lang('Items.itemTitle') ?> • 
-                    <?= $categoryNm !== '' ? $categoryNm : $notAvailable ?>
-                </p>
+                <?php endif ?>
+                <?php if ($categoryNm !== ''): ?>
+                    <span class="erp-chip erp-chip--muted">
+                        <i class="fas fa-tag" aria-hidden="true"></i><?= esc($categoryNm) ?>
+                    </span>
+                <?php endif ?>
             </div>
         </div>
-        
-        <?php if (auth()->user()->can('items.edit')): ?>
-            <a class="btn btn-primary px-4 py-2 rounded-pill" href="<?= url_to('item-edit', $item->id) ?>">
-                <?= lang('Items.edit') ?>
-            </a>
-        <?php endif ?>
-    </div>
 
-</x-page-head>
-
-<x-admin-box>
-
-<!-- Quick Stats Cards -->
-<div class="row g-3 mb-4">
-    <div class="col-sm-6 col-lg-3">
-        <div class="card border-0 bg-gradient-primary-soft h-100">
-            <div class="card-body">
-                <div class="d-flex align-items-center">
-                    <div class="flex-shrink-0">
-                        <div class="avatar-sm bg-primary text-white rounded-3">
-                            <i class="fas fa-box"></i>
-                        </div>
-                    </div>
-                    <div class="flex-grow-1 ms-3">
-                        <h6 class="text-muted mb-1"><?= lang('Items.currentStock') ?></h6>
-                        <h4 class="mb-0 fw-bold"><?= old('current_quantity', $item->current_quantity ?? '0') ?></h4>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-    
-    <div class="col-sm-6 col-lg-3">
-        <div class="card border-0 bg-gradient-success-soft h-100">
-            <div class="card-body">
-                <div class="d-flex align-items-center">
-                    <div class="flex-shrink-0">
-                        <div class="avatar-sm bg-success text-white rounded-3">
-                            <i class="fas fa-dollar-sign"></i>
-                        </div>
-                    </div>
-                    <div class="flex-grow-1 ms-3">
-                        <h6 class="text-muted mb-1"><?= lang('Items.itemSellingPrice') ?></h6>
-                        <h4 class="mb-0 fw-bold"><?= number_format(old('price', $item->price ?? 0), 2) ?></h4>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-    
-    <div class="col-sm-6 col-lg-3">
-        <div class="card border-0 bg-gradient-info-soft h-100">
-            <div class="card-body">
-                <div class="d-flex align-items-center">
-                    <div class="flex-shrink-0">
-                        <div class="avatar-sm bg-info text-white rounded-3">
-                            <i class="fas fa-calculator"></i>
-                        </div>
-                    </div>
-                    <div class="flex-grow-1 ms-3">
-                        <h6 class="text-muted mb-1"><?= lang('Items.averageCost') ?></h6>
-                        <h4 class="mb-0 fw-bold"><?= number_format(old('weighted_average_cost', $item->weighted_average_cost ?? 0), 2) ?></h4>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-    
-    <div class="col-sm-6 col-lg-3">
-        <div class="card border-0 bg-gradient-warning-soft h-100">
-            <div class="card-body">
-                <div class="d-flex align-items-center">
-                    <div class="flex-shrink-0">
-                        <div class="avatar-sm bg-warning text-white rounded-3">
-                            <i class="fas fa-exclamation-triangle"></i>
-                        </div>
-                    </div>
-                    <div class="flex-grow-1 ms-3">
-                        <h6 class="text-muted mb-1"><?= lang('Items.itemMinimumStock') ?></h6>
-                        <h4 class="mb-0 fw-bold"><?= old('minimum_stock', $item->minimum_stock ?? '0') ?></h4>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- Modern Tabs Design -->
-<div class="card border-0 shadow-sm">
-    <div class="card-header bg-transparent border-0 pt-4 px-4">
-        <ul class="nav nav-tabs card-header-tabs" id="itemTabs" role="tablist">
-            <li class="nav-item" role="presentation">
-                <a href="#tabs-general" class="nav-link active" data-bs-toggle="tab" role="tab">
-                    <i class="fas fa-info-circle me-2"></i><?= lang('Items.general') ?>
+        <div class="erp-page-head__actions">
+            <?php if ($hasSpecs): ?>
+                <a class="erp-btn erp-btn--ghost"
+                   target="_blank"
+                   rel="noopener"
+                   href="<?= site_url(ADMIN_AREA . '/items/' . (int) $item->id . '/specs/print') ?>">
+                    <i class="fas fa-print" aria-hidden="true"></i> <?= lang('Items.print') ?>
                 </a>
-            </li>
-            <li class="nav-item" role="presentation">
-                <a href="#tabs-specs" class="nav-link" data-bs-toggle="tab" role="tab">
-                    <i class="fas fa-sliders-h me-2"></i><?= lang('Items.specifications') ?>
+            <?php endif ?>
+            <?php if ($canEditItem): ?>
+                <a class="erp-btn erp-btn--primary" href="<?= url_to('item-edit', $item->id) ?>">
+                    <i class="fas fa-pencil-alt" aria-hidden="true"></i> <?= lang('Items.edit') ?>
                 </a>
-            </li>
-            <li class="nav-item" role="presentation">
-                <a href="#tabs-notes" class="nav-link" data-bs-toggle="tab" role="tab">
-                    <i class="fas fa-sticky-note me-2"></i><?= lang('Items.notes') ?>
-                </a>
-            </li>
-            <li class="nav-item" role="presentation">
-                <button class="nav-link" id="history-tab" data-bs-toggle="tab" data-bs-target="#itemhistory" type="button" role="tab"
-                        hx-get="<?= url_to('item-history', $item->id) ?>" hx-trigger="click once" hx-target="#itemhistory" hx-swap="innerHTML">
-                    <i class="fas fa-history me-2"></i><?= lang('Items.labelHistory') ?>
-                </button>
-            </li>
-        </ul>
+            <?php endif ?>
+        </div>
     </div>
-    
-    <div class="card-body p-4">
-        <div class="tab-content" id="itemTabsContent">
-            <!-- General Tab -->
-            <div class="tab-pane fade show active" id="tabs-general" role="tabpanel">
-                <?php
-                    $code        = old('code', $item->code ?? '');
-                    $name        = old('title', $item->title ?? '');
-                    $class       = esc($itemTypes[$item->type] ?? '');
-                    $categoryNm  = esc($category->name ?? '');
-                    $description = old('description', esc($item->description ?? ''));
-                    $stockUnit   = old('stocking_unit_measurement', $item->stocking_unit_measurement ?? '');
-                    $location    = old('location', $item->location ?? '');
-                    $taxRate     = esc($taxRates[$item->default_tax_rate_id] ?? '');
-                    $partNumber  = old('part_number', $item->part_number ?? '');
-                    $modelNumber = old('model_number', $item->model_number ?? '');
-                    $openingBal  = old('opening_balance', $item->opening_balance ?? '');
-                    $reorderQty  = old('reorder_quantity', $item->reorder_quantity ?? '');
-                    $inStock     = ($item->current_quantity ?? 0) > ($item->minimum_stock ?? 0);
-                    $empty       = '<span class="text-muted-value">—</span>';
-                ?>
-                <div class="row g-4">
-                    <!-- Left Column -->
-                    <div class="col-lg-6">
-                        <div class="card bg-light border-0 h-100">
-                            <div class="card-body">
-                                <h6 class="card-title mb-4">
-                                    <i class="fas fa-box-open me-2 text-primary"></i>Basic Information
-                                </h6>
 
-                                <div class="row">
-                                    <div class="col-sm-6">
-                                        <div class="detail-item">
-                                            <div class="detail-label"><i class="fas fa-hashtag"></i><?= lang('Items.itemCode') ?></div>
-                                            <div class="detail-value"><?= $code !== '' ? esc($code) : $empty ?></div>
-                                        </div>
-                                    </div>
-                                    <div class="col-sm-6">
-                                        <div class="detail-item">
-                                            <div class="detail-label"><i class="fas fa-tag"></i><?= lang('Items.labelName') ?></div>
-                                            <div class="detail-value"><?= $name !== '' ? esc($name) : $empty ?></div>
-                                        </div>
-                                    </div>
-                                </div>
+    <!-- ================================================================
+         KPI STRIP — stock, price, cost, threshold at a glance
+         ================================================================ -->
+    <div class="erp-kpis">
+        <div class="erp-kpi">
+            <span class="erp-kpi__label"><?= lang('Items.currentStock') ?></span>
+            <span class="erp-kpi__value <?= $isOut ? 'text-danger' : ($isLow ? 'text-warning' : 'text-success') ?>">
+                <?= esc($currentQty) ?>
+                <?php if ($stockUnit !== ''): ?>
+                    <span class="erp-kpi__unit"><?= esc($stockUnit) ?></span>
+                <?php endif ?>
+            </span>
+            <span class="erp-kpi__meta<?= !$inStock ? ' erp-kpi__meta--warn' : '' ?>"><?= esc($stockStatusLabel) ?></span>
+        </div>
 
-                                <div class="row">
-                                    <div class="col-sm-6">
-                                        <div class="detail-item">
-                                            <div class="detail-label"><i class="fas fa-layer-group"></i>Class</div>
-                                            <div class="detail-value"><?= $class !== '' ? $class : $empty ?></div>
-                                        </div>
-                                    </div>
-                                    <div class="col-sm-6">
-                                        <div class="detail-item">
-                                            <div class="detail-label"><i class="fas fa-folder"></i>Category</div>
-                                            <div class="detail-value"><?= $categoryNm !== '' ? $categoryNm : $empty ?></div>
-                                        </div>
-                                    </div>
-                                </div>
+        <div class="erp-kpi">
+            <span class="erp-kpi__label"><?= lang('Items.itemSellingPrice') ?></span>
+            <span class="erp-kpi__value"><?= number_format((float) old('price', $item->price ?? 0), 2) ?></span>
+            <span class="erp-kpi__meta"><?= lang('Items.itemPrice') ?></span>
+        </div>
 
-                                <div class="detail-item">
-                                    <div class="detail-label"><i class="fas fa-align-left"></i><?= lang('Items.itemDescription') ?></div>
-                                    <div class="detail-value detail-block"><?= $description !== '' ? $description : '<span class="text-muted-value">No description provided</span>' ?></div>
-                                </div>
+        <div class="erp-kpi">
+            <span class="erp-kpi__label"><?= lang('Items.averageCost') ?></span>
+            <span class="erp-kpi__value"><?= number_format((float) old('weighted_average_cost', $item->weighted_average_cost ?? 0), 2) ?></span>
+            <span class="erp-kpi__meta"><?= lang('Items.weightedAverageCost') ?></span>
+        </div>
 
-                                <div class="row">
-                                    <div class="col-sm-6">
-                                        <div class="detail-item mb-0">
-                                            <div class="detail-label"><i class="fas fa-ruler"></i><?= lang('Items.itemStockingUnitMeasurement') ?></div>
-                                            <div class="detail-value"><?= $stockUnit !== '' ? esc($stockUnit) : $empty ?></div>
-                                        </div>
-                                    </div>
-                                    <div class="col-sm-6">
-                                        <div class="detail-item mb-0">
-                                            <div class="detail-label"><i class="fas fa-map-marker-alt"></i><?= lang('Items.itemLocation') ?></div>
-                                            <div class="detail-value"><?= $location !== '' ? esc($location) : $empty ?></div>
-                                        </div>
-                                    </div>
-                                </div>
+        <div class="erp-kpi">
+            <span class="erp-kpi__label"><?= lang('Items.itemMinimumStock') ?></span>
+            <span class="erp-kpi__value">
+                <?= esc($minStock) ?>
+                <?php if ($stockUnit !== ''): ?>
+                    <span class="erp-kpi__unit"><?= esc($stockUnit) ?></span>
+                <?php endif ?>
+            </span>
+            <span class="erp-kpi__meta">
+                <?= lang('Items.reorderQuantity') ?>: <?= $reorderQty !== '' ? esc($reorderQty) : '—' ?>
+            </span>
+        </div>
+    </div>
+
+    <!-- ================================================================
+         TABS — general · specifications · notes · history
+         ================================================================ -->
+    <div class="erp-tabs-container">
+        <div class="erp-tabs">
+            <ul class="nav" id="itemTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button type="button" class="nav-link active" id="item-tab-general"
+                            data-bs-toggle="tab" data-bs-target="#tabs-general"
+                            role="tab" aria-controls="tabs-general" aria-selected="true">
+                        <i class="fas fa-info-circle" aria-hidden="true"></i><?= lang('Items.general') ?>
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button type="button" class="nav-link" id="item-tab-specs"
+                            data-bs-toggle="tab" data-bs-target="#tabs-specs"
+                            role="tab" aria-controls="tabs-specs" aria-selected="false" tabindex="-1">
+                        <i class="fas fa-sliders-h" aria-hidden="true"></i><?= lang('Items.specifications') ?>
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button type="button" class="nav-link" id="item-tab-notes"
+                            data-bs-toggle="tab" data-bs-target="#tabs-notes"
+                            role="tab" aria-controls="tabs-notes" aria-selected="false" tabindex="-1">
+                        <i class="fas fa-sticky-note" aria-hidden="true"></i><?= lang('Items.notes') ?>
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button type="button" class="nav-link" id="history-tab"
+                            data-bs-toggle="tab" data-bs-target="#itemhistory"
+                            role="tab" aria-controls="itemhistory" aria-selected="false" tabindex="-1"
+                            hx-get="<?= url_to('item-history', $item->id) ?>"
+                            hx-trigger="click once"
+                            hx-target="#itemhistory"
+                            hx-swap="innerHTML">
+                        <i class="fas fa-history" aria-hidden="true"></i><?= lang('Items.labelHistory') ?>
+                    </button>
+                </li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="tab-content" id="itemTabsContent">
+
+        <!-- Tab 1 — General -->
+        <div class="tab-pane fade show active" id="tabs-general" role="tabpanel" aria-labelledby="item-tab-general" tabindex="0">
+            <?php
+                $class       = $itemTypes[$item->type] ?? '';
+                $description = old('description', $item->description ?? '');
+                $location    = old('location', $item->location ?? '');
+                $taxRate     = $taxRates[$item->default_tax_rate_id] ?? '';
+                $partNumber  = old('part_number', $item->part_number ?? '');
+                $modelNumber = old('model_number', $item->model_number ?? '');
+                $openingBal  = old('opening_balance', $item->opening_balance ?? '');
+            ?>
+            <div class="row g-3">
+                <!-- Left Column: Basic Information -->
+                <div class="col-lg-6">
+                    <div class="erp-card h-100 mb-0">
+                        <div class="card-header-custom">
+                            <h6><i class="fas fa-box-open me-2 text-primary" aria-hidden="true"></i><?= lang('Items.basicInformation') ?></h6>
+                        </div>
+                        <div class="card-body p-3 p-md-4">
+                            <div class="erp-defgrid pt-0">
+                                <?= $metaItem(lang('Items.itemCode'), $valueOrMuted($itemCode)[0]) ?>
+                                <?= $metaItem(lang('Items.labelName'), $valueOrMuted($itemTitle)[0]) ?>
+                                <?= $metaItem(lang('Items.itemClass'), $valueOrMuted($class)[0]) ?>
+                                <?= $metaItem(lang('Items.category'), $valueOrMuted($categoryNm)[0]) ?>
+                                <?= $metaItem(lang('Items.itemStockingUnitMeasurement'), $valueOrMuted($stockUnit)[0]) ?>
+                                <?= $metaItem(lang('Items.itemLocation'), $valueOrMuted($location)[0]) ?>
                             </div>
+
+                            <dl class="erp-deflist mt-3 mb-0">
+                                <div class="erp-deflist__row erp-deflist__row--notes">
+                                    <dt><?= lang('Items.itemDescription') ?></dt>
+                                    <dd>
+                                        <?php if (trim((string) $description) !== ''): ?>
+                                            <?= nl2br(esc($description)) ?>
+                                        <?php else: ?>
+                                            <span class="erp-defgrid__value--muted"><?= lang('Items.noDescriptionProvided') ?></span>
+                                        <?php endif ?>
+                                    </dd>
+                                </div>
+                            </dl>
                         </div>
                     </div>
-                    
-                    <!-- Right Column -->
-                    <div class="col-lg-6">
-                        <div class="card bg-light border-0 h-100">
-                            <div class="card-body">
-                                <h6 class="card-title mb-4">
-                                    <i class="fas fa-chart-line me-2 text-primary"></i>Financial & Stock Details
-                                </h6>
+                </div>
 
-                                <div class="detail-item">
-                                    <div class="detail-label"><i class="fas fa-percent"></i>Tax Rate</div>
-                                    <div class="detail-value"><?= $taxRate !== '' ? $taxRate : $empty ?></div>
-                                </div>
-
-                                <div class="row">
-                                    <div class="col-sm-6">
-                                        <div class="detail-item">
-                                            <div class="detail-label"><i class="fas fa-barcode"></i><?= lang('Items.itemPartNumber') ?></div>
-                                            <div class="detail-value"><?= $partNumber !== '' ? esc($partNumber) : $empty ?></div>
-                                        </div>
-                                    </div>
-                                    <div class="col-sm-6">
-                                        <div class="detail-item">
-                                            <div class="detail-label"><i class="fas fa-cube"></i><?= lang('Items.labelModelNumber') ?></div>
-                                            <div class="detail-value"><?= $modelNumber !== '' ? esc($modelNumber) : $empty ?></div>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div class="row">
-                                    <div class="col-sm-6">
-                                        <div class="detail-item">
-                                            <div class="detail-label"><i class="fas fa-boxes"></i><?= lang('Items.openingBalance') ?></div>
-                                            <div class="detail-value"><?= $openingBal !== '' ? esc($openingBal) : $empty ?></div>
-                                        </div>
-                                    </div>
-                                    <div class="col-sm-6">
-                                        <div class="detail-item">
-                                            <div class="detail-label"><i class="fas fa-redo"></i><?= lang('Items.reorderQuantity') ?></div>
-                                            <div class="detail-value"><?= $reorderQty !== '' ? esc($reorderQty) : $empty ?></div>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div class="alert alert-info bg-white border-0 shadow-sm mt-3 mb-0">
-                                    <div class="d-flex">
-                                        <i class="fas fa-info-circle mt-1 me-2"></i>
-                                        <div>
-                                            <small class="fw-semibold d-block">Stock Status</small>
-                                            <span class="badge bg-<?= $inStock ? 'success' : 'warning' ?>-soft text-<?= $inStock ? 'success' : 'warning' ?> px-3 py-2 mt-1">
-                                                <?= $inStock ? 'In Stock' : 'Low Stock' ?>
-                                            </span>
-                                        </div>
-                                    </div>
-                                </div>
+                <!-- Right Column: Financial & Stock Details -->
+                <div class="col-lg-6">
+                    <div class="erp-card h-100 mb-0">
+                        <div class="card-header-custom">
+                            <h6><i class="fas fa-chart-line me-2 text-primary" aria-hidden="true"></i><?= lang('Items.financialAndStockDetails') ?></h6>
+                        </div>
+                        <div class="card-body p-3 p-md-4">
+                            <div class="erp-defgrid pt-0">
+                                <?= $metaItem(lang('Items.taxRate'), $valueOrMuted($taxRate)[0]) ?>
+                                <?= $metaItem(lang('Items.itemPartNumber'), $valueOrMuted($partNumber)[0]) ?>
+                                <?= $metaItem(lang('Items.labelModelNumber'), $valueOrMuted($modelNumber)[0]) ?>
+                                <?= $metaItem(lang('Items.openingBalance'), $valueOrMuted($openingBal)[0]) ?>
+                                <?= $metaItem(lang('Items.reorderQuantity'), $valueOrMuted($reorderQty)[0]) ?>
+                                <?= $metaItem(
+                                    lang('Items.stockStatus'),
+                                    '<p class="erp-defgrid__value"><span class="badge badge-subtle ' . $stockBadgeTheme . '">' . esc($stockStatusLabel) . '</span></p>'
+                                ) ?>
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
-            
-            <!-- Specifications Tab -->
-           <div class="tab-pane" id="tabs-specs" role="tabpanel">
-
-<div class="row mt-3">
-
-<div class="col-12">
-<?php if (! empty($category) && (! empty($generalParameters) || ! empty($groups))) : ?>
-
-    <div class="d-flex justify-content-between align-items-center mb-2">
-        <p class="text-muted mb-0">
-            <?= lang('Items.forCategory') ?>
-            <span class="badge bg-primary"><?= esc($category->name ?? '') ?></span>
-        </p>
-
-        <div class="d-flex gap-2">
-            <?php if (auth()->user()->can('items.edit')) : ?>
-                <button type="button"
-                        class="btn btn-outline-secondary btn-sm rounded-pill js-item-specs-link"
-                        data-item-id="<?= (int) $item->id ?>"
-                        data-category-name="<?= esc($category->name ?? '') ?>"
-                        hx-get="<?= site_url(ADMIN_AREA . '/items/' . (int) $item->id . '/specs') ?>"
-                        hx-target="#itemSpecsBody"
-                        hx-swap="innerHTML">
-                 <i class="fas fa-cogs me-2"></i>   <?= lang('Items.specifications') ?>
-                </button>
-            <?php endif; ?>
-
-           <a href="<?= site_url(ADMIN_AREA . '/items/' . (int) $item->id . '/specs/print') ?>"
-   target="_blank"
-   class="btn btn-outline-primary btn-sm rounded-pill">
-    <i class="fas fa-print"></i>
-</a>
         </div>
-    </div>
 
-    <div class="table-responsive mb-3">
-        <table class="table table-sm table-hover align-middle mb-0">
-            <thead>
-                <tr>
-                    <th class="bg-light"><?= lang('Items.name') ?></th>
-                    <th class="bg-light"><?= lang('Items.unit') ?></th>
-                    <th class="border-start"><?= lang('Items.value') ?></th>
-                </tr>
-            </thead>
-            <tbody>
-                <?php if (! empty($generalParameters)) : ?>
-                    <tr class="table-light">
-                        <td colspan="3" class="fw-semibold text-uppercase small text-muted">
-                            <?= lang('Items.generalParameters') ?>
-                        </td>
-                    </tr>
-                    <?php foreach ($generalParameters as $parameter) : ?>
-                        <?php $paramId = (int) $parameter->id; ?>
-                        <?php $existing = $valuesByParameterId[$paramId] ?? null; ?>
-                        <tr>
-                            <td class="p-1 small bg-light"><?= esc($parameter->parameter_name) ?></td>
-                            <td class="p-1 small bg-light"><?= esc($parameter->measurement_unit) ?></td>
-                            <td class="p-1 small border-start"><?= esc($existing->specification_value ?? '') ?></td>
-                        </tr>
-                    <?php endforeach; ?>
-                <?php endif; ?>
+        <!-- Tab 2 — Specifications -->
+        <div class="tab-pane fade" id="tabs-specs" role="tabpanel" aria-labelledby="item-tab-specs" tabindex="0">
+            <?php if ($hasSpecs) : ?>
+                <div class="erp-lines">
+                    <div class="erp-lines__head">
+                        <div class="erp-lines__head-text">
+                            <h2 class="erp-lines__title"><?= lang('Items.specifications') ?></h2>
+                            <p class="erp-lines__sub mb-0">
+                                <?= lang('Items.forCategory') ?>
+                                <span class="erp-chip erp-chip--primary ms-1"><?= esc($category->name ?? '') ?></span>
+                            </p>
+                        </div>
 
-                <?php if (! empty($groups)) : ?>
-                    <?php foreach ($groups as $group) : ?>
-                        <?php $groupId = (int) ($group->id ?? 0); ?>
-                        <?php $groupParameters = $parametersByGroup[$groupId] ?? []; ?>
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <?php if ($canEditItem) : ?>
+                                <button type="button"
+                                        class="erp-btn erp-btn--ghost js-item-specs-link"
+                                        data-item-id="<?= (int) $item->id ?>"
+                                        data-category-name="<?= esc($category->name ?? '') ?>"
+                                        hx-get="<?= site_url(ADMIN_AREA . '/items/' . (int) $item->id . '/specs') ?>"
+                                        hx-target="#itemSpecsBody"
+                                        hx-swap="innerHTML">
+                                    <i class="fas fa-cogs" aria-hidden="true"></i> <?= lang('Items.specifications') ?>
+                                </button>
+                            <?php endif; ?>
 
-                        <?php if (! empty($groupParameters)) : ?>
-                            <tr class="table-light">
-                                <td colspan="3" class="fw-semibold">
-                                    <?= esc($group->group_name) ?>
-                                </td>
-                            </tr>
+                            <a href="<?= site_url(ADMIN_AREA . '/items/' . (int) $item->id . '/specs/print') ?>"
+                               target="_blank"
+                               rel="noopener"
+                               class="erp-btn erp-btn--ghost"
+                               title="<?= lang('Items.print') ?>"
+                               aria-label="<?= lang('Items.print') ?>">
+                                <i class="fas fa-print" aria-hidden="true"></i> <?= lang('Items.print') ?>
+                            </a>
+                        </div>
+                    </div>
 
-                            <?php foreach ($groupParameters as $parameter) : ?>
-                                <?php $paramId = (int) $parameter->id; ?>
-                                <?php $existing = $valuesByParameterId[$paramId] ?? null; ?>
+                    <div class="erp-table-wrap">
+                        <table class="erp-table erp-table--compact">
+                            <thead>
                                 <tr>
-                                    <td class="p-1 small bg-light"><?= esc($parameter->parameter_name) ?></td>
-                                    <td class="p-1 small bg-light"><?= esc($parameter->measurement_unit) ?></td>
-                                    <td class="p-1 small border-start"><?= esc($existing->specification_value ?? '') ?></td>
+                                    <th scope="col"><?= lang('Items.name') ?></th>
+                                    <th scope="col"><?= lang('Items.unit') ?></th>
+                                    <th scope="col"><?= lang('Items.value') ?></th>
                                 </tr>
-                            <?php endforeach; ?>
-                        <?php endif; ?>
-                    <?php endforeach; ?>
-                <?php endif; ?>
-            </tbody>
-        </table>
-    </div>
+                            </thead>
+                            <tbody>
+                                <?php if (! empty($generalParameters)) : ?>
+                                    <tr class="table-light">
+                                        <td colspan="3" class="fw-semibold text-uppercase small text-muted">
+                                            <?= lang('Items.generalParameters') ?>
+                                        </td>
+                                    </tr>
+                                    <?php foreach ($generalParameters as $parameter) : ?>
+                                        <?php $paramId = (int) $parameter->id; ?>
+                                        <?php $existing = $valuesByParameterId[$paramId] ?? null; ?>
+                                        <tr>
+                                            <td class="fw-medium"><?= esc($parameter->parameter_name) ?></td>
+                                            <td class="text-muted"><?= esc($parameter->measurement_unit) ?></td>
+                                            <td><?= esc($existing->specification_value ?? '') ?></td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                <?php endif; ?>
 
-<?php else : ?>
-    <p class="text-muted small fst-italic mb-0"><?= lang('Items.noSpecificationsForItem') ?></p>
-<?php endif; ?>
-</div>
-</div>
-</div>
-            
-            <!-- Notes Tab -->
-            <div class="tab-pane fade" id="tabs-notes" role="tabpanel">
-                <div class="card bg-light border-0">
-                    <div class="card-body">
-                        <h6 class="card-title mb-3">
-                            <i class="fas fa-sticky-note me-2 text-primary"></i>Additional Notes
-                        </h6>
-                        <?php $notes = old('notes', esc($item->notes ?? '')); ?>
-                        <div class="detail-value detail-block" style="min-height: 180px;">
-                            <?= $notes !== '' ? nl2br($notes) : '<span class="text-muted-value">No notes have been added for this item.</span>' ?>
-                        </div>
+                                <?php if (! empty($groups)) : ?>
+                                    <?php foreach ($groups as $group) : ?>
+                                        <?php $groupId = (int) ($group->id ?? 0); ?>
+                                        <?php $groupParameters = $parametersByGroup[$groupId] ?? []; ?>
+
+                                        <?php if (! empty($groupParameters)) : ?>
+                                            <tr class="table-light">
+                                                <td colspan="3" class="fw-semibold text-uppercase small text-muted">
+                                                    <?= esc($group->group_name) ?>
+                                                </td>
+                                            </tr>
+
+                                            <?php foreach ($groupParameters as $parameter) : ?>
+                                                <?php $paramId = (int) $parameter->id; ?>
+                                                <?php $existing = $valuesByParameterId[$paramId] ?? null; ?>
+                                                <tr>
+                                                    <td class="fw-medium"><?= esc($parameter->parameter_name) ?></td>
+                                                    <td class="text-muted"><?= esc($parameter->measurement_unit) ?></td>
+                                                    <td><?= esc($existing->specification_value ?? '') ?></td>
+                                                </tr>
+                                            <?php endforeach; ?>
+                                        <?php endif; ?>
+                                    <?php endforeach; ?>
+                                <?php endif; ?>
+                            </tbody>
+                        </table>
                     </div>
                 </div>
-            </div>
-            
-            <!-- History Tab -->
-            <div class="tab-pane fade" id="itemhistory" role="tabpanel">
-                <div class="text-center py-5">
-                    <div class="spinner-border text-primary" role="status">
-                        <span class="visually-hidden">Loading...</span>
+            <?php else : ?>
+                <div class="erp-card">
+                    <div class="erp-empty"><?= lang('Items.noSpecificationsForItem') ?></div>
+                </div>
+            <?php endif; ?>
+        </div>
+
+        <!-- Tab 3 — Notes -->
+        <div class="tab-pane fade" id="tabs-notes" role="tabpanel" aria-labelledby="item-tab-notes" tabindex="0">
+            <?php $notes = trim((string) old('notes', $item->notes ?? '')); ?>
+            <?php if ($notes !== ''): ?>
+                <div class="erp-card">
+                    <div class="card-header-custom">
+                        <h6><i class="fas fa-sticky-note me-2 text-primary" aria-hidden="true"></i><?= lang('Items.additionalNotes') ?></h6>
                     </div>
+                    <div class="card-body p-3 p-md-4">
+                        <p class="mb-0"><?= nl2br(esc($notes)) ?></p>
+                    </div>
+                </div>
+            <?php else: ?>
+                <div class="erp-card">
+                    <div class="erp-empty"><?= lang('Items.noNotesAdded') ?></div>
+                </div>
+            <?php endif ?>
+        </div>
+
+        <!-- Tab 4 — History (HTMX lazy-loaded) -->
+        <div class="tab-pane fade" id="itemhistory" role="tabpanel" aria-labelledby="history-tab" tabindex="0">
+            <div class="erp-card">
+                <div class="erp-empty">
+                    <div class="spinner-border spinner-border-sm text-primary me-2" role="status">
+                        <span class="visually-hidden"><?= lang('Items.loading') ?></span>
+                    </div>
+                    <?= lang('Items.loading') ?>
                 </div>
             </div>
         </div>
-    </div>
+
+    </div><!-- /.tab-content -->
+
 </div>
 
 <?= view('App\Modules\Items\Views\_item_specs_modal') ?>
-
-<style>
-/* Custom styles */
-.bg-gradient-primary-soft { background: linear-gradient(135deg, rgba(13, 110, 253, 0.1) 0%, rgba(13, 110, 253, 0.05) 100%); }
-.bg-gradient-success-soft { background: linear-gradient(135deg, rgba(25, 135, 84, 0.1) 0%, rgba(25, 135, 84, 0.05) 100%); }
-.bg-gradient-info-soft { background: linear-gradient(135deg, rgba(13, 202, 240, 0.1) 0%, rgba(13, 202, 240, 0.05) 100%); }
-.bg-gradient-warning-soft { background: linear-gradient(135deg, rgba(255, 193, 7, 0.1) 0%, rgba(255, 193, 7, 0.05) 100%); }
-.bg-primary-soft { background-color: rgba(13, 110, 253, 0.1); }
-.bg-success-soft { background-color: rgba(25, 135, 84, 0.1); }
-.bg-warning-soft { background-color: rgba(255, 193, 7, 0.1); }
-.bg-info-soft { background-color: rgba(13, 202, 240, 0.1); }
-.table-primary-soft { background-color: rgba(13, 110, 253, 0.05); }
-.table-info-soft { background-color: rgba(13, 202, 240, 0.05); }
-.avatar-sm {
-    width: 45px;
-    height: 45px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1.25rem;
-}
-.card-header-tabs {
-    margin-bottom: -0.75rem;
-    border-bottom: 0;
-}
-.card-header-tabs .nav-link {
-    border: none;
-    color: #6c757d;
-    padding: 0.75rem 1.25rem;
-    font-weight: 500;
-    transition: all 0.2s;
-}
-.card-header-tabs .nav-link:hover {
-    color: #0d6efd;
-    background-color: rgba(13, 110, 253, 0.05);
-    border-radius: 0.5rem 0.5rem 0 0;
-}
-.card-header-tabs .nav-link.active {
-    color: #0d6efd;
-    background-color: transparent;
-    border-bottom: 3px solid #0d6efd;
-}
-.input-group-text {
-    border-right: none;
-}
-.input-group .form-control {
-    border-left: none;
-}
-.input-group .form-control:focus {
-    border-left: none;
-}
-
-/* Read-only detail view (show page) */
-.detail-item {
-    margin-bottom: 1.35rem;
-}
-.detail-label {
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-    font-size: 0.72rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: #8a94a6;
-    margin-bottom: 0.35rem;
-}
-.detail-label i {
-    font-size: 0.75rem;
-    color: #0d6efd;
-    opacity: 0.65;
-    width: 14px;
-    text-align: center;
-}
-.detail-value {
-    font-size: 0.95rem;
-    font-weight: 500;
-    color: #212529;
-    padding-left: 1.35rem;
-    word-break: break-word;
-    line-height: 1.4;
-}
-.detail-value.detail-block {
-    padding: 0.85rem 1rem;
-    background-color: #fff;
-    border-radius: 0.5rem;
-    border: 1px solid rgba(0, 0, 0, 0.06);
-    line-height: 1.6;
-    white-space: pre-wrap;
-}
-.text-muted-value {
-    color: #adb5bd;
-    font-style: italic;
-    font-weight: 400;
-}
-</style>
 
 <?php $this->endSection() ?>
