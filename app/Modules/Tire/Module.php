@@ -16,6 +16,7 @@ use App\Modules\Tire\Constants\TireDailyCheckPermissions as TireDailyCheckPermis
 use App\Modules\Tire\Constants\TireRequestPermissions as TireRequestPermission;
 use App\Modules\Tire\Constants\InspectionRequestPermissions as InspectionRequestPermission;
 use App\Modules\Tire\Constants\TireInspectionPermissions as TireInspectionPermission;
+use App\Modules\Tire\Constants\TireFinalApprovalPermissions as TireFinalPermission;
 use App\Modules\Tire\Services\TireAccessService;
 use Bonfire\Core\BaseModule;
 use Bonfire\Menus\MenuItem;
@@ -49,6 +50,8 @@ final class Module extends BaseModule
         $canViewInspections = $user->can(InspectionRequestPermission::VIEW)
             || $user->can(InspectionRequestPermission::CREATE)
             || $user->can(TireInspectionPermission::VIEW_INSPECTED);
+        $canViewFinalApprovals = $user->can(TireFinalPermission::FINAL_APPROVAL, TireFinalPermission::FINAL_REJECTION);
+        $canExecuteTireChanges = $user->can(TireFinalPermission::EXECUTE);
         $canViewSettings = $user->can(
             TirePolicyPermissions::VIEW,
             TirePolicyPermissions::EDIT,
@@ -73,6 +76,8 @@ final class Module extends BaseModule
         $hasActiveTireAssignment = $access->hasActiveTireAssignmentForUser($userId);
         $canSeeTireManagement = $canViewTireMaster
             || $canViewInspections
+            || $canViewFinalApprovals
+            || $canExecuteTireChanges
             || $user->can(
                 TireAssignmentPermission::VIEW,
                 TireAssignmentPermission::CREATE,
@@ -133,6 +138,24 @@ final class Module extends BaseModule
                     'title' => 'Tire Inspection',
                     'namedRoute' => 'tire-inspection-list',
                     'fontAwesomeIcon' => 'fas fa-clipboard-check',
+                    'permission' => '',
+                ]));
+            }
+
+            if ($canViewFinalApprovals) {
+                $tireMenu->addItem(new MenuItem([
+                    'title' => 'Final Tire Approval',
+                    'namedRoute' => 'tire-final-approval-queue',
+                    'fontAwesomeIcon' => 'fas fa-stamp',
+                    'permission' => '',
+                ]));
+            }
+
+            if ($canExecuteTireChanges) {
+                $tireMenu->addItem(new MenuItem([
+                    'title' => 'Tire Execution',
+                    'namedRoute' => 'tire-execution-queue',
+                    'fontAwesomeIcon' => 'fas fa-screwdriver-wrench',
                     'permission' => '',
                 ]));
             }

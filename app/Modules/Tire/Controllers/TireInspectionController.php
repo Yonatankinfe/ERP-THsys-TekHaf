@@ -7,7 +7,9 @@ namespace App\Modules\Tire\Controllers;
 use App\Modules\Tire\Constants\InspectionRequestPermissions as P;
 use App\Modules\Tire\Constants\TireInspectionPermissions as TireInspectionP;
 use App\Modules\Tire\Constants\TireInspectionStatus as S;
+use App\Modules\Tire\Constants\TireFinalApprovalPermissions as FinalP;
 use App\Modules\Tire\Services\TireInspectionService;
+use App\Modules\Tire\Services\TireFinalWorkflowService;
 use Bonfire\Core\AdminController;
 use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
@@ -19,11 +21,13 @@ final class TireInspectionController extends AdminController
 {
     protected $theme = 'Admin';
     private TireInspectionService $inspections;
+    private TireFinalWorkflowService $finalWorkflow;
 
     public function initController(RequestInterface $request, ResponseInterface $response, LoggerInterface $logger)
     {
         parent::initController($request, $response, $logger);
         $this->inspections = new TireInspectionService();
+        $this->finalWorkflow = new TireFinalWorkflowService();
     }
 
     public function index()
@@ -39,9 +43,9 @@ final class TireInspectionController extends AdminController
             'requests' => $this->inspections->queue($filters, $canViewAllInspections ? null : $this->userId()),
             'filters' => $filters,
             'vehicles' => db_connect()->table('vehicles')->select('id, plate_number')->where('deleted_at', null)->orderBy('plate_number', 'ASC')->get()->getResult(),
-            'statuses' => ['PENDING', 'INSPECTED', 'SUBMITTED', 'VERIFIED', 'PENDING_APPROVAL', 'RETURNED_FOR_REWORK', 'APPROVED', 'REJECTED', 'COMPLETED', 'ALL'],
-            'canSubmitForApproval' => $this->allowed(TireInspectionP::SUBMIT_FOR_APPROVAL),
-            'canRejectInspected' => $this->allowed(TireInspectionP::REJECT_INSPECTED),
+            'statuses' => ['PENDING', 'INSPECTED', 'SUBMITTED', 'VERIFIED', 'PENDING_APPROVAL', 'PENDING_FINAL_APPROVAL', 'RETURNED_FOR_REWORK', 'APPROVED', 'AWAITING_PROCUREMENT', 'REJECTED', 'COMPLETED', 'ALL'],
+            'canSubmitForApproval' => $this->allowed(FinalP::GARAGE_FORWARD),
+            'canRejectInspected' => false,
         ]);
     }
 
@@ -50,7 +54,7 @@ final class TireInspectionController extends AdminController
     {
         if (! $this->allowed(P::VIEW) && ! $this->allowed(TireInspectionP::VIEW) && ! $this->allowed(TireInspectionP::VIEW_INSPECTED)) return $this->denied();
         $filters = $this->request->getGet() ?? [];
-        $filters['status'] = $filters['status'] ?? ($this->allowed(TireInspectionP::APPROVE) ? S::VERIFIED : S::SUBMITTED);
+        $filters['status'] = $filters['status'] ?? S::SUBMITTED;
         $inspections = $this->inspections->reviewQueue($filters);
         $inspectors = db_connect()->table('tire_inspections ti')->distinct()->select('ti.inspector_user_id AS id, u.first_name, u.last_name, u.username')
             ->join('users u', 'u.id = ti.inspector_user_id', 'left')->where('ti.submitted_at IS NOT NULL', null, false)->where('ti.deleted_at', null)
@@ -60,8 +64,8 @@ final class TireInspectionController extends AdminController
             'filters' => $filters,
             'inspectors' => $inspectors,
             'vehicles' => db_connect()->table('vehicles')->select('id, plate_number')->where('deleted_at', null)->orderBy('plate_number', 'ASC')->get()->getResult(),
-            'canSubmitForApproval' => $this->allowed(TireInspectionP::SUBMIT_FOR_APPROVAL),
-            'canRejectInspected' => $this->allowed(TireInspectionP::REJECT_INSPECTED),
+            'canSubmitForApproval' => $this->allowed(FinalP::GARAGE_FORWARD),
+            'canRejectInspected' => false,
         ]);
     }
 
@@ -177,9 +181,9 @@ final class TireInspectionController extends AdminController
             'reviewOptions' => $reviewOptions,
             'canEdit' => $this->allowed(P::CREATE) && in_array((string) $inspection->status, [S::DRAFT, S::RETURNED], true)
                 && ((int) $inspection->inspector_user_id === $this->userId() || $this->allowed(P::APPROVE)),
-            'canSubmitForApproval' => $this->allowed(TireInspectionP::SUBMIT_FOR_APPROVAL) && (string) $inspection->status === S::SUBMITTED,
-            'canApprove' => $this->allowed(TireInspectionP::APPROVE) && (string) $inspection->status === S::VERIFIED,
-            'canReject' => $this->allowed(TireInspectionP::REJECT_INSPECTED) && (string) $inspection->status === S::SUBMITTED,
+            'canSubmitForApproval' => $this->allowed(FinalP::GARAGE_FORWARD) && (string) $inspection->status === S::SUBMITTED,
+            'canApprove' => false,
+            'canReject' => false,
             'canReturnForRework' => $this->allowed(P::REJECT) && (string) $inspection->status === S::SUBMITTED,
             'actorName' => trim((string) ($user->first_name ?? '') . ' ' . (string) ($user->last_name ?? '')) ?: ($user->username ?? '—'),
         ]);
@@ -187,26 +191,34 @@ final class TireInspectionController extends AdminController
 
     public function submitForApproval(string $hash)
     {
-        if (! $this->allowed(TireInspectionP::SUBMIT_FOR_APPROVAL)) return $this->denied();
-        $result = $this->inspections->submitForApproval($hash, $this->userId());
+        if (! $this->allowed(FinalP::GARAGE_FORWARD)) return $this->denied();
+        $result = $this->inspections->submitForApproval($hash, $this->userId(), $this->request->getPost() ?? []);
         if (! $result['success']) return redirect()->back()->withInput()->with('error', implode(' ', $result['errors']));
         return redirect()->to(site_url(ADMIN_AREA . '/tires/inspection-requests/' . rawurlencode($hash)))->with('message', 'Inspection submitted for approval.');
     }
 
     public function approve(string $hash)
     {
-        if (! $this->allowed(TireInspectionP::APPROVE)) return $this->denied();
-        $result = $this->inspections->approveInspection($hash, $this->userId(), $this->request->getPost() ?? []);
+        if (! $this->allowed(FinalP::FINAL_APPROVAL)) return $this->denied();
+        $inspection = $this->inspections->findByHash($hash);
+        if ($inspection === null) return $this->notFound();
+        $requestHash = trim((string) ($inspection->request->hash_id ?? ''));
+        if ($requestHash === '') return $this->notFound();
+        $result = $this->finalWorkflow->approve($requestHash, $this->userId(), $this->request->getPost() ?? []);
         if (! $result['success']) return redirect()->back()->withInput()->with('error', implode(' ', $result['errors']));
-        return redirect()->to(site_url(ADMIN_AREA . '/tires/inspection-requests/' . rawurlencode($hash)))->with('message', 'Inspection approved.');
+        return redirect()->to(site_url(ADMIN_AREA . '/tires/executions/' . rawurlencode($requestHash)))->with('message', 'Final decision saved.');
     }
 
     public function reject(string $hash)
     {
-        if (! $this->allowed(TireInspectionP::REJECT_INSPECTED)) return $this->denied();
-        $result = $this->inspections->rejectInspection($hash, $this->userId(), trim((string) $this->request->getPost('decision_reason')));
+        if (! $this->allowed(FinalP::FINAL_REJECTION)) return $this->denied();
+        $inspection = $this->inspections->findByHash($hash);
+        if ($inspection === null) return $this->notFound();
+        $requestHash = trim((string) ($inspection->request->hash_id ?? ''));
+        if ($requestHash === '') return $this->notFound();
+        $result = $this->finalWorkflow->reject($requestHash, $this->userId(), trim((string) $this->request->getPost('decision_reason')));
         if (! $result['success']) return redirect()->back()->withInput()->with('error', implode(' ', $result['errors']));
-        return redirect()->to(site_url(ADMIN_AREA . '/tires/inspection-requests/' . rawurlencode($hash)))->with('message', 'Inspection rejected.');
+        return redirect()->to(site_url(ADMIN_AREA . '/tires/final-approvals'))->with('message', 'Final rejection saved.');
     }
 
     public function returnForReworkDecision(string $hash)

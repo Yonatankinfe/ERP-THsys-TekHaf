@@ -1033,7 +1033,7 @@ class TireDailyCheckService
                 $openRequest = $this->db->table('tire_requests')
                     ->where('vehicle_id', (int) $header->vehicle_id)
                     ->where('position_id', (int) $item->position_id)
-                    ->whereIn('status', ['DRAFT', 'SUBMITTED', 'INSPECTED', 'VERIFIED', 'PENDING_APPROVAL', 'APPROVED', 'IN_PROGRESS', 'REQUESTED'])
+                    ->whereIn('status', ['DRAFT', 'SUBMITTED', 'INSPECTED', 'VERIFIED', 'PENDING_APPROVAL', 'PENDING_FINAL_APPROVAL', 'APPROVED', 'AWAITING_PROCUREMENT', 'IN_PROGRESS', 'REQUESTED'])
                     ->where('deleted_at', null)
                     ->get(1)->getRow();
                 if ($openRequest !== null) {

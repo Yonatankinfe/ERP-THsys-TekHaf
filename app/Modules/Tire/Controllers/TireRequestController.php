@@ -44,7 +44,7 @@ final class TireRequestController extends AdminController
             'canCreateRequest' => $this->access->hasPermission($userId, P::CREATE),
             'filters' => $this->request->getGet() ?? [],
             'requestTypes' => ['CHANGE_TIRE' => 'Change Tire', 'NEW_TIRE' => 'New Tire', 'REPAIR' => 'Repair', 'ROTATE' => 'Rotate'],
-            'statuses' => ['DRAFT', 'PENDING', 'INSPECTED', 'VERIFIED', 'PENDING_APPROVAL', 'APPROVED', 'IN_PROGRESS', 'COMPLETED', 'REJECTED', 'CANCELLED'],
+            'statuses' => ['DRAFT', 'PENDING', 'INSPECTED', 'VERIFIED', 'PENDING_APPROVAL', 'PENDING_FINAL_APPROVAL', 'APPROVED', 'AWAITING_PROCUREMENT', 'IN_PROGRESS', 'COMPLETED', 'REJECTED', 'CANCELLED'],
         ]);
     }
 

@@ -20,8 +20,10 @@ $currentOdometer = $request->current_odometer === null ? '—' : number_format((
 
 $stepperStatus = match ($status) {
     'SUBMITTED', 'REQUESTED' => 'pending',
+    'PENDING_APPROVAL' => 'pending_final_approval',
     default => strtolower($status),
 };
+$isAwaitingProcurement = $status === 'AWAITING_PROCUREMENT';
 $actor = auth()->user();
 $actorInitials = strtoupper(
     substr((string) ($actor->first_name ?? ''), 0, 1) . substr((string) ($actor->last_name ?? ''), 0, 1)
@@ -372,6 +374,8 @@ $findingIcon = match ((string) ($request->inspection_result ?? '')) {
                                         <h6 class="mb-0 fw-semibold text-dark">Management Authorization</h6>
                                         <?php if ($isNoActionCompleted): ?>
                                             <span class="badge bg-success-subtle text-success rounded-pill small">Completed · no tire change</span>
+                                        <?php elseif ($isAwaitingProcurement): ?>
+                                            <span class="badge bg-warning-subtle text-warning-emphasis rounded-pill small">Awaiting procurement</span>
                                         <?php elseif ($isApproved): ?>
                                             <span class="badge bg-success-subtle text-success rounded-pill small">Approved</span>
                                         <?php elseif ($isCancelled): ?>
@@ -387,6 +391,8 @@ $findingIcon = match ((string) ($request->inspection_result ?? '')) {
                                     <p class="text-muted small mb-0 mt-1">
                                         <?php if ($isNoActionCompleted): ?>
                                             Closed after supervisor verification. No tire change or work order was required.
+                                        <?php elseif ($isAwaitingProcurement): ?>
+                                            Final authority approved the source. Procurement must provide the tire before workshop execution can begin.
                                         <?php elseif ($isApproved): ?>
                                             Approved by <strong><?= esc($approverName) ?></strong><?= $approvedAt ? ' on ' . esc($approvedAt) : '' ?>
                                         <?php elseif ($isCancelled || $isRejected): ?>

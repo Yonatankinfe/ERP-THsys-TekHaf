@@ -55,7 +55,14 @@ final class TireFinalWorkflowService
                 ->orderBy('id', 'DESC')->get(1)->getRow();
         }
         $request->work_order_detail = $this->db->table('tire_work_order_details')->where('request_id', (int) $request->id)->get(1)->getRow();
-        $request->cannibalization = $this->db->table('tire_cannibalizations')->where('request_id', (int) $request->id)->get(1)->getRow();
+        $request->selected_new_tire = ! empty($request->selected_new_tire_id)
+            ? $this->db->table('tires')->select('id, serial_no, condition_status, lifecycle_status')->where('id', (int) $request->selected_new_tire_id)->get(1)->getRow()
+            : null;
+        $request->cannibalization = $this->db->table('tire_cannibalizations tc')
+            ->select('tc.*, v.plate_number AS source_plate, p.position_code AS source_position_code')
+            ->join('vehicles v', 'v.id = tc.source_vehicle_id', 'left')
+            ->join('tire_positions p', 'p.id = tc.source_position_id', 'left')
+            ->where('tc.request_id', (int) $request->id)->get(1)->getRow();
         return $request;
     }
 
@@ -69,6 +76,20 @@ final class TireFinalWorkflowService
             ->whereNotIn('t.condition_status', ['SCRAP', 'REPAIRABLE'])
             ->where('NOT EXISTS (SELECT 1 FROM tire_assignments ta WHERE ta.tire_id = t.id AND ta.status = \'ACTIVE\' AND ta.deleted_at IS NULL)', null, false)
             ->orderBy('t.serial_no', 'ASC')->get()->getResult();
+    }
+
+    /** @return list<object> */
+    public function cannibalizableTires(): array
+    {
+        return $this->db->table('tires t')
+            ->select('t.id, t.serial_no, t.condition_status, ta.vehicle_id, ta.position_id, v.plate_number, p.position_code')
+            ->join('tire_assignments ta', "ta.tire_id = t.id AND ta.status = 'ACTIVE' AND ta.deleted_at IS NULL", 'inner', false)
+            ->join('vehicles v', 'v.id = ta.vehicle_id', 'left')
+            ->join('tire_positions p', 'p.id = ta.position_id', 'left')
+            ->where('t.is_active', 1)->where('t.deleted_at', null)
+            ->where('t.lifecycle_status', TireMasterValues::MOUNTED_STATUS)
+            ->whereIn('t.condition_status', ['USED_USABLE', 'NEW'])
+            ->orderBy('v.plate_number', 'ASC')->orderBy('p.position_code', 'ASC')->get()->getResult();
     }
 
     /** @return list<object> */
@@ -165,6 +186,9 @@ final class TireFinalWorkflowService
                 $selectedTireId = (int) $request->tire_id;
             } elseif ($source === 'CANNIBALIZE') {
                 if ($selectedTireId === null || $selectedTireId === (int) ($request->tire_id ?? 0)) throw new RuntimeException('Select an eligible tire from another vehicle.');
+                if (trim((string) ($input['cannibalization_reason'] ?? '')) === '') throw new RuntimeException('Record why the tire is being cannibalized.');
+                $sourceOdometer = $this->number($input['source_odometer'] ?? null);
+                if ($sourceOdometer === null) throw new RuntimeException('Enter the donor vehicle odometer for the cannibalization record.');
                 $donor = $this->activeAssignmentForTire($selectedTireId, true);
                 if ($donor === null) throw new RuntimeException('The selected cannibalized tire is not currently assigned.');
                 if ((int) $donor->vehicle_id === $targetVehicleId && (int) $donor->position_id === $targetPositionId) throw new RuntimeException('The donor and target positions must be different.');
@@ -176,16 +200,12 @@ final class TireFinalWorkflowService
                     'source_assignment_id' => (int) $donor->id,
                     'target_vehicle_id' => $targetVehicleId,
                     'target_position_id' => $targetPositionId,
-                    'source_odometer' => $this->number($input['source_odometer'] ?? null),
+                    'source_odometer' => $sourceOdometer,
                     'target_odometer' => $this->number($input['current_odometer'] ?? $inspection->odometer ?? null),
                     'reason' => trim((string) ($input['cannibalization_reason'] ?? '')) ?: 'Approved tire cannibalization',
                     'recorded_by' => $userId,
                     'recorded_at' => date('Y-m-d H:i:s'),
                 ]);
-            }
-
-            if (trim((string) ($input['cannibalization_reason'] ?? '')) === '' && $source === 'CANNIBALIZE') {
-                throw new RuntimeException('Record why the tire is being cannibalized.');
             }
 
             $currentOdometer = $this->number($input['current_odometer'] ?? $inspection->odometer ?? null);
@@ -403,12 +423,16 @@ final class TireFinalWorkflowService
     private function queueBuilder(): object
     {
         return $this->db->table('tire_requests tr')
-            ->select("tr.*, v.plate_number, v.vehicle_type, p.position_code, t.serial_no, ti.status AS inspection_status, ti.safety_fail, ti.system_recommendation, ti.inspector_finding, ti.inspection_date, ti.odometer AS inspection_odometer, ti.rotation_eligible, ti.asset_type, COALESCE(NULLIF(TRIM(CONCAT(COALESCE(u.first_name, ''), ' ', COALESCE(u.last_name, ''))), ''), u.username, 'Unknown') AS inspector_name", false)
+            ->select("tr.*, v.plate_number, v.vehicle_type, p.position_code, t.serial_no, ti.status AS inspection_status, ti.safety_fail, ti.system_recommendation, ti.inspector_finding, ti.inspection_date, ti.odometer AS inspection_odometer, ti.rotation_eligible, ti.asset_type, target_vehicle.plate_number AS target_plate, target_position.position_code AS target_position_code, COALESCE(NULLIF(TRIM(CONCAT(COALESCE(u.first_name, ''), ' ', COALESCE(u.last_name, ''))), ''), u.username, 'Unknown') AS inspector_name, COALESCE(NULLIF(TRIM(CONCAT(COALESCE(fw.first_name, ''), ' ', COALESCE(fw.last_name, ''))), ''), fw.username, 'Garage Head') AS forwarded_by_name, wo.status AS work_order_status", false)
             ->join('vehicles v', 'v.id = tr.vehicle_id', 'left')
             ->join('tire_positions p', 'p.id = tr.position_id', 'left')
+            ->join('vehicles target_vehicle', 'target_vehicle.id = tr.target_vehicle_id', 'left')
+            ->join('tire_positions target_position', 'target_position.id = tr.target_position_id', 'left')
             ->join('tires t', 't.id = tr.tire_id', 'left')
-            ->join('tire_inspections ti', 'ti.request_id = tr.id AND ti.deleted_at IS NULL', 'left', false)
-            ->join('users u', 'u.id = ti.inspector_user_id', 'left');
+            ->join('tire_inspections ti', 'ti.id = (SELECT MAX(ti_latest.id) FROM tire_inspections ti_latest WHERE ti_latest.request_id = tr.id AND ti_latest.deleted_at IS NULL)', 'left', false)
+            ->join('users u', 'u.id = ti.inspector_user_id', 'left')
+            ->join('users fw', 'fw.id = tr.forwarded_by', 'left')
+            ->join('work_orders wo', 'wo.id = tr.work_order_id', 'left');
     }
 
     private function applyQueueFilters(object $builder, array $filters): void
