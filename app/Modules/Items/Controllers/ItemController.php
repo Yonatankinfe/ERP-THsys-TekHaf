@@ -318,7 +318,7 @@ class ItemController extends AdminController
         session()->setFlashdata('primary', 'Item saved successfully.');
         
         return $this->response
-            ->setHeader('HX-Redirect', $this->adminLink . 'edit/'  . $result['item_id'])
+            ->setHeader('HX-Redirect', $this->adminLink . 'show/'  . $result['item_id'])
             ->setJSON(['success' => true]);
     }
     
