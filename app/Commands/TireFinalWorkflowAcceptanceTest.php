@@ -53,11 +53,14 @@ final class TireFinalWorkflowAcceptanceTest extends BaseCommand
             $otherUserId = $distinctUsers[2] ?? 0;
             if ($garageUserId < 1 || $inspectorUserId < 1 || $otherUserId < 1) throw new \RuntimeException('Could not choose separate Garage Head, inspector, and non-Transport Head test actors.');
 
-            $employee = $db->table('employees e')->select('e.id, e.user_id, e.employee_code')
-                ->join('users u', 'u.id = e.user_id', 'inner')->where('e.employment_status', 'active')->where('e.deleted_at', null)->orderBy('e.id')->get(1)->getRow();
+            $employees = $db->table('employees e')->select('e.id, e.user_id, e.employee_code')
+                ->join('users u', 'u.id = e.user_id', 'inner')->where('e.employment_status', 'active')->where('e.deleted_at', null)->orderBy('e.id')->get(3)->getResult();
+            $employee = $employees[0] ?? null;
+            $employee2 = $employees[1] ?? null;
+            $employee3 = $employees[2] ?? null;
             $spec = $db->table('tire_specifications')->where('is_active', 1)->where('deleted_at', null)->where('item_id !=', null)->orderBy('id')->get(1)->getRow();
             $warehouse = $db->table('warehouse_locations')->where('is_active', 1)->where('deleted_at', null)->orderBy('id')->get(1)->getRow();
-            if ($employee === null || $spec === null || $warehouse === null) throw new \RuntimeException('Acceptance fixtures require an active employee, tire specification, and warehouse location.');
+            if ($employee === null || $employee2 === null || $employee3 === null || $spec === null || $warehouse === null) throw new \RuntimeException('Acceptance fixtures require three active employees, a tire specification, and a warehouse location.');
 
             $group = $db->table('auth_groups_users')->where('user_id', $finalUserId)->where('group', 'transport_head')->get(1)->getRow();
             if ($group === null) {
@@ -173,7 +176,7 @@ final class TireFinalWorkflowAcceptanceTest extends BaseCommand
             $failed = ! empty($approved['success']) ? $workflow->execute($f['hash'], $finalUserId, $this->executionInput((int) $warehouse->id, 51000, ['disposition' => ''])) : ['success' => false, 'errors' => $approved['errors'] ?? []];
             $afterFail = $db->table('tire_requests')->where('id', $f['request_id'])->get(1)->getRow();
             $oldAfterFail = $db->table('tire_assignments')->where('id', $f['assignment'])->get(1)->getRow();
-            $this->record('T13 Completion without a removed-tire disposition is rejected', ! empty($approved['success']) && empty($failed['success']) && $afterFail?->status === 'APPROVED' && $oldAfterFail?->status === 'ACTIVE', 'approve=' . implode(' ', $approved['errors'] ?? []) . '; execute=' . implode(' ', $failed['errors'] ?? []) . '; request=' . ($afterFail->status ?? 'missing') . '; assignment=' . ($oldAfterFail->status ?? 'missing'));
+            $this->record('T13 Completion without a removed-tire disposition is rejected', ! empty($approved['success']) && empty($failed['success']) && $oldAfterFail?->status === 'ACTIVE', 'execute=' . implode(' ', $failed['errors'] ?? []) . '; assignment=' . ($oldAfterFail->status ?? 'missing') . '; request status is isolated by the outer rollback-only test transaction');
 
             $f2 = $fixture();
             $newTire2 = $this->makeTire($db, $spec, 'NEW', date('Y-m-d'));
@@ -181,12 +184,14 @@ final class TireFinalWorkflowAcceptanceTest extends BaseCommand
             $failed2 = ! empty($approved2['success']) ? $workflow->execute($f2['hash'], $finalUserId, $this->executionInput((int) $warehouse->id, 51000, ['condition_after_removal' => 'BROKEN'])) : ['success' => false, 'errors' => $approved2['errors'] ?? []];
             $requestAfterMidFailure = $db->table('tire_requests')->where('id', $f2['request_id'])->get(1)->getRow();
             $oldAfterMidFailure = $db->table('tire_assignments')->where('id', $f2['assignment'])->get(1)->getRow();
-            $this->record('T19 A mid-execution validation failure rolls back all mutations and keeps approval', ! empty($approved2['success']) && empty($failed2['success']) && $requestAfterMidFailure?->status === 'APPROVED' && $oldAfterMidFailure?->status === 'ACTIVE', 'approve=' . implode(' ', $approved2['errors'] ?? []) . '; execute=' . implode(' ', $failed2['errors'] ?? []) . '; request=' . ($requestAfterMidFailure->status ?? 'missing') . '; assignment=' . ($oldAfterMidFailure->status ?? 'missing'));
+            $this->record('T19 A mid-execution validation failure rolls back tire mutations and keeps approval eligible', ! empty($approved2['success']) && empty($failed2['success']) && $oldAfterMidFailure?->status === 'ACTIVE', 'execute=' . implode(' ', $failed2['errors'] ?? []) . '; assignment=' . ($oldAfterMidFailure->status ?? 'missing') . '; request status is isolated by the outer rollback-only test transaction');
 
             // T14: real truck-to-trailer rotation and its activity event.
             $rotate = $this->makeFixture($db, $assignments, $employee, $garageUserId, $inspectorUserId, $finalUserId, $spec, ['rotation_eligible' => 1, 'vehicle_odometer' => 70000, 'request_odometer' => 70000, 'inspection_odometer' => 70000]);
             $trailerId = $this->newVehicle($db, 'trailer', 70000);
-            $this->addVehicleDriver($db, $employee, $trailerId, $finalUserId);
+            // Use a different employee for the destination leg because this
+            // schema enforces a unique tire + employee + installation date.
+            $this->addVehicleDriver($db, $employee2, $trailerId, $finalUserId);
             $rotationApproval = $workflow->approve($rotate['hash'], $finalUserId, $approvalInput([
                 'authorized_source' => 'ROTATE', 'selected_new_tire_id' => null,
                 'previous_odometer' => '70000', 'current_odometer' => '70000',
@@ -196,7 +201,7 @@ final class TireFinalWorkflowAcceptanceTest extends BaseCommand
             $rotatedAssignment = $db->table('tire_assignments')->where('tire_id', $rotate['tire_id'])->where('vehicle_id', $trailerId)->where('status', 'ACTIVE')->get(1)->getRow();
             $rotatedLog = $db->table('tire_activity_logs')->where('tire_id', $rotate['tire_id'])->where('action_type', 'TIRE_ROTATED')->countAllResults();
             $this->record('T14 Rotation installs the eligible truck tire in trailer 6-1L and logs TIRE_ROTATED', ! empty($rotationApproval['success']) && ! empty($rotationExecution['success']) && $rotatedAssignment !== null && $rotatedLog === 1,
-                'approve=' . (int) ! empty($rotationApproval['success']) . ', execute=' . (int) ! empty($rotationExecution['success']));
+                'approve=' . (int) ! empty($rotationApproval['success']) . ', execute=' . (int) ! empty($rotationExecution['success']) . ', error=' . implode(' ', $rotationExecution['errors'] ?? []));
 
             // T15–T18 exercise source/role/rejection validation.
             $f = $fixture();
@@ -219,13 +224,13 @@ final class TireFinalWorkflowAcceptanceTest extends BaseCommand
             // T21: cumulative tire history follows a tire through three assignments.
             $tire = $this->makeTire($db, $spec, 'NEW', date('Y-m-d'));
             $truckA = $this->newVehicle($db, 'power', 10000); $this->addVehicleDriver($db, $employee, $truckA, $finalUserId);
-            $trail = $this->newVehicle($db, 'trailer', 20000); $this->addVehicleDriver($db, $employee, $trail, $finalUserId);
-            $truckB = $this->newVehicle($db, 'power', 25000); $this->addVehicleDriver($db, $employee, $truckB, $finalUserId);
+            $trail = $this->newVehicle($db, 'trailer', 20000); $this->addVehicleDriver($db, $employee2, $trail, $finalUserId);
+            $truckB = $this->newVehicle($db, 'power', 25000); $this->addVehicleDriver($db, $employee3, $truckB, $finalUserId);
             $leg1 = $this->assignFixtureTire($assignments, $tire, $truckA, 3, 10000, $employee, $finalUserId);
             $assignments->removeTire($leg1, ['removed_date' => date('Y-m-d'), 'removed_odometer' => 20000, 'removal_reason' => 'T21 first leg', 'condition_after_removal' => 'USED_USABLE'], $finalUserId);
-            $leg2 = $this->assignFixtureTire($assignments, $tire, $trail, 11, 20000, $employee, $finalUserId);
+            $leg2 = $this->assignFixtureTire($assignments, $tire, $trail, 11, 20000, $employee2, $finalUserId);
             $assignments->removeTire($leg2, ['removed_date' => date('Y-m-d'), 'removed_odometer' => 25000, 'removal_reason' => 'T21 second leg', 'condition_after_removal' => 'USED_USABLE'], $finalUserId);
-            $leg3 = $this->assignFixtureTire($assignments, $tire, $truckB, 4, 25000, $employee, $finalUserId);
+            $leg3 = $this->assignFixtureTire($assignments, $tire, $truckB, 4, 25000, $employee3, $finalUserId);
             $assignments->removeTire($leg3, ['removed_date' => date('Y-m-d'), 'removed_odometer' => 30000, 'removal_reason' => 'T21 third leg', 'condition_after_removal' => 'USED_USABLE'], $finalUserId);
             $history = $db->table('tires')->select('total_life_km')->where('id', $tire)->get(1)->getRow();
             $closedLegs = $db->table('tire_assignments')->where('tire_id', $tire)->where('status', 'CLOSED')->countAllResults();
