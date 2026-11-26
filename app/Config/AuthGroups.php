@@ -206,6 +206,10 @@ class AuthGroups extends BonfireAuthGroups
             "description" =>
                 "Responsible for overseeing and optimizing the entire transport and logistics function of the company. This role involves strategic planning, fleet management, cost control, and ensuring compliance with industry regulations. The manager works closely with drivers, maintenance teams, and senior management to ensure efficient, safe, and cost-effective transport operations."
         ],
+        "transport_head" => [
+            "title" => "Transport Head",
+            "description" => "Makes the final tire approval and rejection decision after the Garage Head forwards the inspection."
+        ],
         "transport_operation_officer" => [
             "title" => "Transport Operations Officer",
             "description" =>
@@ -1055,6 +1059,10 @@ class AuthGroups extends BonfireAuthGroups
         "tire.inspection.view_inspected" => "Can view inspected tires and inspection findings",
         "tire.inspection.submit_for_approval" => "Can submit inspected tires for approval",
         "tire.inspection.reject" => "Can reject inspected tires",
+        "final_tire_approval" => "Can make the final approval decision for an inspected tire request",
+        "final_rejection" => "Can reject an inspected tire request at final review",
+        "tire_execution_execute" => "Can execute an approved tire change and record its disposition",
+        "inspection_requests_approve" => "Can verify a tire inspection and forward it to the final authority",
         "tire.vehicle.card.view" => "Can view assigned vehicle tire cards",
         "tire.assignment.override-driver" => "Can assign tire responsibility to an employee outside the vehicle's active driver assignment",
         "tire.assignment.change-driver" => "Can record a driver handover on an active tire assignment"
@@ -1179,6 +1187,10 @@ class AuthGroups extends BonfireAuthGroups
             "tire.inspection.view_inspected",
             "tire.inspection.submit_for_approval",
             "tire.inspection.reject",
+            "final_tire_approval",
+            "final_rejection",
+            "tire_execution_execute",
+            "inspection_requests_approve",
             "tire.vehicle.card.view",
             "tire.assignment.override-driver",
             "tire.assignment.change-driver"
@@ -2394,7 +2406,16 @@ class AuthGroups extends BonfireAuthGroups
             "tire.vehicle.card.view",
             "tire.assignment.override-driver",
             "tire.assignment.change-driver",
-            "inspection_requests.view"
+            "inspection_requests.view",
+            "final_tire_approval",
+            "final_rejection"
+        ],
+        "transport_head" => [
+            "admin.access",
+            "me.security",
+            "inspection_requests.view",
+            "final_tire_approval",
+            "final_rejection"
         ],
         "transport_operation_officer" => [
             "admin.access",
@@ -2617,7 +2638,8 @@ class AuthGroups extends BonfireAuthGroups
             "tire.inspection.submit",
             "inspection_requests.view",
             "inspection_requests.create",
-            "inspection_requests.submit"
+            "inspection_requests.submit",
+            "tire_execution_execute"
         ],
         "garage_head" => [
             "admin.access",
@@ -2625,7 +2647,8 @@ class AuthGroups extends BonfireAuthGroups
             "inspection_requests.view",
             "tire.inspection.view_inspected",
             "tire.inspection.submit_for_approval",
-            "tire.inspection.reject"
+            "tire.inspection.reject",
+            "inspection_requests_approve"
         ],
         "general_management" => [
             "admin.access",

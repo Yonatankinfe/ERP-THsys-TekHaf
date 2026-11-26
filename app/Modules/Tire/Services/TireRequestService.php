@@ -500,6 +500,9 @@ final class TireRequestService
         }
         $target = strtoupper(trim($target));
         $reason = trim($reason);
+        if (in_array($target, [S::APPROVED, S::REJECTED, S::IN_PROGRESS, S::COMPLETED], true)) {
+            return ['success' => false, 'errors' => ['Approval, rejection, execution, and completion must use the dedicated final tire workflow.']];
+        }
         $this->db->transBegin();
         try {
             $request = $this->lockedRequest($hashId, $userId);

@@ -13,14 +13,16 @@ final class TireRequestStatus
     public const INSPECTED = 'INSPECTED';
     public const VERIFIED = 'VERIFIED';
     public const PENDING_APPROVAL = 'PENDING_APPROVAL';
+    public const PENDING_FINAL_APPROVAL = 'PENDING_FINAL_APPROVAL';
+    public const AWAITING_PROCUREMENT = 'AWAITING_PROCUREMENT';
     public const APPROVED = 'APPROVED';
     public const IN_PROGRESS = 'IN_PROGRESS';
     public const COMPLETED = 'COMPLETED';
     public const REJECTED = 'REJECTED';
     public const CANCELLED = 'CANCELLED';
 
-    public const OPEN = [self::DRAFT, self::PENDING, self::SUBMITTED, self::INSPECTED, self::VERIFIED, self::PENDING_APPROVAL, self::APPROVED, self::IN_PROGRESS, 'REQUESTED'];
-    public const SUMMARY_OPEN = [self::PENDING, self::SUBMITTED, self::INSPECTED, self::VERIFIED, self::PENDING_APPROVAL, self::IN_PROGRESS, 'REQUESTED'];
+    public const OPEN = [self::DRAFT, self::PENDING, self::SUBMITTED, self::INSPECTED, self::VERIFIED, self::PENDING_APPROVAL, self::PENDING_FINAL_APPROVAL, self::APPROVED, self::IN_PROGRESS, self::AWAITING_PROCUREMENT, 'REQUESTED'];
+    public const SUMMARY_OPEN = [self::PENDING, self::SUBMITTED, self::INSPECTED, self::VERIFIED, self::PENDING_APPROVAL, self::PENDING_FINAL_APPROVAL, self::IN_PROGRESS, self::AWAITING_PROCUREMENT, 'REQUESTED'];
     public const TERMINAL = [self::COMPLETED, self::REJECTED, self::CANCELLED];
     public const DRIVER_EDITABLE = [self::DRAFT];
     public const DRIVER_CANCELLABLE = [self::DRAFT, self::PENDING, self::SUBMITTED];
@@ -29,7 +31,7 @@ final class TireRequestStatus
     {
         return match (strtoupper($status)) {
             self::PENDING, self::SUBMITTED, 'REQUESTED' => 'tr-badge tr-badge--blue',
-            self::INSPECTED, self::VERIFIED, self::PENDING_APPROVAL => 'tr-badge tr-badge--amber',
+            self::INSPECTED, self::VERIFIED, self::PENDING_APPROVAL, self::PENDING_FINAL_APPROVAL, self::AWAITING_PROCUREMENT => 'tr-badge tr-badge--amber',
             self::APPROVED, self::COMPLETED => 'tr-badge tr-badge--green',
             self::IN_PROGRESS => 'tr-badge tr-badge--purple',
             self::REJECTED => 'tr-badge tr-badge--red',

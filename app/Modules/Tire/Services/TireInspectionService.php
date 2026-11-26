@@ -343,9 +343,13 @@ final class TireInspectionService
     }
 
     /** Move a Garage Head-reviewed inspection into the approval queue. */
-    public function submitForApproval(string $hashId, int $userId): array
+    public function submitForApproval(string $hashId, int $userId, array $data = []): array
     {
-        return $this->advanceStatus($hashId, $userId, InspectionStatus::SUBMITTED, InspectionStatus::VERIFIED, 'INSPECTION_SUBMITTED_FOR_APPROVAL', function (object $inspection, object $request, string $now) use ($userId): void {
+        if (! $this->truthy($data['garage_visit_confirmed'] ?? false)) {
+            return $this->failure('Confirm that the tire and vehicle were physically checked before forwarding.');
+        }
+
+        return $this->advanceStatus($hashId, $userId, InspectionStatus::SUBMITTED, InspectionStatus::VERIFIED, 'INSPECTION_FORWARDED_TO_FINAL_AUTHORITY', function (object $inspection, object $request, string $now) use ($userId): void {
             $this->db->table('tire_inspections')->where('id', (int) $inspection->id)->update([
                 'status' => InspectionStatus::VERIFIED,
                 'verified_by' => $userId,
@@ -356,108 +360,30 @@ final class TireInspectionService
                 'updated_at' => $now,
             ]);
             $this->db->table('tire_requests')->where('id', (int) $request->id)->update([
-                'status' => RequestStatus::PENDING_APPROVAL,
+                'status' => RequestStatus::PENDING_FINAL_APPROVAL,
+                'forwarded_by' => $userId,
+                'forwarded_at' => $now,
+                'forwarded_to_role' => 'transport_head',
+                'garage_visit_confirmed' => 1,
+                'garage_visit_confirmed_by' => $userId,
+                'garage_visit_confirmed_at' => $now,
                 'verified_by' => $userId,
                 'verified_at' => $now,
                 'updated_by' => $userId,
                 'updated_at' => $now,
             ]);
-        }, 'Submitted for approval.');
+        }, 'Garage Head verified the physical visit and forwarded the inspection to final authority.');
     }
 
     public function rejectInspection(string $hashId, int $userId, string $reason): array
     {
-        $reason = trim($reason);
-        if (mb_strlen($reason) < 10) return $this->failure('A rejection reason is required (minimum 10 characters).');
-        $initial = $this->findByHash($hashId);
-        if ($initial === null) return $this->failure('Inspection was not found.');
-        $this->db->transBegin();
-        try {
-            $request = $this->db->query('SELECT * FROM tire_requests WHERE id = ? AND deleted_at IS NULL FOR UPDATE', [(int) $initial->request_id])->getRow();
-            $inspection = $this->lockInspection((int) $initial->id);
-            if ($request === null || (string) $inspection->status !== InspectionStatus::SUBMITTED) throw new RuntimeException('Only submitted inspections can be rejected.');
-            $now = date('Y-m-d H:i:s');
-            $this->db->table('tire_inspections')->where('id', (int) $inspection->id)->update([
-                'status' => InspectionStatus::REJECTED,
-                'rejected_by' => $userId,
-                'rejected_at' => $now,
-                'decision_reason' => $reason,
-                'decision_note' => $reason,
-                'updated_by' => $userId,
-                'updated_at' => $now,
-            ]);
-            $this->db->table('tire_requests')->where('id', (int) $request->id)->update(['status' => RequestStatus::REJECTED, 'decision_reason' => $reason, 'updated_by' => $userId, 'updated_at' => $now]);
-            $this->writeActivity($inspection->tire_id === null ? null : (int) $inspection->tire_id, (int) ($inspection->assignment_id ?? 0), 'INSPECTION_REJECTED', 'decision_reason', null, $reason, $reason, $userId);
-            $this->db->transCommit();
-            $this->writeAudit((int) $inspection->id, 'REJECT', [], ['reason' => $reason], $userId);
-            return $this->success($this->findById((int) $inspection->id));
-        } catch (Throwable $exception) {
-            $this->db->transRollback();
-            return $this->failure($exception->getMessage());
-        }
+        return $this->failure('Garage Head review can return an inspection for rework. Final rejection must use final tire approval.');
     }
 
     /** Approve a submitted inspection after physical review and a selected source. */
     public function approveInspection(string $hashId, int $userId, array $data): array
     {
-        $initial = $this->findByHash($hashId);
-        if ($initial === null) return $this->failure('Inspection was not found.');
-        $this->db->transBegin();
-        try {
-            $request = $this->db->query('SELECT * FROM tire_requests WHERE id = ? AND deleted_at IS NULL FOR UPDATE', [(int) $initial->request_id])->getRow();
-            $inspection = $this->lockInspection((int) $initial->id);
-            if ($request === null || (string) $inspection->status !== InspectionStatus::VERIFIED) throw new RuntimeException('Only inspections submitted for approval can be approved.');
-            if (! $this->truthy($data['physical_visit_confirmed'] ?? false)) throw new RuntimeException('Physical visit confirmation is required before approval.');
-            $source = strtoupper(trim((string) ($data['authorized_source'] ?? '')));
-            if (! in_array($source, self::SOURCES, true)) throw new RuntimeException('Please select the authorised tyre source.');
-            if ($source === 'RETREAD' && (string) $inspection->asset_type !== 'trailer') throw new RuntimeException('Retread tires may only be fitted on a trailer.');
-            if ($source === 'ROTATE' && (int) $inspection->rotation_eligible !== 1) throw new RuntimeException('This inspection is not eligible for tire rotation.');
-            if ($source === 'ROTATE') $this->validateRotationTarget($data, (int) $inspection->vehicle_id);
-            $selectedTireId = isset($data['selected_tire_id']) && ctype_digit((string) $data['selected_tire_id']) ? (int) $data['selected_tire_id'] : null;
-            if ($source === 'NEW' && $selectedTireId !== null) {
-                $selectedTire = $this->availableTire($selectedTireId, 'NEW');
-                if ($selectedTire === null) throw new RuntimeException('The selected new tire is not available.');
-                if ($this->checkLongStorage($selectedTire, (string) $inspection->asset_type, (string) $inspection->inspection_date, (int) ($inspection->policy_long_storage_days ?? TireMasterValues::DEFAULT_LONG_STORAGE_DAYS)) === 'BLOCK_TRUCK') {
-                    throw new RuntimeException('This long-stored new tire cannot be fitted on a truck.');
-                }
-            }
-            $decisionNote = trim((string) ($data['decision_note'] ?? $data['decision_reason'] ?? '')) ?: null;
-            $requiresTransportHead = $source === 'CANNIBALIZE' ? 1 : 0;
-            $now = date('Y-m-d H:i:s');
-            $update = [
-                'status' => InspectionStatus::APPROVED,
-                'approved_by' => $userId,
-                'approved_at' => $now,
-                'reviewed_by' => $userId,
-                'reviewed_at' => $now,
-                'physical_visit_confirmed' => 1,
-                'physical_visit_at' => $now,
-                'authorized_source' => $source,
-                'selected_tire_id' => $selectedTireId,
-                'decision_reason' => $decisionNote,
-                'decision_note' => $decisionNote,
-                'requires_transport_head' => $requiresTransportHead,
-                'updated_by' => $userId,
-                'updated_at' => $now,
-            ];
-            $this->db->table('tire_inspections')->where('id', (int) $inspection->id)->update($update);
-            $this->db->table('tire_requests')->where('id', (int) $request->id)->update([
-                'status' => RequestStatus::APPROVED,
-                'approved_by' => $userId,
-                'approved_at' => $now,
-                'selected_source' => $source,
-                'decision_reason' => $decisionNote,
-                'updated_by' => $userId,
-                'updated_at' => $now,
-            ]);
-            $this->writeActivity($inspection->tire_id === null ? null : (int) $inspection->tire_id, (int) ($inspection->assignment_id ?? 0), 'INSPECTION_APPROVED', 'authorized_source', null, $source, $decisionNote, $userId);
-            $this->db->transCommit();
-            $this->writeAudit((int) $inspection->id, 'APPROVE', [], $update, $userId);
-            return $this->success($this->findById((int) $inspection->id));
-        } catch (Throwable $exception) {
-            $this->db->transRollback();
-            return $this->failure($exception->getMessage());
-        }
+        return $this->failure('Garage Head review can only forward an inspection. Final decisions must use the final tire approval workflow.');
     }
 
     /** Read active policy values, using category values first and a logged Premium baseline for custom categories. */

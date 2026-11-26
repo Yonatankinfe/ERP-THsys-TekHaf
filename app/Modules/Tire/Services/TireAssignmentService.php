@@ -386,6 +386,12 @@ class TireAssignmentService
         $this->flushAudits();
     }
 
+    /** Keep MyISAM audit writes queued while an enclosing workflow owns the transaction. */
+    public function setCallerOwnsTransaction(bool $ownsTransaction): void
+    {
+        $this->externalTransaction = $ownsTransaction;
+    }
+
     /** For callers that own the outer transaction: call after THEY roll back. */
     public function discardPendingAudits(): void
     {
@@ -727,6 +733,7 @@ class TireAssignmentService
         $p = $this->parseAssignmentInput($input, $knownTireId, true);
         if ($p['errors'] !== []) return ['success' => false, 'errors' => $p['errors']];
 
+        $previousExternalTransaction = $this->externalTransaction;
         $this->opDepth++;
         if ($fromTireMaster) $this->externalTransaction = true;
         try {
@@ -761,7 +768,7 @@ class TireAssignmentService
             $hashId = bin2hex(random_bytes(16));
             $number = $this->nextAssignmentNumber();
             $now = date('Y-m-d H:i:s');
-            $this->db->table('tire_assignments')->insert([
+            $assignmentRow = [
                 'hash_id' => $hashId,
                 'assignment_number' => $number,
                 'tire_id' => $tireId,
@@ -783,7 +790,14 @@ class TireAssignmentService
                 'remarks' => $p['remarks'],
                 'created_at' => $now,
                 'updated_at' => $now,
-            ]);
+            ];
+            if ($this->db->fieldExists('request_id', 'tire_assignments') && ($requestId = $this->positiveInt($input['request_id'] ?? null)) !== null) {
+                $assignmentRow['request_id'] = $requestId;
+            }
+            if ($this->db->fieldExists('work_order_id', 'tire_assignments') && ($workOrderId = $this->positiveInt($input['work_order_id'] ?? null)) !== null) {
+                $assignmentRow['work_order_id'] = $workOrderId;
+            }
+            $this->db->table('tire_assignments')->insert($assignmentRow);
             $assignmentId = (int) $this->db->insertID();
             if ($assignmentId <= 0) return $this->rollbackResult(['The tire assignment could not be saved.']);
 
@@ -840,7 +854,7 @@ class TireAssignmentService
             return ['success' => false, 'errors' => ['The tire assignment could not be saved. Please try again.']];
         } finally {
             $this->opDepth--;
-            if ($this->opDepth === 0) $this->externalTransaction = false;
+            $this->externalTransaction = $previousExternalTransaction;
         }
     }
 
