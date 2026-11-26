@@ -31,10 +31,10 @@ $this->section('styles'); ?>
                     <div class="tx-fact"><span>Current tire and position</span><strong><?= esc($request->serial_no ?? 'Empty position') ?> · <?= esc($request->position_code ?? '—') ?></strong></div>
                     <div class="tx-fact"><span>Authorized target</span><strong><?= esc($targetPlate) ?> · <?= esc($targetPosition) ?></strong></div>
                     <div class="tx-fact"><span>Replacement / donor tire</span><strong><?= esc($selectedTire->serial_no ?? ($source === 'ROTATE' ? ($request->serial_no ?? 'Current tire') : 'Not applicable')) ?></strong></div>
-                    <div class="tx-fact"><span>Linked work-order odometer</span><strong><?= $request->work_order_detail?->previous_odometer !== null ? esc(number_format((float) $request->work_order_detail->previous_odometer, 2)) . ' → ' : '' ?><?= $request->work_order_detail?->current_odometer !== null ? esc(number_format((float) $request->work_order_detail->current_odometer, 2)) . ' km' : '—' ?></strong></div>
+                    <div class="tx-fact"><span>Linked work-order odometer</span><strong><?= $request->work_order_detail?->previous_km !== null ? esc(number_format((float) $request->work_order_detail->previous_km, 2)) . ' → ' : '' ?><?= $request->work_order_detail?->current_km !== null ? esc(number_format((float) $request->work_order_detail->current_km, 2)) . ' km' : '—' ?></strong></div>
                 </div>
                 <?php if ($active !== null): ?><div class="tx-band mt-3"><strong>Active assignment</strong><div class="small mt-1">Installed <?= esc($active->installed_date ?? '—') ?> · <?= $active->installed_odometer !== null ? esc(number_format((float) $active->installed_odometer, 2)) . ' km' : 'odometer unavailable' ?></div></div><?php endif ?>
-                <?php if ($source === 'CANNIBALIZE' && $request->cannibalization !== null): ?><div class="tx-band mt-3"><strong>Donor capture</strong><div class="small mt-1"><?= esc($selectedTire->serial_no ?? 'Tire') ?> from vehicle #<?= esc((string) $request->cannibalization->source_vehicle_id) ?> / position #<?= esc((string) $request->cannibalization->source_position_id) ?> · <?= esc($request->cannibalization->reason) ?></div></div><?php endif ?>
+                <?php if ($source === 'CANNIBALIZE' && $request->cannibalization !== null): ?><div class="tx-band mt-3"><strong>Form 24 donor record</strong><div class="small mt-1"><?= esc($request->cannibalization->tyre_serial ?? $selectedTire->serial_no ?? 'Tire') ?> from <?= esc($request->cannibalization->source_plate ?? 'donor vehicle') ?> / <?= esc($request->cannibalization->source_position_code ?? 'donor position') ?> at <?= esc(number_format((float) $request->cannibalization->source_km, 2)) ?> km · <?= esc($request->cannibalization->reason_source_stopped ?? '') ?></div></div><?php endif ?>
                 <?php if ($isRepair): ?><div class="tx-band mt-3">This is a repair-only approval. No tire assignment or position will be changed.</div><?php endif ?>
             </div>
         </section>
@@ -43,24 +43,30 @@ $this->section('styles'); ?>
             <div class="tx-head"><span class="tx-icon"><i class="fas fa-screwdriver-wrench" aria-hidden="true"></i></span><div><h2 id="tx-execute-title">Execution details</h2><p>Saving completes the linked work order and request together.</p></div></div>
             <div class="tx-body">
                 <?php if ($isApproved): ?>
-                <form method="post" action="<?= esc(site_url(ADMIN_AREA . '/tires/executions/' . $hash . '/execute')) ?>" id="tx-execution-form">
+                <form method="post" action="<?= esc(site_url(ADMIN_AREA . '/tires/final-approvals/' . $hash . '/execute')) ?>" id="tx-execution-form">
                     <?= csrf_field() ?>
                     <div class="tx-section">Removal</div>
-                    <?php if ($active !== null && $source !== 'ROTATE'): ?>
+                    <?php if ($isRepair): ?>
+                        <div class="tx-band">Repair only: the fitted tire and its assignment will stay in place. No removal, disposition, or replacement mounting will be recorded.</div>
+                    <?php elseif ($active !== null && $source !== 'ROTATE'): ?>
                         <div class="tx-field"><label for="tx-removal-date">Removal date <span class="tx-required">*</span></label><input class="form-control" type="date" id="tx-removal-date" name="removed_date" value="<?= esc(old('removed_date', date('Y-m-d'))) ?>" required></div>
                         <div class="tx-field"><label for="tx-removal-odo">Removed odometer (km) <span class="tx-required">*</span></label><input class="form-control" type="number" min="0" step="0.01" id="tx-removal-odo" name="removed_odometer" value="<?= esc(old('removed_odometer', $request->inspection_odometer ?? '')) ?>" required><div class="tx-help">This closes the current assignment and calculates the tire’s distance on this vehicle.</div></div>
                         <div class="tx-facts">
                             <div class="tx-field"><label for="tx-condition">Removed tire condition <span class="tx-required">*</span></label><select class="form-select" id="tx-condition" name="condition_after_removal" required><?php foreach (['NEW', 'USED_USABLE', 'REPAIRABLE', 'SCRAP'] as $condition): ?><option value="<?= esc($condition) ?>" <?= old('condition_after_removal', 'USED_USABLE') === $condition ? 'selected' : '' ?>><?= esc(str_replace('_', ' ', $condition)) ?></option><?php endforeach ?></select></div>
-                            <div class="tx-field"><label for="tx-disposition">Disposition destination <span class="tx-required">*</span></label><select class="form-select" id="tx-disposition" name="disposition" required><?php foreach (['STORE', 'REPAIR', 'SCRAP', 'RETURN_TO_VENDOR', 'DISCARDED'] as $destination): ?><option value="<?= esc($destination) ?>" <?= old('disposition', 'STORE') === $destination ? 'selected' : '' ?>><?= esc(str_replace('_', ' ', $destination)) ?></option><?php endforeach ?></select></div>
+                            <div class="tx-field"><label for="tx-disposition">Disposition destination <span class="tx-required">*</span></label><select class="form-select" id="tx-disposition" name="disposition" required><?php foreach (['OWN_TRAILER', 'RETURN_TO_STORE', 'SEND_TO_REPAIR', 'STRIP_ACCESSORY', 'SCRAP', 'LOST'] as $destination): ?><option value="<?= esc($destination) ?>" <?= old('disposition', 'RETURN_TO_STORE') === $destination ? 'selected' : '' ?>><?= esc(str_replace('_', ' ', $destination)) ?></option><?php endforeach ?></select></div>
                         </div>
-                        <div class="tx-field tx-location"><label for="tx-location">Storage / service location <span class="tx-required">*</span></label><select class="form-select" id="tx-location" name="service_location_id"><option value="">Select a location</option><?php foreach ($serviceLocations as $location): ?><option value="<?= (int) $location->id ?>" <?= (string) old('service_location_id') === (string) $location->id ? 'selected' : '' ?>><?= esc($location->branch_name) ?></option><?php endforeach ?></select></div>
-                        <div class="tx-field"><label for="tx-disposition-notes">Disposition notes</label><textarea class="form-control" id="tx-disposition-notes" name="disposition_notes" rows="2"><?= esc(old('disposition_notes')) ?></textarea></div>
+                        <div class="tx-field tx-location"><label for="tx-location">Warehouse / repair location <span class="tx-required">*</span></label><select class="form-select" id="tx-location" name="destination_location_id"><option value="">Select a destination</option><?php foreach ($serviceLocations as $location): ?><option value="<?= (int) $location->id ?>" <?= (string) old('destination_location_id') === (string) $location->id ? 'selected' : '' ?>><?= esc($location->name) ?></option><?php endforeach ?></select></div>
+                        <div class="tx-field tx-lost-reason"><label for="tx-disposition-notes">Disposition / loss reason <span class="tx-required">*</span></label><textarea class="form-control" id="tx-disposition-notes" name="disposition_note" rows="2" minlength="20"><?= esc(old('disposition_note')) ?></textarea><div class="tx-help tx-lost-help">A lost tire requires a reason of at least 20 characters.</div></div>
+                        <div class="tx-facts tx-accessory-fields"><label class="form-check"><input class="form-check-input" type="checkbox" name="recovered_flap" value="1" <?= old('recovered_flap') === '1' ? 'checked' : '' ?>><span class="form-check-label">Flap recovered</span></label><label class="form-check"><input class="form-check-input" type="checkbox" name="recovered_inner_tube" value="1" <?= old('recovered_inner_tube') === '1' ? 'checked' : '' ?>><span class="form-check-label">Inner tube recovered</span></label><div class="tx-field"><label for="tx-accessory-condition">Accessory condition</label><input class="form-control" id="tx-accessory-condition" name="accessory_condition" value="<?= esc(old('accessory_condition')) ?>"></div></div>
+                        <div class="tx-facts"><div class="tx-field"><label for="tx-handed-over">Handed over to</label><input class="form-control" id="tx-handed-over" name="handed_over_to" value="<?= esc(old('handed_over_to')) ?>"></div><div class="tx-field"><label for="tx-received-by">Received by</label><input class="form-control" id="tx-received-by" name="received_by" value="<?= esc(old('received_by')) ?>"></div></div>
                         <div class="tx-field"><label for="tx-removal-reason">Removal reason</label><input class="form-control" id="tx-removal-reason" name="removal_reason" value="<?= esc(old('removal_reason', 'Approved tire request ' . $request->request_number)) ?>"></div>
                     <?php elseif ($source === 'ROTATE'): ?>
                         <div class="tx-band">The inspected tire will be moved to the approved trailer position. The existing truck assignment closes and a new trailer assignment is created.</div>
+                        <div class="tx-field"><label for="tx-rotate-removed-odo">Removed odometer (km) <span class="tx-required">*</span></label><input class="form-control" type="number" min="0" step="0.01" id="tx-rotate-removed-odo" name="removed_odometer" value="<?= esc(old('removed_odometer', $request->inspection_odometer ?? '')) ?>" required></div>
                         <input type="hidden" name="removed_date" value="<?= esc(old('removed_date', date('Y-m-d'))) ?>">
                         <input type="hidden" name="condition_after_removal" value="USED_USABLE">
-                        <input type="hidden" name="disposition" value="ROTATED">
+                        <input type="hidden" name="disposition" value="OWN_TRAILER">
+                        <input type="hidden" name="disposition_note" value="Tire rotated to approved trailer position.">
                     <?php else: ?>
                         <div class="tx-band">No currently assigned tire is recorded for this request. The approved tire will be installed directly.</div>
                         <input type="hidden" name="removed_date" value="<?= esc(old('removed_date', date('Y-m-d'))) ?>">
@@ -76,11 +82,11 @@ $this->section('styles'); ?>
                     <div class="tx-facts"><div class="tx-field"><label for="tx-pressure">Pressure at installation (bar)</label><input class="form-control" type="number" min="0" step="0.01" id="tx-pressure" name="pressure_at_install" value="<?= esc(old('pressure_at_install')) ?>"></div><div class="tx-field"><label for="tx-tread">Tread at installation (mm)</label><input class="form-control" type="number" min="0" step="0.01" id="tx-tread" name="tread_at_install" value="<?= esc(old('tread_at_install')) ?>"></div></div>
                     <label class="tx-confirm form-check mb-3"><input class="form-check-input" type="checkbox" name="axle_mismatch_ack" value="1" <?= old('axle_mismatch_ack') === '1' ? 'checked' : '' ?>><span class="form-check-label">I reviewed the axle and tire compatibility warning if one is shown.</span></label>
                     <?php else: ?>
-                    <div class="tx-section">Repair completion</div><div class="tx-field"><label for="tx-current-odo">Current odometer (km)</label><input class="form-control" type="number" min="0" step="0.01" id="tx-current-odo" name="current_odometer" value="<?= esc(old('current_odometer', $request->inspection_odometer ?? $request->current_odometer ?? '')) ?>"></div>
+                    <div class="tx-section">Repair completion</div><div class="tx-field"><label for="tx-current-odo">Current odometer (km) <span class="tx-required">*</span></label><input class="form-control" type="number" min="0" step="0.01" id="tx-current-odo" name="current_odometer" value="<?= esc(old('current_odometer', $request->inspection_odometer ?? $request->current_odometer ?? '')) ?>" required></div>
                     <?php endif ?>
 
                     <div class="tx-field"><label for="tx-note">Execution note</label><textarea class="form-control" id="tx-note" name="execution_note" rows="2"><?= esc(old('execution_note')) ?></textarea></div>
-                    <div class="tx-actions"><button class="btn btn-success w-100" type="submit" onclick="return confirm('Save tire execution and complete the linked work order?')"><i class="fas fa-check me-1" aria-hidden="true"></i>Save and complete request</button><div class="tx-help text-center">Assignment, tire history, disposition and work order will be committed together.</div></div>
+                    <div class="tx-actions"><button class="btn btn-success w-100" type="submit" id="tx-submit"><i class="fas fa-check me-1" aria-hidden="true"></i>Save and complete request</button><div class="tx-help text-center">Assignment, tire history, disposition and work order will be committed together.</div></div>
                 </form>
                 <?php elseif ($source !== 'PURCHASE'): ?><div class="alert alert-secondary mb-0">This request is not in the approved execution state. Current status: <strong><?= esc(str_replace('_', ' ', (string) $request->status)) ?></strong>.</div><?php endif ?>
             </div>
@@ -92,14 +98,30 @@ $this->section('styles'); ?>
     const disposition = document.getElementById('tx-disposition');
     const locationField = document.querySelector('.tx-location');
     const location = document.getElementById('tx-location');
-    if (!disposition || !locationField || !location) return;
+    const form = document.getElementById('tx-execution-form');
+    const lostNotes = document.getElementById('tx-disposition-notes');
+    const accessoryFields = document.querySelector('.tx-accessory-fields');
+    const submit = document.getElementById('tx-submit');
+    if (!form) return;
     const sync = () => {
-        const required = ['STORE', 'REPAIR'].includes(disposition.value);
-        locationField.classList.toggle('tx-hidden', !required);
-        location.required = required;
+        const value = disposition?.value || '';
+        const locationRequired = ['RETURN_TO_STORE', 'SEND_TO_REPAIR', 'SCRAP'].includes(value);
+        locationField?.classList.toggle('tx-hidden', !locationRequired);
+        if (location) location.required = locationRequired;
+        const lost = value === 'LOST';
+        document.querySelector('.tx-lost-reason')?.classList.toggle('tx-hidden', !lost);
+        if (lostNotes) lostNotes.required = lost;
+        accessoryFields?.classList.toggle('tx-hidden', value !== 'STRIP_ACCESSORY');
     };
-    disposition.addEventListener('change', sync);
+    disposition?.addEventListener('change', sync);
     sync();
+    let sending = false;
+    form.addEventListener('submit', (event) => {
+        if (sending) { event.preventDefault(); return; }
+        if (!window.confirm('Save tire execution and complete the linked work order?')) { event.preventDefault(); return; }
+        sending = true;
+        if (submit) { submit.disabled = true; submit.innerHTML = '<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Saving execution…'; }
+    });
 })();
 </script>
 <?php $this->endSection(); ?>

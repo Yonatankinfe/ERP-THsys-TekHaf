@@ -2,7 +2,7 @@
 $this->extend('master');
 $requestHash = rawurlencode((string) $request->hash_id);
 $status = strtoupper((string) $request->status);
-$isPending = in_array($status, ['PENDING_FINAL_APPROVAL', 'PENDING_APPROVAL'], true);
+$isPending = $status === 'PENDING_FINAL_APPROVAL';
 $currentKm = $request->inspection_odometer ?? $request->current_odometer ?? '';
 $previousKm = $request->current_odometer ?? '';
 $this->section('styles'); ?>
@@ -33,12 +33,26 @@ $this->section('styles'); ?>
                     <strong><i class="fas <?= (int) ($request->safety_fail ?? 0) === 1 ? 'fa-triangle-exclamation' : 'fa-circle-check' ?> me-2" aria-hidden="true"></i><?= (int) ($request->safety_fail ?? 0) === 1 ? 'Safety failure recorded' : 'No safety failure recorded' ?></strong>
                     <div class="small mt-1">Physical check: <?= ! empty($request->garage_visit_confirmed) ? 'Garage Head confirmed' : 'not confirmed' ?> · inspection <?= esc($request->inspection_date ?? '—') ?></div>
                 </div>
+                <div class="ta-section-label">Complaint, findings and evidence</div>
+                <div class="ta-snapshot">
+                    <div class="ta-stat"><span>Driver complaint</span><strong><?= esc($request->reason ?? 'No complaint recorded') ?></strong></div>
+                    <div class="ta-stat"><span>Inspector notes</span><strong><?= esc($inspection?->technical_notes ?: 'No additional notes') ?></strong></div>
+                    <div class="ta-stat"><span>Measured pressure</span><strong><?= $inspection?->pressure_bar !== null ? esc(number_format((float) $inspection->pressure_bar, 2)) . ' bar' : '—' ?></strong></div>
+                    <div class="ta-stat"><span>Measured tread</span><strong><?= $inspection?->tread_depth_mm !== null ? esc(number_format((float) $inspection->tread_depth_mm, 2)) . ' mm' : '—' ?></strong></div>
+                    <div class="ta-stat"><span>Override reason</span><strong><?= esc($inspection?->override_reason ?: 'No override recorded') ?></strong></div>
+                    <div class="ta-stat"><span>Garage verification note</span><strong><?= esc($request->verification_note ?: 'No note recorded') ?></strong></div>
+                </div>
+                <?php if (! empty($inspection?->photos)): ?><div class="d-flex flex-wrap gap-2 mt-3" aria-label="Inspection photos">
+                    <?php foreach ($inspection->photos as $photo): ?><a href="<?= esc(site_url(ADMIN_AREA . '/tires/inspections/' . rawurlencode((string) $inspection->hash_id) . '/photo/' . (int) $photo->id)) ?>" target="_blank" rel="noopener" aria-label="Open inspection photo"><img src="<?= esc(site_url(ADMIN_AREA . '/tires/inspections/' . rawurlencode((string) $inspection->hash_id) . '/photo/' . (int) $photo->id)) ?>" alt="Inspection evidence" loading="lazy" style="width:7rem;height:5rem;object-fit:cover;border:1px solid #e1e9ef;border-radius:9px"></a><?php endforeach ?>
+                </div><?php else: ?><p class="ta-help mt-2 mb-0">No inspection photos were attached.</p><?php endif ?>
                 <div class="ta-section-label">History reviewed</div>
                 <div class="ta-snapshot">
                     <div class="ta-stat"><span>Distance on current tire</span><strong><?= $request->snapshot_tire_segment_km !== null ? esc(number_format((float) $request->snapshot_tire_segment_km, 2)) . ' km' : '—' ?></strong></div>
                     <div class="ta-stat"><span>Total tire life</span><strong><?= $request->snapshot_total_km !== null ? esc(number_format((float) $request->snapshot_total_km, 2)) . ' km' : '—' ?></strong></div>
                     <div class="ta-stat"><span>Repair cost recorded</span><strong><?= $request->snapshot_repair_cost !== null ? esc(number_format((float) $request->snapshot_repair_cost, 2)) : 'No matching tire maintenance rows' ?></strong></div>
                     <div class="ta-stat"><span>Installed since</span><strong><?= esc($request->snapshot_installed_date ?? '—') ?></strong></div>
+                    <div class="ta-stat"><span>Frozen pressure / tread policy</span><strong><?= $inspection?->policy_pressure_standard !== null ? esc(number_format((float) $inspection->policy_pressure_standard, 2)) . ' bar · ' : '— · ' ?><?= $inspection?->policy_min_tread !== null ? esc(number_format((float) $inspection->policy_min_tread, 2)) . ' mm' : '—' ?></strong></div>
+                    <div class="ta-stat"><span>Frozen life limit / effective date</span><strong><?= $inspection?->policy_total_life_km !== null ? esc(number_format((float) $inspection->policy_total_life_km)) . ' km' : '—' ?> · <?= esc($inspection?->policy_effective_date ?? '—') ?></strong></div>
                 </div>
                 <p class="ta-history mt-3 mb-0">Repair cost is the recorded tire and vehicle maintenance amount available in the inspection snapshot. Review the full tire history and service records before confirming.</p>
             </div>
@@ -51,7 +65,7 @@ $this->section('styles'); ?>
                 <div class="ta-card-body">
                     <form method="post" action="<?= esc(site_url(ADMIN_AREA . '/tires/final-approvals/' . $requestHash . '/approve')) ?>" id="ta-approval-form">
                         <?= csrf_field() ?>
-                        <label class="ta-confirm"><input type="checkbox" name="final_visit_confirmed" value="1" required><span><strong>Physical visit confirmed</strong><small>I confirm I reviewed the physical vehicle and tire visit recorded by the Garage Head.</small></span></label>
+                        <label class="ta-confirm"><input type="checkbox" name="final_physical_visit_confirmed" value="1" required><span><strong>Physical visit confirmed</strong><small>I confirm I reviewed the physical vehicle and tire visit recorded by the Garage Head.</small></span></label>
                         <label class="ta-confirm"><input type="checkbox" name="final_history_reviewed" value="1" required><span><strong>Tire history reviewed</strong><small>I reviewed the tire life, maintenance and inspection history before deciding.</small></span></label>
 
                         <div class="ta-section-label">Authorized source</div>
@@ -79,8 +93,14 @@ $this->section('styles'); ?>
                             </select>
                             <div class="ta-help">The donor vehicle, position, odometer and reason will be saved with the approval.</div>
                         </div>
-                        <div class="ta-field ta-cannibalize ta-hidden"><label for="ta-cannibalize-reason">Cannibalization reason <span class="text-danger">*</span></label><textarea class="form-control" id="ta-cannibalize-reason" name="cannibalization_reason" rows="2" minlength="5"><?= esc(old('cannibalization_reason')) ?></textarea></div>
+                        <div class="ta-field ta-cannibalize ta-hidden"><label for="ta-cannibalize-reason">Why did the donor vehicle stop? <span class="text-danger">*</span></label><textarea class="form-control" id="ta-cannibalize-reason" name="reason_source_stopped" rows="2" minlength="10"><?= esc(old('reason_source_stopped', old('cannibalization_reason'))) ?></textarea><div class="ta-help">Record at least 10 characters for the Form 24 transfer record.</div></div>
                         <div class="ta-field ta-cannibalize ta-hidden"><label for="ta-source-odo">Donor vehicle odometer (km) <span class="text-danger">*</span></label><input class="form-control" id="ta-source-odo" type="number" min="0" step="0.01" name="source_odometer" value="<?= esc(old('source_odometer')) ?>"></div>
+                        <div class="row g-2 ta-cannibalize ta-hidden">
+                            <div class="col-md-6 ta-field"><label for="ta-donor-condition">Donor tire condition after removal <span class="text-danger">*</span></label><select class="form-select" id="ta-donor-condition" name="cannibal_condition_after_removal"><option value="">Select condition</option><?php foreach (['NEW', 'USED_USABLE', 'REPAIRABLE', 'SCRAP'] as $condition): ?><option value="<?= esc($condition) ?>" <?= old('cannibal_condition_after_removal') === $condition ? 'selected' : '' ?>><?= esc(str_replace('_', ' ', $condition)) ?></option><?php endforeach ?></select></div>
+                            <div class="col-md-6 ta-field"><label for="ta-return-date">Expected return date <span class="text-danger">*</span></label><input class="form-control" id="ta-return-date" type="date" name="expected_return_date" value="<?= esc(old('expected_return_date')) ?>"></div>
+                            <div class="col-md-6 ta-field"><label for="ta-part-price">New-part price <span class="text-danger">*</span></label><input class="form-control" id="ta-part-price" type="number" min="0" step="0.01" name="new_part_price" value="<?= esc(old('new_part_price')) ?>"><div class="ta-help">Use 0 if there is no charge.</div></div>
+                            <div class="col-md-6 ta-field"><label>Target vehicle and position</label><div class="form-control bg-light" aria-readonly="true"><?= esc($request->plate_number ?? 'Vehicle') ?> · <?= esc($request->position_code ?? 'Position') ?></div></div>
+                        </div>
                         <div class="ta-rotation ta-hidden">
                             <div class="ta-field"><label for="ta-target-vehicle">Trailer <span class="text-danger">*</span></label><select class="form-select" id="ta-target-vehicle" name="target_vehicle_id"><option value="">Select a trailer</option><?php foreach ($trailers as $trailer): ?><option value="<?= (int) $trailer->id ?>" <?= (string) old('target_vehicle_id') === (string) $trailer->id ? 'selected' : '' ?>><?= esc($trailer->plate_number) ?> · <?= esc(trim(($trailer->brand ?? '') . ' ' . ($trailer->model ?? ''))) ?></option><?php endforeach ?></select></div>
                             <div class="ta-field"><label for="ta-target-position">Trailer position <span class="text-danger">*</span></label><select class="form-select" id="ta-target-position" name="target_position_id"><option value="">Select a trailer position</option><?php foreach ($trailerPositions as $position): ?><option value="<?= (int) $position->id ?>" <?= (string) old('target_position_id') === (string) $position->id ? 'selected' : '' ?>><?= esc($position->position_code) ?> · <?= esc($position->side ?? 'spare') ?></option><?php endforeach ?></select></div>
@@ -97,7 +117,7 @@ $this->section('styles'); ?>
                             <div class="col-6 ta-field"><label for="ta-current">Current odometer (km) <span class="text-danger">*</span></label><input class="form-control" id="ta-current" type="number" min="0" step="0.01" name="current_odometer" value="<?= esc(old('current_odometer', $currentKm)) ?>" required></div>
                         </div>
                         <div class="ta-field"><label for="ta-note">Approval note</label><textarea class="form-control" id="ta-note" name="decision_note" rows="2"><?= esc(old('decision_note')) ?></textarea></div>
-                        <div class="ta-actions"><button class="btn btn-primary" type="submit"><i class="fas fa-check me-1" aria-hidden="true"></i>Approve and link work order</button></div>
+                        <div class="ta-actions"><button class="btn btn-primary" type="submit" onclick="return confirm('Record the final approval and link the work order?')"><i class="fas fa-check me-1" aria-hidden="true"></i>Approve and link work order</button></div>
                     </form>
                 </div>
             </section>
@@ -109,6 +129,7 @@ $this->section('styles'); ?>
             </div></section>
             <?php endif ?>
 
+            <?php if ($status === 'APPROVED' && $canExecute): ?><a class="btn btn-success w-100 mb-3" href="<?= esc(site_url(ADMIN_AREA . '/tires/executions/' . $requestHash)) ?>"><i class="fas fa-screwdriver-wrench me-2" aria-hidden="true"></i>Open workshop execution</a><?php endif ?>
             <?php if (! $isPending): ?><div class="alert alert-secondary">This request is no longer waiting for final approval. Current status: <strong><?= esc(str_replace('_', ' ', $status)) ?></strong>.</div><?php endif ?>
         </div>
     </div>
@@ -128,6 +149,9 @@ $this->section('styles'); ?>
     const targetPosition = document.getElementById('ta-target-position');
     const canibalReason = document.getElementById('ta-cannibalize-reason');
     const sourceOdo = document.getElementById('ta-source-odo');
+    const donorCondition = document.getElementById('ta-donor-condition');
+    const returnDate = document.getElementById('ta-return-date');
+    const partPrice = document.getElementById('ta-part-price');
     const mechanic = document.getElementById('ta-mechanic');
     const garageSection = document.getElementById('ta-section');
     const newWorkOrder = document.querySelector('.ta-new-wo');
@@ -141,7 +165,7 @@ $this->section('styles'); ?>
         donorSelect.required = value === 'CANNIBALIZE';
         availableSelect.disabled = !availableSelect.required;
         donorSelect.disabled = !donorSelect.required;
-        canibalReason.required = sourceOdo.required = value === 'CANNIBALIZE';
+        canibalReason.required = sourceOdo.required = donorCondition.required = returnDate.required = partPrice.required = value === 'CANNIBALIZE';
         targetVehicle.required = targetPosition.required = value === 'ROTATE';
         targetVehicle.disabled = targetPosition.disabled = value !== 'ROTATE';
         const createWorkOrder = !workOrder.value;

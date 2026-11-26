@@ -19,12 +19,13 @@ $this->section('styles'); ?>
 
     <form class="tfw-filter" method="get" action="<?= esc(site_url(ADMIN_AREA . '/tires/final-approvals')) ?>">
         <input class="form-control" type="search" name="search" value="<?= esc($filters['search'] ?? '') ?>" placeholder="Search request, vehicle, tire or position">
+        <select class="form-select" name="status" aria-label="Approval history status"><option value="PENDING_FINAL_APPROVAL" <?= ($filters['status'] ?? 'PENDING_FINAL_APPROVAL') === 'PENDING_FINAL_APPROVAL' ? 'selected' : '' ?>>Awaiting decision</option><option value="AWAITING_PROCUREMENT" <?= ($filters['status'] ?? '') === 'AWAITING_PROCUREMENT' ? 'selected' : '' ?>>Awaiting procurement</option><option value="APPROVED" <?= ($filters['status'] ?? '') === 'APPROVED' ? 'selected' : '' ?>>Approved</option><option value="REJECTED" <?= ($filters['status'] ?? '') === 'REJECTED' ? 'selected' : '' ?>>Rejected</option><option value="ALL" <?= ($filters['status'] ?? '') === 'ALL' ? 'selected' : '' ?>>All final decisions</option></select>
         <label class="form-check d-inline-flex align-items-center gap-2 mb-0"><input class="form-check-input mt-0" type="checkbox" name="safety_fail" value="1" <?= ($filters['safety_fail'] ?? '') === '1' ? 'checked' : '' ?>><span>Safety failures first</span></label>
         <button class="btn btn-primary" type="submit"><i class="fas fa-filter me-1" aria-hidden="true"></i>Filter</button>
         <a class="btn btn-outline-secondary" href="<?= esc(site_url(ADMIN_AREA . '/tires/final-approvals')) ?>">Clear</a>
     </form>
 
-    <section class="tfw-card" aria-label="Requests awaiting final approval">
+    <section class="tfw-card" aria-label="Final tire approval history">
         <?php if ($requests === []): ?>
             <div class="tfw-empty"><i class="fas fa-circle-check fa-2x mb-3 d-block text-success" aria-hidden="true"></i><strong>The final approval queue is clear.</strong><div class="mt-1">Requests forwarded by the Garage Head will appear here.</div></div>
         <?php else: ?>

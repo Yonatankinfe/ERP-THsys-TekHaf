@@ -224,9 +224,10 @@ if ($canApprove) {
                     <a class="ti-btn ti-btn--outline" href="<?= esc(site_url(ADMIN_AREA . '/tires/inspections/' . $hash . '/edit')) ?>"><i class="fas fa-pen" aria-hidden="true"></i> Edit draft</a>
                 <?php endif ?>
                 <?php if ($canSubmitForApproval): ?>
-                    <form method="post" action="<?= esc(site_url(ADMIN_AREA . '/tires/inspection-requests/' . $hash . '/submit-for-approval')) ?>" onsubmit="return confirm('Verify the physical visit and forward this inspection to final authority?')">
+                    <form method="post" action="<?= esc(site_url(ADMIN_AREA . '/tires/inspection-requests/' . $hash . '/forward')) ?>" onsubmit="return confirm('Verify the physical visit and forward this inspection to final authority?')">
                         <?= csrf_field() ?>
-                        <label class="form-check d-inline-flex align-items-center gap-2 me-2"><input class="form-check-input mt-0" type="checkbox" name="garage_visit_confirmed" value="1" required><span class="small">I verified the physical visit</span></label>
+                        <label class="form-check d-inline-flex align-items-center gap-2 me-2"><input class="form-check-input mt-0" type="checkbox" name="physical_visit_confirmed" value="1" required><span class="small">I verified the physical visit</span></label>
+                        <label class="visually-hidden" for="garage-verification-note">Garage verification note</label><input class="form-control form-control-sm d-inline-block me-2" style="max-width:22rem" id="garage-verification-note" type="text" name="verification_note" maxlength="1000" placeholder="Visit note (optional)">
                         <button class="ti-btn ti-btn--primary" type="submit"><i class="fas fa-paper-plane" aria-hidden="true"></i> Verify &amp; forward</button>
                     </form>
                 <?php endif ?>

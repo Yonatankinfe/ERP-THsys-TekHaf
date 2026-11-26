@@ -7,7 +7,7 @@ namespace App\Modules\Tire\Controllers;
 use App\Modules\Tire\Constants\InspectionRequestPermissions as P;
 use App\Modules\Tire\Constants\TireInspectionPermissions as TireInspectionP;
 use App\Modules\Tire\Constants\TireInspectionStatus as S;
-use App\Modules\Tire\Constants\TireFinalApprovalPermissions as FinalP;
+use App\Modules\Tire\Constants\FinalApprovalPermissions as FinalP;
 use App\Modules\Tire\Services\TireInspectionService;
 use App\Modules\Tire\Services\TireFinalWorkflowService;
 use Bonfire\Core\AdminController;

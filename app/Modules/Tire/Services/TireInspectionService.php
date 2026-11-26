@@ -345,17 +345,21 @@ final class TireInspectionService
     /** Move a Garage Head-reviewed inspection into the approval queue. */
     public function submitForApproval(string $hashId, int $userId, array $data = []): array
     {
-        if (! $this->truthy($data['garage_visit_confirmed'] ?? false)) {
+        if (! $this->truthy($data['physical_visit_confirmed'] ?? false)) {
             return $this->failure('Confirm that the tire and vehicle were physically checked before forwarding.');
         }
 
-        return $this->advanceStatus($hashId, $userId, InspectionStatus::SUBMITTED, InspectionStatus::VERIFIED, 'INSPECTION_FORWARDED_TO_FINAL_AUTHORITY', function (object $inspection, object $request, string $now) use ($userId): void {
+        return $this->advanceStatus($hashId, $userId, InspectionStatus::SUBMITTED, InspectionStatus::VERIFIED, 'FORWARDED_TO_FINAL', function (object $inspection, object $request, string $now) use ($userId, $data): void {
+              if ((int) $inspection->inspector_user_id === $userId) throw new RuntimeException('The Garage Head who forwards an inspection must be different from the inspector.');
             $this->db->table('tire_inspections')->where('id', (int) $inspection->id)->update([
                 'status' => InspectionStatus::VERIFIED,
                 'verified_by' => $userId,
                 'verified_at' => $now,
                 'reviewed_by' => $userId,
                 'reviewed_at' => $now,
+                'physical_visit_confirmed' => 1,
+                'physical_visit_at' => $now,
+                'decision_note' => trim((string) ($data['verification_note'] ?? '')) ?: ($inspection->decision_note ?? null),
                 'updated_by' => $userId,
                 'updated_at' => $now,
             ]);
@@ -367,6 +371,7 @@ final class TireInspectionService
                 'garage_visit_confirmed' => 1,
                 'garage_visit_confirmed_by' => $userId,
                 'garage_visit_confirmed_at' => $now,
+                'verification_note' => trim((string) ($data['verification_note'] ?? '')) ?: null,
                 'verified_by' => $userId,
                 'verified_at' => $now,
                 'updated_by' => $userId,

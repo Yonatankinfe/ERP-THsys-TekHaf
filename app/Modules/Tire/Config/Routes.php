@@ -20,6 +20,7 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Tire\Controllers'], stat
     $routes->get('tires/inspection-requests', 'TireInspectionController::reviewQueue', ['as' => 'tire-inspection-queue']);
     $routes->get('tires/inspection-requests/(:segment)', 'TireInspectionController::show/$1', ['as' => 'tire-inspection-review']);
     $routes->post('tires/inspection-requests/(:segment)/submit-for-approval', 'TireInspectionController::submitForApproval/$1', ['as' => 'tire-inspection-submit-for-approval', 'filter' => 'csrf']);
+    $routes->post('tires/inspection-requests/(:segment)/forward', 'TireInspectionController::submitForApproval/$1', ['as' => 'tire-inspection-forward', 'filter' => 'csrf']);
     $routes->post('tires/inspection-requests/(:segment)/approve', 'TireInspectionController::approve/$1', ['as' => 'tire-inspection-approve', 'filter' => 'csrf']);
     $routes->post('tires/inspection-requests/(:segment)/reject', 'TireInspectionController::reject/$1', ['as' => 'tire-inspection-reject', 'filter' => 'csrf']);
     $routes->post('tires/inspection-requests/(:segment)/return', 'TireInspectionController::returnForReworkDecision/$1', ['as' => 'tire-inspection-return', 'filter' => 'csrf']);
@@ -27,9 +28,14 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Tire\Controllers'], stat
     $routes->get('tires/final-approvals/(:segment)', 'TireFinalWorkflowController::approval/$1', ['as' => 'tire-final-approval-show']);
     $routes->post('tires/final-approvals/(:segment)/approve', 'TireFinalWorkflowController::approve/$1', ['as' => 'tire-final-approval-approve', 'filter' => 'csrf']);
     $routes->post('tires/final-approvals/(:segment)/reject', 'TireFinalWorkflowController::reject/$1', ['as' => 'tire-final-approval-reject', 'filter' => 'csrf']);
+    $routes->post('tires/final-approvals/(:segment)/execute', 'TireFinalWorkflowController::execute/$1', ['as' => 'tire-final-approval-execute', 'filter' => 'csrf']);
+    $routes->post('tires/final-approvals/(:segment)/disposition', 'TireFinalWorkflowController::execute/$1', ['as' => 'tire-final-approval-disposition', 'filter' => 'csrf']);
     $routes->get('tires/executions', 'TireFinalWorkflowController::executions', ['as' => 'tire-execution-queue']);
     $routes->get('tires/executions/(:segment)', 'TireFinalWorkflowController::execution/$1', ['as' => 'tire-execution-show']);
     $routes->post('tires/executions/(:segment)/execute', 'TireFinalWorkflowController::execute/$1', ['as' => 'tire-execution-run', 'filter' => 'csrf']);
+    $routes->get('api/tires/available-for-source', 'TireFinalWorkflowController::availableForSource', ['as' => 'tire-available-for-source']);
+    $routes->get('api/tires/vehicles/(:num)/free-positions', 'TireFinalWorkflowController::freePositions/$1', ['as' => 'tire-free-positions']);
+    $routes->get('api/tires/requests/(:num)/execution-context', 'TireFinalWorkflowController::executionContext/$1', ['as' => 'tire-execution-context']);
     $routes->get('api/tires/inspections/preview-verdict', 'TireInspectionController::previewVerdict', ['as' => 'tire-inspection-preview-verdict']);
     $routes->get('api/tires/requests/(:num)/inspection-context', 'TireInspectionController::inspectionContext/$1', ['as' => 'tire-request-inspection-context']);
 

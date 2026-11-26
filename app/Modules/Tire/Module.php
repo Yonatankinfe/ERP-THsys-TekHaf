@@ -16,7 +16,7 @@ use App\Modules\Tire\Constants\TireDailyCheckPermissions as TireDailyCheckPermis
 use App\Modules\Tire\Constants\TireRequestPermissions as TireRequestPermission;
 use App\Modules\Tire\Constants\InspectionRequestPermissions as InspectionRequestPermission;
 use App\Modules\Tire\Constants\TireInspectionPermissions as TireInspectionPermission;
-use App\Modules\Tire\Constants\TireFinalApprovalPermissions as TireFinalPermission;
+use App\Modules\Tire\Constants\FinalApprovalPermissions as TireFinalPermission;
 use App\Modules\Tire\Services\TireAccessService;
 use Bonfire\Core\BaseModule;
 use Bonfire\Menus\MenuItem;
