@@ -10,10 +10,9 @@ use CodeIgniter\Database\Migration;
 final class AddFinalTireWorkflowPermissions extends Migration
 {
     private const PERMISSIONS = [
-        'final_tire_approval' => 'Can make the final approval decision for an inspected tire request',
-        'final_rejection' => 'Can reject an inspected tire request at final review',
-        'tire_execution_execute' => 'Can execute an approved tire change and record its disposition',
-        'inspection_requests_approve' => 'Can verify a tire inspection and forward it to the final authority',
+        'tire.final.approve' => 'Can make the final approval decision for an inspected tire request',
+        'tire.final.reject' => 'Can reject an inspected tire request at final review',
+        'tire.execution.execute' => 'Can execute an approved tire change and record its disposition',
     ];
 
     private const GROUPS = [
@@ -24,11 +23,10 @@ final class AddFinalTireWorkflowPermissions extends Migration
     ];
 
     private const GRANTS = [
-        'superadmin' => ['final_tire_approval', 'final_rejection', 'tire_execution_execute', 'inspection_requests_approve'],
-        'transport_operation_manager' => ['final_tire_approval', 'final_rejection'],
-        'transport_head' => ['final_tire_approval', 'final_rejection'],
-        'garage_head' => ['inspection_requests_approve'],
-        'mechanic' => ['tire_execution_execute'],
+        'superadmin' => ['tire.final.approve', 'tire.final.reject', 'tire.execution.execute', 'tire.inspection.submit_for_approval'],
+        'transport_operation_manager' => ['tire.final.approve', 'tire.final.reject'],
+        'transport_head' => ['tire.final.approve', 'tire.final.reject'],
+        'mechanic' => ['tire.execution.execute'],
     ];
 
     public function up(): void

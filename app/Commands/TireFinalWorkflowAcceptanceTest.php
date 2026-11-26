@@ -115,9 +115,20 @@ final class TireFinalWorkflowAcceptanceTest extends BaseCommand
             $controller = $this->source('Modules/Tire/Controllers/TireFinalWorkflowController.php');
             $approvalView = $this->source('Modules/Tire/Views/approval/show.php');
             $permissions = config('AuthGroups');
-            $this->record('T7 Approve POST checks final_tire_approval on the server',
+            $shieldPermissionCallWorks = false;
+            try {
+                $shieldUser = auth()->getProvider()->findById($finalUserId);
+                $shieldPermissionCallWorks = $shieldUser !== null && $shieldUser->can(P::FINAL_APPROVAL, P::FINAL_REJECTION);
+            } catch (Throwable) {
+                $shieldPermissionCallWorks = false;
+            }
+            $this->record('T7 Approve POST checks tire.final.approve on the server',
                 str_contains($controller, 'if (! $this->allowed(P::FINAL_APPROVAL)) return $this->denied();')
-                && P::FINAL_APPROVAL === 'final_tire_approval'
+                && P::FINAL_APPROVAL === 'tire.final.approve'
+                && P::FINAL_REJECTION === 'tire.final.reject'
+                && P::EXECUTE === 'tire.execution.execute'
+                && P::GARAGE_FORWARD === 'tire.inspection.submit_for_approval'
+                && $shieldPermissionCallWorks
                 && in_array(P::FINAL_APPROVAL, $permissions->matrix['transport_head'] ?? [], true));
 
             $rejectOnly = [P::FINAL_REJECTION];
