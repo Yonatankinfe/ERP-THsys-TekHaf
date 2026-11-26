@@ -14,6 +14,8 @@ use App\Modules\Tire\Constants\TireMasterPermissions as TireMasterPermission;
 use App\Modules\Tire\Constants\TireAssignmentPermissions as TireAssignmentPermission;
 use App\Modules\Tire\Constants\TireDailyCheckPermissions as TireDailyCheckPermission;
 use App\Modules\Tire\Constants\TireRequestPermissions as TireRequestPermission;
+use App\Modules\Tire\Constants\InspectionRequestPermissions as InspectionRequestPermission;
+use App\Modules\Tire\Constants\TireInspectionPermissions as TireInspectionPermission;
 use App\Modules\Tire\Services\TireAccessService;
 use Bonfire\Core\BaseModule;
 use Bonfire\Menus\MenuItem;
@@ -44,6 +46,9 @@ final class Module extends BaseModule
             || $user->can(TireDailyCheckPermission::EDIT)
             || $user->can(TireDailyCheckPermission::SUBMIT)
             || $user->can(TireDailyCheckPermission::REQUEST);
+        $canViewInspections = $user->can(InspectionRequestPermission::VIEW)
+            || $user->can(InspectionRequestPermission::CREATE)
+            || $user->can(TireInspectionPermission::VIEW_INSPECTED);
         $canViewSettings = $user->can(
             TirePolicyPermissions::VIEW,
             TirePolicyPermissions::EDIT,
@@ -67,6 +72,7 @@ final class Module extends BaseModule
 
         $hasActiveTireAssignment = $access->hasActiveTireAssignmentForUser($userId);
         $canSeeTireManagement = $canViewTireMaster
+            || $canViewInspections
             || $user->can(
                 TireAssignmentPermission::VIEW,
                 TireAssignmentPermission::CREATE,
@@ -117,6 +123,15 @@ final class Module extends BaseModule
                 $tireMenu->addItem(new MenuItem([
                     'title' => 'Daily Tire Checks',
                     'namedRoute' => 'tire-daily-check-list',
+                    'fontAwesomeIcon' => 'fas fa-clipboard-check',
+                    'permission' => '',
+                ]));
+            }
+
+            if ($canViewInspections) {
+                $tireMenu->addItem(new MenuItem([
+                    'title' => 'Tire Inspection',
+                    'namedRoute' => 'tire-inspection-list',
                     'fontAwesomeIcon' => 'fas fa-clipboard-check',
                     'permission' => '',
                 ]));
