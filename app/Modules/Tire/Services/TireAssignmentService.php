@@ -73,7 +73,7 @@ class TireAssignmentService
             ->where('va.return_date', null)
             ->where('va.deleted_at', null)
             ->where('e.deleted_at', null)
-            ->where('e.employment_status', 'active')
+            ->whereIn('e.employment_status', ['active', 'probation'])
             ->orderBy('va.assigned_date', 'DESC')
             ->orderBy('va.id', 'DESC')
             ->get()->getResultArray();
@@ -102,13 +102,13 @@ class TireAssignmentService
             ->join('users u', 'u.id = e.user_id', 'left')
             ->join('departments d', 'd.id = e.department_id', 'left')
             ->where('e.deleted_at', null)
-            ->where('e.employment_status', 'active');
+            ->whereIn('e.employment_status', ['active', 'probation']);
         if ($scope !== 'all') {
             $departmentIds = TireAccessConfig::transportDepartmentIds($this->db);
             if ($departmentIds === []) return [];
             $builder->whereIn('e.department_id', $departmentIds);
 
-            // The change-driver picker should offer only this vehicle's active
+            // The driver picker should offer only this vehicle's active or probationary
             // drivers unless an authorized user explicitly enables overrides.
             if (($vehicleId ?? 0) > 0 && $this->db->tableExists('vehicle_assignments')) {
                 $builder->distinct()
@@ -142,14 +142,46 @@ class TireAssignmentService
         }, $rows);
     }
 
-    /** @return list<array<string, mixed>> Active employees for manual assignment entry. */
+    /** @return list<array<string, mixed>> Active or probationary employees eligible for tire reassignment. */
+    public function searchReassignmentEmployees(string $q): array
+    {
+        $builder = $this->db->table('employees e')
+            ->select("e.id, e.employee_code, e.job_title, TRIM(CONCAT(COALESCE(u.first_name, ''), ' ', COALESCE(u.last_name, ''))) AS employee_name, u.username", false)
+            ->join('users u', 'u.id = e.user_id', 'left')
+            ->where('e.deleted_at', null)
+            ->whereIn('e.employment_status', ['active', 'probation']);
+
+        $q = trim($q);
+        if ($q !== '') {
+            $builder->groupStart()
+                ->like('e.employee_code', $q)
+                ->orLike('u.first_name', $q)
+                ->orLike('u.last_name', $q)
+                ->orLike('u.username', $q)
+                ->orLike('e.job_title', $q)
+                ->groupEnd();
+        }
+
+        $rows = $builder->orderBy('employee_name', 'ASC')->orderBy('employee_code', 'ASC')->get(100)->getResultArray();
+        return array_map(static function (array $row): array {
+            $name = trim((string) ($row['employee_name'] ?? ''));
+            if ($name === '') $name = trim((string) ($row['username'] ?? ''));
+            if ($name === '') $name = 'Not recorded';
+            $row['employee_name'] = $name;
+            $row['label'] = trim((string) ($row['employee_code'] ?? '')) . ' — ' . $name
+                . (($row['job_title'] ?? '') !== '' ? ' (' . $row['job_title'] . ')' : '');
+            return $row;
+        }, $rows);
+    }
+
+    /** @return list<array<string, mixed>> Active or probationary employees for manual assignment entry. */
     public function activeEmployeeOptions(): array
     {
         $rows = $this->db->table('employees e')
             ->select("e.id, e.employee_code, e.job_title, TRIM(CONCAT(COALESCE(u.first_name, ''), ' ', COALESCE(u.last_name, ''))) AS employee_name, u.username", false)
             ->join('users u', 'u.id = e.user_id', 'left')
             ->where('e.deleted_at', null)
-            ->where('e.employment_status', 'active')
+            ->whereIn('e.employment_status', ['active', 'probation'])
             ->orderBy('employee_name', 'ASC')
             ->orderBy('employee_code', 'ASC')
             ->get()->getResultArray();
@@ -165,15 +197,16 @@ class TireAssignmentService
         }, $rows);
     }
 
-    /** Validates employee existence, active status and vehicle assignment unless overridden. */
+    /** Validates employee existence, active/probation status and vehicle assignment unless overridden. */
     public function validateEmployeeForAssignment(int $employeeId, int $vehicleId, bool $override): void
     {
         if ($employeeId < 1) throw new \DomainException('Responsible employee is required.');
         $employee = $this->db->table('employees')->select('id, employee_code, employment_status, deleted_at')
             ->where('id', $employeeId)->get(1)->getRow();
-        if ($employee === null || $employee->deleted_at !== null) throw new \DomainException('Selected employee is not active.');
-        if ($employee->employment_status === 'terminated') throw new \DomainException('Selected employee has been terminated and cannot be assigned.');
-        if ($employee->employment_status !== 'active') throw new \DomainException('Selected employee is not active.');
+        if ($employee === null || $employee->deleted_at !== null) throw new \DomainException('Selected employee is not active or on probation.');
+        $employmentStatus = strtolower(trim((string) $employee->employment_status));
+        if ($employmentStatus === 'terminated') throw new \DomainException('Selected employee has been terminated and cannot be assigned.');
+        if (! in_array($employmentStatus, ['active', 'probation'], true)) throw new \DomainException('Selected employee is not active or on probation.');
 
         if ($vehicleId < 1) return;
         $assigned = $this->employeeIsAssignedToVehicle($employeeId, $vehicleId);
@@ -728,7 +761,7 @@ class TireAssignmentService
      *
      * @return array{success: bool, errors?: list<string>, warnings?: list<string>, requires_ack?: bool, hash_id?: string}
      */
-    public function assignTire(array $input, ?int $userId, bool $fromTireMaster = false, ?int $knownTireId = null): array
+    public function assignTire(array $input, ?int $userId, bool $fromTireMaster = false, ?int $knownTireId = null, bool $allowUnassignedDriver = false): array
     {
         $p = $this->parseAssignmentInput($input, $knownTireId, true);
         if ($p['errors'] !== []) return ['success' => false, 'errors' => $p['errors']];
@@ -752,7 +785,7 @@ class TireAssignmentService
             }
 
             try {
-                $driver = $this->resolveAssignmentDriver($p, $vehicle, $position, $userId, $fromTireMaster);
+                $driver = $this->resolveAssignmentDriver($p, $vehicle, $position, $userId, $fromTireMaster, $allowUnassignedDriver);
             } catch (\DomainException $exception) {
                 return $this->rollbackResult([$exception->getMessage()]);
             }
@@ -1127,7 +1160,7 @@ class TireAssignmentService
             if (! $removed['success']) return $this->rollbackResult($removed['errors'] ?? ['The current tire assignment could not be closed.']);
 
             $input['tire_id'] = (int) $assignment->tire_id;
-            $assigned = $this->assignTire($input, $userId);
+            $assigned = $this->assignTire($input, $userId, false, null, true);
             if (! $assigned['success']) {
                 return $this->rollbackResult($assigned['errors'] ?? ['The replacement assignment could not be created.'], $assigned['warnings'] ?? [], (bool) ($assigned['requires_ack'] ?? false));
             }
@@ -1459,7 +1492,7 @@ class TireAssignmentService
     }
 
     /** @return array{employee_id: ?int, employee_code: ?string, employee_name: ?string, employee_source: ?string, employee_override_reason: ?string} */
-    private function resolveAssignmentDriver(array $p, ?object $vehicle, object $position, int $userId, bool $fromTireMaster = false): array
+    private function resolveAssignmentDriver(array $p, ?object $vehicle, object $position, int $userId, bool $fromTireMaster = false, bool $allowUnassignedDriver = false): array
     {
         $employeeId = $p['employee_id'];
         $source = in_array($p['employee_source'], ['AUTO', 'MANUAL', 'OVERRIDE'], true) ? $p['employee_source'] : 'MANUAL';
@@ -1497,7 +1530,7 @@ class TireAssignmentService
             }
         }
 
-        $this->validateEmployeeForAssignment($employeeId, $fromTireMaster ? 0 : $vehicleId, $source === 'OVERRIDE');
+        $this->validateEmployeeForAssignment($employeeId, ($fromTireMaster || $allowUnassignedDriver) ? 0 : $vehicleId, $source === 'OVERRIDE');
         $snapshot = $this->buildEmployeeSnapshot($employeeId);
 
         return [

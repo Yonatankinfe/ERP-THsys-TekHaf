@@ -28,7 +28,7 @@ $assetLabels = ['truck' => lang('Tire.assetTruck'), 'trailer' => lang('Tire.asse
     <label class="ta-field"><span><?= esc(lang('Tire.treadAtInstallation')) ?></span><div class="input-group"><input class="form-control" type="number" min="0" step="0.01" name="tread_at_install"><span class="input-group-text">mm</span></div></label>
     <label class="ta-field ta-field-wide"><span><?= esc(lang('Tire.assignmentReason')) ?></span><input class="form-control" type="text" id="assign-reason" name="assignment_reason" maxlength="255" value="<?= esc(old('assignment_reason')) ?>" placeholder="<?= esc(lang('Tire.assignmentReasonPlaceholder')) ?>"></label>
     <label class="ta-field ta-field-wide"><span><?= esc(lang('Tire.remarks')) ?></span><textarea class="form-control" name="remarks" rows="2"><?= esc(old('remarks')) ?></textarea></label>
-   </div><div class="ta-form-note"><i class="fas fa-circle-info"></i><span><?= esc(lang('Tire.assignmentCompatibilityHint')) ?></span></div>
+   </div>
    <div class="form-check mt-2 d-none" id="long-storage-approval"><input class="form-check-input" type="checkbox" value="1" name="long_storage_approved" id="long-storage-approved"><label class="form-check-label" for="long-storage-approved"><?= esc(lang('Tire.longStorageTrailerApproval')) ?></label></div>
     <div class="ta-live" id="assign-live" role="status" aria-live="polite" hidden></div>
     <div class="form-check ta-ack d-none" id="axle-ack-wrap"><input class="form-check-input" type="checkbox" value="1" name="axle_mismatch_ack" id="axle-mismatch-ack"><label class="form-check-label" for="axle-mismatch-ack"><?= esc(lang('Tire.axleMismatchConfirm')) ?></label></div>

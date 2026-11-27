@@ -548,7 +548,6 @@ return [
     'treadAtInstallation' => 'Tread at installation',
     'assignmentReason' => 'Assignment reason',
     'assignmentReasonPlaceholder' => 'Optional note about this installation',
-    'assignmentCompatibilityHint' => 'The system checks position type, axle suitability, tire size, ply rating, and long-storage rules before saving.',
     'longStorageTrailerApproval' => 'I approve fitting this long-stored new tire to a trailer and have recorded the reason.',
     'confirmAssignment' => 'Confirm assignment',
     'close' => 'Close',

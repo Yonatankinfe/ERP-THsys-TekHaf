@@ -493,7 +493,7 @@ $navTab = static function (string $id, string $icon, string $label, bool $active
                                 <i class="fas fa-truck-moving" aria-hidden="true"></i>
                                 <strong><?= esc($labels['notOnVehicle']) ?></strong>
                                 <p><?= esc($t('notCurrentlyAssigned', 'This tire is not currently assigned to a vehicle position.')) ?></p>
-                                <?php if (! empty($canAssignTire)): ?><button class="btn btn-primary rounded-pill px-4" type="button" hx-get="<?= url_to('tire-assignment-new') ?>?return=<?= rawurlencode(current_url()) ?>" hx-target="#modals-container" hx-swap="innerHTML"><?= esc(lang('Tire.assignTire')) ?></button><?php endif; ?>
+                                <?php if (! empty($canAssignTire)): ?><button class="btn btn-primary rounded-pill px-4" type="button" hx-get="<?= url_to('tire-assignment-new') ?>?tire_id=<?= (int) $tire->id ?>&return=<?= rawurlencode(current_url()) ?>" hx-target="#modals-container" hx-swap="innerHTML"><?= esc(lang('Tire.assignTire')) ?></button><?php endif; ?>
                             </div></div>
                         <?php else: ?>
                             <div class="trs-sheet">

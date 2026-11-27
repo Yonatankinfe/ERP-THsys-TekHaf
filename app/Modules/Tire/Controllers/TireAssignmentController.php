@@ -163,6 +163,7 @@ class TireAssignmentController extends AdminController
             'vehicles' => $this->assignmentService->vehicleOptions(),
             'positions' => $this->assignmentService->positionsForVehicle(0),
             'tires' => [],
+            'employeeSearchUrl' => url_to('tire-employee-search'),
         ]);
     }
 
@@ -329,7 +330,13 @@ class TireAssignmentController extends AdminController
     /** Search active employees; department=all is restricted by the service permission check. */
     public function employeeSearch()
     {
-        if (! $this->canAssign() && ! $this->canChangeDriver()) return $this->jsonForbidden();
+        if ((string) $this->request->getGet('scope') === 'reassign') {
+            if (! $this->canReassign()) return $this->jsonForbidden();
+            return $this->response->setJSON([
+                'employees' => $this->assignmentService->searchReassignmentEmployees((string) $this->request->getGet('q')),
+            ]);
+        }
+        if (! $this->canAssign() && ! $this->canChangeDriver() && ! $this->canReassign()) return $this->jsonForbidden();
         $employees = $this->assignmentService->searchAssignableEmployees(
             (string) $this->request->getGet('q'),
             (string) ($this->request->getGet('department') ?? 'transport'),

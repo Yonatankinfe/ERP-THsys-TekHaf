@@ -15,8 +15,8 @@ $card = $card ?? null;
    $axleType = ucfirst((string) ($axlePositions[0]->axle_type ?? ''));
    $axleFilled = count(array_filter($axlePositions, static fn ($p): bool => (bool) $p->is_occupied));
    ?>
-   <section class="ta-axle-group" aria-label="<?= esc(lang('Tire.axleLabel') . ' ' . $axleNumber) ?>">
-    <header class="ta-axle-head"><span class="ta-axle-no"><?= $axleNumber > 0 ? esc(lang('Tire.axleLabel') . ' ' . $axleNumber) : esc(lang('Tire.otherPositions')) ?></span><small><?= esc($axleType) ?></small><span class="ta-axle-fill"><?= $axleFilled ?> / <?= count($axlePositions) ?></span></header>
+   <section class="ta-axle-group"<?= $axleFilled > 0 ? ' aria-label="' . esc(lang('Tire.axleLabel') . ' ' . $axleNumber) . '"' : '' ?>>
+    <?php if ($axleFilled > 0): ?><header class="ta-axle-head"><span class="ta-axle-no"><?= $axleNumber > 0 ? esc(lang('Tire.axleLabel') . ' ' . $axleNumber) : esc(lang('Tire.otherPositions')) ?></span><small><?= esc($axleType) ?></small><span class="ta-axle-fill"><?= $axleFilled ?> / <?= count($axlePositions) ?></span></header><?php endif; ?>
     <div class="ta-axle-row">
      <div class="ta-axle-col is-left"><span class="ta-side-label"><?= esc(lang('Tire.sideLeft')) ?></span><?php foreach ($left as $position): ?><?= view('App\Modules\Tire\Views\vehicle_tire_card\_position_card', ['position' => $position, ...$cardArgs]) ?><?php endforeach; ?></div>
      <div class="ta-axle-col is-right"><span class="ta-side-label"><?= esc(lang('Tire.sideRight')) ?></span><?php foreach ($right as $position): ?><?= view('App\Modules\Tire\Views\vehicle_tire_card\_position_card', ['position' => $position, ...$cardArgs]) ?><?php endforeach; ?></div>

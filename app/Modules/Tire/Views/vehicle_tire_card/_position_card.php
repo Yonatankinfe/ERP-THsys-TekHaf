@@ -9,7 +9,7 @@ $returnUrl = rawurlencode(url_to('tire-vehicle-card') . '?vehicle=' . $card['veh
 ?>
 <article class="ta-position-card <?= $position->is_occupied ? 'is-filled' : 'is-empty' ?>" data-position-code="<?= esc($position->position_code) ?>">
     <div class="ta-position-card-head">
-        <div><span class="ta-position"><?= esc($position->position_code) ?></span><small><?= esc(ucfirst($position->axle_type) . ($position->side ? ' · ' . ucfirst($position->side) : '')) ?></small></div>
+        <div><span class="ta-position"><?= esc($position->position_code) ?></span><?php if ($assignment !== null): ?><small><?= esc(ucfirst($position->axle_type) . ($position->side ? ' · ' . ucfirst($position->side) : '')) ?></small><?php endif; ?></div>
         <span class="ta-status-badge <?= $position->is_occupied ? 'is-active' : 'is-closed' ?>"><?= esc($position->is_occupied ? lang('Tire.occupied') : lang('Tire.empty')) ?></span>
     </div>
     <?php if ($assignment !== null): ?>
