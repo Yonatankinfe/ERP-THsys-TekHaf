@@ -15,7 +15,7 @@ $baseUrl = site_url(ADMIN_AREA . '/tires/my-requests/' . $hash);
                     <p><?= esc($request->plate_number ?? 'Vehicle not recorded') ?> · <?= esc($request->request_date ?? 'No date') ?></p>
                 </div>
                 <div class="tr-quick-view-head-actions">
-                    <span class="<?= esc(\App\Modules\Tire\Constants\TireRequestStatus::badgeClass($status)) ?>"><?= esc(\App\Modules\Tire\Constants\TireRequestStatus::label($status)) ?></span>
+                    <span class="<?= esc(\App\Modules\Tire\Constants\TireRequestStatus::badgeClass($status)) ?> tr-quick-view-status"><?= esc(\App\Modules\Tire\Constants\TireRequestStatus::label($status)) ?></span>
                     <button type="button" class="btn-close" aria-label="Close" onclick="closeTireRequestModal()"></button>
                 </div>
             </header>
@@ -55,12 +55,12 @@ $baseUrl = site_url(ADMIN_AREA . '/tires/my-requests/' . $hash);
             </div>
 
             <footer class="tr-quick-view-footer">
-                <a class="erp-btn erp-btn--ghost" href="<?= esc($baseUrl) ?>">Open full request</a>
                 <div class="tr-quick-view-footer-actions">
                     <?php if ($canEdit): ?><a class="erp-btn erp-btn--ghost" href="<?= esc($baseUrl . '/edit') ?>">Edit draft</a><?php endif; ?>
                     <?php if ($canDelete): ?><form method="post" action="<?= esc($baseUrl . '/delete') ?>" onsubmit="return confirm('Delete this draft? It will no longer appear in your requests.')"><?= csrf_field() ?><button class="erp-btn erp-btn--danger" type="submit">Delete draft</button></form><?php endif; ?>
                     <?php if ($canSubmit): ?><form method="post" action="<?= esc($baseUrl . '/submit') ?>" onsubmit="return confirm('Submit this tire request for inspection?')"><?= csrf_field() ?><button class="erp-btn erp-btn--primary" type="submit"><i class="fas fa-paper-plane" aria-hidden="true"></i> Submit request</button></form><?php endif; ?>
                     <?php if ($canInspect): ?><a class="erp-btn erp-btn--primary" href="<?= esc($baseUrl) ?>">Inspect request</a><?php endif; ?>
+                    <a class="erp-btn erp-btn--ghost tr-quick-view-show" href="<?= esc($baseUrl) ?>">Show</a>
                 </div>
             </footer>
         </div>

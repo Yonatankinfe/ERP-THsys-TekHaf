@@ -631,10 +631,6 @@ if (!function_exists("renderStepper")) {
                 "verified" => "Garage Head verified",
                 "pending_approval" => "Pending approval",
                 "pending_final_approval" => "Final approval",
-                "awaiting_procurement" => "Awaiting procurement",
-                "approved" => "Approved",
-                "in_progress" => "In progress",
-                "completed" => "Completed",
             ]
         ];
 
@@ -645,7 +641,9 @@ if (!function_exists("renderStepper")) {
         $isTerminal     = in_array($currentStatus, $terminalStates, true);
 
         $stepKeys     = array_keys($steps);
-        $currentIndex = $isTerminal ? false : array_search($currentStatus, $stepKeys, true);
+        $postApprovalTireStatuses = ['awaiting_procurement', 'approved', 'in_progress', 'completed'];
+        $isPastTireStepper        = $type === 'tire_requests' && in_array($currentStatus, $postApprovalTireStatuses, true);
+        $currentIndex             = $isTerminal ? false : ($isPastTireStepper ? count($stepKeys) : array_search($currentStatus, $stepKeys, true));
 
         // One <li>. $hint is read-only text for screen readers.
         $item = static function (string $class, string $label, string $icon = '', string $hint = '', bool $current = false): string {

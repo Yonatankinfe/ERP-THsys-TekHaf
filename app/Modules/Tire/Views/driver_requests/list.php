@@ -71,7 +71,7 @@ $requestUrl = url_to('tire-my-requests');
                         </label>
                         <?php if (count($vehicles) > 1): ?>
                             <label class="tm-filter-label">Vehicle
-                                <select class="form-select" name="vehicle_id">
+                                <select class="form-select" name="vehicle_id" id="tire-request-filter-vehicle">
                                     <option value="">All my vehicles</option>
                                     <?php foreach ($vehicles as $vehicle): ?>
                                         <option value="<?= (int) $vehicle->id ?>" <?= (string) ($filters['vehicle_id'] ?? '') === (string) $vehicle->id ? 'selected' : '' ?>><?= esc($vehicle->plate_number) ?></option>
@@ -79,24 +79,26 @@ $requestUrl = url_to('tire-my-requests');
                                 </select>
                             </label>
                         <?php endif; ?>
-                        <label class="tm-filter-label">Date from<input class="form-control" type="date" name="date_from" value="<?= esc($filters['date_from'] ?? '') ?>"></label>
-                        <label class="tm-filter-label">Date to<input class="form-control" type="date" name="date_to" value="<?= esc($filters['date_to'] ?? '') ?>"></label>
+                        <label class="tm-filter-label">Date from<input class="form-control tr-request-filter-date" type="text" name="date_from" value="<?= esc($filters['date_from'] ?? '') ?>" autocomplete="off"></label>
+                        <label class="tm-filter-label">Date to<input class="form-control tr-request-filter-date" type="text" name="date_to" value="<?= esc($filters['date_to'] ?? '') ?>" autocomplete="off"></label>
                     </div>
                     <div class="tm-toolbar-actions">
-                        <a class="btn btn-light" href="<?= esc($requestUrl) ?>">Clear filters</a>
-                        <button class="btn btn-primary" type="submit">Apply filters</button>
+                        <a class="btn btn-light" href="<?= esc($requestUrl) ?>" data-tire-request-clear>Clear filters</a>
                     </div>
                 </div>
             </form>
 
+            <div id="tire-request-results">
+                <div class="tm-table-skeleton" id="tire-request-table-skeleton" aria-hidden="true" hidden><?php for ($skeletonRow = 0; $skeletonRow < 6; $skeletonRow++): ?><div class="tm-skeleton-row"><?php for ($skeletonCell = 0; $skeletonCell < 7; $skeletonCell++): ?><span></span><?php endfor; ?></div><?php endfor; ?></div>
+                <div id="tire-request-results-content" data-request-total="<?= count($requests) ?>" aria-live="polite">
             <?php if ($requests === []): ?>
                 <div class="tm-surface-empty"><i class="fas fa-dot-circle" aria-hidden="true"></i><strong>You have no tire requests yet.</strong><div>Tell the tire team what you noticed. They will inspect the tire and update this request.</div>
                     <?php if (empty($isDriverPortal) && ! empty($canCreateRequest)): ?><a class="btn btn-primary mt-3" href="<?= esc(site_url(ADMIN_AREA . '/tires/my-requests/create')) ?>">Request Tire Inspection</a><?php endif; ?>
                 </div>
             <?php else: ?>
                 <div class="tm-table-wrap">
-                    <table class="table align-middle tm-table" id="my-tire-requests-table">
-                        <thead><tr><th>Request No</th><th>Vehicle</th><th>Tire / Request Type</th><th>Priority</th><th>Status</th><th>Last Updated</th><th class="text-end">Actions</th></tr></thead>
+                    <table class="table align-middle tm-table" id="my-tire-requests-table" dir="ltr">
+                        <thead><tr><th class="text-start">Request No</th><th>Vehicle</th><th>Tire / Request Type</th><th>Priority</th><th>Status</th><th>Last Updated</th><th class="text-end">Actions</th></tr></thead>
                         <tbody>
                         <?php foreach ($requests as $item): ?>
                             <?php
@@ -121,9 +123,9 @@ $requestUrl = url_to('tire-my-requests');
                             $detailUrl = site_url(ADMIN_AREA . '/tires/my-requests/' . $hash);
                             ?>
                             <tr>
-                                <td data-order="<?= esc($item->request_date ?? '') ?>"><a href="<?= esc($detailUrl) ?>"><?= esc($requestNumber) ?></a><span class="tm-cell-sub"><?= esc($item->request_date ?? '—') ?></span></td>
-                                <td><strong><?= esc($item->plate_number ?? '—') ?></strong><span class="tm-cell-sub"><?= esc($item->position_code ?? 'Position not recorded') ?></span><?php if (($item->vehicle_status ?? '') === 'under_maintenance'): ?><span class="tm-cell-sub"><span class="tm-status-badge amber">Under maintenance</span></span><?php endif; ?></td>
-                                <td><strong><?= esc($item->serial_no ?? '—') ?></strong><span class="tm-cell-sub"><?= esc($requestTypeLabel) ?></span></td>
+                                <td class="text-start"><a href="<?= esc($detailUrl) ?>"><?= esc($requestNumber) ?></a><span class="tm-cell-sub"><?= esc($item->request_date ?? '—') ?></span></td>
+                                <td><?= esc($item->plate_number ?? '—') ?><span class="tm-cell-sub"><?= esc($item->position_code ?? 'Position not recorded') ?></span><?php if (($item->vehicle_status ?? '') === 'under_maintenance'): ?><span class="tm-cell-sub"><span class="tm-status-badge amber">Under maintenance</span></span><?php endif; ?></td>
+                                <td><?= esc($item->serial_no ?? '—') ?><span class="tm-cell-sub"><?= esc($requestTypeLabel) ?></span></td>
                                 <td><span class="tm-status-badge <?= $priorityTone ?>"><?= esc(ucfirst(strtolower($priority))) ?></span></td>
                                 <td><span class="tm-status-badge <?= $statusTone ?>"><?= esc(ucwords(strtolower(str_replace('_', ' ', \App\Modules\Tire\Constants\TireRequestStatus::label($status))))) ?></span></td>
                                 <td><?= esc($item->updated_at ?? $item->created_at ?? '—') ?></td>
@@ -131,17 +133,15 @@ $requestUrl = url_to('tire-my-requests');
                                     <div class="dropdown">
                                         <button type="button" class="btn btn-default btn-sm dropdown-toggle btn-3-dots" data-bs-toggle="dropdown" data-bs-strategy="fixed" data-bs-boundary="viewport" data-bs-popper-config='{"strategy":"fixed"}' aria-haspopup="true" aria-expanded="false" title="Request actions" aria-label="Actions for <?= esc($requestNumber) ?>"></button>
                                         <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">
-                                            <li><button class="dropdown-item" type="button" hx-get="<?= esc(site_url(ADMIN_AREA . '/tires/my-requests/' . $hash . '/quick-view')) ?>" hx-target="#modals-container" hx-swap="innerHTML" _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"><i class="fas fa-eye" aria-hidden="true"></i> Quick view</button></li>
-                                            <li><a class="dropdown-item" href="<?= esc($detailUrl) ?>"><i class="fas fa-external-link-alt" aria-hidden="true"></i> Open request</a></li>
+                                            <li><button class="dropdown-item" type="button" hx-get="<?= esc(site_url(ADMIN_AREA . '/tires/my-requests/' . $hash . '/quick-view')) ?>" hx-target="#modals-container" hx-swap="innerHTML" _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">Quick view</button></li>
+                                            <li><hr class="dropdown-divider mx-2"></li>
+                                            <li><a class="dropdown-item" href="<?= esc($detailUrl) ?>">Show</a></li>
                                             <?php if ($status === 'DRAFT' && ! empty($canCreateRequest)): ?>
+                                                <li><hr class="dropdown-divider mx-2"></li>
                                                 <li><a class="dropdown-item" href="<?= esc($detailUrl . '/edit') ?>"><i class="fas fa-pen" aria-hidden="true"></i> Edit draft</a></li>
                                                 <li><form method="post" action="<?= esc($detailUrl . '/submit') ?>" onsubmit="return confirm('Submit this tire request for inspection?')"><?= csrf_field() ?><button class="dropdown-item" type="submit"><i class="fas fa-paper-plane" aria-hidden="true"></i> Submit request</button></form></li>
                                                 <li><hr class="dropdown-divider mx-2"></li>
                                                 <li><form method="post" action="<?= esc($detailUrl . '/delete') ?>" onsubmit="return confirm('Delete this draft? It will no longer appear in your requests.')"><?= csrf_field() ?><button class="dropdown-item text-danger" type="submit"><i class="fas fa-trash-alt" aria-hidden="true"></i> Delete draft</button></form></li>
-                                            <?php endif; ?>
-                                            <?php if (! in_array($status, ['COMPLETED', 'REJECTED', 'CANCELLED'], true)): ?>
-                                                <li><a class="dropdown-item" href="<?= esc($detailUrl . '#activity') ?>"><i class="fas fa-stream" aria-hidden="true"></i> Activity</a></li>
-                                                <li><a class="dropdown-item" href="<?= esc($detailUrl . '#comments') ?>"><i class="fas fa-comment" aria-hidden="true"></i> Add comment</a></li>
                                             <?php endif; ?>
                                         </ul>
                                     </div>
@@ -152,6 +152,8 @@ $requestUrl = url_to('tire-my-requests');
                     </table>
                 </div>
             <?php endif; ?>
+                </div>
+            </div>
         </section>
     </div>
 </div>
@@ -164,7 +166,12 @@ document.addEventListener('DOMContentLoaded', function () {
     const filterBadge = document.getElementById('tire-request-filter-count');
     const search = document.getElementById('tr-request-search');
     const count = document.getElementById('tire-request-record-count');
+    const results = document.getElementById('tire-request-results-content');
+    const skeleton = document.getElementById('tire-request-table-skeleton');
     const filterNames = <?= json_encode($filterKeys, JSON_THROW_ON_ERROR) ?>;
+    let dataTable = null;
+    let filterApplyTimer = null;
+    let requestController = null;
 
     filterToggle?.addEventListener('click', function () {
         if (!filterPanel) return;
@@ -178,47 +185,174 @@ document.addEventListener('DOMContentLoaded', function () {
         filterBadge.textContent = String(activeCount);
         filterBadge.hidden = activeCount === 0;
     };
-    filterPanel?.querySelectorAll('select, input').forEach((field) => {
-        field.addEventListener('input', updateFilterBadge);
-        field.addEventListener('change', updateFilterBadge);
-    });
 
-    const table = document.getElementById('my-tire-requests-table');
-    if (!table || !window.jQuery || !jQuery.fn.DataTable) return;
-    const dataTable = jQuery(table).DataTable({
-        paging: true,
-        searching: true,
-        info: true,
-        dom: 'lrtip',
-        order: [[0, 'desc']],
-        autoWidth: false,
-        pageLength: 25,
-        lengthMenu: [10, 25, 50, 100],
-        language: {
-            lengthMenu: <?= json_encode(lang('Tire.dataTableLengthMenu'), JSON_THROW_ON_ERROR) ?>,
-            info: 'Showing _START_ to _END_ of _TOTAL_ requests',
-            infoEmpty: 'Showing 0 to 0 of 0 requests',
-            infoFiltered: ' (filtered from _MAX_ total requests)',
-            zeroRecords: 'No matching requests found',
-            emptyTable: 'No requests available',
-            processing: <?= json_encode(lang('Tire.dataTableProcessing'), JSON_THROW_ON_ERROR) ?>,
-            paginate: {
-                previous: <?= json_encode(lang('Tire.dataTablePrevious'), JSON_THROW_ON_ERROR) ?>,
-                next: <?= json_encode(lang('Tire.dataTableNext'), JSON_THROW_ON_ERROR) ?>,
+    const makeFilterUrl = function () {
+        const params = new URLSearchParams();
+        new FormData(form).forEach((value, key) => {
+            const normalized = String(value).trim();
+            if (normalized !== '') params.append(key, normalized);
+        });
+        const query = params.toString();
+        return query ? `${form.action}?${query}` : form.action;
+    };
+
+    const showLoading = function () {
+        if (skeleton) skeleton.hidden = false;
+        if (results) results.hidden = true;
+    };
+    const hideLoading = function () {
+        if (skeleton) skeleton.hidden = true;
+        if (results) results.hidden = false;
+    };
+
+    const initializeTable = function () {
+        const table = document.getElementById('my-tire-requests-table');
+        if (!table || !window.jQuery || !jQuery.fn.DataTable) {
+            dataTable = null;
+            return;
+        }
+
+        dataTable = jQuery(table).DataTable({
+            paging: true,
+            searching: false,
+            info: true,
+            dom: 'lrtip',
+            order: [[0, 'desc']],
+            autoWidth: false,
+            pageLength: 25,
+            lengthMenu: [10, 25, 50, 100],
+            language: {
+                lengthMenu: <?= json_encode(lang('Tire.dataTableLengthMenu'), JSON_THROW_ON_ERROR) ?>,
+                info: 'Showing _START_ to _END_ of _TOTAL_ requests',
+                infoEmpty: 'Showing 0 to 0 of 0 requests',
+                infoFiltered: ' (filtered from _MAX_ total requests)',
+                zeroRecords: 'No matching requests found',
+                emptyTable: 'No requests available',
+                processing: <?= json_encode(lang('Tire.dataTableProcessing'), JSON_THROW_ON_ERROR) ?>,
+                paginate: {
+                    previous: <?= json_encode(lang('Tire.dataTablePrevious'), JSON_THROW_ON_ERROR) ?>,
+                    next: <?= json_encode(lang('Tire.dataTableNext'), JSON_THROW_ON_ERROR) ?>,
+                },
             },
-        },
-        columnDefs: [{ orderable: false, searchable: false, targets: [-1] }],
-        drawCallback: function () {
-            const page = this.api().page.info();
-            if (count) count.textContent = new Intl.NumberFormat().format(page.recordsDisplay);
-        },
-    });
-    if (search) {
-        if (search.value) dataTable.search(search.value).draw();
-        jQuery(search).on('input.tireRequestList', function () {
-            dataTable.search(this.value).draw();
+            columnDefs: [{ orderable: false, searchable: false, targets: [-1] }],
+            drawCallback: function () {
+                const page = this.api().page.info();
+                if (count) count.textContent = new Intl.NumberFormat().format(page.recordsDisplay);
+            },
+        });
+    };
+
+    const loadFilteredResults = async function (updateHistory = true, url = makeFilterUrl()) {
+        if (!results || !form) return;
+        window.clearTimeout(filterApplyTimer);
+        requestController?.abort();
+        requestController = new AbortController();
+        showLoading();
+
+        try {
+            const response = await fetch(url, {
+                method: 'GET',
+                headers: {'X-Requested-With': 'XMLHttpRequest', 'Accept': 'text/html'},
+                signal: requestController.signal,
+            });
+            if (!response.ok) throw new Error(`Tire request list failed (${response.status})`);
+
+            const html = await response.text();
+            const page = new DOMParser().parseFromString(html, 'text/html');
+            const nextResults = page.getElementById('tire-request-results-content');
+            if (!nextResults) throw new Error('The filtered tire request results were not found.');
+
+            if (dataTable) {
+                dataTable.destroy(false);
+                dataTable = null;
+            }
+            results.innerHTML = nextResults.innerHTML;
+            results.dataset.requestTotal = nextResults.dataset.requestTotal || '0';
+            results.hidden = false;
+            if (skeleton) skeleton.hidden = true;
+            if (count) count.textContent = new Intl.NumberFormat().format(Number(results.dataset.requestTotal));
+            if (updateHistory) history.pushState({tireRequestFilters: true}, '', url);
+            if (window.htmx) htmx.process(results);
+            initializeTable();
+        } catch (error) {
+            if (error.name !== 'AbortError') {
+                hideLoading();
+                console.error(error);
+            }
+        }
+    };
+
+    const scheduleFilterUpdate = function () {
+        updateFilterBadge();
+        window.clearTimeout(filterApplyTimer);
+        filterApplyTimer = window.setTimeout(() => {
+            const url = makeFilterUrl();
+            history.replaceState({tireRequestFilters: true}, '', url);
+            loadFilteredResults(false, url);
+        }, 220);
+    };
+
+    if (window.flatpickr) {
+        filterPanel?.querySelectorAll('.tr-request-filter-date').forEach((input) => {
+            if (!input._flatpickr) flatpickr(input, {dateFormat: 'Y-m-d', disableMobile: true, allowInput: true});
         });
     }
+    if (window.TomSelect) {
+        const vehicleSelect = document.getElementById('tire-request-filter-vehicle');
+        if (vehicleSelect && !vehicleSelect.tomselect) {
+            new TomSelect(vehicleSelect, {
+                create: false,
+                allowEmptyOption: true,
+                searchField: ['text'],
+                dropdownParent: 'body',
+                onChange: scheduleFilterUpdate,
+            });
+        }
+    }
+    filterPanel?.querySelectorAll('select[name], input[name]').forEach((field) => {
+        field.addEventListener('input', scheduleFilterUpdate);
+        field.addEventListener('change', scheduleFilterUpdate);
+    });
+
+    search?.addEventListener('input', scheduleFilterUpdate);
+    form?.addEventListener('submit', function (event) {
+        event.preventDefault();
+        loadFilteredResults(true);
+    });
+
+    document.querySelector('[data-tire-request-clear]')?.addEventListener('click', function (event) {
+        event.preventDefault();
+        window.clearTimeout(filterApplyTimer);
+        filterPanel?.querySelectorAll('input, select').forEach((field) => {
+            if (field.tomselect) field.tomselect.clear(true);
+            else if (field._flatpickr) field._flatpickr.clear(false);
+            else field.value = '';
+        });
+        if (search) search.value = '';
+        updateFilterBadge();
+        if (filterPanel) filterPanel.hidden = true;
+        filterToggle?.setAttribute('aria-expanded', 'false');
+        loadFilteredResults(true, form.action);
+    });
+
+    window.addEventListener('popstate', function () {
+        window.clearTimeout(filterApplyTimer);
+        const params = new URLSearchParams(window.location.search);
+        Array.from(form.elements).forEach((field) => {
+            if (!field.name) return;
+            const value = params.get(field.name) || '';
+            if (field.tomselect) field.tomselect.setValue(value, true);
+            else if (field._flatpickr) value ? field._flatpickr.setDate(value, false, 'Y-m-d') : field._flatpickr.clear(false);
+            else field.value = value;
+        });
+        const hasFilters = filterNames.some((name) => (params.get(name) || '').trim() !== '');
+        updateFilterBadge();
+        if (filterPanel) filterPanel.hidden = !hasFilters;
+        filterToggle?.setAttribute('aria-expanded', String(hasFilters));
+        loadFilteredResults(false, window.location.pathname + window.location.search);
+    });
+
+    initializeTable();
 });
 </script>
 <script>
