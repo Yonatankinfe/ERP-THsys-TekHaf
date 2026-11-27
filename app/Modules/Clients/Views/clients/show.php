@@ -547,7 +547,7 @@ $showKpis = $proformasTotal > 0 || $salesTotal > 0 || $openProformas > 0
         <div class="row">
             <div class="col-12">
                 <div id="status-table-wrap" class="table-responsive">
-                    <table data-order='[[ 6, "desc" ]]' id="followUpTable" class="erp-table" width="100%" style="width:100%;">
+                    <table data-order='[[ 6, "desc" ]]' id="followUpTable" class="table erp-table erp-table--compact" width="100%" style="width:100%;">
                         <thead>
                             <tr>
                                 <th scope="col"><?= lang('Clients.labelDate') ?></th>
@@ -585,7 +585,7 @@ $showKpis = $proformasTotal > 0 || $salesTotal > 0 || $openProformas > 0
         <div class="row">
             <div class="col-12">
                 <div id="interest-table-wrap" class="table-responsive">
-                    <table data-order='[[ 7, "desc" ]]' id="itemsInterestTable" class="erp-table nowrap" width="100%" style="width:100%;">
+                    <table data-order='[[ 7, "desc" ]]' id="itemsInterestTable" class="table erp-table erp-table--compact" width="100%" style="width:100%;">
                         <thead>
                             <tr>
                                 <th scope="col"><?= lang('Clients.labelCode') ?></th>
@@ -624,7 +624,7 @@ $showKpis = $proformasTotal > 0 || $salesTotal > 0 || $openProformas > 0
         <div class="row">
             <div class="col-12">
                 <div id="proforma-table-wrap" class="table-responsive">
-                    <table data-order='[[ 1, "desc" ]]' id="proformaTable" class="erp-table nowrap" width="100%" style="width:100%;">
+                    <table data-order='[[ 1, "desc" ]]' id="proformaTable" class="table erp-table erp-table--compact" width="100%" style="width:100%;">
                         <thead>
                             <tr>
                                 <th scope="col"><?= lang('Clients.labelQuoteReferenceNumber') ?></th>
@@ -656,7 +656,7 @@ $showKpis = $proformasTotal > 0 || $salesTotal > 0 || $openProformas > 0
         <div class="row">
             <div class="col-12">
                 <div id="sales-table-wrap" class="table-responsive">
-                    <table id="salesTable" class="erp-table nowrap" width="100%" style="width:100%;">
+                    <table id="salesTable" class="table erp-table erp-table--compact" width="100%" style="width:100%;">
                         <thead>
                             <tr>
                                 <th scope="col">Invoice number</th>
