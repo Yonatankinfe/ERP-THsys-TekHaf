@@ -3,7 +3,11 @@
 $assignment = $position->assignment;
 $driverCode = (string) ($assignment->responsible_employee_code ?? '');
 $driverName = (string) ($assignment->responsible_employee_name ?? '');
-$driverLabel = $assignment === null || $assignment->employee_id === null ? 'Not recorded' : (($driverCode === '' || $driverCode === 'Not recorded') ? ($driverName !== '' ? $driverName : 'Not recorded') : ($driverName === '' || $driverName === 'Not recorded' ? $driverCode : $driverCode . ' — ' . $driverName));
+$hasResponsibleEmployee = $assignment !== null && $assignment->employee_id !== null;
+$hasDriverCode = $hasResponsibleEmployee && $driverCode !== '' && $driverCode !== 'Not recorded';
+$driverDisplayName = $hasResponsibleEmployee && $driverName !== '' && $driverName !== 'Not recorded'
+    ? $driverName
+    : ($hasDriverCode ? '' : 'Not recorded');
 $badges = $position->badges ?? ['axle_mismatch' => null, 'long_stored' => false, 'low_tread' => false];
 $returnUrl = rawurlencode(url_to('tire-vehicle-card') . '?vehicle=' . $card['vehicle']->hash_id);
 ?>
@@ -21,7 +25,16 @@ $returnUrl = rawurlencode(url_to('tire-vehicle-card') . '?vehicle=' . $card['veh
             </div>
         <?php endif; ?>
         <div class="ta-position-tire"><strong><?= esc($assignment->serial_no) ?></strong><span><?= esc(trim(($assignment->brand_name ?? '') . ' · ' . ($assignment->tire_size ?? '') . ' · ' . ($assignment->ply_rating ?? '') . ' PR · ' . ($assignment->pattern ?? ''), ' ·')) ?></span></div>
-        <div class="ta-position-driver"><small>Responsible employee</small><strong><?= esc($driverLabel) ?></strong></div>
+        <div class="ta-position-driver">
+            <span class="ta-position-driver-icon"><i class="fas fa-user" aria-hidden="true"></i></span>
+            <div class="ta-position-driver-body">
+                <small>Responsible employee</small>
+                <div class="ta-position-driver-value">
+                    <?php if ($hasDriverCode): ?><span class="ta-employee-code"><?= esc($driverCode) ?></span><?php if ($driverDisplayName !== ''): ?><span class="ta-employee-separator" aria-hidden="true">—</span><?php endif; ?><?php endif; ?>
+                    <?php if ($driverDisplayName !== ''): ?><strong><?= esc($driverDisplayName) ?></strong><?php endif; ?>
+                </div>
+            </div>
+        </div>
         <div class="ta-position-metrics">
             <div><small><?= esc(lang('Tire.installedDate')) ?></small><strong><?= esc($assignment->installed_date) ?></strong></div>
             <div><small><?= esc(lang('Tire.installedOdometer')) ?></small><strong><?= $assignment->installed_odometer === null ? '—' : esc(number_format((float) $assignment->installed_odometer, 2) . ' km') ?></strong></div>
@@ -35,7 +48,7 @@ $returnUrl = rawurlencode(url_to('tire-vehicle-card') . '?vehicle=' . $card['veh
         <div class="ta-position-actions">
             <button class="btn btn-sm btn-outline-primary rounded-pill" type="button" hx-get="<?= url_to('tire-assignment-quick-view', $assignment->hash_id) ?>" hx-target="#modals-container" hx-swap="innerHTML"><?= esc(lang('Tire.quickView')) ?></button>
             <?php if ($canViewTires): ?><a class="btn btn-sm btn-light rounded-pill" href="<?= url_to('tire-master-show', $assignment->tire_hash_id) ?>"><?= esc(lang('Tire.viewTire')) ?></a><?php endif; ?>
-            <?php if ($canRemove): ?><button class="btn btn-sm btn-outline-warning rounded-pill" type="button" hx-get="<?= url_to('tire-assignment-remove-modal', $assignment->hash_id) ?>" hx-target="#modals-container" hx-swap="innerHTML"><?= esc(lang('Tire.removeTire')) ?></button><?php endif; ?>
+            <?php if ($canRemove): ?><button class="btn btn-sm btn-outline-danger rounded-pill" type="button" hx-get="<?= url_to('tire-assignment-remove-modal', $assignment->hash_id) ?>" hx-target="#modals-container" hx-swap="innerHTML"><?= esc(lang('Tire.removeTire')) ?></button><?php endif; ?>
             <?php if ($canReassign): ?><button class="btn btn-sm btn-outline-primary rounded-pill" type="button" hx-get="<?= url_to('tire-assignment-reassign-modal', $assignment->hash_id) ?>" hx-target="#modals-container" hx-swap="innerHTML"><?= esc(lang('Tire.reassignTire')) ?></button><?php endif; ?>
         </div>
     <?php else: ?>

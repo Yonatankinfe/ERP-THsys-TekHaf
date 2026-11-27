@@ -21,7 +21,7 @@
 .tdc-summary small { display: block; color: var(--tdc-muted); font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; }
 .tdc-summary strong { font-size: 1.3rem; color: var(--tdc-ink); }
 .tdc-page .tdc-empty { text-align: center; padding: 3rem 1rem; color: var(--tdc-muted); }
-.tm-master .tdc-list-table { min-width: 1220px; }
+.tm-master .tdc-list-table { min-width: 1080px; }
 
 /* Create/edit grid */
 .tdc-form .tdc-card { background: #fff; border: 1px solid var(--tdc-line); border-radius: 1rem; padding: 1rem; margin-bottom: 1rem; box-shadow: 0 10px 30px rgba(23, 33, 43, .04); }

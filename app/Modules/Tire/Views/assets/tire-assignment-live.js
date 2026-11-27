@@ -6,6 +6,29 @@
  */
 (function () {
     'use strict';
+
+    if (!window.tireAssignmentToastBound) {
+        window.tireAssignmentToastBound = true;
+        document.body.addEventListener('htmx:beforeSwap', (event) => {
+            const target = event.detail?.target;
+            const xhr = event.detail?.xhr;
+            if (target?.id !== 'modal-response' || Number(xhr?.status || 0) < 400) return;
+
+            const response = new DOMParser().parseFromString(xhr.responseText || '', 'text/html');
+            const message = (response.querySelector('.alert')?.textContent || response.body.textContent || '')
+                .replace(/\s+/g, ' ')
+                .trim();
+            const toast = document.getElementById('successToast');
+            const toastMessage = document.getElementById('toastMessage');
+            if (!message || !toast || !toastMessage || !window.bootstrap?.Toast) return;
+
+            toastMessage.textContent = message;
+            toast.classList.remove('bg-success');
+            toast.classList.add('bg-danger');
+            window.bootstrap.Toast.getOrCreateInstance(toast).show();
+        });
+    }
+
     if (window.tireLiveValidate) return;
 
     window.tireLiveValidate = function (cfg) {

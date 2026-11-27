@@ -179,7 +179,17 @@
 .ta-side-card p{margin:0 0 14px;color:#708398;font-size:.8rem}
 .ta-side-meta{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid #edf1f5;font-size:.8rem}
 .ta-side-meta span{color:#7a8b9b}.ta-side-meta strong{color:#2b4359;font-weight:600}
-.ta-vehicle-picker{margin-bottom:16px;padding:15px 18px}
+.ta-vehicle-picker{margin-bottom:16px;padding:17px 20px}
+.ta-vehicle-picker-form{display:flex;align-items:flex-end;gap:10px}
+.ta-vehicle-picker-field{flex:1 1 auto;min-width:0}
+.ta-vehicle-picker .form-label{display:block;margin-bottom:6px;color:#526a80;font-size:.78rem;font-weight:650}
+.ta-vehicle-picker .form-select{min-height:40px;border-color:#d9e1e9;border-radius:9px;color:#29455f;font-size:.84rem}
+.ta-vehicle-picker .form-select:focus{border-color:#8bb3df;box-shadow:0 0 0 3px rgba(29,102,179,.1)}
+.ta-vehicle-picker .ts-wrapper{width:100%}
+.ta-vehicle-picker .ts-wrapper.single .ts-control{display:flex;align-items:center;min-height:40px;padding:0 12px;border:1px solid #d9e1e9;border-radius:9px;color:#29455f;background:#fff;box-shadow:none;font-size:.84rem}
+.ta-vehicle-picker .ts-wrapper.single .ts-control input{font-size:.84rem}
+.ta-vehicle-picker .ts-wrapper.focus .ts-control{border-color:#8bb3df;box-shadow:0 0 0 3px rgba(29,102,179,.1)}
+.ta-show-card-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:0 16px;border-radius:999px;font-size:.8rem;font-weight:600;white-space:nowrap}
 .ta-vehicle-hero{flex-wrap:wrap}
 .ta-vehicle-counts{display:flex;gap:22px}
 .ta-vehicle-counts>div{min-width:95px}
@@ -193,6 +203,14 @@
 .ta-position-tire{display:grid;gap:4px;padding:13px 0 10px}
 .ta-position-tire strong{color:#1f405e;font-size:.91rem}
 .ta-position-tire span{color:#708397;font-size:.8rem;line-height:1.45}
+.ta-position-driver{display:flex;align-items:center;gap:9px;margin:8px 0 11px;padding:9px 10px;border:1px solid #e3ebf3;border-radius:10px;background:#f7fafe}
+.ta-position-driver-icon{display:grid;place-items:center;width:31px;height:31px;flex:0 0 auto;border-radius:9px;color:#2563a4;background:#e8f1fb;font-size:.75rem}
+.ta-position-driver-body{display:grid;gap:4px;min-width:0}
+.ta-position-driver small{color:#8191a0;font-size:.65rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.ta-position-driver-value{display:flex;align-items:center;flex-wrap:wrap;gap:5px;min-width:0}
+.ta-employee-code{padding:2px 6px;border-radius:5px;color:#31618c;background:#eaf2fb;font-size:.68rem;font-weight:700;white-space:nowrap}
+.ta-employee-separator{color:#8291a0;font-size:.76rem}
+.ta-position-driver strong{color:#24435e;font-size:.79rem;font-weight:650;line-height:1.35;overflow-wrap:anywhere}
 .ta-position-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px}
 .ta-position-metrics>div{display:grid;gap:2px}.ta-position-metrics small{color:#8694a2;font-size:.72rem}.ta-position-metrics strong{color:#344b60;font-size:.8rem;font-weight:600}
 .ta-position-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
@@ -207,7 +225,7 @@
 .tm-assignment-current{display:grid;gap:5px;padding:12px 13px;border:1px solid #e1e9f1;border-radius:9px;background:#fff}
 .tm-assignment-current strong{color:#2b4864;font-size:.85rem}.tm-assignment-current span,.tm-assignment-current small{color:#74889b;font-size:.74rem}
 @media(max-width:1100px){.ta-position-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:700px){.ta-page-head{align-items:flex-start;flex-direction:column}.ta-page-actions{width:100%;justify-content:flex-start}.ta-toolbar-main{align-items:stretch;flex-wrap:wrap}.ta-search{min-width:0;flex:1 1 100%}.ta-filter-toggle{margin-left:auto}.ta-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ta-detail-hero,.ta-vehicle-hero{align-items:flex-start;flex-direction:column}.ta-vehicle-counts{width:100%;justify-content:space-between;gap:10px}.ta-odometer-form{width:100%;flex:1 1 auto}.ta-modal .modal-body{padding:17px}.ta-modal .modal-header,.ta-modal .modal-footer{padding-left:17px;padding-right:17px}}
+@media(max-width:700px){.ta-page-head{align-items:flex-start;flex-direction:column}.ta-page-actions{width:100%;justify-content:flex-start}.ta-toolbar-main{align-items:stretch;flex-wrap:wrap}.ta-search{min-width:0;flex:1 1 100%}.ta-filter-toggle{margin-left:auto}.ta-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ta-detail-hero,.ta-vehicle-hero{align-items:flex-start;flex-direction:column}.ta-vehicle-picker{padding:15px}.ta-vehicle-picker-form{align-items:stretch;flex-direction:column}.ta-show-card-button{width:100%}.ta-vehicle-counts{width:100%;justify-content:space-between;gap:10px}.ta-odometer-form{width:100%;flex:1 1 auto}.ta-modal .modal-body{padding:17px}.ta-modal .modal-header,.ta-modal .modal-footer{padding-left:17px;padding-right:17px}}
 @media(max-width:480px){.ta-form-grid,.ta-detail-grid{grid-template-columns:1fr}.ta-field-wide,.ta-detail-wide{grid-column:auto}.ta-position-grid,.ta-filter-grid{grid-template-columns:1fr}.ta-filter-actions .btn{flex:1}.ta-reassign-heading{align-items:flex-start;flex-direction:column}}
 @media(max-width:767.98px){.ta-fitment-grid,.ta-metric-grid,.ta-removal-grid{grid-template-columns:minmax(0,1fr)}.ta-driver-card{flex-wrap:wrap}.ta-driver-source{margin-left:54px}}
 @media(max-width:480px){.ta-assignment-details{padding:15px}.ta-assignment-details-head{align-items:flex-start;flex-direction:column}.ta-fitment-grid,.ta-metric-grid,.ta-removal-grid{grid-template-columns:minmax(0,1fr)}.ta-driver-source{margin-left:0}}

@@ -9,7 +9,9 @@
 <?php
 $filters = $filters ?? [];
 $advancedKeys = ['vehicle_id', 'driver_employee_id', 'date_from', 'date_to'];
-$advancedOpen = count(array_filter($advancedKeys, static fn (string $key): bool => (string) ($filters[$key] ?? '') !== '')) > 0;
+$filterKeys = ['overall_status', 'status', ...$advancedKeys];
+$activeFilterCount = count(array_filter($filterKeys, static fn (string $key): bool => (string) ($filters[$key] ?? '') !== ''));
+$advancedOpen = $activeFilterCount > 0;
 $hasActiveFilters = count(array_filter($filters, static fn ($value): bool => trim((string) $value) !== '')) > 0;
 $searchValue = (string) ($filters['search'] ?? '');
 ?>
@@ -51,24 +53,29 @@ $searchValue = (string) ($filters['search'] ?? '');
             </div>
 
             <form method="get" action="<?= url_to('tire-daily-check-list') ?>" class="tm-toolbar" id="tdc-filter-form">
-                <label class="tm-search" for="tdc-search"><i class="fas fa-search" aria-hidden="true"></i><input type="search" id="tdc-search" name="search" value="<?= esc($searchValue) ?>" placeholder="Search check number, plate or driver" aria-label="Search daily checks"></label>
-                <select class="form-select tm-filter" name="overall_status" aria-label="Overall result">
-                    <option value="">All results</option>
-                    <?php foreach ($overallStatuses as $overall): ?>
-                        <option value="<?= esc($overall) ?>" <?= ($filters['overall_status'] ?? '') === $overall ? 'selected' : '' ?>><?= esc(ucwords(strtolower(str_replace('_', ' ', $overall)))) ?></option>
-                    <?php endforeach; ?>
-                </select>
-                <select class="form-select tm-filter" name="status" aria-label="Check status">
-                    <option value="">All statuses</option>
-                    <?php foreach ($statuses as $status): ?>
-                        <option value="<?= esc($status) ?>" <?= ($filters['status'] ?? '') === $status ? 'selected' : '' ?>><?= esc(ucfirst(strtolower($status))) ?></option>
-                    <?php endforeach; ?>
-                </select>
-                <button class="btn btn-light border d-flex align-items-center px-4 rounded-pill" type="submit"><i class="fas fa-sliders-h me-2" aria-hidden="true"></i>Filter</button>
-
-                <details class="tm-toolbar-details" <?= $advancedOpen ? 'open' : '' ?>>
-                    <summary><i class="fas fa-sliders-h" aria-hidden="true"></i> More filters</summary>
-                    <div class="tm-advanced-grid">
+                <div class="tm-toolbar-main">
+                    <label class="tm-search" for="tdc-search"><i class="fas fa-search" aria-hidden="true"></i><input type="search" id="tdc-search" name="search" value="<?= esc($searchValue) ?>" placeholder="Search check number, plate or driver" aria-label="Search daily checks"></label>
+                    <button class="tm-filter-toggle" id="tdc-filter-toggle" type="button" aria-expanded="<?= $advancedOpen ? 'true' : 'false' ?>" aria-controls="tdc-filter-panel"><i class="fas fa-sliders-h" aria-hidden="true"></i><span>Filter</span><span class="tm-filter-count" id="tdc-active-filter-count" aria-live="polite" <?= $activeFilterCount > 0 ? '' : 'hidden' ?>><?= $activeFilterCount ?></span></button>
+                </div>
+                <div class="tm-filter-panel" id="tdc-filter-panel" <?= $advancedOpen ? '' : 'hidden' ?>>
+                    <div class="tm-filter-panel-head"><strong>Filter daily checks</strong><span>Choose a result, status, vehicle, driver or date range.</span></div>
+                    <div class="tm-advanced-grid tm-advanced-grid--compact">
+                        <label class="tm-filter-label">Overall result
+                            <select class="form-select" name="overall_status" aria-label="Overall result">
+                                <option value="">All results</option>
+                                <?php foreach ($overallStatuses as $overall): ?>
+                                    <option value="<?= esc($overall) ?>" <?= ($filters['overall_status'] ?? '') === $overall ? 'selected' : '' ?>><?= esc(ucwords(strtolower(str_replace('_', ' ', $overall)))) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </label>
+                        <label class="tm-filter-label">Check status
+                            <select class="form-select" name="status" aria-label="Check status">
+                                <option value="">All statuses</option>
+                                <?php foreach ($statuses as $status): ?>
+                                    <option value="<?= esc($status) ?>" <?= ($filters['status'] ?? '') === $status ? 'selected' : '' ?>><?= esc(ucfirst(strtolower($status))) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </label>
                         <label class="tm-filter-label">Vehicle
                             <select class="form-select" name="vehicle_id">
                                 <option value="">All vehicles</option>
@@ -92,7 +99,7 @@ $searchValue = (string) ($filters['search'] ?? '');
                         <a class="btn btn-light" href="<?= url_to('tire-daily-check-list') ?>">Clear filters</a>
                         <button class="btn btn-primary" type="submit">Apply filters</button>
                     </div>
-                </details>
+                </div>
             </form>
 
             <?php if ($records === []): ?>
@@ -103,14 +110,10 @@ $searchValue = (string) ($filters['search'] ?? '');
                         <thead>
                             <tr>
                                 <th>Check No</th>
-                                <th>Date</th>
                                 <th>Vehicle</th>
                                 <th>Driver</th>
-                                <th>Odometer</th>
                                 <th>Overall Result</th>
-                                <th class="text-center">Positions</th>
-                                <th class="text-center">Flagged</th>
-                                <th class="text-center">Safety Fails</th>
+                                <th>Positions</th>
                                 <th>Requests</th>
                                 <th>Status</th>
                                 <th class="text-end">Actions</th>
@@ -119,6 +122,12 @@ $searchValue = (string) ($filters['search'] ?? '');
                         <tbody>
                         <?php foreach ($records as $record): ?>
                             <?php
+                            $checkNumber = $record->check_number ?: 'TDC-' . $record->id;
+                            $vehicleMeta = trim(
+                                ucfirst((string) ($record->vehicle_type ?? ''))
+                                . ($record->odometer === null ? '' : ' · ' . number_format((float) $record->odometer, 2) . ' km'),
+                                ' ·'
+                            );
                             $overallClass = match ($record->overall_status) {
                                 'SAFETY_FAIL' => 'red',
                                 'WARNING'     => 'amber',
@@ -126,20 +135,16 @@ $searchValue = (string) ($filters['search'] ?? '');
                             };
                             ?>
                             <tr>
-                                <td><a href="<?= url_to('tire-daily-check-show', $record->hash_id) ?>"><?= esc($record->check_number ?: 'TDC-' . $record->id) ?></a></td>
-                                <td><?= esc($record->check_date) ?></td>
-                                <td><strong><?= esc($record->plate_number ?? '-') ?></strong><span class="tm-cell-sub"><?= esc(ucfirst((string) ($record->vehicle_type ?? ''))) ?></span></td>
+                                <td><a href="<?= url_to('tire-daily-check-show', $record->hash_id) ?>"><?= esc($checkNumber) ?></a><span class="tm-cell-sub"><?= esc($record->check_date) ?></span></td>
+                                <td><strong><?= esc($record->plate_number ?? '-') ?></strong><span class="tm-cell-sub"><?= esc($vehicleMeta) ?></span></td>
                                 <td><?= esc($record->driver_name ?? '-') ?></td>
-                                <td><?= $record->odometer === null ? '-' : esc(number_format((float) $record->odometer, 2) . ' km') ?></td>
                                 <td><span class="tm-status-badge <?= $overallClass ?>"><?= esc(ucwords(strtolower(str_replace('_', ' ', (string) $record->overall_status)))) ?></span></td>
-                                <td class="text-center"><?= (int) $record->positions_checked ?></td>
-                                <td class="text-center"><?= (int) $record->flagged_count ?></td>
-                                <td class="text-center"><?= (int) $record->safety_fail_count ?></td>
+                                <td><strong><?= (int) $record->positions_checked ?></strong><span class="tm-cell-sub">Flagged <?= (int) $record->flagged_count ?> · Safety fails <?= (int) $record->safety_fail_count ?></span></td>
                                 <td><span class="tm-status-badge <?= (int) $record->request_created === 1 ? 'blue' : 'gray' ?>"><?= (int) $record->request_created === 1 ? 'Created' : 'None' ?></span></td>
                                 <td><span class="tm-status-badge <?= $record->status === 'SUBMITTED' ? 'blue' : 'gray' ?>"><?= esc(ucfirst(strtolower((string) $record->status))) ?></span></td>
                                 <td class="text-end">
                                     <div class="dropdown">
-                                        <button class="btn btn-3-dots" data-bs-toggle="dropdown" aria-label="Actions"><i class="fas fa-ellipsis" aria-hidden="true"></i></button>
+                                        <button type="button" class="btn btn-default btn-sm dropdown-toggle btn-3-dots" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true" title="Daily check actions" aria-label="Daily check actions: <?= esc($checkNumber) ?>"></button>
                                         <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">
                                             <li><a class="dropdown-item" href="<?= url_to('tire-daily-check-show', $record->hash_id) ?>">View</a></li>
                                             <?php if ($canEdit && $record->status === 'DRAFT'): ?>
@@ -168,6 +173,29 @@ document.addEventListener('DOMContentLoaded', function () {
     const table = document.getElementById('tdc-list-table');
     const search = document.getElementById('tdc-search');
     const count = document.getElementById('tdc-record-count');
+    const filterToggle = document.getElementById('tdc-filter-toggle');
+    const filterPanel = document.getElementById('tdc-filter-panel');
+    const filterBadge = document.getElementById('tdc-active-filter-count');
+    const filterNames = <?= json_encode($filterKeys, JSON_THROW_ON_ERROR) ?>;
+    const form = document.getElementById('tdc-filter-form');
+
+    filterToggle?.addEventListener('click', function () {
+        if (!filterPanel) return;
+        filterPanel.hidden = !filterPanel.hidden;
+        filterToggle.setAttribute('aria-expanded', String(!filterPanel.hidden));
+    });
+
+    const updateFilterBadge = function () {
+        if (!form || !filterBadge) return;
+        const activeCount = filterNames.filter((name) => String(form.elements[name]?.value || '').trim() !== '').length;
+        filterBadge.textContent = String(activeCount);
+        filterBadge.hidden = activeCount === 0;
+    };
+    filterPanel?.querySelectorAll('select, input').forEach((field) => {
+        field.addEventListener('input', updateFilterBadge);
+        field.addEventListener('change', updateFilterBadge);
+    });
+
     if (!table || !window.jQuery || !jQuery.fn.DataTable) return;
 
     const dataTable = jQuery(table).DataTable({

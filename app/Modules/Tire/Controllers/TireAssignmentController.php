@@ -85,7 +85,11 @@ class TireAssignmentController extends AdminController
     {
         if (! $this->canAssign()) return $this->forbidden();
         $input = $this->request->getPost();
-        $result = $this->assignmentService->assignTire(is_array($input) ? $input : [], $this->currentUserId());
+        $result = $this->assignmentService->assignTire(
+            is_array($input) ? $input : [],
+            $this->currentUserId(),
+            allowUnassignedDriver: true
+        );
         if (! $result['success']) return $this->failure($result);
 
         $redirectUrl = (string) ($input['return_url'] ?? url_to('tire-assignment-list'));
@@ -428,7 +432,7 @@ class TireAssignmentController extends AdminController
         $messages = array_values(array_filter(array_map(static fn ($message): string => trim((string) $message), (array) ($result['errors'] ?? ['The request could not be completed.']))));
         // data-requires-ack tells the modal to reveal its "confirm axle mismatch" checkbox.
         $marker = ! empty($result['requires_ack']) ? '<span data-requires-ack hidden></span>' : '';
-        if ($this->isHtmxRequest()) return $this->response->setStatusCode(422)->setBody(alert('danger', implode(' ', $messages)) . $marker);
+        if ($this->isHtmxRequest()) return $this->response->setStatusCode(422)->setBody(inline_alert('danger', esc(implode(' ', $messages))) . $marker);
 
         return redirect()->back()->withInput()->with('errors', $messages);
     }

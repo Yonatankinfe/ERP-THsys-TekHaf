@@ -11,7 +11,6 @@
             <?php if ($canViewVehicleCard): ?><a class="btn btn-outline-primary rounded-pill px-3" href="<?= url_to('tire-vehicle-card') ?>"><i class="fas fa-truck me-1" aria-hidden="true"></i><?= esc(lang('Tire.vehicleTireCard')) ?></a><?php endif; ?>
             <?php if ($canAssign): ?><button class="btn btn-primary rounded-pill px-3" type="button" hx-get="<?= url_to('tire-assignment-new') ?>" hx-target="#modals-container" hx-swap="innerHTML"><i class="fas fa-plus me-1"></i><?= esc(lang('Tire.assignTire')) ?></button><?php endif; ?>
         </div></div></x-page-head>
-    <?php if ($message = session()->getFlashdata('message')): ?><div class="alert alert-success rounded-3 py-2"><?= esc($message) ?></div><?php endif; ?>
     <?php if ($error = session()->getFlashdata('error')): ?><div class="alert alert-danger rounded-3 py-2"><?= esc($error) ?></div><?php endif; ?>
     <div class="ta-summary row g-3 mb-3">
         <?php
@@ -58,10 +57,12 @@
         </section>
     </div>
 </div>
-<div id="modals-container"></div>
+<div id="modals-container" data-csrf-token-name="<?= esc(csrf_token()) ?>" data-success-message="<?= esc((string) (session()->getFlashdata('message') ?? '')) ?>"></div>
 <?php $this->endSection() ?>
 <?php $this->section('scripts') ?>
 <script><?= file_get_contents(APPPATH . 'Modules/Tire/Views/assets/tire-assignment-selects.js') ?></script>
+<script><?= file_get_contents(APPPATH . 'Modules/Tire/Views/assets/tire-assignment-list-modals.js') ?></script>
+<script><?= file_get_contents(APPPATH . 'Modules/Tire/Views/assets/tire-assignment-list-feedback.js') ?></script>
 <script>
 (() => {
  const form = document.getElementById('assignment-filter-form');
@@ -258,9 +259,5 @@
  });
  updateFilterBadge();
  initializeTable();
- document.body.addEventListener('htmx:afterSwap', (event) => { if (event.detail?.target?.id === 'modals-container') { const modal = document.querySelector('#modals-container #modal'); if (modal) { requestAnimationFrame(() => { modal.classList.add('show'); modal.setAttribute('aria-hidden', 'false'); document.querySelector('#modal-backdrop')?.classList.add('show'); }); } } });
- document.body.addEventListener('htmx:beforeSwap', (event) => { if (event.detail.xhr.status === 422 && event.detail.target?.id === 'modal-response') event.detail.shouldSwap = true; });
- document.body.addEventListener('htmx:afterRequest', (event) => { const token = event.detail?.xhr?.getResponseHeader('X-CSRF-TOKEN'); if (token) document.querySelectorAll('input[name="<?= csrf_token() ?>"]').forEach((input) => input.value = token); });
 })();
-function closeTireAssignmentModal(){ document.querySelector('#modals-container #modal')?.classList.remove('show'); document.querySelector('#modal-backdrop')?.classList.remove('show'); setTimeout(()=>{document.getElementById('modals-container').innerHTML='';},150); }
 </script><?php $this->endSection() ?>

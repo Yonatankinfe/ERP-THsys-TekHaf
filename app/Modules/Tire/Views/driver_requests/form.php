@@ -33,8 +33,6 @@ $symptomOptions = ['Low pressure', 'Worn tread', 'Cut or crack', 'Bulge', 'Punct
         <li class="is-current" data-step-label="1"><span>1</span> Vehicle &amp; request</li><li data-step-label="2"><span>2</span> Position</li><li data-step-label="3"><span>3</span> Details</li><li data-step-label="4"><span>4</span> Review</li>
     </ol>
 
-    <?php if (! $isEdit): ?><div class="tr-routing-note"><span class="tr-routing-note__icon"><i class="fas fa-user-shield" aria-hidden="true"></i></span><div><strong>Sent to the tire inspection team</strong><p>Your request includes the vehicle, tire position, current reading, and any photo you attach.</p></div></div><?php endif; ?>
-
     <form id="tire-request-form" method="post" action="<?= esc($actionUrl) ?>" enctype="multipart/form-data" novalidate>
         <?= csrf_field() ?>
         <section class="erp-card tr-step" data-step="1">
