@@ -231,7 +231,9 @@ if ($currentAssignment !== null && (float) ($tire->expected_distance_km ?? 0) > 
 
 /* Tab navigation: id => [icon, label]. Assignment and activity tabs are permission-gated below. */
 $navTab = static function (string $id, string $icon, string $label, bool $active = false) use ($tabId): string {
-    return '<li class="nav-item" role="presentation"><button class="nav-link' . ($active ? ' active' : '') . '" id="' . esc($tabId($id)) . '-tab" data-bs-toggle="tab" data-bs-target="#' . esc($tabId($id)) . '" type="button" role="tab"><i class="fas ' . $icon . '" aria-hidden="true"></i>' . esc($label) . '</button></li>';
+    $paneId = $tabId($id);
+
+    return '<li class="nav-item" role="presentation"><button class="nav-link' . ($active ? ' active' : '') . '" id="' . esc($paneId) . '-tab" aria-controls="' . esc($paneId) . '" aria-selected="' . ($active ? 'true' : 'false') . '" tabindex="' . ($active ? '0' : '-1') . '" data-bs-toggle="tab" data-bs-target="#' . esc($paneId) . '" type="button" role="tab"><i class="fas ' . $icon . '" aria-hidden="true"></i>' . esc($label) . '</button></li>';
 };
 ?>
 
@@ -262,8 +264,6 @@ $navTab = static function (string $id, string $icon, string $label, bool $active
         </div>
     </header>
 
-    <?php if ($message = session()->getFlashdata('message')): ?><div class="tm-flash" role="status">
-        <i class="fas fa-check-circle me-2" aria-hidden="true"></i><?= esc($message) ?></div><?php endif; ?>
     <?php if ($tire->long_storage_flag): ?><div class="tm-alert warn mb-3"><i class="fas fa-exclamation-triangle me-2" aria-hidden="true"></i><?= esc(lang('Tire.longStorageWarning')) ?> <?= esc($t('currentThresholdIs', 'Current threshold is')) ?> <?= number_format($longStorageDays) ?> <?= esc($t('daysUnit', 'days')) ?>.</div><?php endif; ?>
 
     <div class="tmd-layout">

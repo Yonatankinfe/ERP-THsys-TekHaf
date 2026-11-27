@@ -43,7 +43,40 @@ final class TireMasterValues
 
     public const CONDITION_STATUSES = ['NEW', 'USED_USABLE', 'REPAIRABLE', 'SCRAP'];
 
+    /** Tire.Language keys used to translate condition values consistently. */
+    public const CONDITION_LABEL_KEYS = [
+        'NEW' => 'conditionNew',
+        'USED_USABLE' => 'conditionUsed',
+        'REPAIRABLE' => 'conditionRepairable',
+        'SCRAP' => 'conditionScrap',
+    ];
+
+    /** Tire.Language keys used to translate lifecycle values consistently. */
+    public const LIFECYCLE_STATUS_LABEL_KEYS = [
+        'DRAFT' => 'statusDraft',
+        'AVAILABLE' => 'statusAvailable',
+        'IN_USE' => 'statusInUse',
+        'IN_STOCK' => 'statusInStock',
+        'ISSUED' => 'statusIssued',
+        'INSTALLED' => 'statusInstalled',
+        'UNDER_REPAIR' => 'statusUnderRepair',
+        'USABLE_STORE' => 'statusUsableStore',
+        'SCRAP' => 'statusScrap',
+        'LOST' => 'statusLost',
+    ];
+
     public const SOURCE_TYPES = ['OPENING', 'PURCHASE', 'RETURN', 'TRANSFER', 'CANNIBALIZATION', 'EXISTING_VEHICLE', 'OTHER'];
+
+    /** Tire.Language keys used to translate source values consistently. */
+    public const SOURCE_LABEL_KEYS = [
+        'OPENING' => 'sourceOpening',
+        'PURCHASE' => 'sourcePurchase',
+        'RETURN' => 'sourceReturn',
+        'TRANSFER' => 'sourceTransfer',
+        'CANNIBALIZATION' => 'sourceCannibalization',
+        'EXISTING_VEHICLE' => 'sourceExistingVehicle',
+        'OTHER' => 'sourceOther',
+    ];
 
     public const TIRE_CATEGORY_NAMES = ['Tire', 'Tyre', 'Tires', 'Tyres', 'tire', 'tyre', 'tires', 'tyres', 'TIRE', 'TYRE', 'TIRES', 'TYRES'];
 

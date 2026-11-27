@@ -35,21 +35,38 @@ class TireMasterService
             $builder->where('tires.is_active', 1)->where('tires.deleted_at', null);
         }
 
+        $allowedValues = [
+            'lifecycle_status' => [...TireMasterValues::LIFECYCLE_STATUSES, ...TireMasterValues::LEGACY_LIFECYCLE_STATUSES],
+            'condition_status' => TireMasterValues::CONDITION_STATUSES,
+            'source_type' => TireMasterValues::SOURCE_TYPES,
+        ];
         foreach ([
             'brand_id'        => 'tires.tire_brand_id',
             'tire_type_id'    => 'tires.tire_type_id',
             'item_id'         => 'tires.item_id',
             'lifecycle_status'=> 'tires.lifecycle_status',
             'condition_status'=> 'tires.condition_status',
+            'source_type'     => 'tires.source_type',
             'supplier_id'     => 'tires.supplier_id',
             'warehouse_id'    => 'tires.warehouse_location_id',
             'current_vehicle_id' => 'tires.current_vehicle_id',
             'current_position_id' => 'tires.current_position_id',
         ] as $key => $column) {
             $value = trim((string) ($filters[$key] ?? ''));
-            if ($value !== '' && (ctype_digit($value) || in_array($key, ['lifecycle_status', 'condition_status'], true))) {
+            if ($value !== '' && (ctype_digit($value) || in_array($value, $allowedValues[$key] ?? [], true))) {
                 $builder->where($column, $value);
             }
+        }
+
+        $assignmentState = strtolower(trim((string) ($filters['assignment_state'] ?? '')));
+        if ($assignmentState === 'assigned') {
+            $builder->where('tires.current_vehicle_id IS NOT NULL', null, false)
+                ->where('tires.current_position_id IS NOT NULL', null, false);
+        } elseif ($assignmentState === 'unassigned') {
+            $builder->groupStart()
+                ->where('tires.current_vehicle_id', null)
+                ->orWhere('tires.current_position_id', null)
+                ->groupEnd();
         }
 
         if ((string) ($filters['long_storage_only'] ?? '') === '1') {
@@ -62,14 +79,32 @@ class TireMasterService
                 ->groupEnd()->groupEnd()
                 ->groupEnd();
         }
-        if (($filters['received_from'] ?? '') !== '') {
-            $builder->where('tires.received_date >=', $filters['received_from']);
+        foreach ([
+            'received_from' => ['tires.received_date', '>=', ''],
+            'received_to' => ['tires.received_date', '<=', ''],
+            'manufacture_from' => ['tires.manufacture_date', '>=', ''],
+            'manufacture_to' => ['tires.manufacture_date', '<=', ''],
+            'purchase_from' => ['tires.purchase_date', '>=', ''],
+            'purchase_to' => ['tires.purchase_date', '<=', ''],
+            'created_from' => ['tires.created_at', '>=', ' 00:00:00'],
+            'created_to' => ['tires.created_at', '<=', ' 23:59:59'],
+        ] as $key => [$column, $operator, $timeSuffix]) {
+            $date = trim((string) ($filters[$key] ?? ''));
+            if ($date !== '' && $this->isValidDate($date)) {
+                $builder->where($column . ' ' . $operator, $date . $timeSuffix);
+            }
         }
-        if (($filters['received_to'] ?? '') !== '') {
-            $builder->where('tires.received_date <=', $filters['received_to']);
+        foreach ([
+            'purchase_cost_min' => ['tires.purchase_cost', '>='],
+            'purchase_cost_max' => ['tires.purchase_cost', '<='],
+            'tread_depth_min' => ['tires.latest_tread_depth', '>='],
+            'tread_depth_max' => ['tires.latest_tread_depth', '<='],
+        ] as $key => [$column, $operator]) {
+            $number = trim((string) ($filters[$key] ?? ''));
+            if ($number !== '' && is_numeric($number) && (float) $number >= 0) {
+                $builder->where($column . ' ' . $operator, (float) $number);
+            }
         }
-        if (($filters['created_from'] ?? '') !== '') $builder->where('tires.created_at >=', $filters['created_from'] . ' 00:00:00');
-        if (($filters['created_to'] ?? '') !== '') $builder->where('tires.created_at <=', $filters['created_to'] . ' 23:59:59');
 
         $countBuilder = clone $builder;
         $total        = (int) $countBuilder->countAllResults();
@@ -228,20 +263,11 @@ class TireMasterService
             ->select('ts.id, ts.tire_size, ts.ply_rating, ts.pattern, tb.brand_name')
             ->join('tire_brands tb', 'tb.id = ts.brand_id', 'left')
             ->orderBy('tb.brand_name', 'ASC')->orderBy('ts.tire_size', 'ASC')->get()->getResult();
-        $items = $this->db->table('items')
-            ->select('items.id, items.code, items.title')
-            ->join('item_categories ic', 'ic.id = items.category_id', 'left')
-            ->groupStart()
-                ->whereIn('ic.name', TireMasterValues::TIRE_CATEGORY_NAMES)
-                ->orWhereIn('items.category_type', TireMasterValues::TIRE_CATEGORY_TYPES)
-            ->groupEnd()
-            ->orderBy('items.title', 'ASC')->get()->getResult();
         $suppliers = $this->db->table('suppliers')->select('id, name')->orderBy('name', 'ASC')->get()->getResult();
         $locations = $this->warehouseLocationOptions(false);
         $vehicles = $this->vehicleOptions();
-        $positions = $this->tirePositionOptions();
 
-        return compact('brands', 'tireTypes', 'items', 'suppliers', 'locations', 'vehicles', 'positions');
+        return compact('brands', 'tireTypes', 'suppliers', 'locations', 'vehicles');
     }
 
     /** @return array{success: bool, errors?: list<string>, message?: string, hash_id?: string} */

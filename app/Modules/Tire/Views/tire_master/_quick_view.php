@@ -13,24 +13,8 @@ $conditionTone = match ((string) ($tire->condition_status ?? '')) {
     'SCRAP' => 'red',
     default => 'gray',
 };
-$statusLabels = [
-    'DRAFT' => lang('Tire.statusDraft'),
-    'AVAILABLE' => lang('Tire.statusAvailable'),
-    'IN_USE' => lang('Tire.statusInUse'),
-    'IN_STOCK' => lang('Tire.statusInStock'),
-    'ISSUED' => lang('Tire.statusIssued'),
-    'INSTALLED' => lang('Tire.statusInstalled'),
-    'UNDER_REPAIR' => lang('Tire.statusUnderRepair'),
-    'USABLE_STORE' => lang('Tire.statusUsableStore'),
-    'SCRAP' => lang('Tire.statusScrap'),
-    'LOST' => lang('Tire.statusLost'),
-];
-$conditionLabels = [
-    'NEW' => lang('Tire.conditionNew'),
-    'USED_USABLE' => lang('Tire.conditionUsed'),
-    'REPAIRABLE' => lang('Tire.conditionRepairable'),
-    'SCRAP' => lang('Tire.conditionScrap'),
-];
+$statusLabels = array_map(static fn (string $key): string => lang('Tire.' . $key), \App\Modules\Tire\Constants\TireMasterValues::LIFECYCLE_STATUS_LABEL_KEYS);
+$conditionLabels = array_map(static fn (string $key): string => lang('Tire.' . $key), \App\Modules\Tire\Constants\TireMasterValues::CONDITION_LABEL_KEYS);
 $specification = trim(implode(' · ', array_filter([
     $tire->tire_size ?? null,
     isset($tire->ply_rating) && $tire->ply_rating !== '' ? $tire->ply_rating . ' PR' : null,

@@ -2,13 +2,9 @@
 $conditionTone = static fn (string $condition): string => match ($condition) {
     'NEW' => 'green', 'USED_USABLE' => 'blue', 'REPAIRABLE' => 'amber', 'SCRAP' => 'red', default => 'gray',
 };
-$conditionLabels = [
-    'NEW' => lang('Tire.conditionNew'),
-    'USED_USABLE' => lang('Tire.conditionUsed'),
-    'REPAIRABLE' => lang('Tire.conditionRepairable'),
-    'SCRAP' => lang('Tire.conditionScrap'),
-];
-$conditionLabel = static fn (string $condition): string => $conditionLabels[$condition] ?? ucwords(strtolower(str_replace('_', ' ', $condition)));
+$conditionLabel = static fn (string $condition): string => isset(\App\Modules\Tire\Constants\TireMasterValues::CONDITION_LABEL_KEYS[$condition])
+    ? lang('Tire.' . \App\Modules\Tire\Constants\TireMasterValues::CONDITION_LABEL_KEYS[$condition])
+    : ucwords(strtolower(str_replace('_', ' ', $condition)));
 ?>
 <div class="tm-results-fragment" data-tire-total="<?= (int) $total ?>">
     <?php if ($records === []): ?>

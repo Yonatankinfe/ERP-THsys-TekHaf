@@ -229,7 +229,12 @@ class AuthGroups extends BonfireAuthGroups
             "title" => "Internal Auditor",
             "description" =>
                 "Provides independent oversight, ensuring financial integrity, regulatory compliance, and system-wide data accuracy through read-only access."
-        ]
+        ],
+        "driver" => [
+            "title" => "Driver",
+            "description" =>
+                "Responsible for the safe and efficient operation of company vehicles, ensuring timely transportation of goods or personnel, adherence to traffic laws, and maintenance of vehicle condition."
+                ]
     ];
 
     /**
@@ -2158,12 +2163,7 @@ class AuthGroups extends BonfireAuthGroups
             "storerequisitions.list",
             "storerequisitions.view",
             "purchaserequisitions.list",
-            "purchaserequisitions.view",
-            "tire.request.view",
-            "tire.request.create",
-            "tire.request.cancel",
-            "tire.request.comment",
-            "tire.vehicle.card.view"
+            "purchaserequisitions.view"
         ],
         "hr_manager" => [
             "admin.access",
@@ -2836,5 +2836,12 @@ class AuthGroups extends BonfireAuthGroups
             "documents.all_access",
             "documents.view",
         ],
+        "driver" =>[
+            "tire.request.view",
+            "tire.request.create",
+            "tire.request.cancel",
+            "tire.request.comment",
+            "tire.vehicle.card.view"
+        ]
     ];
 }

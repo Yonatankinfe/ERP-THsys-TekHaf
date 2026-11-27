@@ -35,33 +35,9 @@ $supplierAddressFor = static fn (object $supplier): string => trim(implode(', ',
     trim((string) ($supplier->address ?? '')),
     trim((string) ($supplier->city ?? '')),
 ])));
-$conditionLabels = [
-    'NEW' => lang('Tire.conditionNew'),
-    'USED_USABLE' => lang('Tire.conditionUsed'),
-    'REPAIRABLE' => lang('Tire.conditionRepairable'),
-    'SCRAP' => lang('Tire.conditionScrap'),
-];
-$statusLabels = [
-    'DRAFT' => lang('Tire.statusDraft'),
-    'AVAILABLE' => lang('Tire.statusAvailable'),
-    'IN_USE' => lang('Tire.statusInUse'),
-    'IN_STOCK' => lang('Tire.statusInStock'),
-    'ISSUED' => lang('Tire.statusIssued'),
-    'INSTALLED' => lang('Tire.statusInstalled'),
-    'UNDER_REPAIR' => lang('Tire.statusUnderRepair'),
-    'USABLE_STORE' => lang('Tire.statusUsableStore'),
-    'SCRAP' => lang('Tire.statusScrap'),
-    'LOST' => lang('Tire.statusLost'),
-];
-$sourceLabels = [
-    'OPENING' => lang('Tire.sourceOpening'),
-    'PURCHASE' => lang('Tire.sourcePurchase'),
-    'RETURN' => lang('Tire.sourceReturn'),
-    'TRANSFER' => lang('Tire.sourceTransfer'),
-    'CANNIBALIZATION' => lang('Tire.sourceCannibalization'),
-    'EXISTING_VEHICLE' => lang('Tire.sourceExistingVehicle'),
-    'OTHER' => lang('Tire.sourceOther'),
-];
+$conditionLabels = array_map(static fn (string $key): string => lang('Tire.' . $key), \App\Modules\Tire\Constants\TireMasterValues::CONDITION_LABEL_KEYS);
+$statusLabels = array_map(static fn (string $key): string => lang('Tire.' . $key), \App\Modules\Tire\Constants\TireMasterValues::LIFECYCLE_STATUS_LABEL_KEYS);
+$sourceLabels = array_map(static fn (string $key): string => lang('Tire.' . $key), \App\Modules\Tire\Constants\TireMasterValues::SOURCE_LABEL_KEYS);
 foreach ($suppliers as $supplierOption) {
     if ((string) $supplierOption->id === $selectedSupplierId && $selectedSupplierId !== '') {
         $selectedSupplierOption = $supplierOption;
@@ -99,9 +75,8 @@ $selectedLocationStatus = $selectedLocationOption === null
         ? ((bool) $selectedLocationOption->is_active ? lang('Tire.active') : lang('Tire.inactive'))
         : '—');
 $remarksValue = old('remarks', $tire->remarks ?? '');
-$activeValue = (string) old('is_active', $tire === null ? '1' : (string) (int) $tire->is_active);
 $hasRemarks = trim((string) $remarksValue) !== '';
-$hasAdvancedDetails = $hasRemarks || $activeValue !== '1';
+$hasAdvancedDetails = $hasRemarks;
 $currentStatusLabel = $statusLabels[$currentStatus] ?? ucwords(strtolower(str_replace('_', ' ', $currentStatus)));
 $currentStatusTone = match ($currentStatus) {
     'AVAILABLE', 'IN_STOCK', 'USABLE_STORE' => 'green',
@@ -230,8 +205,8 @@ $selectedEmployeeId = (string) old('employee_id', $currentAssignment->employee_i
             <div class="tm-panel tm-panel--wide" id="tire-sourcing" tabindex="-1">
                 <div class="tm-panel-body">
                     <div class="row g-3">
-                        <div class="col-md-4"><label class="form-label" for="supplier-id"><?= esc(lang('Tire.supplier')) ?> <span class="tm-required-mark <?= $currentSource === 'PURCHASE' ? '' : 'd-none' ?>" id="supplier-required-mark" aria-hidden="true">*</span></label><select class="form-select" name="supplier_id" id="supplier-id" aria-required="<?= $currentSource === 'PURCHASE' ? 'true' : 'false' ?>" data-required="<?= esc(lang('Tire.supplier')) ?>"><option value=""><?= esc(lang('Tire.chooseSupplier')) ?></option><?php foreach ($suppliers as $supplier): ?><option value="<?= (int) $supplier->id ?>" <?= $selectedSupplierId === (string) $supplier->id ? 'selected' : '' ?> data-supplier-code="<?= esc($supplier->supplier_code ?? $supplier->code ?? $supplier->id) ?>" data-contact-person="<?= esc($supplier->contact_person ?? '') ?>" data-phone="<?= esc($supplier->phone ?? '') ?>" data-primary-email="<?= esc($supplier->primary_email ?? '') ?>" data-address="<?= esc($supplierAddressFor($supplier)) ?>" data-tin="<?= esc($supplier->tin ?? '') ?>" data-supplier-status="<?= esc(isset($supplier->is_active) ? ((bool) $supplier->is_active ? lang('Tire.active') : lang('Tire.inactive')) : ($supplier->status ?? '—')) ?>"><?= esc($supplier->name) ?></option><?php endforeach; ?></select></div>
                         <div class="col-md-4"><label class="form-label" for="source-type"><?= esc(lang('Tire.source')) ?> <span class="tm-required-mark" aria-hidden="true">*</span></label><select class="form-select" name="source_type" id="source-type" aria-required="true" data-required="<?= esc(lang('Tire.source')) ?>"><option value=""><?= esc(lang('Tire.chooseSource')) ?></option><?php foreach ($sourceTypes as $sourceType): ?><option value="<?= esc($sourceType) ?>" <?= (string) $currentSource === $sourceType ? 'selected' : '' ?>><?= esc($sourceLabels[$sourceType] ?? ucfirst(strtolower($sourceType))) ?></option><?php endforeach; ?></select></div>
+                        <div class="col-md-4"><label class="form-label" for="supplier-id"><?= esc(lang('Tire.supplier')) ?> <span class="tm-required-mark <?= $currentSource === 'PURCHASE' ? '' : 'd-none' ?>" id="supplier-required-mark" aria-hidden="true">*</span></label><select class="form-select" name="supplier_id" id="supplier-id" aria-required="<?= $currentSource === 'PURCHASE' ? 'true' : 'false' ?>" data-required="<?= esc(lang('Tire.supplier')) ?>"><option value=""><?= esc(lang('Tire.chooseSupplier')) ?></option><?php foreach ($suppliers as $supplier): ?><option value="<?= (int) $supplier->id ?>" <?= $selectedSupplierId === (string) $supplier->id ? 'selected' : '' ?> data-supplier-code="<?= esc($supplier->supplier_code ?? $supplier->code ?? $supplier->id) ?>" data-contact-person="<?= esc($supplier->contact_person ?? '') ?>" data-phone="<?= esc($supplier->phone ?? '') ?>" data-primary-email="<?= esc($supplier->primary_email ?? '') ?>" data-address="<?= esc($supplierAddressFor($supplier)) ?>" data-tin="<?= esc($supplier->tin ?? '') ?>" data-supplier-status="<?= esc(isset($supplier->is_active) ? ((bool) $supplier->is_active ? lang('Tire.active') : lang('Tire.inactive')) : ($supplier->status ?? '—')) ?>"><?= esc($supplier->name) ?></option><?php endforeach; ?></select></div>
                         <div class="col-md-4"><label class="form-label" for="source-reference"><?= esc(lang('Tire.reference')) ?></label><input class="form-control" id="source-reference" name="source_reference" value="<?= esc(old('source_reference', $tire->source_reference ?? '')) ?>" maxlength="120" placeholder="<?= esc(lang('Tire.referencePlaceholder')) ?>"></div>
                     </div>
                     <div class="row g-3 mt-1">
@@ -358,8 +333,7 @@ $selectedEmployeeId = (string) old('employee_id', $currentAssignment->employee_i
                 <div class="collapse <?= $hasAdvancedDetails ? 'show' : '' ?>" id="tire-other-details-body">
                     <div class="tm-panel-body">
                         <div class="row g-3 align-items-end">
-                            <div class="col-md-4"><label class="form-label" for="is-active"><?= esc(lang('Tire.recordStatus')) ?></label><select class="form-select" id="is-active" name="is_active"><option value="1" <?= $activeValue === '1' ? 'selected' : '' ?>><?= esc(lang('Tire.active')) ?></option><option value="0" <?= $activeValue === '0' ? 'selected' : '' ?>><?= esc(lang('Tire.inactive')) ?></option></select></div>
-                            <div class="col-md-8"><label class="form-label" for="remarks"><?= esc(lang('Tire.remark')) ?> <span class="tm-required-mark <?= in_array($currentStatus, ['SCRAP', 'LOST'], true) ? '' : 'd-none' ?>" id="remarks-required-mark" aria-hidden="true">*</span></label><textarea class="form-control" rows="3" id="remarks" name="remarks" placeholder="<?= esc(lang('Tire.remarkPlaceholder')) ?>" aria-required="<?= in_array($currentStatus, ['SCRAP', 'LOST'], true) ? 'true' : 'false' ?>" data-required="<?= esc(lang('Tire.remark')) ?>"><?= esc((string) $remarksValue) ?></textarea></div>
+                            <div class="col-12"><label class="form-label" for="remarks"><?= esc(lang('Tire.remark')) ?> <span class="tm-required-mark <?= in_array($currentStatus, ['SCRAP', 'LOST'], true) ? '' : 'd-none' ?>" id="remarks-required-mark" aria-hidden="true">*</span></label><textarea class="form-control" rows="3" id="remarks" name="remarks" placeholder="<?= esc(lang('Tire.remarkPlaceholder')) ?>" aria-required="<?= in_array($currentStatus, ['SCRAP', 'LOST'], true) ? 'true' : 'false' ?>" data-required="<?= esc(lang('Tire.remark')) ?>"><?= esc((string) $remarksValue) ?></textarea></div>
                         </div>
                     </div>
                 </div>
@@ -445,7 +419,7 @@ $selectedEmployeeId = (string) old('employee_id', $currentAssignment->employee_i
     <div class="tm-form-bottom-bar tmf-action-bar">
         <div class="tm-form-actions">
             <a class="tm-cancel-button" id="cancel-link" href="<?= $editing ? url_to('tire-master-show', $tire->hash_id) : url_to('tire-master-list') ?>"><?= esc(lang('Tire.cancel')) ?></a>
-            <button class="tm-save-button" id="save-button" type="submit" form="tire-master-form"><span class="tmf-save-spinner" aria-hidden="true"><i class="fas fa-circle-notch fa-spin"></i></span><span class="tmf-save-label"><i class="fas fa-floppy-disk" aria-hidden="true"></i><?= esc(lang($editing ? 'Tire.saveChanges' : 'Tire.createTire')) ?></span></button>
+            <button class="tm-save-button" id="save-button" type="submit" form="tire-master-form"><span class="tmf-save-spinner" aria-hidden="true"><i class="fas fa-circle-notch fa-spin"></i></span><span class="tmf-save-label"><i class="fas fa-floppy-disk" aria-hidden="true"></i><?= esc(lang($editing ? 'Tire.saveChanges' : 'Tire.saveTire')) ?></span></button>
         </div>
     </div>
 </main>
@@ -476,7 +450,6 @@ $selectedEmployeeId = (string) old('employee_id', $currentAssignment->employee_i
     const supplier = $('supplier-id');
     const sourceType = $('source-type');
     const sourceReference = $('source-reference');
-    const isActive = $('is-active');
     const goodsReceivingItem = $('gr-item');
     const purchaseCost = $('purchase-cost');
     const initialTread = $('initial-tread');
@@ -681,7 +654,7 @@ $selectedEmployeeId = (string) old('employee_id', $currentAssignment->employee_i
         updateLongStorage();
     };
 
-    [supplier, sourceType, isActive, received, manufactureDate, location_, status, condition].forEach((el) => el?.addEventListener('change', updateConditionalFields));
+    [supplier, sourceType, received, manufactureDate, location_, status, condition].forEach((el) => el?.addEventListener('change', updateConditionalFields));
     sourceReference?.addEventListener('input', updateContextCards);
     updateConditionalFields();
 

@@ -46,7 +46,6 @@ class TireAssignmentController extends AdminController
             'employees' => $this->assignmentService->assignmentEmployeeOptions(),
             'canAssign' => $this->canAssign(),
             'canRemove' => $this->canRemove(),
-            'canViewTires' => auth()->user()?->can('tiremaster.view') ?? false,
             'canViewVehicleCard' => auth()->user()?->can(TireAssignmentPermissions::VEHICLE_CARD_VIEW) ?? false,
         ];
 
