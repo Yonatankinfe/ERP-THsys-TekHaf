@@ -1,9 +1,6 @@
 <?php
 $currentDriver = trim((string) ($assignment->employee_code ?? '') . ' — ' . (string) ($assignment->employee_name ?? ''));
-$assignedEmployeeIds = array_values(array_map(
-    static fn (array $employee): int => (int) ($employee['id'] ?? $employee['employee_id'] ?? 0),
-    $employees
-));
+$assignedEmployeeIds = $assignedEmployeeIds ?? [];
 ?>
 <div class="modal-backdrop fade show" id="modal-backdrop" aria-hidden="true"></div>
 <div class="modal fade show d-block" id="modal" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="changeDriverTitle">
@@ -17,8 +14,7 @@ $assignedEmployeeIds = array_values(array_map(
                 <div id="modal-response"></div><?= csrf_field() ?>
                 <div class="modal-body">
                     <p><strong>Current driver:</strong> <?= esc($currentDriver !== ' — ' ? $currentDriver : 'Not recorded') ?></p>
-                    <label class="ta-field"><span>New responsible employee <b>*</b></span><select class="form-select" name="employee_id" id="change-driver-employee" data-tom-select-placeholder="Search employees" data-search-url="<?= esc($employeeSearchUrl) ?>" data-vehicle-id="<?= (int) ($assignment->vehicle_id ?? 0) ?>" data-assigned-employee-ids="<?= esc(implode(',', $assignedEmployeeIds)) ?>" required><option value="" selected></option><?php foreach ($employees as $employee): $name = trim((string) ($employee['employee_name'] ?? '')); $label = trim((string) ($employee['employee_code'] ?? '')) . ' — ' . ($name !== '' ? $name : 'Not recorded') . (! empty($employee['job_title']) ? ' (' . $employee['job_title'] . ')' : ''); ?><option value="<?= (int) ($employee['id'] ?? $employee['employee_id'] ?? 0) ?>"><?= esc($label) ?></option><?php endforeach; ?></select></label>
-                    <?php if ($canOverrideDriver): ?><div class="form-check mt-3"><input class="form-check-input" type="checkbox" id="change-driver-show-all"><label class="form-check-label" for="change-driver-show-all">Show all active employees</label></div><?php endif; ?>
+                    <label class="ta-field"><span>New responsible employee <b>*</b></span><select class="form-select" name="employee_id" id="change-driver-employee" data-tom-select-placeholder="Search employees" data-search-url="<?= esc($employeeSearchUrl) ?>" data-search-department="<?= ! empty($canOverrideDriver) ? 'all' : 'transport' ?>" data-can-override="<?= ! empty($canOverrideDriver) ? '1' : '0' ?>" data-vehicle-id="<?= (int) ($assignment->vehicle_id ?? 0) ?>" data-assigned-employee-ids="<?= esc(implode(',', $assignedEmployeeIds)) ?>" required><option value="" selected></option><?php foreach ($employees as $employee): $name = trim((string) ($employee['employee_name'] ?? '')); $label = trim((string) ($employee['employee_code'] ?? '')) . ' — ' . ($name !== '' ? $name : 'Not recorded') . (! empty($employee['job_title']) ? ' (' . $employee['job_title'] . ')' : ''); ?><option value="<?= (int) ($employee['id'] ?? $employee['employee_id'] ?? 0) ?>"><?= esc($label) ?></option><?php endforeach; ?></select></label>
                     <label class="ta-field mt-3"><span>Handover reason <b>*</b></span><textarea class="form-control" name="handover_reason" id="change-driver-reason" rows="3" maxlength="1000" required placeholder="Record why responsibility is changing"></textarea><small class="text-muted" id="change-driver-reason-hint">If the employee is not assigned to this vehicle, explain the override in at least 10 characters.</small></label>
                 </div>
                 <footer class="modal-footer"><button type="button" class="btn btn-light rounded-pill" onclick="closeTireAssignmentModal()">Cancel</button><button type="submit" class="btn btn-primary rounded-pill px-4">Save handover</button></footer>
@@ -30,12 +26,13 @@ $assignedEmployeeIds = array_values(array_map(
 (() => {
     const form = document.querySelector('#modal form');
     const employee = document.getElementById('change-driver-employee');
-    const showAll = document.getElementById('change-driver-show-all');
     const reason = document.getElementById('change-driver-reason');
     const reasonHint = document.getElementById('change-driver-reason-hint');
     const assignedEmployeeIds = new Set((employee?.dataset.assignedEmployeeIds || '').split(',').filter(Boolean));
+    const canOverride = employee?.dataset.canOverride === '1';
+    const isOverrideSelection = () => Boolean(canOverride && Number(employee?.dataset.vehicleId || 0) > 0 && employee?.value && !assignedEmployeeIds.has(employee.value));
     const refreshReasonRule = () => {
-        const isOverride = Boolean(showAll && showAll.checked && employee?.value && !assignedEmployeeIds.has(employee.value));
+        const isOverride = isOverrideSelection();
         reason.minLength = isOverride ? 10 : 1;
         reasonHint?.classList.toggle('text-danger', isOverride && reason.value.trim().length > 0 && reason.value.trim().length < 10);
         if (isOverride) {
@@ -45,7 +42,7 @@ $assignedEmployeeIds = array_values(array_map(
         }
     };
     form?.addEventListener('submit', (event) => {
-        const isOverride = Boolean(showAll && showAll.checked && employee?.value && !assignedEmployeeIds.has(employee.value));
+        const isOverride = isOverrideSelection();
         const reasonText = reason.value.trim();
         if (reasonText === '' || (isOverride && reasonText.length < 10)) {
             event.preventDefault();
@@ -56,14 +53,6 @@ $assignedEmployeeIds = array_values(array_map(
     });
     employee?.addEventListener('change', refreshReasonRule);
     reason?.addEventListener('input', () => { reason.setCustomValidity(''); refreshReasonRule(); });
-    showAll?.addEventListener('change', () => {
-        const control = employee.tomselect;
-        if (!control) return;
-        control.clear(true);
-        control.clearOptions();
-        control.load(control.control_input.value || '');
-        refreshReasonRule();
-    });
     refreshReasonRule();
 })();
 </script>

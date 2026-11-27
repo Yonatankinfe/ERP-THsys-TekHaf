@@ -30,8 +30,9 @@
                     labelField: 'text',
                     searchField: ['text'],
                     ...(employeeSelect ? {load: function (query, callback) {
-                        const showAll = document.getElementById('assign-show-all-employees')?.checked === true
-                            || document.getElementById('change-driver-show-all')?.checked === true;
+                        const showAll = selector === '#change-driver-employee'
+                            ? select.dataset.searchDepartment === 'all'
+                            : document.getElementById('assign-show-all-employees')?.checked === true;
                         const url = new URL(select.dataset.searchUrl, window.location.origin);
                         url.searchParams.set('q', query || '');
                         url.searchParams.set('department', showAll ? 'all' : 'transport');

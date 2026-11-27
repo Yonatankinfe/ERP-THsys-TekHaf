@@ -26,7 +26,7 @@
                 <li><button class="dropdown-item" type="button" hx-get="<?= url_to('tire-assignment-quick-view', $record->hash_id) ?>" hx-target="#modals-container" hx-swap="innerHTML"><?= esc(lang('Tire.quickView')) ?></button></li>
                 <li><hr class="dropdown-divider mx-2"></li>
                 <?php if ($canViewVehicleCard && $record->vehicle_id !== null && ! empty($record->vehicle_hash_id)): ?><li><a class="dropdown-item" href="<?= url_to('tire-vehicle-card-show', $record->vehicle_hash_id) ?>"><?= esc(lang('Tire.viewVehicleCard')) ?></a></li><?php endif; ?>
-                <?php if ($canRemove && $record->status === 'ACTIVE'): ?><li><hr class="dropdown-divider mx-2"></li><li><button class="dropdown-item" type="button" hx-get="<?= url_to('tire-assignment-remove-modal', $record->hash_id) ?>" hx-target="#modals-container" hx-swap="innerHTML"><?= esc(lang('Tire.removeTire')) ?></button></li><?php endif; ?>
+                <?php if ($canRemove && $record->status === 'ACTIVE'): ?><li><hr class="dropdown-divider mx-2"></li><li><button class="dropdown-item text-danger" type="button" hx-get="<?= url_to('tire-assignment-remove-modal', $record->hash_id) ?>" hx-target="#modals-container" hx-swap="innerHTML"><?= esc(lang('Tire.removeTire')) ?></button></li><?php endif; ?>
             </ul></div></td>
         </tr><?php endforeach; ?>
         </tbody></table></div>

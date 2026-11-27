@@ -31,7 +31,7 @@ $action = $reassign ? url_to('tire-assignment-reassign', $assignment->hash_id) :
      <?php if (($assignment->condition_status ?? '') === 'NEW' && ! empty($assignment->long_storage_flag)): ?><div class="form-check ta-field-wide d-none" id="reassign-long-storage-approval"><input class="form-check-input" type="checkbox" value="1" name="long_storage_approved" id="reassign-long-storage-approved"><label class="form-check-label" for="reassign-long-storage-approved"><?= esc(lang('Tire.longStorageTrailerApproval')) ?></label></div><?php endif; ?>
     </div><div class="ta-live" id="reassign-live" role="status" aria-live="polite" hidden></div><div class="form-check ta-ack d-none" id="reassign-ack-wrap"><input class="form-check-input" type="checkbox" value="1" name="axle_mismatch_ack" id="reassign-axle-ack"><label class="form-check-label" for="reassign-axle-ack"><?= esc(lang('Tire.axleMismatchConfirm')) ?></label></div></div><?php endif; ?>
    </div>
-   <footer class="modal-footer"><button type="button" class="btn btn-light rounded-pill" onclick="closeTireAssignmentModal()"><?= esc(lang('Tire.cancel')) ?></button><button class="btn <?= $reassign ? 'btn-primary' : 'btn-warning' ?> rounded-pill px-4" type="submit"><?= esc($reassign ? lang('Tire.confirmReassignment') : lang('Tire.confirmRemoval')) ?></button></footer>
+   <footer class="modal-footer"><button type="button" class="btn btn-light rounded-pill" onclick="closeTireAssignmentModal()"><?= esc(lang('Tire.cancel')) ?></button><button class="btn <?= $reassign ? 'btn-primary' : 'btn-danger' ?> rounded-pill px-4" type="submit"><?= esc($reassign ? lang('Tire.confirmReassignment') : lang('Tire.confirmRemoval')) ?></button></footer>
   </form>
  </div></div>
 </div>

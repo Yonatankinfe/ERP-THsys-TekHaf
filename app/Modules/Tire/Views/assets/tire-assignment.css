@@ -107,6 +107,71 @@
 .ta-detail-grid strong{color:#253e55;font-size:.9rem;font-weight:570;overflow-wrap:anywhere}
 .ta-modal .ta-detail-grid small{font-size:.78rem}
 .ta-modal .ta-detail-grid strong{font-size:.91rem}
+.ta-assignment-details{padding:20px}
+.ta-assignment-details-head{display:flex;align-items:center;justify-content:space-between;gap:14px;padding-bottom:15px;margin-bottom:16px;border-bottom:1px solid #edf1f5}
+.ta-assignment-details-title{display:flex;align-items:center;gap:11px;min-width:0}
+.ta-assignment-details-title>div{display:grid;gap:3px;min-width:0}
+.ta-assignment-details-title h3{margin:0;color:#21384f;font-size:1rem;font-weight:650}
+.ta-assignment-details-title small{color:#8793a0;font-size:.74rem}
+.ta-assignment-details-icon{display:grid;place-items:center;width:38px;height:38px;flex:0 0 auto;border:1px solid #dce8f5;border-radius:11px;color:#1b5fa8;background:#f1f7fd;font-size:.88rem}
+.ta-detail-asset{display:inline-flex;align-items:center;gap:7px;padding:6px 11px;border:1px solid #e3e9ef;border-radius:999px;color:#617386;background:#f8fafc;font-size:.73rem;font-weight:600;white-space:nowrap}
+.ta-detail-asset i{color:#7891a8}
+
+/* Fitment snapshot */
+.ta-fitment-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.ta-fitment-cell{display:flex;align-items:flex-start;gap:10px;min-width:0;padding:13px 14px;border:1px solid #e8edf2;border-radius:12px;background:linear-gradient(180deg,#fbfdff 0%,#fff 80%)}
+.ta-fitment-icon{display:grid;place-items:center;width:34px;height:34px;flex:0 0 auto;border-radius:10px;color:#1d5fa9;background:#eaf2fb;font-size:.78rem}
+.ta-fitment-body{display:grid;gap:2px;min-width:0}
+.ta-fitment-body small{color:#7b8793;font-size:.63rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
+.ta-fitment-body strong{color:#22394f;font-size:.92rem;font-weight:650;line-height:1.35;overflow-wrap:anywhere}
+.ta-fitment-body>span{color:#7c8ea0;font-size:.71rem;line-height:1.4;overflow-wrap:anywhere}
+
+/* Responsible employee spotlight */
+.ta-driver-card{display:flex;align-items:center;gap:12px;margin-top:12px;padding:14px 15px;border:1px solid #dbe7f5;border-radius:13px;background:linear-gradient(115deg,#f5faff 0%,#fff 72%)}
+.ta-driver-avatar{display:grid;place-items:center;width:42px;height:42px;flex:0 0 auto;border-radius:50%;color:#fff;background:linear-gradient(135deg,#2f6fbf 0%,#1d5fa9 100%);font-size:.8rem;font-weight:700;letter-spacing:.02em;box-shadow:0 6px 14px -8px rgba(29,95,169,.7)}
+.ta-driver-card.is-empty .ta-driver-avatar{color:#8fa1b3;background:#eef2f7;box-shadow:none}
+.ta-driver-card-body{display:grid;gap:2px;min-width:0;flex:1}
+.ta-driver-card-body small{color:#7b8793;font-size:.63rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
+.ta-driver-card-body strong{color:#1e3e5c;font-size:.96rem;font-weight:650;line-height:1.35;overflow-wrap:anywhere}
+.ta-driver-card-meta{color:#718397;font-size:.75rem;line-height:1.45;overflow-wrap:anywhere}
+.ta-driver-source{flex:0 0 auto}
+.ta-driver-override{display:flex;gap:9px;margin-top:9px;padding:10px 13px;border:1px solid #f0e3c2;border-radius:10px;background:#fffcf4;color:#7a5a11;font-size:.76rem;line-height:1.5}
+.ta-driver-override>i{margin-top:2px;color:#b9891f}
+.ta-driver-override>div{display:grid;gap:2px;min-width:0}
+.ta-driver-override small{color:#a07f2c;font-size:.62rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
+.ta-driver-override span{overflow-wrap:anywhere}
+
+/* Service metrics */
+.ta-metric-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.ta-metric{display:flex;align-items:center;gap:11px;min-width:0;padding:12px 14px;border:1px solid #edf1f5;border-radius:12px;background:#fbfcfe}
+.ta-metric-icon{display:grid;place-items:center;width:34px;height:34px;flex:0 0 auto;border-radius:10px;color:#4b6b8a;background:#eef4fa;font-size:.76rem}
+.ta-metric-body{display:grid;gap:1px;min-width:0}
+.ta-metric-body small{color:#8794a1;font-size:.63rem;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+.ta-metric-body strong{display:flex;align-items:baseline;gap:3px;color:#20384f;font-size:1.02rem;font-weight:650;font-variant-numeric:tabular-nums;line-height:1.2;white-space:nowrap}
+.ta-metric-body strong span{color:#8b9aab;font-size:.65rem;font-weight:600}
+
+/* Notes */
+.ta-note-list{display:grid;gap:9px;margin-top:12px}
+.ta-note-item{display:flex;gap:11px;padding:12px 14px;border:1px solid #eef2f6;border-radius:11px;background:#fbfcfe}
+.ta-note-icon{display:grid;place-items:center;width:30px;height:30px;flex:0 0 auto;border-radius:9px;color:#54728f;background:#eef4fa;font-size:.7rem}
+.ta-note-body{display:grid;gap:3px;min-width:0}
+.ta-note-body small{color:#7b8793;font-size:.62rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
+.ta-note-body p{margin:0;color:#3f556b;font-size:.82rem;line-height:1.55;overflow-wrap:anywhere}
+
+/* Removal block */
+.ta-removal-panel{margin-top:12px;padding:14px;border:1px solid #f0e2c6;border-radius:13px;background:linear-gradient(180deg,#fffdf7 0%,#fff 72%)}
+.ta-removal-head{display:flex;align-items:center;gap:10px;margin-bottom:11px}
+.ta-removal-icon{display:grid;place-items:center;width:34px;height:34px;flex:0 0 auto;border-radius:10px;color:#a5731c;background:#fdf2dc;font-size:.76rem}
+.ta-removal-head>div{display:grid;gap:2px;min-width:0}
+.ta-removal-head strong{color:#5b4520;font-size:.88rem;font-weight:650}
+.ta-removal-head small{color:#a4885a;font-size:.7rem;line-height:1.4}
+.ta-removal-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.ta-removal-grid>div{min-width:0;padding:10px 12px;border:1px solid #f1e6d2;border-radius:10px;background:#fff}
+.ta-removal-grid small{display:block;color:#9c8355;font-size:.62rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.ta-removal-grid strong{display:block;margin-top:2px;color:#54401f;font-size:.85rem;font-weight:650;overflow-wrap:anywhere}
+.ta-removal-reason{margin-top:9px;padding:10px 12px;border:1px solid #f1e6d2;border-radius:10px;background:#fff}
+.ta-removal-reason small{display:block;color:#9c8355;font-size:.62rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.ta-removal-reason p{margin:3px 0 0;color:#5f4c2b;font-size:.79rem;line-height:1.5;overflow-wrap:anywhere}
 .ta-quick-view-spec{margin:0 0 12px;color:#53697e;font-size:.9rem;font-weight:550}
 .ta-detail-wide{grid-column:1/-1}
 .ta-side-card{padding:20px}
@@ -144,6 +209,8 @@
 @media(max-width:1100px){.ta-position-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){.ta-page-head{align-items:flex-start;flex-direction:column}.ta-page-actions{width:100%;justify-content:flex-start}.ta-toolbar-main{align-items:stretch;flex-wrap:wrap}.ta-search{min-width:0;flex:1 1 100%}.ta-filter-toggle{margin-left:auto}.ta-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ta-detail-hero,.ta-vehicle-hero{align-items:flex-start;flex-direction:column}.ta-vehicle-counts{width:100%;justify-content:space-between;gap:10px}.ta-odometer-form{width:100%;flex:1 1 auto}.ta-modal .modal-body{padding:17px}.ta-modal .modal-header,.ta-modal .modal-footer{padding-left:17px;padding-right:17px}}
 @media(max-width:480px){.ta-form-grid,.ta-detail-grid{grid-template-columns:1fr}.ta-field-wide,.ta-detail-wide{grid-column:auto}.ta-position-grid,.ta-filter-grid{grid-template-columns:1fr}.ta-filter-actions .btn{flex:1}.ta-reassign-heading{align-items:flex-start;flex-direction:column}}
+@media(max-width:767.98px){.ta-fitment-grid,.ta-metric-grid,.ta-removal-grid{grid-template-columns:minmax(0,1fr)}.ta-driver-card{flex-wrap:wrap}.ta-driver-source{margin-left:54px}}
+@media(max-width:480px){.ta-assignment-details{padding:15px}.ta-assignment-details-head{align-items:flex-start;flex-direction:column}.ta-fitment-grid,.ta-metric-grid,.ta-removal-grid{grid-template-columns:minmax(0,1fr)}.ta-driver-source{margin-left:0}}
 /* --- Vehicle tire card: axle grouping, flags, live validation ------------------ */
 .ta-axles{display:grid;gap:14px}
 .ta-axle-group{padding:14px;border:1px solid var(--ta-line);border-radius:15px;background:#f9fbfd}

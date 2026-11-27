@@ -344,14 +344,21 @@ class TireAssignmentController extends AdminController
         if (! $this->canChangeDriver()) return $this->forbidden();
         $assignment = $this->assignmentService->assignmentByHashId($hashId);
         if ($assignment === null || $assignment->status !== 'ACTIVE') return $this->response->setStatusCode(404)->setBody('Active tire assignment not found.');
-        $employees = $assignment->vehicle_id === null
-            ? $this->assignmentService->searchAssignableEmployees('', 'transport')
+        $canOverrideDriver = auth()->user()?->can(TireAssignmentPermissions::OVERRIDE_DRIVER) ?? false;
+        $assignedEmployees = $assignment->vehicle_id === null
+            ? []
             : $this->assignmentService->resolveDriverForVehicle((int) $assignment->vehicle_id)['employees'];
+        $employees = $canOverrideDriver
+            ? $this->assignmentService->searchAssignableEmployees('', 'all')
+            : ($assignment->vehicle_id === null
+                ? $this->assignmentService->searchAssignableEmployees('', 'transport')
+                : $assignedEmployees);
 
         return $this->render('App\\Modules\\Tire\\Views\\tire_assignment\\_change_driver_modal', [
             'assignment' => $assignment,
             'employees' => $employees,
-            'canOverrideDriver' => auth()->user()?->can(TireAssignmentPermissions::OVERRIDE_DRIVER) ?? false,
+            'assignedEmployeeIds' => array_values(array_map(static fn (array $employee): int => (int) ($employee['id'] ?? $employee['employee_id'] ?? 0), $assignedEmployees)),
+            'canOverrideDriver' => $canOverrideDriver,
             'employeeSearchUrl' => url_to('tire-employee-search'),
             'changeDriverUrl' => url_to('tire-assignment-change-driver', $hashId),
         ]);
