@@ -139,7 +139,7 @@ $requestUrl = url_to('tire-my-requests');
                                             <?php if ($status === 'DRAFT' && ! empty($canCreateRequest)): ?>
                                                 <li><hr class="dropdown-divider mx-2"></li>
                                                 <li><a class="dropdown-item" href="<?= esc($detailUrl . '/edit') ?>"><i class="fas fa-pen" aria-hidden="true"></i> Edit draft</a></li>
-                                                <li><form method="post" action="<?= esc($detailUrl . '/submit') ?>" onsubmit="return confirm('Submit this tire request for inspection?')"><?= csrf_field() ?><button class="dropdown-item" type="submit"><i class="fas fa-paper-plane" aria-hidden="true"></i> Submit request</button></form></li>
+                                                <li><button class="dropdown-item" type="button" data-bs-toggle="modal" data-bs-target="#submit-tire-request-modal" data-submit-request-url="<?= esc($detailUrl . '/submit') ?>"><i class="fas fa-paper-plane" aria-hidden="true"></i> Submit request</button></li>
                                                 <li><hr class="dropdown-divider mx-2"></li>
                                                 <li><form method="post" action="<?= esc($detailUrl . '/delete') ?>" onsubmit="return confirm('Delete this draft? It will no longer appear in your requests.')"><?= csrf_field() ?><button class="dropdown-item text-danger" type="submit"><i class="fas fa-trash-alt" aria-hidden="true"></i> Delete draft</button></form></li>
                                             <?php endif; ?>
@@ -157,6 +157,17 @@ $requestUrl = url_to('tire-my-requests');
         </section>
     </div>
 </div>
+
+<?php if (! empty($canCreateRequest)): ?>
+<?= view('App\\Modules\\Tire\\Views\\driver_requests\\_submit_request_modal') ?>
+<script>
+document.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-submit-request-url]');
+    const form = document.getElementById('submit-tire-request-form');
+    if (button && form) form.action = button.dataset.submitRequestUrl || '';
+});
+</script>
+<?php endif ?>
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {

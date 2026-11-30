@@ -46,6 +46,21 @@
     font-size: 0.8rem;
     font-weight: 650;
 }
+.tid-page .ti-approve-inspection-btn,
+.tid-page .ti-approve-inspection-btn:hover,
+.tid-page .ti-approve-inspection-btn:focus,
+.tid-page .ti-approve-inspection-btn:active {
+    box-shadow: none !important;
+    transform: none !important;
+    transition: none !important;
+}
+.tid-page .ti-approve-inspection-btn:hover,
+.tid-page .ti-approve-inspection-btn:focus,
+.tid-page .ti-approve-inspection-btn:active {
+    color: #fff;
+    border-color: var(--bs-success);
+    background: var(--bs-success);
+}
 
 .tid-section-nav {
     display: flex;

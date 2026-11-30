@@ -151,6 +151,9 @@ final class TireRequestController extends AdminController
         $inspection = $this->access->hasPermission($userId, InspectionP::VIEW)
             ? (new TireInspectionService())->findForRequest((int) $request->id)
             : null;
+        $canSubmitForApproval = $inspection !== null
+            && (string) $inspection->status === 'SUBMITTED'
+            && $this->access->hasPermission($userId, InspectionP::SUBMIT_FOR_APPROVAL);
 
         return $this->render('App\\Modules\\Tire\\Views\\driver_requests\\show', [
             'request' => $request,
@@ -160,9 +163,11 @@ final class TireRequestController extends AdminController
             'canEdit' => strtoupper((string) $request->status) === 'DRAFT' && $this->access->hasPermission($userId, P::CREATE),
             'canSubmit' => strtoupper((string) $request->status) === 'DRAFT' && $this->access->hasPermission($userId, P::CREATE),
             'canDelete' => strtoupper((string) $request->status) === 'DRAFT' && $this->access->hasPermission($userId, P::CREATE),
-            'canInspect' => $canInspect && in_array($requestStatus, ['PENDING', 'SUBMITTED', 'REQUESTED'], true),
+            'canInspect' => $canInspect && $this->access->hasPermission($userId, InspectionP::CREATE)
+                && in_array($requestStatus, ['PENDING', 'SUBMITTED', 'REQUESTED'], true),
             'canStartInspection' => $canStartInspection,
             'inspection' => $inspection,
+            'canSubmitForApproval' => $canSubmitForApproval,
             'inspectionDetailsUrl' => $inspection === null ? null : site_url(ADMIN_AREA . '/tires/inspections/' . rawurlencode((string) $inspection->hash_id)),
             'startInspectionUrl' => $canStartInspection ? site_url(ADMIN_AREA . '/tires/inspections/' . rawurlencode((string) $request->hash_id) . '/create') : null,
             'isInspector' => $canInspect,
@@ -193,7 +198,8 @@ final class TireRequestController extends AdminController
             'canEdit' => $status === 'DRAFT' && $this->access->hasPermission($userId, P::CREATE),
             'canSubmit' => $status === 'DRAFT' && $this->access->hasPermission($userId, P::CREATE),
             'canDelete' => $status === 'DRAFT' && $this->access->hasPermission($userId, P::CREATE),
-            'canInspect' => $canInspect && in_array($status, ['PENDING', 'SUBMITTED', 'REQUESTED'], true),
+            'canInspect' => $canInspect && $this->access->hasPermission($userId, InspectionP::CREATE)
+                && in_array($status, ['PENDING', 'SUBMITTED', 'REQUESTED'], true),
         ]);
     }
 

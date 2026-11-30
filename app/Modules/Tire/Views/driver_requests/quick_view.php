@@ -60,7 +60,7 @@ $hasIssueDetails = $symptoms !== '' || $description !== '' || ! empty($request->
                 <div class="tr-quick-view-footer-actions">
                     <?php if ($canEdit): ?><a class="erp-btn erp-btn--ghost" href="<?= esc($baseUrl . '/edit') ?>">Edit draft</a><?php endif; ?>
                     <?php if ($canDelete): ?><form method="post" action="<?= esc($baseUrl . '/delete') ?>" onsubmit="return confirm('Delete this draft? It will no longer appear in your requests.')"><?= csrf_field() ?><button class="erp-btn erp-btn--danger" type="submit">Delete draft</button></form><?php endif; ?>
-                    <?php if ($canSubmit): ?><form method="post" action="<?= esc($baseUrl . '/submit') ?>" onsubmit="return confirm('Submit this tire request for inspection?')"><?= csrf_field() ?><button class="erp-btn erp-btn--primary" type="submit"><i class="fas fa-paper-plane" aria-hidden="true"></i> Submit request</button></form><?php endif; ?>
+                    <?php if ($canSubmit): ?><button class="erp-btn erp-btn--primary" type="button" data-bs-toggle="modal" data-bs-target="#submit-tire-request-modal" data-submit-request-url="<?= esc($baseUrl . '/submit') ?>"><i class="fas fa-paper-plane" aria-hidden="true"></i> Submit request</button><?php endif; ?>
                     <?php if ($canInspect): ?><a class="erp-btn erp-btn--primary" href="<?= esc($baseUrl) ?>">Inspect request</a><?php endif; ?>
                     <a class="erp-btn erp-btn--ghost tr-quick-view-show" href="<?= esc($baseUrl) ?>">Show</a>
                 </div>

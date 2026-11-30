@@ -13,8 +13,6 @@ final class GrantMaintenanceManagerGarageHeadTirePermissions extends Migration
 
     private const GRANTS = [
         'tire.inspection.view_inspected',
-        'tire.inspection.submit_for_approval',
-        'tire.inspection.reject',
     ];
 
     public function up(): void

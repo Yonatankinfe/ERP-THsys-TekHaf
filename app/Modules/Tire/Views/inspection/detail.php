@@ -184,7 +184,6 @@ $initials = static function (string $name): string {
     return strtoupper($first . $last);
 };
 
-$flashMessage = session()->getFlashdata('message');
 $flashError = session()->getFlashdata('error');
 $flashErrors = session()->getFlashdata('errors');
 
@@ -224,15 +223,12 @@ if ($canApprove) {
                     <a class="ti-btn ti-btn--outline" href="<?= esc(site_url(ADMIN_AREA . '/tires/inspections/' . $hash . '/edit')) ?>"><i class="fas fa-pen" aria-hidden="true"></i> Edit draft</a>
                 <?php endif ?>
                 <?php if ($canSubmitForApproval): ?>
-                    <button class="ti-btn ti-btn--primary" type="button" data-bs-toggle="modal" data-bs-target="#submit-inspection-approval-modal" data-submit-approval-url="<?= esc(site_url(ADMIN_AREA . '/tires/inspection-requests/' . $hash . '/submit-for-approval')) ?>"><i class="fas fa-paper-plane" aria-hidden="true"></i> Submit for approval</button>
+                    <button class="btn btn-success rounded-pill ti-approve-inspection-btn" type="button" data-bs-toggle="modal" data-bs-target="#submit-inspection-approval-modal" data-submit-approval-url="<?= esc(site_url(ADMIN_AREA . '/tires/inspection-requests/' . $hash . '/submit-for-approval')) ?>">Approve inspection</button>
                 <?php endif ?>
             </div>
         </header>
     </x-page-head>
 
-    <?php if ($flashMessage): ?>
-        <div class="tid-flash" role="status"><i class="fas fa-circle-check" aria-hidden="true"></i><span><?= esc($flashMessage) ?></span></div>
-    <?php endif ?>
     <?php if (! empty($flashErrors)): ?>
         <div class="tid-error" role="alert">
             <i class="fas fa-circle-exclamation" aria-hidden="true"></i>

@@ -744,6 +744,7 @@ html.tmd-fx .tmd-aside .tm-spec-card.is-inview { opacity: 1; transform: translat
 .ti-submit-approval-modal .modal-title { color: #20344a; font-size: 1rem; font-weight: 600; }
 .ti-submit-approval-modal .modal-body { padding: 18px 22px; color: #34465b; font-size: .88rem; }
 .ti-submit-approval-modal .modal-footer { gap: 8px; padding: 0 22px 20px; }
+.ti-submit-approval-modal .btn-success,.ti-submit-approval-modal .btn-success:hover,.ti-submit-approval-modal .btn-success:focus,.ti-submit-approval-modal .btn-success:active { border-color: var(--bs-success); color: #fff; background: var(--bs-success); box-shadow: none; transform: none; transition: none; }
 @media (max-width: 575.98px) {
     .ti-submit-approval-modal .modal-header { padding: 16px 16px 0; }
     .ti-submit-approval-modal .modal-body { padding: 16px; }

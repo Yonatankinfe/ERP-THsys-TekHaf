@@ -106,8 +106,8 @@ $inspectionBoardStatus = $isCancelled ? 'Cancelled' : ($isRejected ? 'Rejected' 
 <?php $this->section('main') ?>
 <div class="tr-page tr-detail-page">
     <!-- Clean, flat Page Header with Stepper on the right -->
-    <div class="row align-items-center justify-content-between g-3 mb-3">
-        <div class="col-lg-auto">
+    <div class="row align-items-center justify-content-between g-3 mb-3 tr-detail-header">
+        <div class="col-lg-7">
             <a href="<?= esc($backUrl) ?>" class="text-muted text-decoration-none small d-inline-flex align-items-center gap-1 mb-2">
                 <i class="fas fa-arrow-left"></i> <?= esc($backLabel) ?>
             </a>
@@ -121,13 +121,15 @@ $inspectionBoardStatus = $isCancelled ? 'Cancelled' : ($isRejected ? 'Rejected' 
                 <span><i class="fas fa-truck me-1"></i><?= esc($request->plate_number ?? 'No vehicle') ?></span>
                 <span><i class="fas fa-tag me-1"></i><?= esc($requestType) ?></span>
             </div>
-            <?php if ($canSubmit || $canEdit || $canDelete): ?>
-                <div class="d-flex align-items-center gap-2 mt-2">
+        </div>
+        <div class="col-lg-5 ms-lg-auto tr-detail-header-actions-col">
+            <?php if ($canSubmit || $canEdit || $canDelete || $canSubmitForApproval): ?>
+                <div class="tr-detail-header-actions">
+                    <?php if ($canSubmitForApproval && $inspection !== null): ?>
+                        <button class="btn btn-success btn-sm rounded-pill tr-approve-inspection-btn" type="button" data-bs-toggle="modal" data-bs-target="#submit-inspection-approval-modal" data-submit-approval-url="<?= esc(site_url(ADMIN_AREA . '/tires/inspection-requests/' . rawurlencode((string) $inspection->hash_id) . '/submit-for-approval')) ?>">Approve inspection</button>
+                    <?php endif ?>
                     <?php if ($canSubmit): ?>
-                        <form method="post" action="<?= esc(site_url(ADMIN_AREA . '/tires/my-requests/' . $hash . '/submit')) ?>" onsubmit="return confirm('Submit this tire request for inspection?')">
-                            <?= csrf_field() ?>
-                            <button class="btn btn-primary btn-sm" type="submit"><i class="fas fa-paper-plane me-1"></i> Submit Request</button>
-                        </form>
+                        <button class="btn btn-primary btn-sm" type="button" data-bs-toggle="modal" data-bs-target="#submit-tire-request-modal" data-submit-request-url="<?= esc(site_url(ADMIN_AREA . '/tires/my-requests/' . $hash . '/submit')) ?>"><i class="fas fa-paper-plane me-1"></i> Submit Request</button>
                     <?php elseif ($canEdit): ?>
                         <a class="btn btn-primary btn-sm" href="<?= esc(site_url(ADMIN_AREA . '/tires/my-requests/' . $hash . '/edit')) ?>"><i class="fas fa-pen me-1"></i> Edit Draft</a>
                     <?php endif ?>
@@ -140,14 +142,13 @@ $inspectionBoardStatus = $isCancelled ? 'Cancelled' : ($isRejected ? 'Rejected' 
                 </div>
             <?php endif ?>
         </div>
-        <div class="col-lg-auto ms-lg-auto">
+        <div class="col-12 tr-detail-stepper-cell">
+            <div class="tr-detail-stepper-wrap">
             <?= renderStepper($stepperStatus, 'tire_requests') ?>
+            </div>
         </div>
     </div>
 
-    <?php if ($message = session()->getFlashdata('message')): ?>
-        <div class="erp-hint erp-hint--success tr-detail-flash" role="status"><i class="fas fa-circle-check" aria-hidden="true"></i><span><?= esc($message) ?></span></div>
-    <?php endif ?>
     <?php if ($error = session()->getFlashdata('error')): ?>
         <div class="erp-hint erp-hint--danger tr-detail-flash" role="alert"><i class="fas fa-circle-exclamation" aria-hidden="true"></i><span><?= esc($error) ?></span></div>
     <?php endif ?>
@@ -530,4 +531,28 @@ $inspectionBoardStatus = $isCancelled ? 'Cancelled' : ($isRejected ? 'Rejected' 
         </aside>
     </div>
 </div>
+<?php if ($canSubmit): ?>
+<?= view('App\\Modules\\Tire\\Views\\driver_requests\\_submit_request_modal') ?>
+<?php endif ?>
+<?php if ($canSubmit || $canSubmitForApproval): ?>
+<script>
+<?php if ($canSubmit): ?>
+document.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-submit-request-url]');
+    const form = document.getElementById('submit-tire-request-form');
+    if (button && form) form.action = button.dataset.submitRequestUrl || '';
+});
+<?php endif ?>
+<?php if ($canSubmitForApproval): ?>
+document.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-submit-approval-url]');
+    const form = document.getElementById('submit-inspection-approval-form');
+    if (button && form) form.action = button.dataset.submitApprovalUrl || '';
+});
+<?php endif ?>
+</script>
+<?php endif ?>
+<?php if ($canSubmitForApproval): ?>
+<?= view('App\\Modules\\Tire\\Views\\inspection\\_submit_for_approval_modal') ?>
+<?php endif ?>
 <?php $this->endSection() ?>

@@ -201,6 +201,10 @@ class AuthGroups extends BonfireAuthGroups
             "title" => "Garage & Technical Head",
             "description" => "Reviews submitted tire inspections and records Garage Head decisions."
         ],
+        "tire_inspector" => [
+            "title" => "Tire Inspector",
+            "description" => "Inspects tire requests, records tire condition and measurements, and submits inspection findings to the Garage Head."
+        ],
         "transport_operation_manager" => [
             "title" => "Transport Operations Manager",
             "description" =>
@@ -2496,15 +2500,9 @@ class AuthGroups extends BonfireAuthGroups
             "exits.create",
             "tire.request.inspect",
             "tire.inspection.view",
-            "tire.inspection.create",
-            "tire.inspection.edit",
-            "tire.inspection.submit",
             "inspection_requests.view",
-            "inspection_requests.create",
-            "inspection_requests.submit",
             "tire.inspection.view_inspected",
-            "tire.inspection.submit_for_approval",
-            "tire.inspection.reject"
+            "tire.inspection.submit_for_approval"
         ],
         "maintenance_officer" => [
             "admin.access",
@@ -2649,6 +2647,18 @@ class AuthGroups extends BonfireAuthGroups
             "tire.inspection.view_inspected",
             "tire.inspection.submit_for_approval",
             "tire.inspection.reject"
+        ],
+        "tire_inspector" => [
+            "admin.access",
+            "me.security",
+            "tire.request.inspect",
+            "tire.inspection.view",
+            "tire.inspection.create",
+            "tire.inspection.edit",
+            "tire.inspection.submit",
+            "inspection_requests.view",
+            "inspection_requests.create",
+            "inspection_requests.submit"
         ],
         "general_management" => [
             "admin.access",
