@@ -1,8 +1,10 @@
 /**
  * TEKHAF ERP — Reports module engine (reports.js)
- * - Google Charts loaded once (corechart only, no Material charts)
- * - Each chart is drawn only when visible, and only when its width changed
- * - No MutationObserver, no polling, no self-triggered redraws
+ * - Google Charts loaded once with ['corechart', 'bar', 'line']
+ * - Material charts for Line, Horizontal Bar, and Stacked Column (with Classic fallback)
+ * - Classic PieChart for Donut/Pie (no Material pie exists)
+ * - Each chart is drawn only when visible and width changed
+ * - No MutationObserver, no polling, no self-triggered redraw loops
  */
 (function (window, document, $) {
     'use strict';
@@ -37,14 +39,14 @@
             return this.chartColors[(index || 0) % this.chartColors.length];
         },
 
-        // Load Google Charts exactly once using corechart package
+        // Load Google Charts exactly once with corechart, bar, and line packages
         initGoogleCharts: function () {
             if (typeof google === 'undefined' || !google.charts) {
                 console.error('[ReportManager] Google Charts loader not available');
                 return;
             }
             google.charts.load('current', {
-                packages: ['corechart'],
+                packages: ['corechart', 'bar', 'line'],
                 language: document.documentElement.lang || 'en'
             });
             google.charts.setOnLoadCallback(() => {
@@ -156,10 +158,17 @@
             return (container && container.clientHeight > 50) ? container.clientHeight : DEFAULT_HEIGHT;
         },
 
+        chartWidth: function (container) {
+            return (container && container.offsetWidth > 0) ? container.offsetWidth : 400;
+        },
+
         // =====================================================================
-        // Renderers (corechart only, animation: { startup: false })
+        // Renderers: Material with Classic Fallback
         // =====================================================================
 
+        /**
+         * Horizontal Bar Chart (Material google.charts.Bar with Classic fallback)
+         */
         renderHorizontalBar: function (containerId, rawData, labelKey, valueKey, seriesLabel, colorIndex) {
             this.registerChart(containerId, () => {
                 const container = document.getElementById(containerId);
@@ -174,18 +183,51 @@
                 dt.addColumn('number', seriesLabel || 'Count');
                 sorted.forEach((it) => dt.addRow([(it[labelKey] || '').toString(), parseFloat(it[valueKey]) || 0]));
 
-                new google.visualization.BarChart(container).draw(dt, {
-                    height: this.chartHeight(container),
-                    legend: { position: 'none' },
-                    colors: [this.getChartColor(colorIndex)],
-                    chartArea: { left: 140, top: 10, width: '70%', height: '80%' },
-                    hAxis: { minValue: 0, textStyle: { fontSize: 11 }, gridlines: { color: '#f1f5f9' } },
-                    vAxis: { textStyle: { fontSize: 12 } },
-                    animation: { startup: false }
-                });
+                const h = this.chartHeight(container);
+                const w = this.chartWidth(container);
+                const primaryColor = this.getChartColor(colorIndex);
+
+                try {
+                    if (google.charts && google.charts.Bar) {
+                        const materialOptions = {
+                            bars: 'horizontal',
+                            height: h,
+                            width: w,
+                            legend: { position: 'none' },
+                            colors: [primaryColor],
+                            bar: { groupWidth: '70%' },
+                            axes: {
+                                x: { 0: { side: 'bottom', label: '' } }
+                            }
+                        };
+                        const chart = new google.charts.Bar(container);
+                        chart.draw(dt, google.charts.Bar.convertOptions(materialOptions));
+                        return;
+                    }
+                    throw new Error('google.charts.Bar is not available');
+                } catch (e) {
+                    console.error('[ReportManager] Material Bar failed for ' + containerId + ', falling back to Classic:', e);
+                    try {
+                        new google.visualization.BarChart(container).draw(dt, {
+                            height: h,
+                            width: w,
+                            legend: { position: 'none' },
+                            colors: [primaryColor],
+                            chartArea: { left: 140, top: 10, width: '70%', height: '80%' },
+                            hAxis: { minValue: 0, textStyle: { fontSize: 11 }, gridlines: { color: '#f1f5f9' } },
+                            vAxis: { textStyle: { fontSize: 12 } },
+                            animation: { startup: false }
+                        });
+                    } catch (classicErr) {
+                        console.error('[ReportManager] Classic BarChart fallback also failed for ' + containerId + ':', classicErr);
+                    }
+                }
             });
         },
 
+        /**
+         * Donut Chart (Classic corechart PieChart - no Material Pie exists)
+         */
         renderDonutChart: function (containerId, rawData, labelKey, valueKey, topN) {
             topN = topN || 7;
             this.registerChart(containerId, () => {
@@ -221,6 +263,9 @@
             });
         },
 
+        /**
+         * Stacked Column Chart (Material google.charts.Bar with isStacked: true & Classic fallback)
+         */
         renderStackedColumnChart: function (containerId, rawData) {
             this.registerChart(containerId, () => {
                 const container = document.getElementById(containerId);
@@ -248,20 +293,48 @@
                     dt.addRow(r);
                 });
 
-                new google.visualization.ColumnChart(container).draw(dt, {
-                    height: this.chartHeight(container),
-                    isStacked: true,
-                    colors: this.chartColors,
-                    chartArea: { width: '85%', height: '70%' },
-                    legend: { position: 'top', maxLines: 2, textStyle: { fontSize: 11 } },
-                    hAxis: { textStyle: { fontSize: 11 } },
-                    vAxis: { minValue: 0, textStyle: { fontSize: 11 }, gridlines: { color: '#f1f5f9' } },
-                    animation: { startup: false }
-                });
+                const h = this.chartHeight(container);
+                const w = this.chartWidth(container);
+
+                try {
+                    if (google.charts && google.charts.Bar) {
+                        const materialOptions = {
+                            isStacked: true,
+                            bars: 'vertical',
+                            height: h,
+                            width: w,
+                            legend: { position: 'top', maxLines: 2 },
+                            colors: this.chartColors
+                        };
+                        const chart = new google.charts.Bar(container);
+                        chart.draw(dt, google.charts.Bar.convertOptions(materialOptions));
+                        return;
+                    }
+                    throw new Error('google.charts.Bar is not available');
+                } catch (e) {
+                    console.error('[ReportManager] Material Stacked Bar failed for ' + containerId + ', falling back to Classic:', e);
+                    try {
+                        new google.visualization.ColumnChart(container).draw(dt, {
+                            height: h,
+                            width: w,
+                            isStacked: true,
+                            colors: this.chartColors,
+                            chartArea: { width: '85%', height: '70%' },
+                            legend: { position: 'top', maxLines: 2, textStyle: { fontSize: 11 } },
+                            hAxis: { textStyle: { fontSize: 11 } },
+                            vAxis: { minValue: 0, textStyle: { fontSize: 11 }, gridlines: { color: '#f1f5f9' } },
+                            animation: { startup: false }
+                        });
+                    } catch (classicErr) {
+                        console.error('[ReportManager] Classic ColumnChart fallback also failed for ' + containerId + ':', classicErr);
+                    }
+                }
             });
         },
 
-        // corechart LineChart with real Date objects and proper time axis
+        /**
+         * Line Trend Chart (Material google.charts.Line with Classic fallback)
+         */
         renderLineTrendChart: function (containerId, rawDataJson, title, subtitle) {
             this.registerChart(containerId, () => {
                 const container = document.getElementById(containerId);
@@ -295,17 +368,45 @@
                     dt.addRow([x, parseFloat(arr[i][1]) || 0]);
                 }
 
-                new google.visualization.LineChart(container).draw(dt, {
-                    height: this.chartHeight(container),
-                    legend: { position: 'none' },
-                    colors: [this.getChartColor(0)],
-                    lineWidth: 2,
-                    pointSize: 3,
-                    chartArea: { left: 70, top: 20, width: '88%', height: '70%' },
-                    hAxis: { textStyle: { fontSize: 11 }, format: 'yyyy-MM-dd' },
-                    vAxis: { minValue: 0, format: 'short', textStyle: { fontSize: 11 }, gridlines: { color: '#f1f5f9' } },
-                    animation: { startup: false }
-                });
+                const h = this.chartHeight(container);
+                const w = this.chartWidth(container);
+                const primaryColor = this.getChartColor(0);
+
+                try {
+                    if (google.charts && google.charts.Line) {
+                        const materialOptions = {
+                            height: h,
+                            width: w,
+                            legend: { position: 'none' },
+                            colors: [primaryColor],
+                            vAxis: {
+                                format: 'short'
+                            }
+                        };
+                        const chart = new google.charts.Line(container);
+                        chart.draw(dt, google.charts.Line.convertOptions(materialOptions));
+                        return;
+                    }
+                    throw new Error('google.charts.Line is not available');
+                } catch (e) {
+                    console.error('[ReportManager] Material Line failed for ' + containerId + ', falling back to Classic:', e);
+                    try {
+                        new google.visualization.LineChart(container).draw(dt, {
+                            height: h,
+                            width: w,
+                            legend: { position: 'none' },
+                            colors: [primaryColor],
+                            lineWidth: 2,
+                            pointSize: 3,
+                            chartArea: { left: 70, top: 20, width: '88%', height: '70%' },
+                            hAxis: { textStyle: { fontSize: 11 }, format: 'yyyy-MM-dd' },
+                            vAxis: { minValue: 0, format: 'short', textStyle: { fontSize: 11 }, gridlines: { color: '#f1f5f9' } },
+                            animation: { startup: false }
+                        });
+                    } catch (classicErr) {
+                        console.error('[ReportManager] Classic LineChart fallback also failed for ' + containerId + ':', classicErr);
+                    }
+                }
             });
         },
 
