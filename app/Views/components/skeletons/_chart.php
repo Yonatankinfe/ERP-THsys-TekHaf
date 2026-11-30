@@ -60,7 +60,18 @@ $barHeights = [45, 75, 60, 90, 55, 80, 65, 40];
                         <div class="erp-skeleton-chart__donut-hole"></div>
                     </div>
                 </div>
-            <?php else: ?>
+            <?php elseif ($type === 'line'): ?>
+                 <div class="erp-skeleton-chart__canvas erp-skeleton-chart__canvas--line"
+                        style="height: <?= esc($height, 'css') ?>;">
+                        <svg class="erp-skeleton-chart__line-svg"
+                             viewBox="0 0 1000 260"
+                             preserveAspectRatio="none"
+                             aria-hidden="true">
+                            <polyline class="erp-skeleton-chart__line erp-skeleton__shimmer"
+                                      points="0,210 125,150 250,175 375,110 500,140 625,70 750,120 875,50 1000,95" />
+                        </svg>
+                </div>
+            <?php else: ?>                
                 <div class="erp-skeleton-chart__canvas" style="min-height: <?= esc($height, 'css') ?>;">
                     <div class="erp-skeleton-chart__bars" style="height: <?= esc($height, 'css') ?>;">
                         <?php foreach ($barHeights as $h): ?>

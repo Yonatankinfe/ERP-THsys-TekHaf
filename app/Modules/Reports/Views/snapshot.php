@@ -1,620 +1,583 @@
 <?php $this->extend('master'); ?>
 
+<?php $this->section('styles'); ?>
+<link rel="stylesheet" href="<?= base_url('assets/erp/css/erp-tokens.css') ?>">
+<link rel="stylesheet" href="<?= base_url('assets/erp/css/erp-components.css') ?>">
+<link rel="stylesheet" href="<?= base_url('assets/module/reports/css/reports.css') ?>">
+<?php $this->endSection(); ?>
+
 <?php $this->section('main'); ?>
 
-<?php $this->section('scripts') ?>
-<script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
-<?php $this->endSection() ?>
+<div class="reports-page">
 
+<!-- Page Header & Action Bar -->
 <x-page-head>
-<div class="row">
-<div class="col">
-<h2><?= lang('Reports.reportTitle') ?></h2>
-</div>
+    <div class="d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between gap-3 erp-page-header">
+        <div>
+            <h2 class="erp-page-header__title"><?= lang('Reports.reportTitle') ?></h2>
+            <div class="erp-page-header__meta">
+                <span><?= lang('Reports.lastUpdated') ?>: <?= date('M j, Y H:i') ?></span>
+                <span class="mx-1">•</span>
+                <span><?= lang('Reports.periodPast90Days') ?></span>
+                <span class="mx-1">•</span>
+                <span><?= esc($currency ?? 'ETB') ?></span>
+            </div>
+        </div>
 
-</div>
+        <div class="erp-page-header__actions">
+            <button type="button"
+                    class="btn btn-sm btn-outline-secondary"
+                    onclick="window.location.reload();"
+                    title="<?= lang('Reports.refresh') ?>">
+                <i class="fas fa-rotate-right fa-xs me-1" aria-hidden="true"></i>
+                <span><?= lang('Reports.refresh') ?></span>
+            </button>
+            <button type="button"
+                    class="btn btn-sm btn-outline-secondary"
+                    onclick="window.print();"
+                    title="<?= lang('Reports.print') ?>">
+                <i class="fas fa-print fa-xs me-1" aria-hidden="true"></i>
+                <span><?= lang('Reports.print') ?></span>
+            </button>
+        </div>
+    </div>
 </x-page-head>
 
+<!-- =========================================================================
+     Section 1: Executive KPI Metrics & Trend Analytics (Proformas | Sales)
+     ========================================================================= -->
+<div class="reports-section-mb">
+    <!-- Primary Document Tabs -->
+    <ul class="nav erp-tabs mb-3" id="reportTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active"
+                    id="proforma-tab"
+                    data-bs-toggle="tab"
+                    data-bs-target="#proforma"
+                    type="button"
+                    role="tab"
+                    aria-controls="proforma"
+                    aria-selected="true"
+                    hx-get="<?= esc($adminLink) . 'proformasnapshot' ?>"
+                    hx-trigger="load"
+                    hx-target="#proforma"
+                    hx-swap="innerHTML"
+                    hx-indicator="#financialTabsLoading">
+                <span><?= lang('FinancialDocuments.quoteName') ?></span>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link"
+                    id="sales-tab"
+                    data-bs-toggle="tab"
+                    data-bs-target="#sales"
+                    type="button"
+                    role="tab"
+                    aria-controls="sales"
+                    aria-selected="false"
+                    hx-get="<?= esc($adminLink) . 'salessnapshot' ?>"
+                    hx-trigger="click once"
+                    hx-target="#sales"
+                    hx-swap="innerHTML"
+                    hx-indicator="#financialTabsLoading">
+                <span><?= lang('FinancialDocuments.salesInvoiceTitle') ?></span>
+            </button>
+        </li>
+    </ul>
 
+    <!-- Tab Content Wrapper with HTMX Skeletons -->
+    <div class="erp-card mb-4">
+        <div class="erp-card__body">
+            <div id="financialTabsLoading" class="reports-htmx-indicator mb-2">
+                <div class="progress" style="height: 2px;">
+                    <div class="progress-bar progress-bar-striped progress-bar-animated bg-primary w-100"></div>
+                </div>
+            </div>
 
- <!-- Tabs -->
-<ul class="nav nav-tabs nav-fill" id="reportTabs" role="tablist" style="margin-bottom: -2px;">
-    <li class="nav-item" role="presentation">
-        <button class="nav-link active" id="proforma-tab" data-bs-toggle="tab" data-bs-target="#proforma" type="button" role="tab" aria-controls="proforma" aria-selected="true"
-                hx-get="<?= $adminLink . 'proformasnapshot' ?>" hx-trigger="load" hx-target="#proforma" hx-swap="innerHTML">
-            <?= lang('FinancialDocuments.quoteName') ?>
-        </button>
-    </li>
-    <li class="nav-item" role="presentation">
-        <button class="nav-link" id="sales-tab" data-bs-toggle="tab" data-bs-target="#sales" type="button" role="tab" aria-controls="sales" aria-selected="false"
-                hx-get="<?= $adminLink . 'salessnapshot' ?>" hx-trigger="click once" hx-target="#sales" hx-swap="innerHTML">
-            <?= lang('FinancialDocuments.salesInvoiceTitle') ?>
-        </button>
-    </li>
-   
-</ul>
+            <div class="tab-content" id="reportTabsContent">
+                <!-- Proformas Tab Pane -->
+                <div class="tab-pane fade show active" id="proforma" role="tabpanel" aria-labelledby="proforma-tab">
+                    <?= view('App\Views\components\skeletons\_kpi', ['count' => 4, 'columns' => 4]) ?>
+                    <div class="mt-3">
+                        <?= view('App\Views\components\skeletons\_chart', [
+                            'type'      => 'line',
+                            'height'    => '300px',
+                            'hasHeader' => true,
+                            'hasLegend' => false,
+                            'label'     => lang('Reports.loading'),
+                        ]) ?>
+                    </div>
+                </div>
 
-
-<div class="bg-white p-2 p-sm-4 mb-5 border rounded-3 shadow-sm">
-    <!-- Tab Content -->
-    <div class="tab-content mt-4" id="reportTabsContent">
-        <div class="tab-pane fade show active" id="proforma" role="tabpanel" aria-labelledby="proforma-tab">
-            <div class="tab-pane-loading"><?= lang('Reports.loading') ?></div>
+                <!-- Sales Invoices Tab Pane -->
+                <div class="tab-pane fade" id="sales" role="tabpanel" aria-labelledby="sales-tab">
+                    <?= view('App\Views\components\skeletons\_kpi', ['count' => 4, 'columns' => 4]) ?>
+                    <div class="mt-3">
+                        <?= view('App\Views\components\skeletons\_chart', [
+                            'type'      => 'line',
+                            'height'    => '300px',
+                            'hasHeader' => true,
+                            'hasLegend' => false,
+                            'label'     => lang('Reports.loading'),
+                        ]) ?>
+                    </div>
+                </div>
+            </div>
         </div>
-        <div class="tab-pane fade" id="sales" role="tabpanel" aria-labelledby="sales-tab">
-            <div class="tab-pane-loading"><?= lang('Reports.loading') ?></div>
-        </div>
-     
     </div>
 </div>
 
-<div class="row">
-
-
-<div class="col-md-6">
-
-<x-admin-box>
-<h5><i class="fas fa-chart-pie fa-fw mr-1"></i> <?= lang('Reports.customer_lead_by_regions') ?></h5>
-<div class="d-md-flex">
-<div class="p-1 flex-fill" style="overflow: hidden">              
-<div id="lead_customers_by_regions_donut_chart" style="min-height: 450px; width: 100%;"></div>                        
-</div>
-</div>
-
-</x-admin-box>
-
-</div>
-
-<div class="col-md-6">
-<x-admin-box>
-<h5><i class="fas fa-chart-column fa-fw mr-1"></i> <?= lang('Reports.customer_lead_by_regions') ?></h5>
-<div class="d-md-flex">
-<div class="p-1 flex-fill" style="overflow: hidden">              
-<div id="lead_customers_by_regions_column_chart" style="min-height: 450px; width: 100%;"></div>                        
-</div>
-</div>
-</x-admin-box>
-
-</div>
-
-
-
-<div class="col-md-6">
-<x-admin-box>
-<h5><i class="fas fa-chart-column fa-fw mr-1"></i> <?= lang('Reports.top_customer_lead_interests_by_tractors') ?></h5>
-<div id="top_customer_lead_interest_by_tractors_div" style="width: 100%; height: 450px;"></div>
-</x-admin-box>
-</div>
-
-<div class="col-md-6">
-<x-admin-box>
-<h5><i class="fas fa-chart-column fa-fw mr-1"></i> <?= lang('Reports.top_customer_lead_interests_by_implements') ?></h5>
-<div id="top_customer_lead_interest_by_implements_div" style="width: 100%; height: 450px;"></div>
-</x-admin-box>
-</div>
-
-
-<div class="col-12 col-md-6">
-    <x-admin-box>
-<h5><i class="fas fa-chart-pie fa-fw mr-1"></i> <?= lang('Reports.top_customer_lead_interests_by_tractors') ?></h5>
-<div class="d-md-flex">
-<div class="p-1 flex-fill" style="overflow: hidden">              
-<div id="top_customer_lead_interest_by_tractors_donut_chart" style="min-height: 450px; width: 100%;"></div>                        
-</div>
-</div>
-</x-admin-box>
-</div>
-
-<!--  -->
-<div class="col-12 col-md-6">
-    <x-admin-box>
-<h5><i class="fas fa-chart-pie fa-fw mr-1"></i> <?= lang('Reports.top_customer_lead_interests_by_implements') ?></h5>
-<div class="d-md-flex">
-<div class="p-1 flex-fill" style="overflow: hidden">              
-<div id="top_customer_lead_interest_by_implements_donut_chart" style="min-height: 450px; width: 100%;"></div>                        
-</div>
-</div>
-</x-admin-box>
-</div>
-
-<div class="col-12 col-md-6">
-<x-admin-box>
-<h5><i class="fas fa-chart-pie fa-fw mr-1"></i> <?= lang('Reports.customer_lead_by_sales_agent') ?></h5>
-<div id="clients_by_sales_agent_div" style="width: 100%; min-height: 450px; "></div>                        
-</x-admin-box>
-</div>
-
-<div class="col-12 col-md-6">
-<x-admin-box>
-
-<h5><i class="fas fa-chart-column fa-fw mr-1"></i> <?= lang('Reports.customer_status_follow_up_by_sales_agent') ?> <small class="text-secondary">(<?= lang('Reports.labelPast3Months') ?>)</small></h5>    
-<div id="customer_status_follow_up_by_sales_agent_stacked_column_chart" style="width: 100%; height: 450px;"></div>
-</x-admin-box>
-</div> 
-
-
-
-<div class="col-md-6">
-
-<x-admin-box>
-<h5><i class="fas fa-table fa-fw mr-1"></i> <?= lang('Reports.customer_lead_by_regions') ?></h5>
+<!-- =========================================================================
+     Section 2: Customer Leads & Pipeline Intelligence
+     ========================================================================= -->
+<?php
+// Pre-render tables for the Chart/Table toggle components
+ob_start(); ?>
 <div class="table-responsive">
-<table class="table table-hover">
-    <thead class="table-light">
-        <tr>
-            <th><?= lang('Regions.regionTitle') ?></th>
-            <th><?= lang('Reports.number_of_customers') ?></th>
-        </tr>
-    </thead>
-    <tbody>
-        <?php foreach ($clientsByRegion as $row): ?>
+    <table class="table erp-table table-hover align-middle mb-0">
+        <thead>
             <tr>
-                <td><?= esc(standardize_name($row['region_name'])) ?></td>
-                <td><?= esc($row['client_count']) ?></td>
+                <th><?= lang('Regions.regionTitle') ?></th>
+                <th class="text-end"><?= lang('Reports.number_of_customers') ?></th>
             </tr>
-        <?php endforeach; ?>
-    </tbody>
-</table>
+        </thead>
+        <tbody>
+            <?php foreach ($clientsByRegion as $r): ?>
+                <tr>
+                    <td><?= esc(standardize_name($r['region_name'] ?? '')) ?></td>
+                    <td class="text-end erp-tabular-nums"><?= esc($r['client_count'] ?? 0) ?></td>
+                </tr>
+            <?php endforeach; ?>
+        </tbody>
+    </table>
 </div>
-</x-admin-box>
+<?php $regionsTableHtml = ob_get_clean();
 
-</div>
-
-
-<div class="col-md-6">
-
-<x-admin-box>
-<h5><i class="fas fa-table fa-fw mr-1"></i> <?= lang('Reports.customer_lead_by_sales_agent') ?></h5>
+ob_start(); ?>
 <div class="table-responsive">
-<table class="table table-hover">
-    <thead class="table-light">
-        <tr>
-            <th><?= lang('Reports.sales_agent') ?></th>
-            <th><?= lang('Reports.number_of_customers') ?></th>
-        </tr>
-    </thead>
-    <tbody>
-        <?php foreach ($clientsBySalesAgent as $agent): ?>
+    <table class="table erp-table table-hover align-middle mb-0">
+        <thead>
             <tr>
-                <td><?= esc(standardize_name($agent['agent_full_name'])) ?></td>
-                <td><?= esc($agent['client_count']) ?></td>
+                <th><?= lang('Reports.sales_agent') ?></th>
+                <th class="text-end"><?= lang('Reports.number_of_customers') ?></th>
             </tr>
-        <?php endforeach; ?>
-    </tbody>
-</table>
+        </thead>
+        <tbody>
+            <?php foreach ($clientsBySalesAgent as $agent): ?>
+                <tr>
+                    <td><?= esc(standardize_name($agent['agent_full_name'] ?? '')) ?></td>
+                    <td class="text-end erp-tabular-nums"><?= esc($agent['client_count'] ?? 0) ?></td>
+                </tr>
+            <?php endforeach; ?>
+        </tbody>
+    </table>
 </div>
-</x-admin-box>
+<?php $agentsTableHtml = ob_get_clean();
 
+ob_start(); ?>
+<div class="table-responsive">
+    <table class="table erp-table table-hover align-middle mb-0">
+        <thead>
+            <tr>
+                <th><?= lang('Items.labelItemName') ?></th>
+                <th class="text-end"><?= lang('Reports.interests') ?></th>
+            </tr>
+        </thead>
+        <tbody>
+            <?php foreach ($topItemsInterestByTractors as $item): ?>
+                <tr>
+                    <td><?= esc(standardize_name($item['item_name'] ?? '')) ?></td>
+                    <td class="text-end erp-tabular-nums"><?= esc($item['count_interest'] ?? 0) ?></td>
+                </tr>
+            <?php endforeach; ?>
+        </tbody>
+    </table>
+</div>
+<?php $tractorsTableHtml = ob_get_clean();
+
+ob_start(); ?>
+<div class="table-responsive">
+    <table class="table erp-table table-hover align-middle mb-0">
+        <thead>
+            <tr>
+                <th><?= lang('Items.labelItemName') ?></th>
+                <th class="text-end"><?= lang('Reports.interests') ?></th>
+            </tr>
+        </thead>
+        <tbody>
+            <?php foreach ($topItemsInterestByImplements as $item): ?>
+                <tr>
+                    <td><?= esc(standardize_name($item['item_name'] ?? '')) ?></td>
+                    <td class="text-end erp-tabular-nums"><?= esc($item['count_interest'] ?? 0) ?></td>
+                </tr>
+            <?php endforeach; ?>
+        </tbody>
+    </table>
+</div>
+<?php $implementsTableHtml = ob_get_clean();
+?>
+
+<div class="reports-section-mb" x-data="{ leadTab: 'overview' }" x-init="$watch('leadTab', () => $nextTick(() => window.dispatchEvent(new CustomEvent('reports:redraw'))))">
+    <div class="d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-2 mb-3">
+        <div>
+            <h4 class="erp-card__title fs-6"><?= lang('Reports.customerLeadsPipeline') ?></h4>
+            <div class="erp-card__subtitle"><?= lang('Reports.customer_lead_item_interests') ?></div>
+        </div>
+
+        <!-- Segmented Section Pills -->
+        <nav class="erp-segmented" role="tablist" aria-label="<?= lang('Reports.customerLeadsPipeline') ?>">
+            <button type="button"
+                    class="nav-link"
+                    :class="leadTab === 'overview' ? 'active' : ''"
+                    @click="leadTab = 'overview'"
+                    role="tab">
+                <?= lang('Reports.overview') ?>
+            </button>
+            <button type="button"
+                    class="nav-link"
+                    :class="leadTab === 'by_region' ? 'active' : ''"
+                    @click="leadTab = 'by_region'"
+                    role="tab">
+                <?= lang('Reports.byRegion') ?>
+            </button>
+            <button type="button"
+                    class="nav-link"
+                    :class="leadTab === 'by_agent' ? 'active' : ''"
+                    @click="leadTab = 'by_agent'"
+                    role="tab">
+                <?= lang('Reports.bySalesAgent') ?>
+            </button>
+            <button type="button"
+                    class="nav-link"
+                    :class="leadTab === 'interests' ? 'active' : ''"
+                    @click="leadTab = 'interests'"
+                    role="tab">
+                <?= lang('Reports.equipmentInterests') ?>
+            </button>
+        </nav>
+    </div>
+
+    <!-- Overview View Grid -->
+    <div x-show="leadTab === 'overview'">
+        <div class="row g-3">
+            <!-- Region Distribution (Horizontal Bar with Table Toggle) -->
+            <div class="col-12 col-lg-6">
+                <?= view('App\Modules\Reports\Views\partials\_chart_card', [
+                    'chartId'      => 'chart_leads_by_region_overview',
+                    'title'        => lang('Reports.customer_lead_by_regions'),
+                    'subtitle'     => lang('Reports.customers') . ' ' . lang('Reports.byAdministrativeTerritory'),
+                    'heightClass'  => 'erp-chart-h-md',
+                    'hasToggle'    => true,
+                    'tableContent' => $regionsTableHtml,
+                    'isEmpty'      => empty($clientsByRegion),
+                ]) ?>
+            </div>
+
+            <!-- Sales Agent Distribution (Horizontal Bar with Table Toggle) -->
+            <div class="col-12 col-lg-6">
+                <?= view('App\Modules\Reports\Views\partials\_chart_card', [
+                    'chartId'      => 'chart_leads_by_agent_overview',
+                    'title'        => lang('Reports.customer_lead_by_sales_agent'),
+                    'subtitle'     => lang('Reports.assignedLeadsPerRep'),
+                    'heightClass'  => 'erp-chart-h-md',
+                    'hasToggle'    => true,
+                    'tableContent' => $agentsTableHtml,
+                    'isEmpty'      => empty($clientsBySalesAgent),
+                ]) ?>
+            </div>
+
+            <!-- Top Tractors Interests -->
+            <div class="col-12 col-lg-6">
+                <?= view('App\Modules\Reports\Views\partials\_chart_card', [
+                    'chartId'      => 'chart_top_tractors_overview',
+                    'title'        => lang('Reports.top_customer_lead_interests_by_tractors'),
+                    'subtitle'     => lang('Reports.expressedDemandTractor'),
+                    'heightClass'  => 'erp-chart-h-sm',
+                    'hasToggle'    => true,
+                    'tableContent' => $tractorsTableHtml,
+                    'isEmpty'      => empty($topItemsInterestByTractors),
+                ]) ?>
+            </div>
+
+            <!-- Top Implements Interests -->
+            <div class="col-12 col-lg-6">
+                <?= view('App\Modules\Reports\Views\partials\_chart_card', [
+                    'chartId'      => 'chart_top_implements_overview',
+                    'title'        => lang('Reports.top_customer_lead_interests_by_implements'),
+                    'subtitle'     => lang('Reports.expressedDemandImplement'),
+                    'heightClass'  => 'erp-chart-h-sm',
+                    'hasToggle'    => true,
+                    'tableContent' => $implementsTableHtml,
+                    'isEmpty'      => empty($topItemsInterestByImplements),
+                ]) ?>
+            </div>
+
+            <!-- Monthly Follow-up Stacked Activity -->
+            <div class="col-12">
+                <?= view('App\Modules\Reports\Views\partials\_chart_card', [
+                    'chartId'     => 'chart_agent_followups_overview',
+                    'title'       => lang('Reports.customer_status_follow_up_by_sales_agent'),
+                    'subtitle'    => lang('Reports.labelPast3Months') . ' • ' . lang('Reports.teamStatusVelocity'),
+                    'heightClass' => 'erp-chart-h-md',
+                    'isEmpty'     => empty($statusFollowUpVsSalesAgentStackedColumnChart),
+                ]) ?>
+            </div>
+        </div>
+    </div>
+
+    <!-- By Region View -->
+    <div x-show="leadTab === 'by_region'" x-cloak>
+        <div class="row g-3">
+            <div class="col-12 col-lg-8">
+                <?= view('App\Modules\Reports\Views\partials\_chart_card', [
+                    'chartId'      => 'chart_leads_by_region_bar_tab',
+                    'title'        => lang('Reports.customer_lead_by_regions') . ' ' . lang('Reports.ranking'),
+                    'subtitle'     => lang('Reports.descendingClientCountTerritory'),
+                    'heightClass'  => 'erp-chart-h-lg',
+                    'hasToggle'    => true,
+                    'tableContent' => $regionsTableHtml,
+                    'isEmpty'      => empty($clientsByRegion),
+                ]) ?>
+            </div>
+            <div class="col-12 col-lg-4">
+                <?= view('App\Modules\Reports\Views\partials\_chart_card', [
+                    'chartId'     => 'chart_leads_by_region_donut_tab',
+                    'title'       => lang('Reports.territoryShare'),
+                    'subtitle'    => lang('Reports.topRegionsOtherShare'),
+                    'heightClass' => 'erp-chart-h-lg',
+                    'isEmpty'     => empty($clientsByRegion),
+                ]) ?>
+            </div>
+        </div>
+    </div>
+
+    <!-- By Sales Agent View -->
+    <div x-show="leadTab === 'by_agent'" x-cloak>
+        <div class="row g-3">
+            <div class="col-12 col-lg-8">
+                <?= view('App\Modules\Reports\Views\partials\_chart_card', [
+                    'chartId'      => 'chart_leads_by_agent_bar_tab',
+                    'title'        => lang('Reports.customer_lead_by_sales_agent') . ' ' . lang('Reports.clientVolume'),
+                    'subtitle'     => lang('Reports.activeAccountsPerMember'),
+                    'heightClass'  => 'erp-chart-h-lg',
+                    'hasToggle'    => true,
+                    'tableContent' => $agentsTableHtml,
+                    'isEmpty'      => empty($clientsBySalesAgent),
+                ]) ?>
+            </div>
+            <div class="col-12 col-lg-4">
+                <?= view('App\Modules\Reports\Views\partials\_chart_card', [
+                    'chartId'     => 'chart_leads_by_agent_donut_tab',
+                    'title'       => lang('Reports.portfolioShare'),
+                    'subtitle'    => lang('Reports.topAgentsOtherShare'),
+                    'heightClass' => 'erp-chart-h-lg',
+                    'isEmpty'     => empty($clientsBySalesAgent),
+                ]) ?>
+            </div>
+        </div>
+    </div>
+
+    <!-- Equipment Interests View -->
+    <div x-show="leadTab === 'interests'" x-cloak>
+        <div class="row g-3">
+            <div class="col-12 col-lg-6">
+                <?= view('App\Modules\Reports\Views\partials\_chart_card', [
+                    'chartId'      => 'chart_top_tractors_tab',
+                    'title'        => lang('Reports.top_customer_lead_interests_by_tractors'),
+                    'subtitle'     => lang('Reports.tractorModelsDemand'),
+                    'heightClass'  => 'erp-chart-h-lg',
+                    'hasToggle'    => true,
+                    'tableContent' => $tractorsTableHtml,
+                    'isEmpty'      => empty($topItemsInterestByTractors),
+                ]) ?>
+            </div>
+            <div class="col-12 col-lg-6">
+                <?= view('App\Modules\Reports\Views\partials\_chart_card', [
+                    'chartId'      => 'chart_top_implements_tab',
+                    'title'        => lang('Reports.top_customer_lead_interests_by_implements'),
+                    'subtitle'     => lang('Reports.implementCategoriesDemand'),
+                    'heightClass'  => 'erp-chart-h-lg',
+                    'hasToggle'    => true,
+                    'tableContent' => $implementsTableHtml,
+                    'isEmpty'      => empty($topItemsInterestByImplements),
+                ]) ?>
+            </div>
+        </div>
+    </div>
 </div>
 
-<div class="col-md-12">
-  <x-admin-box>
-    <h5><i class="fas fa-table fa-fw mr-1"></i> <?= lang('Reports.customer_lead_item_interests') ?></h5>
-
-
-    <div class="table-responsive">
-<table data-order='[[ 0, "asc" ]]' id="customerInterestsDatatable" class="table table-sm table-hover" width="100%" style="width:100%;"></table>
+<!-- =========================================================================
+     Section 3: Detailed Customer Lead Item Interests (DataTables 2)
+     ========================================================================= -->
+<div class="erp-card mb-4">
+    <div class="erp-card__header">
+        <div>
+            <h5 class="erp-card__title"><?= lang('Reports.customer_lead_item_interests') ?></h5>
+            <div class="erp-card__subtitle"><?= lang('Reports.registrySubtitle') ?></div>
+        </div>
+    </div>
+    <div class="erp-card__body">
+        <div class="table-responsive">
+            <table id="customerInterestsDatatable" class="table erp-table table-hover align-middle w-100">
+                <thead>
+                    <tr>
+                        <th><?= lang('Clients.labelClientNameOrPerson') ?></th>
+                        <th><?= lang('Clients.phone') ?></th>
+                        <th><?= lang('Items.labelItemName') ?></th>
+                        <th class="text-end"><?= lang('Items.itemQuantity') ?></th>
+                        <th><?= lang('Clients.labelCustomerInterestLevel') ?></th>
+                        <th><?= lang('Regions.regionName') ?></th>
+                        <th class="text-center"><?= lang('Items.labelAction') ?></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- Populated dynamically via DataTables 2 client-side array -->
+                </tbody>
+            </table>
+        </div>
+    </div>
 </div>
 
-  </x-admin-box>
-
 </div>
-
-</div>    
 
 <?php $this->endSection(); ?>
 
-
-<?php $this->section('scripts') ?>
-
+<!-- =========================================================================
+     Section: Scripts
+     ========================================================================= -->
+<?php $this->section('scripts'); ?>
+<script src="https://www.gstatic.com/charts/loader.js"></script>
+<script src="<?= base_url('assets/module/reports/js/reports.js') ?>"></script>
 
 <script>
-      google.charts.load('current', {'packages':['bar']});
-      google.charts.setOnLoadCallback(drawStuff);
-
-      function drawStuff() {
-        var data = new google.visualization.arrayToDataTable([
-          ['Regions', 'CUSTOMERS'],
-          <?php foreach ($clientsByRegion as $r) {
-              echo "['" .
-                  esc(mb_strtoupper($r['region_name'])) .
-                  "', " .
-                  esc($r['client_count']) .
-                  '],';
-          } ?>
-      
-        ]);
-
-        var options = {
-          title: '<?= lang('Reports.customer_lead_by_regions') ?>',
-          width: 'auto',
-          legend: { position: 'none' },
-          series: {
-                    0: { color: '#3366CC' } // Google Blue (#3366CC)
-                },          
-          bars: 'horizontal', // Required for Material Bar Charts.
-          axes: {
-            x: {
-              0: { side: 'top', label: 'Customer lead'} // Top x-axis.
-            }
-          },
-          bar: { groupWidth: "90%" }
-        };
-
-        var chart = new google.charts.Bar(document.getElementById('lead_customers_by_regions_column_chart'));
-        chart.draw(data, options);
-      };
-
-      $(window).resize(function(){
-          drawStuff();
-        });
-
-      
-
-// Customer lead by Regions Pie chart
-google.charts.load("current", {packages:["corechart"]});
-      google.charts.setOnLoadCallback(drawChartLeadCustomersByRegions);
-      function drawChartLeadCustomersByRegions() {
-        var data = google.visualization.arrayToDataTable([
-          ['Regions', 'Customer lead'],
-          <?php foreach ($clientsByRegion as $r) {
-              echo "['" .
-                  esc(mb_strtoupper($r['region_name'])) .
-                  "', " .
-                  esc($r['client_count']) .
-                  '],';
-          } ?> 
-        ]);
-
-        var options = {
-          title: '',
-          pieHole: 0.4,
-          chartArea: {width: '80%', height: '70%'},
-        };
-
-        var chart = new google.visualization.PieChart(document.getElementById('lead_customers_by_regions_donut_chart'));
-        chart.draw(data, options);
-      }
-
-            $(window).resize(function(){
-          drawChartLeadCustomersByRegions();
-        });
-
-
-
-      // Customer lead by Sales agent Pie chart
-google.charts.load("current", {packages:["corechart"]});
-      google.charts.setOnLoadCallback(drawChartLeadCustomersBySalesAgent);
-
-      function drawChartLeadCustomersBySalesAgent() {
-        var data = google.visualization.arrayToDataTable([
-          ['Regions', 'Customer lead'],
-          <?php foreach ($clientsBySalesAgent as $agent) {
-              echo "['" .
-                  esc(standardize_name($agent['agent_full_name'])) .
-                  "', " .
-                  esc($agent['client_count']) .
-                  '],';
-          } ?> 
-        ]);
-
-        var options = {
-          title: '',
-          pieHole: 0.4,
-          chartArea: {width: '80%', height: '70%'},
-        };
-
-        var chart = new google.visualization.PieChart(document.getElementById('clients_by_sales_agent_div'));
-        chart.draw(data, options);
-      }
-
-
-      $(window).resize(function(){
-          drawChartLeadCustomersBySalesAgent();
-        });
-
-
-    
-
-
-        // Top customer lead interests by tractors (start here)
-        google.charts.load('current', {'packages':['bar']});
-        google.charts.setOnLoadCallback(drawTendersByIndustry);
-        function drawTendersByIndustry() {
-        var industryData = new google.visualization.arrayToDataTable([
-        ['TRACTORS', 'CUSTOMER INTERESTS'],       
-        
-        <?php foreach ($topItemsInterestByTractors as $interestCount) {
-              echo "['" .
-                  esc(standardize_name($interestCount['item_name'])) .
-                  "', " .
-                  esc($interestCount['count_interest']) .
-                  '],';
-          } ?> 
-        ]);
-        var options = {
-        width: "auto",
-
-         vAxis: {
-              gridlines: {
-                count: 0
-              }
-            },
-
-        legend: { position: 'none' },
-        series: {
-                    0: { color: '#3366CC' } // Google Blue (#3366CC)
-                }, 
-       
-        axes: {
-        x: {
-        0: { side: 'top', label: 'Tractors'} 
-        }
-        },
-        bar: { groupWidth: "90%" }
-        };
-
-
-        var chart = new google.charts.Bar(document.getElementById('top_customer_lead_interest_by_tractors_div'));
-        chart.draw(industryData, google.charts.Bar.convertOptions(options));
-        $(window).resize(function(){
-        var view = new google.visualization.DataView(industryData);
-        chart.draw(view, options);
-        });
-        };
-
-
-
-
-        // Top customer lead interests by tractors (donut chart)
-      google.charts.load("current", {packages:["corechart"]});
-      google.charts.setOnLoadCallback(drawDonuChartCustomerLeadInterestByTractors);
-      function drawDonuChartCustomerLeadInterestByTractors() {
-        var dataCustomerLeadInterestByTractors = google.visualization.arrayToDataTable([
-          ['Task', 'Hours per Day'],
-          <?php foreach ($topItemsInterestByTractors as $interestCount) {
-              echo "['" .
-                  esc(standardize_name($interestCount['item_name'])) .
-                  "', " .
-                  esc($interestCount['count_interest']) .
-                  '],';
-          } ?> 
-        ]);
-
-        var options = {
-          
-          pieHole: 0.4,
-          chartArea: {width: '80%', height: '70%'},
-        };
-
-        var chart = new google.visualization.PieChart(document.getElementById('top_customer_lead_interest_by_tractors_donut_chart'));
-        chart.draw(dataCustomerLeadInterestByTractors, options);
-      }
-      // Top customer lead interests by tractors (ends here)
-
-
-      // Top customer lead interests by implements (start here)
-
-        google.charts.load('current', {'packages':['bar']});
-        google.charts.setOnLoadCallback(drawCustomerInterestsByImplements);
-        function drawCustomerInterestsByImplements() {
-        var interestImplementsData = new google.visualization.arrayToDataTable([
-        ['IMPLEMENTS', 'CUSTOMER INTERESTS'],       
-        
-        <?php foreach ($topItemsInterestByImplements as $interestImplementsCount) {
-              echo "['" .
-                  esc(standardize_name($interestImplementsCount['item_name'])) .
-                  "', " .
-                  esc($interestImplementsCount['count_interest']) .
-                  '],';
-          } ?> 
-        ]);
-        var options = {
-        width: "auto",
-
-         vAxis: {
-              gridlines: {
-                count: 0
-              }
-            },
-
-        legend: { position: 'none' },
-        series: {
-                    0: { color: '#3366CC' } // Google Blue (#3366CC)
-                }, 
-        
-        axes: {
-        x: {
-        0: { side: 'top', label: 'Implements'} 
-        }
-        },
-        bar: { groupWidth: "90%" }
-        };
-
-
-        var chart = new google.charts.Bar(document.getElementById('top_customer_lead_interest_by_implements_div'));
-        chart.draw(interestImplementsData, google.charts.Bar.convertOptions(options));
-        $(window).resize(function(){
-        var view = new google.visualization.DataView(interestImplementsData);
-        chart.draw(view, options);
-        });
-        };
-
-
-
-
-        // Top customer lead interests by implements (donut chart)
-      google.charts.load("current", {packages:["corechart"]});
-      google.charts.setOnLoadCallback(drawCustomerInterestsByImplementsChart);
-      function drawCustomerInterestsByImplementsChart() {
-        var topItemsInterestByImplementsData = google.visualization.arrayToDataTable([
-          ['Items', 'Customer interests'],
-          <?php foreach ($topItemsInterestByImplements as $interestImplementsCount) {
-              echo "['" .
-                  esc(standardize_name($interestImplementsCount['item_name'])) .
-                  "', " .
-                  esc($interestImplementsCount['count_interest']) .
-                  '],';
-          } ?> 
-        ]);
-
-        var options = {
-          
-          pieHole: 0.4,
-          chartArea: {width: '80%', height: '70%'},
-        };
-
-        var chart = new google.visualization.PieChart(document.getElementById('top_customer_lead_interest_by_implements_donut_chart'));
-        chart.draw(topItemsInterestByImplementsData, options);
-      }
-      // Top customer lead interests by tractors (ends here)
-
-    // Customer status follow-up by sales agent
-    google.setOnLoadCallback(drawStackedChartCustomerStatusFollowupBySalesAgent);
-    function drawStackedChartCustomerStatusFollowupBySalesAgent() {
-      var dataCustomerStatusFollowupStackedColumnChart = google.visualization.arrayToDataTable([
-        ["Month", "Yenesaw Teshome", "Dagim  Melese", "Feven Mulualem", "Netsanet Manasbot", "Others"],
-
-        <?php
-
-        foreach ($statusFollowUpVsSalesAgentStackedColumnChart as $sf){
-
-        $statusYear = $sf['status_year'];
-        $statusMonth = $sf['status_month'];              
-        $brhaneGonfa = $sf['brhanegonfa'];
-        $dagimMelese = $sf['dagimmelese'];
-        $fevenMulualem = $sf['fevenmulualem'];  
-        $netsanetManasbot = $sf['netsanetmanasbot'];             
-        $others = $sf['others'];
-        echo  "['$statusMonth $statusYear '" . ", ".$brhaneGonfa . ", ".$dagimMelese.", ".$fevenMulualem.", ".$netsanetManasbot.", ".$others."  ],"; 
-        }
-
-        ?>
-        
-      ]);
-      var optionStackedColumn = {
-        
-        bars: "vertical",
-        isStacked: true,
-        series: {
-          0: { targetAxisIndex: 1 },
-          1: { targetAxisIndex: 1 },
-          2: { targetAxisIndex: 1 },
-          3: { targetAxisIndex: 1 },
-          4: { targetAxisIndex: 1 },
-        },
-        vAxes: {
-          0: { format: "decimal", viewWindow: { min: 0 } },
-          1: { format: "decimal", viewWindow: { min: 0 } },
-          2: { format: "decimal", viewWindow: { min: 0 } },
-          3: { format: "decimal", viewWindow: { min: 0 } },
-        },
-        height: 450,
-        legend: { position: "none" },
-      };
-      var chart = new google.charts.Bar(
-        document.getElementById("customer_status_follow_up_by_sales_agent_stacked_column_chart"),
-      );
-      chart.draw(
-        dataCustomerStatusFollowupStackedColumnChart,
-        google.charts.Bar.convertOptions(optionStackedColumn),
-      );
-    }
-
-
-
-var dataSetCustomerInterests = [
-<?php if (isset($customerInterests) && count($customerInterests)) : ?>
-<?php foreach ($customerInterests as $ci) : ?>
-
-<?php
-
-if (auth()->user()->can('clients.view')) {
-    $displayEdit = '';
-} else {
-    $displayEdit = 'display:none;';
-}
-
-$client_hash_id = $ci['client_hash_id'];
-
-$buttons =
-    "<div class='dropdown'><button class='btn btn-default btn-sm dropdown-toggle btn-3-dots' type='button' data-bs-toggle='dropdown' aria-expanded='false'></button><ul class='dropdown-menu'><li style='$displayEdit'><a class='dropdown-item' href='" .
-    url_to('customer-show', $client_hash_id) .
-    "'>" .
-    lang('Clients.show') .
-    '</a></li></ul></div>';
-
-$title = esc(standardize_name($ci['client_name']));
-$titleLink = $title;
-$titleLink =
-    "<a href='" . url_to('customer-show', $ci['client_hash_id']) . "'>" . $title . '</a>';
-?>
-
-<?php 
-
-
-$customerName = preg_replace('/[^A-Za-z0-9_~`\/@!$.%^#&*\\()+-=]/',' ', $ci['client_name']);
-
-echo ' [ "' .
-    esc(mb_strtoupper(trim($customerName))) .
-    '", 
-"' .
-    esc(mb_strtoupper(trim($ci['phone']))) .
-    '",
-"' .
-    esc(mb_strtoupper(mb_strtolower($ci['item_title']))) .
-    '",
-"' .
-    esc($ci['quantity']) .
-    '",
-"' .
-    esc(getInterestLevelName($ci['interest_level'])) .
-    '",
-"' .
-    esc(mb_strtoupper($ci['region_short_title'])) .
-    '", 
-"' .
-    $buttons .
-    '" ],'; ?>
-
-<?php endforeach; ?>
-<?php endif; ?>
-
-];
-
-
-
-$(document).ready(function() {
-
-
-new DataTable('#customerInterestsDatatable', {
-    columns: [
-        { title: '<?= lang('Clients.labelClientNameOrPerson') ?>' },
-        { title: '<?= lang('Clients.phone') ?>' },
-        { title: '<?= lang('Items.labelItemName') ?>' },
-        { title: '<?= lang('Items.itemQuantity') ?>' },
-        { title: '<?= lang('Clients.labelCustomerInterestLevel') ?>' },
-        { title: '<?= lang('Regions.regionName') ?>' },
-        { title: '<?= lang('Items.labelAction') ?>' }
-    ],
-    layout: {
-            topEnd: 'pageLength',
-        topStart: {
-            search: {
-                placeholder: 'Search'
-            }
-        },
-
-    },
-    autoWidth: false,
-    data: dataSetCustomerInterests
+window.reportI18n = {
+    searchCustomerPlaceholder: <?= json_encode(lang('Reports.searchCustomerPlaceholder')) ?>,
+    other: <?= json_encode(lang('Reports.other')) ?>,
+    date: <?= json_encode(lang('Reports.date')) ?>,
+    amount: <?= json_encode(lang('Reports.amount') . ' (' . ($currency ?? 'ETB') . ')') ?>,
+    noData: <?= json_encode(lang('Reports.noData')) ?>,
+    noDataDescription: <?= json_encode(lang('Reports.noDataDescription')) ?>,
+    clientName: <?= json_encode(lang('Clients.labelClientNameOrPerson')) ?>,
+    phone: <?= json_encode(lang('Clients.phone')) ?>,
+    itemTitle: <?= json_encode(lang('Items.labelItemName')) ?>,
+    quantity: <?= json_encode(lang('Items.itemQuantity')) ?>,
+    interestLevel: <?= json_encode(lang('Clients.labelCustomerInterestLevel')) ?>,
+    region: <?= json_encode(lang('Regions.regionName')) ?>,
+    action: <?= json_encode(lang('Items.labelAction')) ?>,
+    view: <?= json_encode(lang('Clients.show')) ?>
+};
+
+window.reportData = {
+    clientsByRegion: <?= json_encode($clientsByRegion ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT) ?>,
+    clientsBySalesAgent: <?= json_encode($clientsBySalesAgent ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT) ?>,
+    topTractors: <?= json_encode($topItemsInterestByTractors ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT) ?>,
+    topImplements: <?= json_encode($topItemsInterestByImplements ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT) ?>,
+    agentFollowUps: <?= json_encode($statusFollowUpVsSalesAgentStackedColumnChart ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT) ?>,
+    customerInterests: <?= json_encode($customerInterests ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT) ?>
+};
+
+document.addEventListener('DOMContentLoaded', function () {
+    // 1. Overview Charts (Lazy registered)
+    ReportManager.renderHorizontalBar(
+        'chart_leads_by_region_overview',
+        window.reportData.clientsByRegion,
+        'region_name',
+        'client_count',
+        <?= json_encode(lang('Reports.customers')) ?>,
+        0
+    );
+
+    ReportManager.renderHorizontalBar(
+        'chart_leads_by_agent_overview',
+        window.reportData.clientsBySalesAgent,
+        'agent_full_name',
+        'client_count',
+        <?= json_encode(lang('Reports.customers')) ?>,
+        1
+    );
+
+    ReportManager.renderHorizontalBar(
+        'chart_top_tractors_overview',
+        window.reportData.topTractors,
+        'item_name',
+        'count_interest',
+        <?= json_encode(lang('Reports.interests')) ?>,
+        2
+    );
+
+    ReportManager.renderHorizontalBar(
+        'chart_top_implements_overview',
+        window.reportData.topImplements,
+        'item_name',
+        'count_interest',
+        <?= json_encode(lang('Reports.interests')) ?>,
+        3
+    );
+
+    ReportManager.renderStackedColumnChart(
+        'chart_agent_followups_overview',
+        window.reportData.agentFollowUps
+    );
+
+    // 2. Sub-tab Charts (Registered lazily, drawn on tab activation)
+    ReportManager.renderHorizontalBar(
+        'chart_leads_by_region_bar_tab',
+        window.reportData.clientsByRegion,
+        'region_name',
+        'client_count',
+        <?= json_encode(lang('Reports.customers')) ?>,
+        0
+    );
+
+    ReportManager.renderDonutChart(
+        'chart_leads_by_region_donut_tab',
+        window.reportData.clientsByRegion,
+        'region_name',
+        'client_count',
+        7
+    );
+
+    ReportManager.renderHorizontalBar(
+        'chart_leads_by_agent_bar_tab',
+        window.reportData.clientsBySalesAgent,
+        'agent_full_name',
+        'client_count',
+        <?= json_encode(lang('Reports.customers')) ?>,
+        1
+    );
+
+    ReportManager.renderDonutChart(
+        'chart_leads_by_agent_donut_tab',
+        window.reportData.clientsBySalesAgent,
+        'agent_full_name',
+        'client_count',
+        7
+    );
+
+    ReportManager.renderHorizontalBar(
+        'chart_top_tractors_tab',
+        window.reportData.topTractors,
+        'item_name',
+        'count_interest',
+        <?= json_encode(lang('Reports.interests')) ?>,
+        2
+    );
+
+    ReportManager.renderHorizontalBar(
+        'chart_top_implements_tab',
+        window.reportData.topImplements,
+        'item_name',
+        'count_interest',
+        <?= json_encode(lang('Reports.interests')) ?>,
+        3
+    );
+
+    // 3. DataTable 2 Initializer
+    ReportManager.initCustomerInterestsTable(
+        '#customerInterestsDatatable',
+        window.reportData.customerInterests,
+        <?= !empty($canViewClient) ? 'true' : 'false' ?>
+    );
 });
-
-});
-
-
-
 </script>
-
-
-<?php $this->endSection() ?>
+<?php $this->endSection(); ?>

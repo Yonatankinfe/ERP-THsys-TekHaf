@@ -1,80 +1,76 @@
-<div class="row">
-<div class="col-12 col-md-6 col-xl mb-3">
-<div class="card border-0">
-<div class="card-body">
-<h6 class="card-title">
-<span class="card-subtitle font-weight-light text-sm"><?= lang('FinancialDocuments.labelPast7Days') ?></span>  
-<br>
-<span class="h2"><?= short_number($past7DaysSum) ?></span>
-</h6>
+<?php
+/**
+ * THSys ERP — Reports Sales Invoices Sub-Snapshot (HTMX Fragment)
+ *
+ * @var float  $todaySum                       Grand total sum for today's sales invoices
+ * @var float  $past7DaysSum                   Grand total sum for past 7 days
+ * @var float  $past30DaysSum                  Grand total sum for past 30 days
+ * @var float  $past90DaysSum                  Grand total sum for past 90 days
+ * @var string $financialDocumentLineChartData JSON-encoded array for Google Charts
+ * @var string $currency                       Currency symbol / code
+ * @var string $adminLink                      Admin base URL
+ */
+$currency = $currency ?? 'ETB';
+?>
+
+<!-- KPI Metric Cards Row -->
+<div class="row g-3 mb-3">
+    <div class="col-12 col-sm-6 col-xl-3">
+        <?= view('App\Modules\Reports\Views\partials\_kpi_card', [
+            'title'    => lang('Reports.today'),
+            'value'    => $todaySum ?? 0.0,
+            'currency' => $currency,
+            'icon'     => 'far fa-calendar',
+            'subtitle' => lang('Reports.todaySalesInvoices'),
+        ]) ?>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <?= view('App\Modules\Reports\Views\partials\_kpi_card', [
+            'title'    => lang('FinancialDocuments.labelPast7Days'),
+            'value'    => $past7DaysSum ?? 0.0,
+            'currency' => $currency,
+            'icon'     => 'far fa-calendar-check',
+            'subtitle' => lang('Reports.last7DaysRolling'),
+        ]) ?>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <?= view('App\Modules\Reports\Views\partials\_kpi_card', [
+            'title'    => lang('FinancialDocuments.labelPast30Days'),
+            'value'    => $past30DaysSum ?? 0.0,
+            'currency' => $currency,
+            'icon'     => 'far fa-calendar-days',
+            'subtitle' => lang('Reports.last30DaysRolling'),
+        ]) ?>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <?= view('App\Modules\Reports\Views\partials\_kpi_card', [
+            'title'    => lang('FinancialDocuments.labelPast90Days'),
+            'value'    => $past90DaysSum ?? 0.0,
+            'currency' => $currency,
+            'icon'     => 'far fa-clock',
+            'subtitle' => lang('Reports.quarterlyPerformance'),
+        ]) ?>
+    </div>
 </div>
-</div>
-</div>
-<div class="col-12 col-md-6 col-xl mb-3">
-<div class="card border-0">
-<div class="card-body">
-<h6 class="card-title">
-<span class="card-subtitle font-weight-light text-sm"><?= lang('FinancialDocuments.labelPast30Days') ?></span>  
-<br>
-<span class="h2"><?= short_number($past30DaysSum) ?></span>
-</h6>
-</div>
-</div>
-</div>
-<div class="col-12 col-md-6 col-xl mb-3">
-<div class="card border-0">
-<div class="card-body">
-<h6 class="card-title mb-1">
-<span class="font-weight-light text-sm"><?= lang('FinancialDocuments.labelPast90Days') ?></span>
-<br>
-<span class="h2"><?= short_number($past90DaysSum) ?></span>
-</h6>
-</div>
-</div>
-</div>
+
+<!-- Trend Line Chart -->
+<div class="erp-chart-viewport">
+    <div id="financial_document_sales_linechart_material"
+         class="w-100 erp-chart-h-lg"
+         role="img"
+         aria-label="<?= lang('Reports.salesOverTime') ?>">
+    </div>
 </div>
 
-
-
-<div id="financial_document_sales_linechart_material" style="width: 100%; height: 430px;"></div>
-
-
-  <script>
-        
-google.charts.load("current", { packages: ["line"] });
-google.charts.setOnLoadCallback(drawSalesChart);
-
-function drawSalesChart() {
-  var data = google.visualization.arrayToDataTable(<?= $financialDocumentLineChartData ?>);
-
-  var options = {
-    chart: {
-      title: "Sales over time",
-      subtitle: "Total amount by date",
-    },
-    width: "100%",
-    height: 430,
-    legend: { position: "none" },
-    series: {
-                    0: { color: '#3366CC' } // Google Blue (#3366CC)
-                }, 
-    hAxis: {
-      title: "Date",
-    },
-    vAxis: {
-      title: "Amount",
-    },
-  };
-
-  var chart = new google.charts.Line(
-    document.getElementById("financial_document_sales_linechart_material"),
-  );
-
-  chart.draw(data, google.charts.Line.convertOptions(options));
-}
-
-$(window).resize(function () {
-  drawSalesChart();
-});
-
-</script>    
+<script>
+(function() {
+    if (window.ReportManager) {
+        window.ReportManager.renderLineTrendChart(
+            'financial_document_sales_linechart_material',
+            <?= $financialDocumentLineChartData ?>,
+            <?= json_encode(lang('Reports.salesOverTime')) ?>,
+            <?= json_encode(lang('Reports.totalAmountByDate')) ?>
+        );
+    }
+})();
+</script>

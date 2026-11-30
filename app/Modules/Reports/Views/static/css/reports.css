@@ -1,0 +1,93 @@
+/**
+ * TEKHAF ERP — REPORTS MODULE STYLESHEET (reports.css)
+ * Layer: Module (Scoped strictly to .reports-page)
+ * Size: < 80 lines. Consumes --erp-* tokens only.
+ */
+
+.reports-page {
+    position: relative;
+}
+
+/* Reports Specific Grid & Spacing */
+.reports-page .reports-grid-gap {
+    gap: 0.875rem;
+}
+
+.reports-page .reports-section-mb {
+    margin-bottom: 1.25rem;
+}
+
+/* HTMX Loading Bar */
+.reports-page .reports-htmx-indicator {
+    opacity: 0;
+    transition: opacity 150ms ease-in;
+    height: 2px;
+}
+
+.reports-page .htmx-request .reports-htmx-indicator,
+.reports-page.htmx-request .reports-htmx-indicator {
+    opacity: 1;
+}
+
+/* DataTables 2 Custom Spacing & Typography */
+.reports-page .dataTables_wrapper .dataTables_filter input {
+    border: 1px solid var(--erp-border);
+    border-radius: var(--erp-radius-sm);
+    padding: 0.3rem 0.65rem;
+    font-size: var(--erp-fs-table);
+    font-weight: var(--erp-fw-regular);
+    color: var(--erp-text);
+    background-color: var(--erp-surface);
+}
+
+.reports-page .dataTables_wrapper .dataTables_filter input:focus {
+    outline: none;
+    border-color: var(--erp-primary);
+    box-shadow: 0 0 0 2px var(--erp-primary-tint);
+}
+
+.reports-page .dataTables_wrapper .dataTables_info,
+.reports-page .dataTables_wrapper .dataTables_paginate {
+    font-size: var(--erp-fs-subtext);
+    font-weight: var(--erp-fw-regular);
+    color: var(--erp-text-muted);
+    padding-top: 0.75rem;
+}
+
+.reports-page .dataTables_wrapper .pagination .page-link {
+    font-size: var(--erp-fs-subtext);
+    padding: 0.25rem 0.55rem;
+    color: var(--erp-text);
+    border-color: var(--erp-border);
+}
+
+.reports-page .dataTables_wrapper .pagination .page-item.active .page-link {
+    background-color: var(--erp-primary);
+    border-color: var(--erp-primary);
+    color: var(--erp-surface);
+    font-weight: var(--erp-fw-medium);
+}
+
+/* Chart Card Table Toggle Scroll Pane */
+.reports-page .reports-chart-table-pane {
+    max-height: var(--erp-chart-h-default);
+    overflow-y: auto;
+}
+
+.reports-page .reports-chart-table-pane table th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background-color: var(--erp-surface-variant);
+}
+
+/* Phone link in table */
+.reports-page .reports-phone-link {
+    color: var(--erp-text);
+    text-decoration: none;
+    font-variant-numeric: tabular-nums;
+}
+
+.reports-page .reports-phone-link:hover {
+    color: var(--erp-primary);
+}
