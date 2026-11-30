@@ -2501,7 +2501,10 @@ class AuthGroups extends BonfireAuthGroups
             "tire.inspection.submit",
             "inspection_requests.view",
             "inspection_requests.create",
-            "inspection_requests.submit"
+            "inspection_requests.submit",
+            "tire.inspection.view_inspected",
+            "tire.inspection.submit_for_approval",
+            "tire.inspection.reject"
         ],
         "maintenance_officer" => [
             "admin.access",

@@ -89,7 +89,7 @@ $safetyCount = count(array_filter($inspections, static fn ($row): bool => (int) 
                         <td><span class="tm-status-badge <?= esc($tone) ?>"><?= esc(ucwords(strtolower(str_replace('_', ' ', $status)))) ?></span></td>
                         <td class="ti-review-actions"><div class="d-flex justify-content-end flex-wrap gap-1">
                             <a class="btn btn-sm btn-outline-primary" href="<?= esc(site_url(ADMIN_AREA . '/tires/inspection-requests/' . $hash)) ?>">Review</a>
-                            <?php if ($canSubmitRow): ?><form method="post" action="<?= esc(site_url(ADMIN_AREA . '/tires/inspection-requests/' . $hash . '/submit-for-approval')) ?>" onsubmit="return confirm('Submit this inspected tire for approval?')"><?= csrf_field() ?><button class="btn btn-sm btn-success" type="submit">Submit for approval</button></form><?php endif ?>
+                            <?php if ($canSubmitRow): ?><button class="btn btn-sm btn-success" type="button" data-bs-toggle="modal" data-bs-target="#submit-inspection-approval-modal" data-submit-approval-url="<?= esc(site_url(ADMIN_AREA . '/tires/inspection-requests/' . $hash . '/submit-for-approval')) ?>">Submit for approval</button><?php endif ?>
                             <?php if ($canRejectRow): ?><button class="btn btn-sm btn-outline-danger" type="button" data-bs-toggle="modal" data-bs-target="#reject-review-inspection-modal" data-reject-review-url="<?= esc(site_url(ADMIN_AREA . '/tires/inspection-requests/' . $hash . '/reject')) ?>">Reject</button><?php endif ?>
                         </div></td>
                     </tr>
@@ -98,6 +98,7 @@ $safetyCount = count(array_filter($inspections, static fn ($row): bool => (int) 
         <?php endif ?>
     </section></div>
 </div>
+<?php if ($canSubmitForApproval): ?><?= view('App\\Modules\\Tire\\Views\\inspection\\_submit_for_approval_modal') ?><?php endif ?>
 <?php if ($canRejectInspected): ?>
 <div class="modal fade" id="reject-review-inspection-modal" tabindex="-1" aria-labelledby="reject-review-inspection-title" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
@@ -115,7 +116,12 @@ $safetyCount = count(array_filter($inspections, static fn ($row): bool => (int) 
 <?php $this->section('scripts') ?>
 <script>
 (() => {
+    const submitApprovalForm = document.getElementById('submit-inspection-approval-form');
     const rejectForm = document.getElementById('reject-review-inspection-form');
+    document.addEventListener('click', (event) => {
+        const button = event.target.closest('[data-submit-approval-url]');
+        if (button && submitApprovalForm) submitApprovalForm.action = button.dataset.submitApprovalUrl || '';
+    });
     document.addEventListener('click', (event) => {
         const button = event.target.closest('[data-reject-review-url]');
         if (button && rejectForm) rejectForm.action = button.dataset.rejectReviewUrl || '';

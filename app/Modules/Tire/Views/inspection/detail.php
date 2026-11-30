@@ -224,12 +224,7 @@ if ($canApprove) {
                     <a class="ti-btn ti-btn--outline" href="<?= esc(site_url(ADMIN_AREA . '/tires/inspections/' . $hash . '/edit')) ?>"><i class="fas fa-pen" aria-hidden="true"></i> Edit draft</a>
                 <?php endif ?>
                 <?php if ($canSubmitForApproval): ?>
-                    <form method="post" action="<?= esc(site_url(ADMIN_AREA . '/tires/inspection-requests/' . $hash . '/forward')) ?>" onsubmit="return confirm('Verify the physical visit and forward this inspection to final authority?')">
-                        <?= csrf_field() ?>
-                        <label class="form-check d-inline-flex align-items-center gap-2 me-2"><input class="form-check-input mt-0" type="checkbox" name="physical_visit_confirmed" value="1" required><span class="small">I verified the physical visit</span></label>
-                        <label class="visually-hidden" for="garage-verification-note">Garage verification note</label><input class="form-control form-control-sm d-inline-block me-2" style="max-width:22rem" id="garage-verification-note" type="text" name="verification_note" maxlength="1000" placeholder="Visit note (optional)">
-                        <button class="ti-btn ti-btn--primary" type="submit"><i class="fas fa-paper-plane" aria-hidden="true"></i> Verify &amp; forward</button>
-                    </form>
+                    <button class="ti-btn ti-btn--primary" type="button" data-bs-toggle="modal" data-bs-target="#submit-inspection-approval-modal" data-submit-approval-url="<?= esc(site_url(ADMIN_AREA . '/tires/inspection-requests/' . $hash . '/submit-for-approval')) ?>"><i class="fas fa-paper-plane" aria-hidden="true"></i> Submit for approval</button>
                 <?php endif ?>
             </div>
         </header>
@@ -836,5 +831,15 @@ if ($canApprove) {
         <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-warning">Return for rework</button></div>
     </form></div></div>
 </div>
+<?php endif ?>
+<?php if ($canSubmitForApproval): ?>
+<?= view('App\\Modules\\Tire\\Views\\inspection\\_submit_for_approval_modal') ?>
+<script>
+document.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-submit-approval-url]');
+    const form = document.getElementById('submit-inspection-approval-form');
+    if (button && form) form.action = button.dataset.submitApprovalUrl || '';
+});
+</script>
 <?php endif ?>
 <?php $this->endSection() ?>

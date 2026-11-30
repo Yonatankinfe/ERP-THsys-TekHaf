@@ -43,6 +43,7 @@ $inspectedAt = $request->inspected_at;
 $pressure = $request->inspected_pressure;
 $tread = $request->inspected_tread;
 $notes = $request->inspection_notes;
+$inspectionSafetyFail = (int) ($inspection->safety_fail ?? $request->safety_fail ?? 0) === 1;
 
 $isVerified = ! empty($request->verified_at) || ! empty($request->verified_by);
 $isNoActionCompleted = $status === 'COMPLETED'
@@ -293,15 +294,15 @@ $inspectionBoardStatus = $isCancelled ? 'Cancelled' : ($isRejected ? 'Rejected' 
                         </div>
 
                         <?php if ($systemRecommendationRaw !== '' || isset($inspection)): ?>
-                            <div class="tr-system-recommendation <?= ! empty($inspection->safety_fail) ? 'is-danger' : 'is-neutral' ?>">
-                                <span class="tr-system-recommendation-icon" aria-hidden="true"><i class="fas <?= ! empty($inspection->safety_fail) ? 'fa-triangle-exclamation' : 'fa-wand-magic-sparkles' ?>"></i></span>
+                            <div class="tr-system-recommendation <?= $inspectionSafetyFail ? 'is-danger' : 'is-neutral' ?>">
+                                <span class="tr-system-recommendation-icon" aria-hidden="true"><i class="fas <?= $inspectionSafetyFail ? 'fa-triangle-exclamation' : 'fa-wand-magic-sparkles' ?>"></i></span>
                                 <div class="tr-system-recommendation-copy">
                                     <span class="tr-inspection-eyebrow">System recommendation</span>
                                     <h3><?= esc($systemRecommendationLabel) ?></h3>
                                     <?php if ($systemRecommendationReason !== ''): ?><p><?= esc($systemRecommendationReason) ?></p><?php endif ?>
                                 </div>
                                 <?php if ($inspectionSeverity !== ''): ?><span class="tr-inspection-severity is-<?= esc($inspectionSeverityTone) ?>"><?= esc(ucfirst(strtolower($inspectionSeverity))) ?> severity</span><?php endif ?>
-                                <?php if (! empty($inspection->safety_fail)): ?><span class="tr-inspection-safety-flag"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i> Safety fail</span><?php endif ?>
+                                <?php if ($inspectionSafetyFail): ?><span class="tr-inspection-safety-flag"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i> Safety fail</span><?php endif ?>
                             </div>
                         <?php endif ?>
 
@@ -387,7 +388,7 @@ $inspectionBoardStatus = $isCancelled ? 'Cancelled' : ($isRejected ? 'Rejected' 
                             </div>
 
                             <!-- Stage: Final Approval & Work Order -->
-                            <div class="tr-stage-item <?= $isApproved ? 'is-completed' : ($isVerified ? 'is-pending' : 'is-upcoming') ?>">
+                            <div class="tr-stage-item <?= $isApproved || $isNoActionCompleted ? 'is-completed' : ($isVerified ? 'is-pending' : 'is-upcoming') ?>">
                                 <div class="tr-stage-item__icon">
                                     <i class="fas <?= $isApproved || $isNoActionCompleted ? 'fa-check-double' : ($isVerified ? 'fa-file-signature' : 'fa-clock') ?>"></i>
                                 </div>

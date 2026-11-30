@@ -202,7 +202,9 @@ final class TireInspectionController extends AdminController
 
     public function show(string $hash)
     {
-        if (! $this->allowed(P::VIEW) && ! $this->allowed(TireInspectionP::VIEW) && ! $this->allowed(TireInspectionP::VIEW_INSPECTED)) return $this->denied();
+        // Inspection creators can open the detail page for their own rows from
+        // the inspection queue, just as they can open the quick view.
+        if (! $this->allowed(P::CREATE) && ! $this->allowed(P::VIEW) && ! $this->allowed(TireInspectionP::VIEW) && ! $this->allowed(TireInspectionP::VIEW_INSPECTED)) return $this->denied();
         $inspection = $this->inspections->findByHash($hash);
         if ($inspection === null) return $this->notFound();
         if ((string) $inspection->status === S::DRAFT && (int) $inspection->inspector_user_id !== $this->userId() && ! $this->allowed(P::APPROVE)) return $this->denied();

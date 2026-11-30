@@ -197,7 +197,7 @@ foreach ($requests as $requestRow) {
                                         <li><hr class="dropdown-divider mx-2"></li>
                                         <?php foreach ($actions as [$actionLabel, $actionUrl]): ?><li><a class="dropdown-item" href="<?= esc($actionUrl) ?>"><?= esc($actionLabel) ?></a></li><?php endforeach; ?>
                                         <?php if ($actions !== [] && ($canSubmitRow || $canRejectRow)): ?><li><hr class="dropdown-divider mx-2"></li><?php endif; ?>
-                                        <?php if ($canSubmitRow): ?><li><form method="post" action="<?= esc(site_url(ADMIN_AREA . '/tires/inspection-requests/' . $inspectionHash . '/submit-for-approval')) ?>" onsubmit="return confirm('Submit this inspected tire for approval?')"><?= csrf_field() ?><button class="dropdown-item" type="submit">Submit for approval</button></form></li><?php endif; ?>
+                                        <?php if ($canSubmitRow): ?><li><button class="dropdown-item" type="button" data-bs-toggle="modal" data-bs-target="#submit-inspection-approval-modal" data-submit-approval-url="<?= esc(site_url(ADMIN_AREA . '/tires/inspection-requests/' . $inspectionHash . '/submit-for-approval')) ?>">Submit for approval</button></li><?php endif; ?>
                                         <?php if ($canRejectRow): ?><li><button class="dropdown-item text-danger" type="button" data-bs-toggle="modal" data-bs-target="#reject-inspection-list-modal" data-reject-url="<?= esc(site_url(ADMIN_AREA . '/tires/inspection-requests/' . $inspectionHash . '/reject')) ?>">Reject</button></li><?php endif; ?>
                                     </ul>
                                 </div>
@@ -212,6 +212,7 @@ foreach ($requests as $requestRow) {
     </div>
 </div>
 <div id="inspection-quick-view-modal-root"></div>
+<?php if ($canSubmitForApproval): ?><?= view('App\\Modules\\Tire\\Views\\inspection\\_submit_for_approval_modal') ?><?php endif; ?>
 <?php if ($canRejectInspected): ?>
 <div class="modal fade" id="reject-inspection-list-modal" tabindex="-1" aria-labelledby="reject-inspection-list-title" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
@@ -230,6 +231,7 @@ foreach ($requests as $requestRow) {
 <script>
 (() => {
     const rejectForm = document.getElementById('reject-inspection-list-form');
+    const submitApprovalForm = document.getElementById('submit-inspection-approval-form');
     const quickViewRoot = document.getElementById('inspection-quick-view-modal-root');
 
     const closeQuickView = () => {
@@ -269,6 +271,10 @@ foreach ($requests as $requestRow) {
     document.addEventListener('click', (event) => {
         const button = event.target.closest('[data-reject-url]');
         if (button && rejectForm) rejectForm.action = button.dataset.rejectUrl || '';
+    });
+    document.addEventListener('click', (event) => {
+        const button = event.target.closest('[data-submit-approval-url]');
+        if (button && submitApprovalForm) submitApprovalForm.action = button.dataset.submitApprovalUrl || '';
     });
 
     const table = document.getElementById('tire-inspection-table');
