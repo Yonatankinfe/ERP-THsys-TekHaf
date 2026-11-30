@@ -8,6 +8,7 @@ use CodeIgniter\Router\RouteCollection;
 $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Tire\Controllers'], static function ($routes): void {
     // Inspector draft / submit workflow.
     $routes->get('tires/inspections', 'TireInspectionController::index', ['as' => 'tire-inspection-list']);
+    $routes->get('tires/inspections/requests/(:segment)/quick-view', 'TireInspectionController::quickView/$1', ['as' => 'tire-inspection-quick-view']);
     $routes->get('tires/inspections/(:segment)/create', 'TireInspectionController::create/$1', ['as' => 'tire-inspection-create']);
     $routes->post('tires/inspections/save-draft', 'TireInspectionController::saveDraft', ['as' => 'tire-inspection-save-draft', 'filter' => 'csrf']);
     $routes->get('tires/inspections/(:segment)/edit', 'TireInspectionController::edit/$1', ['as' => 'tire-inspection-edit']);

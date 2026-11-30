@@ -70,13 +70,13 @@ $symptomOptions = ['Low pressure', 'Worn tread', 'Cut or crack', 'Bulge', 'Punct
         </section>
 
         <section class="erp-card tr-step" data-step="3" hidden>
-            <div class="tr-section-heading"><div><span class="tr-eyebrow">STEP 3</span><h3>Tell us what you noticed</h3><p>Add the current reading and a short description.</p></div></div>
+            <div class="tr-section-heading"><div><span class="tr-eyebrow">STEP 3</span><h3>Tell us what you noticed</h3><p>Add the current reading and any helpful details.</p></div></div>
             <div class="tr-form-grid">
                 <label class="tr-field"><span>Current odometer <b>*</b></span><div class="input-group"><input class="form-control" type="number" min="0" step="0.01" name="current_odometer" id="request-odometer" value="<?= esc(old('current_odometer', $request->current_odometer ?? '')) ?>" required><span class="input-group-text">km</span></div><small>Must be at least the last recorded vehicle reading.</small></label>
                 <label class="tr-field"><span>Where is the vehicle now?</span><input class="form-control" type="text" name="location" maxlength="150" value="<?= esc(old('location', $request->location ?? '')) ?>" placeholder="Town, site, or road"></label>
                 <label class="tr-field"><span>Tire service location</span><select class="form-select" name="service_location_id"><option value="">Choose when known</option><?php foreach ($serviceLocations as $location): ?><option value="<?= (int) $location->id ?>" <?= (int) old('service_location_id', $request->service_location_id ?? 0) === (int) $location->id ? 'selected' : '' ?>><?= esc($location->branch_name) ?> · <?= esc($location->location) ?></option><?php endforeach; ?></select></label>
                 <fieldset class="tr-field tr-symptoms"><legend>What did you notice? <b>*</b></legend><div class="tr-symptom-options"><?php foreach ($symptomOptions as $symptom): ?><label><input type="checkbox" name="reported_symptoms[]" value="<?= esc($symptom) ?>" <?= in_array($symptom, $symptomValues, true) ? 'checked' : '' ?>><span><?= esc($symptom) ?></span></label><?php endforeach; ?></div></fieldset>
-                <label class="tr-field tr-description"><span>Description <b>*</b></span><textarea class="form-control" name="problem_description" id="request-description" rows="4" maxlength="10000" required placeholder="Describe the tire problem in your own words."><?= esc(old('problem_description', $request->problem_description ?? $request->reason ?? '')) ?></textarea></label>
+                <label class="tr-field tr-description"><span>Description (optional)</span><textarea class="form-control" name="problem_description" id="request-description" rows="4" maxlength="10000" placeholder="Add any other details about the tire problem."><?= esc(old('problem_description', $request->problem_description ?? $request->reason ?? '')) ?></textarea></label>
                 <label class="tr-field"><span>Urgency <b>*</b></span><select class="form-select" name="priority" id="request-priority"><option value="LOW" <?= strtoupper((string) old('priority', $request->priority ?? 'MEDIUM')) === 'LOW' ? 'selected' : '' ?>>Low</option><option value="MEDIUM" <?= strtoupper((string) old('priority', $request->priority ?? 'MEDIUM')) === 'MEDIUM' ? 'selected' : '' ?>>Medium</option><option value="HIGH" <?= strtoupper((string) old('priority', $request->priority ?? 'MEDIUM')) === 'HIGH' ? 'selected' : '' ?>>High</option><option value="EMERGENCY" <?= strtoupper((string) old('priority', $request->priority ?? 'MEDIUM')) === 'EMERGENCY' ? 'selected' : '' ?>>Emergency</option></select></label>
                 <label class="tr-field"><span>Photo (optional)</span><input class="form-control" type="file" name="photo" accept="image/jpeg,image/png,image/webp"><small>JPG, PNG, or WebP, up to 5 MB.</small></label>
             </div>
@@ -199,9 +199,7 @@ $symptomOptions = ['Low pressure', 'Worn tread', 'Cut or crack', 'Bulge', 'Punct
         if (index === 1 && !positionField.value) return 'Position is required.';
         if (index === 2) {
             if (!document.getElementById('request-odometer').value) return 'Current odometer is required.';
-            if (!document.getElementById('request-description').value.trim()) return 'Please describe the problem.';
             if (!form.querySelector('input[name="reported_symptoms[]"]:checked')) return 'Select at least one symptom.';
-            if (document.getElementById('request-priority').value === 'EMERGENCY' && document.getElementById('request-description').value.trim().length < 20) return 'An emergency request needs a description of at least 20 characters.';
         }
         return '';
     }

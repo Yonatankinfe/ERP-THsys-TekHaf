@@ -673,10 +673,8 @@ final class TireRequestService
         }
 
         $description = trim((string) ($input['problem_description'] ?? ''));
-        if ($description === '') $errors[] = 'Please describe the problem.';
         $priority = strtoupper(trim((string) ($input['priority'] ?? 'MEDIUM')));
         if (! in_array($priority, self::PRIORITIES, true)) $priority = 'MEDIUM';
-        if ($priority === 'EMERGENCY' && mb_strlen($description) < 20) $errors[] = 'An emergency request needs a description of at least 20 characters.';
 
         $trailerId = filter_var($input['trailer_id'] ?? null, FILTER_VALIDATE_INT) ?: null;
         if ($trailerId !== null && ! $this->access->canSelectTrailer($userId, $trailerId)) $errors[] = 'Select a trailer assigned to your vehicle or tire responsibility.';

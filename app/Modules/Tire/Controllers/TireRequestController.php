@@ -189,7 +189,7 @@ final class TireRequestController extends AdminController
 
         return $this->render('App\\Modules\\Tire\\Views\\driver_requests\\quick_view', [
             'request' => $request,
-            'activities' => array_slice($this->requests->timeline((int) $request->id), 0, 5),
+            'activities' => array_slice($this->requests->timeline((int) $request->id), 0, 1),
             'canEdit' => $status === 'DRAFT' && $this->access->hasPermission($userId, P::CREATE),
             'canSubmit' => $status === 'DRAFT' && $this->access->hasPermission($userId, P::CREATE),
             'canDelete' => $status === 'DRAFT' && $this->access->hasPermission($userId, P::CREATE),

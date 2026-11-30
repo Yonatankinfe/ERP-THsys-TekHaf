@@ -7,7 +7,7 @@ $timeline = $inspection->timeline ?? [];
 $history = $inspection->history ?? [];
 $policy = $inspection->policy ?? [];
 $photos = $inspection->photos ?? [];
-$backUrl = ($canSubmitForApproval || $canApprove || $canReject || ! $canEdit) ? site_url(ADMIN_AREA . '/tires/inspection-requests') : site_url(ADMIN_AREA . '/tires/inspections');
+$backUrl = site_url(ADMIN_AREA . '/tires/inspections');
 $trailerVehicles = $reviewOptions['trailers'] ?? [];
 $trailerPositions = $reviewOptions['trailer_positions'] ?? [];
 

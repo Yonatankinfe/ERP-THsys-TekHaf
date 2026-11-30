@@ -113,9 +113,9 @@ $requestUrl = url_to('tire-my-requests');
                                 default => 'gray',
                             };
                             $priorityTone = match ($priority) {
-                                'EMERGENCY' => 'red',
-                                'HIGH' => 'amber',
-                                'MEDIUM' => 'blue',
+                                'EMERGENCY', 'HIGH' => 'red',
+                                'MEDIUM' => 'amber',
+                                'LOW' => 'blue',
                                 default => 'gray',
                             };
                             $requestTypeLabel = $requestTypes[strtoupper((string) $item->request_type)] ?? ucwords(strtolower(str_replace('_', ' ', (string) $item->request_type)));
@@ -133,7 +133,7 @@ $requestUrl = url_to('tire-my-requests');
                                     <div class="dropdown">
                                         <button type="button" class="btn btn-default btn-sm dropdown-toggle btn-3-dots" data-bs-toggle="dropdown" data-bs-strategy="fixed" data-bs-boundary="viewport" data-bs-popper-config='{"strategy":"fixed"}' aria-haspopup="true" aria-expanded="false" title="Request actions" aria-label="Actions for <?= esc($requestNumber) ?>"></button>
                                         <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">
-                                            <li><button class="dropdown-item" type="button" hx-get="<?= esc(site_url(ADMIN_AREA . '/tires/my-requests/' . $hash . '/quick-view')) ?>" hx-target="#modals-container" hx-swap="innerHTML" _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">Quick view</button></li>
+                                            <li><button class="dropdown-item" type="button" hx-get="<?= esc(site_url(ADMIN_AREA . '/tires/my-requests/' . $hash . '/quick-view')) ?>" hx-target="#modals-container" hx-swap="innerHTML">Quick view</button></li>
                                             <li><hr class="dropdown-divider mx-2"></li>
                                             <li><a class="dropdown-item" href="<?= esc($detailUrl) ?>">Show</a></li>
                                             <?php if ($status === 'DRAFT' && ! empty($canCreateRequest)): ?>
@@ -360,9 +360,17 @@ document.body.addEventListener('htmx:afterSwap', (event) => {
     if (event.detail?.target?.id !== 'modals-container') return;
     const modal = document.querySelector('#modals-container #modal');
     if (!modal) return;
-    requestAnimationFrame(() => { modal.classList.add('show'); modal.setAttribute('aria-hidden', 'false'); document.querySelector('#modal-backdrop')?.classList.add('show'); });
+    requestAnimationFrame(() => {
+        modal.classList.add('show');
+        modal.setAttribute('aria-hidden', 'false');
+        document.querySelector('#modals-container #modal-backdrop')?.classList.add('show');
+        document.body.classList.add('modal-open');
+        modal.focus({preventScroll:true});
+    });
 });
-function closeTireAssignmentModal() { document.querySelector('#modals-container #modal')?.classList.remove('show'); document.querySelector('#modal-backdrop')?.classList.remove('show'); setTimeout(() => { const target = document.getElementById('modals-container'); if (target) target.innerHTML = ''; }, 150); }
+document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && document.querySelector('#modals-container #modal')) window.closeTireRequestModal?.();
+});
 </script>
 <div id="modals-container"></div>
 <?php $this->endSection() ?>

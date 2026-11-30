@@ -74,6 +74,29 @@ $findingIcon = match ((string) ($request->inspection_result ?? '')) {
     'REPLACEMENT_REQUIRED' => 'fa-rotate',
     default => 'fa-clipboard-check',
 };
+$systemRecommendationRaw = strtoupper((string) (($inspection->system_recommendation ?? null) ?: ($request->system_recommendation ?? '')));
+$systemRecommendationLabels = [
+    'SAFE_TO_RUN' => 'Safe to run',
+    'NO_FAULT_FOUND' => 'No fault found',
+    'MONITOR' => 'Monitor condition',
+    'REPAIR' => 'Repair required',
+    'REPAIR_REQUIRED' => 'Repair required',
+    'REPLACE' => 'Replacement required',
+    'REPLACEMENT_REQUIRED' => 'Replacement required',
+    'ROTATE_TO_TRAILER' => 'Rotate to trailer',
+];
+$systemRecommendationLabel = $systemRecommendationLabels[$systemRecommendationRaw]
+    ?? ($systemRecommendationRaw !== '' ? ucwords(strtolower(str_replace('_', ' ', $systemRecommendationRaw))) : 'Recommendation pending');
+$systemRecommendationReason = (string) (($inspection->recommendation_reason ?? null) ?: ($request->recommendation_reason ?? ''));
+$inspectionSeverity = strtoupper((string) (($inspection->severity ?? null) ?: ($request->severity ?? '')));
+$inspectionSeverityTone = match ($inspectionSeverity) {
+    'CRITICAL', 'HIGH' => 'danger',
+    'MEDIUM' => 'warning',
+    'LOW' => 'success',
+    default => 'neutral',
+};
+$inspectionBoardTone = $isCancelled || $isRejected ? 'danger' : ($isApproved || $isNoActionCompleted ? 'success' : ($isVerified ? 'info' : 'primary'));
+$inspectionBoardStatus = $isCancelled ? 'Cancelled' : ($isRejected ? 'Rejected' : ($isNoActionCompleted ? 'Completed' : ($isApproved ? 'Approved' : ($isVerified ? 'Verified' : 'Inspected'))));
 ?>
 <?php $this->extend('master'); ?>
 <?php $this->section('styles') ?>
@@ -249,59 +272,56 @@ $findingIcon = match ((string) ($request->inspection_result ?? '')) {
 
             <?php if ($isInspected): ?>
                 <!-- Inspection & Decision Review Board (Only displayed once inspected) -->
-                <section class="erp-card tr-detail-card">
+                <section class="erp-card tr-detail-card tr-inspection-decision-card">
                     <div class="card-body-custom">
-                        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3 pb-2 border-bottom">
-                            <h2 class="pr-group-title mb-0"><i class="fas fa-clipboard-check text-primary me-2" aria-hidden="true"></i>Inspection & Decision</h2>
-                            <?php if (! empty($inspectionDetailsUrl)): ?><a class="btn btn-sm btn-outline-primary" href="<?= esc($inspectionDetailsUrl) ?>">Open measured inspection</a><?php endif ?>
-                            <?php if ($isCancelled): ?>
-                                <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-2.5 py-1">
-                                    <i class="fas fa-ban me-1"></i> Cancelled
+                        <div class="tr-inspection-board-head">
+                            <div class="tr-inspection-board-title">
+                                <span class="tr-inspection-board-icon" aria-hidden="true"><i class="fas fa-clipboard-check"></i></span>
+                                <div>
+                                    <span class="tr-inspection-eyebrow">Workshop review</span>
+                                    <h2>Inspection &amp; Decision</h2>
+                                    <p>Inspection findings and approval progress</p>
+                                </div>
+                            </div>
+                            <div class="tr-inspection-board-actions">
+                                <?php if (! empty($inspectionDetailsUrl)): ?><a class="tr-inspection-open-link" href="<?= esc($inspectionDetailsUrl) ?>"><i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i> Full inspection</a><?php endif ?>
+                                <span class="tr-inspection-board-status is-<?= esc($inspectionBoardTone) ?>">
+                                    <i class="fas <?= $isCancelled ? 'fa-ban' : ($isRejected ? 'fa-circle-xmark' : ($isApproved || $isNoActionCompleted ? 'fa-circle-check' : ($isVerified ? 'fa-user-check' : 'fa-clipboard-check'))) ?>" aria-hidden="true"></i>
+                                    <?= esc($inspectionBoardStatus) ?>
                                 </span>
-                            <?php elseif ($isRejected): ?>
-                                <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-2.5 py-1">
-                                    <i class="fas fa-circle-xmark me-1"></i> Rejected
-                                </span>
-                            <?php elseif ($isApproved): ?>
-                                <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2.5 py-1">
-                                    <i class="fas fa-circle-check me-1"></i> Approved
-                                </span>
-                            <?php elseif ($isVerified): ?>
-                                <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle rounded-pill px-2.5 py-1">
-                                    <i class="fas fa-user-check me-1"></i> Verified
-                                </span>
-                            <?php else: ?>
-                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-2.5 py-1">
-                                    <i class="fas fa-check me-1"></i> Inspected
-                                </span>
-                            <?php endif; ?>
+                            </div>
                         </div>
 
-                        <?php if (isset($inspection)): ?>
-                            <div class="alert <?= (int) $inspection->safety_fail === 1 ? 'alert-danger' : 'alert-info' ?> py-2 mt-3 mb-0">
-                                <strong>System recommendation: <?= esc(str_replace('_', ' ', (string) $inspection->system_recommendation)) ?></strong>
-                                <span class="ms-2"><?= esc($inspection->severity ?? '—') ?></span>
-                                <?php if (! empty($inspection->recommendation_reason)): ?><div class="small mt-1"><?= esc($inspection->recommendation_reason) ?></div><?php endif ?>
+                        <?php if ($systemRecommendationRaw !== '' || isset($inspection)): ?>
+                            <div class="tr-system-recommendation <?= ! empty($inspection->safety_fail) ? 'is-danger' : 'is-neutral' ?>">
+                                <span class="tr-system-recommendation-icon" aria-hidden="true"><i class="fas <?= ! empty($inspection->safety_fail) ? 'fa-triangle-exclamation' : 'fa-wand-magic-sparkles' ?>"></i></span>
+                                <div class="tr-system-recommendation-copy">
+                                    <span class="tr-inspection-eyebrow">System recommendation</span>
+                                    <h3><?= esc($systemRecommendationLabel) ?></h3>
+                                    <?php if ($systemRecommendationReason !== ''): ?><p><?= esc($systemRecommendationReason) ?></p><?php endif ?>
+                                </div>
+                                <?php if ($inspectionSeverity !== ''): ?><span class="tr-inspection-severity is-<?= esc($inspectionSeverityTone) ?>"><?= esc(ucfirst(strtolower($inspectionSeverity))) ?> severity</span><?php endif ?>
+                                <?php if (! empty($inspection->safety_fail)): ?><span class="tr-inspection-safety-flag"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i> Safety fail</span><?php endif ?>
                             </div>
                         <?php endif ?>
 
                         <!-- Inspected State: Visual Result Banner + Structured Measurements -->
-                        <div class="tr-inspection-result-box tr-inspection-result--<?= esc($findingTone) ?>">
-                            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
-                                <div class="d-flex align-items-center gap-2">
+                        <div class="tr-inspection-result-box tr-inspection-result--<?= esc($findingTone) ?> tr-inspection-result-card">
+                            <div class="tr-inspection-result-head">
+                                <div class="tr-inspection-result-title">
                                     <span class="tr-result-icon-badge">
                                         <i class="fas <?= esc($findingIcon) ?>"></i>
                                     </span>
                                     <div>
-                                        <div class="text-uppercase small fw-semibold text-muted">Inspection Finding</div>
-                                        <h4 class="mb-0 fw-bold"><?= esc($inspectionResultLabel ?: 'Completed') ?></h4>
+                                        <span class="tr-inspection-eyebrow">Inspection finding</span>
+                                        <h3><?= esc($inspectionResultLabel ?: 'Completed') ?></h3>
                                     </div>
                                 </div>
                                 <?php if ($inspectorName): ?>
-                                    <div class="text-end small">
-                                        <span class="text-muted">Inspector:</span> <strong><?= esc($inspectorName) ?></strong>
+                                    <div class="tr-inspector-meta">
+                                        <span>Inspected by</span><strong><?= esc($inspectorName) ?></strong>
                                         <?php if ($inspectedAt): ?>
-                                            <div class="text-muted small"><?= esc($inspectedAt) ?></div>
+                                            <time><?= esc($inspectedAt) ?></time>
                                         <?php endif; ?>
                                     </div>
                                 <?php endif; ?>
@@ -313,8 +333,8 @@ $findingIcon = match ((string) ($request->inspection_result ?? '')) {
                                         <div class="tr-measure-card">
                                             <i class="fas fa-gauge-high text-primary"></i>
                                             <div>
-                                                <small class="text-muted d-block">Tire Pressure</small>
-                                                <strong><?= esc(number_format((float) $pressure, 2)) ?></strong> <span class="text-muted small">bar</span>
+                                                <small>Tire pressure</small>
+                                                <strong><?= esc(number_format((float) $pressure, 2)) ?><span>bar</span></strong>
                                             </div>
                                         </div>
                                     <?php endif; ?>
@@ -322,8 +342,8 @@ $findingIcon = match ((string) ($request->inspection_result ?? '')) {
                                         <div class="tr-measure-card">
                                             <i class="fas fa-ruler-vertical text-info"></i>
                                             <div>
-                                                <small class="text-muted d-block">Tread Depth</small>
-                                                <strong><?= esc(number_format((float) $tread, 2)) ?></strong> <span class="text-muted small">mm</span>
+                                                <small>Tread depth</small>
+                                                <strong><?= esc(number_format((float) $tread, 2)) ?><span>mm</span></strong>
                                             </div>
                                         </div>
                                     <?php endif; ?>
@@ -332,26 +352,28 @@ $findingIcon = match ((string) ($request->inspection_result ?? '')) {
 
                             <?php if (! empty($notes)): ?>
                                 <div class="tr-inspection-notes-callout mt-3">
-                                    <div class="small fw-semibold text-muted mb-1"><i class="fas fa-comment-alt me-1"></i>Inspector Observations & Recommendations</div>
-                                    <p class="mb-0 small text-dark"><?= nl2br(esc($notes)) ?></p>
+                                    <span><i class="fas fa-comment-alt" aria-hidden="true"></i>Inspector observations</span>
+                                    <p><?= nl2br(esc($notes)) ?></p>
                                 </div>
                             <?php endif; ?>
                         </div>
 
                         <!-- Subsequent Review Stages -->
-                        <div class="tr-review-stages-list mt-3">
+                        <div class="tr-review-stages-wrap">
+                            <div class="tr-review-stages-heading"><span class="tr-inspection-eyebrow">Approval workflow</span><span>2 review steps</span></div>
+                            <div class="tr-review-stages-list">
                             <!-- Stage: Supervisor Verification -->
                             <div class="tr-stage-item <?= $isVerified ? 'is-completed' : 'is-pending' ?>">
                                 <div class="tr-stage-item__icon">
-                                    <i class="fas <?= $isVerified ? 'fa-check text-success' : 'fa-hourglass-half text-warning' ?>"></i>
+                                    <i class="fas <?= $isVerified ? 'fa-check' : 'fa-hourglass-half' ?>"></i>
                                 </div>
                                 <div class="tr-stage-item__content">
                                     <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
                                         <h6 class="mb-0 fw-semibold text-dark">Supervisor Verification</h6>
                                         <?php if ($isVerified): ?>
-                                            <span class="badge bg-success-subtle text-success rounded-pill small">Verified</span>
+                                            <span class="tr-stage-status is-success">Verified</span>
                                         <?php else: ?>
-                                            <span class="badge bg-warning-subtle text-warning-emphasis rounded-pill small">In Review</span>
+                                            <span class="tr-stage-status is-pending">In review</span>
                                         <?php endif; ?>
                                     </div>
                                     <p class="text-muted small mb-0 mt-1">
@@ -367,25 +389,25 @@ $findingIcon = match ((string) ($request->inspection_result ?? '')) {
                             <!-- Stage: Final Approval & Work Order -->
                             <div class="tr-stage-item <?= $isApproved ? 'is-completed' : ($isVerified ? 'is-pending' : 'is-upcoming') ?>">
                                 <div class="tr-stage-item__icon">
-                                    <i class="fas <?= $isApproved ? 'fa-check-double text-success' : ($isVerified ? 'fa-file-signature text-warning' : 'fa-clock text-muted') ?>"></i>
+                                    <i class="fas <?= $isApproved || $isNoActionCompleted ? 'fa-check-double' : ($isVerified ? 'fa-file-signature' : 'fa-clock') ?>"></i>
                                 </div>
                                 <div class="tr-stage-item__content">
                                     <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
                                         <h6 class="mb-0 fw-semibold text-dark">Management Authorization</h6>
                                         <?php if ($isNoActionCompleted): ?>
-                                            <span class="badge bg-success-subtle text-success rounded-pill small">Completed · no tire change</span>
+                                            <span class="tr-stage-status is-success">Completed · no tire change</span>
                                         <?php elseif ($isAwaitingProcurement): ?>
-                                            <span class="badge bg-warning-subtle text-warning-emphasis rounded-pill small">Awaiting procurement</span>
+                                            <span class="tr-stage-status is-pending">Awaiting procurement</span>
                                         <?php elseif ($isApproved): ?>
-                                            <span class="badge bg-success-subtle text-success rounded-pill small">Approved</span>
+                                            <span class="tr-stage-status is-success">Approved</span>
                                         <?php elseif ($isCancelled): ?>
-                                            <span class="badge bg-danger-subtle text-danger rounded-pill small">Cancelled</span>
+                                            <span class="tr-stage-status is-danger">Cancelled</span>
                                         <?php elseif ($isRejected): ?>
-                                            <span class="badge bg-danger-subtle text-danger rounded-pill small">Rejected</span>
+                                            <span class="tr-stage-status is-danger">Rejected</span>
                                         <?php elseif ($isVerified): ?>
-                                            <span class="badge bg-warning-subtle text-warning-emphasis rounded-pill small">Awaiting Decision</span>
+                                            <span class="tr-stage-status is-pending">Awaiting decision</span>
                                         <?php else: ?>
-                                            <span class="badge bg-light text-muted rounded-pill small">Queued</span>
+                                            <span class="tr-stage-status is-upcoming">Queued</span>
                                         <?php endif; ?>
                                     </div>
                                     <p class="text-muted small mb-0 mt-1">
@@ -405,18 +427,19 @@ $findingIcon = match ((string) ($request->inspection_result ?? '')) {
                                         <div class="tr-approval-details mt-2 pt-2 border-top">
                                             <div class="d-flex flex-wrap gap-3 small">
                                                 <?php if ($source): ?>
-                                                    <div><span class="text-muted">Source:</span> <strong class="text-dark"><?= esc($source) ?></strong></div>
+                                                    <div><span>Source</span><strong><?= esc($source) ?></strong></div>
                                                 <?php endif; ?>
                                                 <?php if ($workOrder): ?>
-                                                    <div><span class="text-muted">Work Order:</span> <span class="badge bg-primary-subtle text-primary">#<?= esc($workOrder) ?></span></div>
+                                                    <div><span>Work order</span><strong>#<?= esc($workOrder) ?></strong></div>
                                                 <?php endif; ?>
                                             </div>
                                             <?php if ($decisionReason): ?>
-                                                <div class="small text-muted mt-2"><strong>Decision notes:</strong> <?= nl2br(esc($decisionReason)) ?></div>
+                                                <p class="tr-decision-notes"><span>Decision notes</span><?= nl2br(esc($decisionReason)) ?></p>
                                             <?php endif; ?>
                                         </div>
                                     <?php endif; ?>
                                 </div>
+                            </div>
                             </div>
                         </div>
                     </div>

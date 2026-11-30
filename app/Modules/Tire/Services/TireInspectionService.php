@@ -654,6 +654,12 @@ final class TireInspectionService
         return $row === null ? null : $this->attachContext($row);
     }
 
+    public function findLatestForRequest(int $requestId): ?object
+    {
+        $row = $this->db->table('tire_inspections')->where('request_id', $requestId)->where('deleted_at', null)->orderBy('id', 'DESC')->get(1)->getRow();
+        return $row === null ? null : $this->attachContext($row);
+    }
+
     public function findRequestByHash(string $hashId): ?object
     {
         return $this->requestDetailsBuilder()->where('tr.hash_id', $hashId)->where('tr.deleted_at', null)->get(1)->getRow();

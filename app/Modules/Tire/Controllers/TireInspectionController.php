@@ -49,6 +49,42 @@ final class TireInspectionController extends AdminController
         ]);
     }
 
+    public function quickView(string $requestHash)
+    {
+        $canViewInspected = $this->allowed(TireInspectionP::VIEW_INSPECTED);
+        if (! $this->allowed(P::CREATE) && ! $this->allowed(P::VIEW) && ! $canViewInspected) return $this->denied();
+
+        $request = $this->inspections->findRequestByHash($requestHash);
+        if ($request === null) return $this->notFound();
+
+        $inspection = $this->inspections->findLatestForRequest((int) $request->id);
+        $canViewAllInspections = $canViewInspected || $this->allowed(TireInspectionP::APPROVE);
+        if ($inspection !== null && ! $canViewAllInspections && (int) $inspection->inspector_user_id !== $this->userId()) return $this->denied();
+
+        $showUrl = null;
+        $showLabel = 'Show';
+        $canViewDetail = $this->allowed(P::VIEW) || $this->allowed(TireInspectionP::VIEW) || $canViewInspected;
+        if ($inspection !== null && $canViewDetail) {
+            $showUrl = site_url(ADMIN_AREA . '/tires/inspections/' . rawurlencode((string) $inspection->hash_id));
+        } elseif ($inspection !== null && $this->allowed(P::CREATE)
+            && (int) $inspection->inspector_user_id === $this->userId()
+            && in_array((string) $inspection->status, [S::DRAFT, S::RETURNED], true)) {
+            $showUrl = site_url(ADMIN_AREA . '/tires/inspections/' . rawurlencode((string) $inspection->hash_id) . '/edit');
+            $showLabel = 'Continue inspection';
+        } elseif ($inspection === null && $this->allowed(P::CREATE)
+            && in_array(strtoupper((string) $request->status), ['PENDING', 'SUBMITTED', 'REQUESTED'], true)) {
+            $showUrl = site_url(ADMIN_AREA . '/tires/inspections/' . rawurlencode((string) $request->hash_id) . '/create');
+            $showLabel = 'Record inspection';
+        }
+
+        return $this->render('App\\Modules\\Tire\\Views\\inspection\\quick_view', [
+            'request' => $request,
+            'inspection' => $inspection,
+            'showUrl' => $showUrl,
+            'showLabel' => $showLabel,
+        ]);
+    }
+
     /** Garage Head's submitted inspection queue. */
     public function reviewQueue()
     {
