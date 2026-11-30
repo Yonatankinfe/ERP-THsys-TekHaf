@@ -13,8 +13,6 @@ use Bonfire\Core\AdminController;
 use CodeIgniter\I18n\Time;
 use App\Modules\Regions\Entities\Region;
 
-//use CodeIgniter\Database\Exceptions\DataException;
-
 class RegionsController extends AdminController
 {
     protected $departmentsFilter;

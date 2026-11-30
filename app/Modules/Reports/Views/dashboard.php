@@ -6,10 +6,6 @@
 <script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
 <?php $this->endSection() ?>
 
-
-
-
-
 <x-page-head>
 <div class="row">
 <div class="col">
@@ -19,22 +15,11 @@
 </div>
 </x-page-head>
 
-
-
 <?= view('App\Modules\Reports\Views\_tabs', ['tab' => 'quote', 'clientsByRegion' => $clientsByRegion ?? null]) ?>
 
 <div class="bg-white p-2 p-sm-4 mb-5 border rounded-3 shadow-sm">
-
 </div>
-
-
-
-
-
-
 <div class="row">
-
-
 <div class="col-md-6">
 
 <x-admin-box>
@@ -61,8 +46,6 @@
 
 </div>
 
-
-
 <div class="col-md-6">
 <x-admin-box>
 <h5><i class="fas fa-chart-column fa-fw mr-1"></i> Top customer lead interests by tractors</h5>
@@ -76,8 +59,6 @@
 <div id="top_customer_lead_interest_by_implements_div" style="width: 100%; height: 450px;"></div>
 </x-admin-box>
 </div>
-
-
 <div class="col-12 col-md-6">
     <x-admin-box>
 <h5><i class="fas fa-chart-pie fa-fw mr-1"></i> Top customer lead interests by tractors</h5>
@@ -101,8 +82,6 @@
 </x-admin-box>
 </div>
 
-
-
 <div class="col-12 col-md-6">
 <x-admin-box>
 <h5><i class="fas fa-chart-pie fa-fw mr-1"></i> Customer lead by sales agent</h5>
@@ -112,16 +91,11 @@
 
 <div class="col-12 col-md-6">
 <x-admin-box>
-<?php
-//print_r($statusFollowUpVsSalesAgentStackedColumnChart);
-?>
 
 <h5><i class="fas fa-chart-column fa-fw mr-1"></i> Customer status follow-up by sales agent <small class="text-secondary">(Past 3 months)</small></h5>    
 <div id="customer_status_follow_up_by_sales_agent_stacked_column_chart" style="width: 100%; height: 450px;"></div>
 </x-admin-box>
 </div> 
-
-
 
 <div class="col-md-6">
 
@@ -148,7 +122,6 @@
 </x-admin-box>
 
 </div>
-
 
 <div class="col-md-6">
 
@@ -184,18 +157,13 @@
     <div class="table-responsive">
 <table data-order='[[ 0, "asc" ]]' id="customerInterestsDatatable" class="table table-sm table-hover" width="100%" style="width:100%;"></table>
 </div>
-
-  </x-admin-box>
-
+</x-admin-box>
 </div>
-
 </div>    
 
 <?php $this->endSection(); ?>
 
-
 <?php $this->section('scripts') ?>
-
 
 <script>
       google.charts.load('current', {'packages':['bar']});
