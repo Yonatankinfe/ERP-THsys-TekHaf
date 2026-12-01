@@ -153,11 +153,22 @@ $monthNames = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep'
 <!-- =========================================================================
      Section 2: Customer Leads & Pipeline Intelligence
      ========================================================================= -->
-<div class="reports-section-mb" x-data="{ leadTab: 'overview' }" x-init="$watch('leadTab', () => $nextTick(() => window.dispatchEvent(new CustomEvent('reports:redraw'))))">
+<div class="reports-section-mb"
+     x-data="{ leadTab: 'overview' }"
+     x-init="$watch('leadTab', () => $nextTick(() => window.dispatchEvent(new CustomEvent('reports:redraw'))))"
+     <?php if (isset($filter) && $filter instanceof \App\Modules\Reports\ValueObjects\ReportFilter): ?>
+         data-date-from="<?= esc($filter->dateFrom) ?>"
+         data-date-to="<?= esc($filter->dateTo) ?>"
+     <?php endif; ?>>
     <div class="d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-2 mb-3">
         <div>
             <h4 class="erp-card__title fs-6"><?= lang('Reports.customerLeadsPipeline') ?></h4>
-            <div class="erp-card__subtitle"><?= lang('Reports.customer_lead_item_interests') ?></div>
+            <div class="erp-card__subtitle">
+                <?= lang('Reports.customer_lead_item_interests') ?>
+                <?php if (isset($filter) && $filter instanceof \App\Modules\Reports\ValueObjects\ReportFilter): ?>
+                    • <?= esc($filter->rangeLabel()) ?>
+                <?php endif; ?>
+            </div>
         </div>
 
         <!-- Segmented Section Pills -->

@@ -59,7 +59,7 @@ class ReportsController extends AdminController
 
         try {
             [$filter, $canViewAll, $currentUserId] = $this->resolveFilterScope();
-            $data = $this->reportService->getSnapshotData($filter, $canViewAll, $currentUserId);
+            $data = $this->reportService->getSnapshotData($filter, $canViewAll, $currentUserId, $this->isNoCache());
 
             return $this->renderView(ReportConstants::VIEW_SNAPSHOT, $data);
         } catch (Throwable $e) {
@@ -85,7 +85,7 @@ class ReportsController extends AdminController
 
         try {
             [$filter, $canViewAll, $currentUserId] = $this->resolveFilterScope();
-            $data           = $this->reportService->getLeadsData($filter, $canViewAll, $currentUserId);
+            $data           = $this->reportService->getLeadsData($filter, $canViewAll, $currentUserId, $this->isNoCache());
             $salesEngineers = $this->reportService->getSalesEngineers();
 
             $data['filterSummaryLabel'] = $this->reportService->buildFilterSummaryLabel(
@@ -123,7 +123,7 @@ class ReportsController extends AdminController
 
         try {
             [$filter, $canViewAll, $currentUserId] = $this->resolveFilterScope();
-            $data = $this->reportService->getProformaData($filter, $canViewAll, $currentUserId);
+            $data = $this->reportService->getProformaData($filter, $canViewAll, $currentUserId, $this->isNoCache());
 
             return $this->renderView(ReportConstants::VIEW_PROFORMA, $data);
         } catch (Throwable $e) {
@@ -149,7 +149,7 @@ class ReportsController extends AdminController
 
         try {
             [$filter, $canViewAll, $currentUserId] = $this->resolveFilterScope();
-            $data = $this->reportService->getSalesData($filter, $canViewAll, $currentUserId);
+            $data = $this->reportService->getSalesData($filter, $canViewAll, $currentUserId, $this->isNoCache());
 
             return $this->renderView(ReportConstants::VIEW_SALES, $data);
         } catch (Throwable $e) {
@@ -239,6 +239,29 @@ class ReportsController extends AdminController
                 ->to(ADMIN_AREA)
                 ->with('error', lang('Reports.loadFailed'));
         }
+    }
+
+    /**
+     * Dev-only superadmin reconciliation endpoint returning SQL, counts, totals, and cache keys.
+     */
+    public function debugTotals(): ResponseInterface
+    {
+        if (ENVIRONMENT === 'production' || !auth()->user()?->inGroup('superadmin')) {
+            return $this->response->setStatusCode(403)->setJSON(['error' => 'Forbidden']);
+        }
+
+        [$filter, $canViewAll, $currentUserId] = $this->resolveFilterScope();
+        $payload = $this->reportService->getDebugTotals($filter, $canViewAll, $currentUserId);
+
+        return $this->response->setJSON($payload);
+    }
+
+    /**
+     * Whether dev-only cache bypass (?nocache=1) was requested.
+     */
+    protected function isNoCache(): bool
+    {
+        return ENVIRONMENT !== 'production' && (string) $this->request->getGet('nocache') === '1';
     }
 
     /**
