@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Tire\Controllers;
 
 use App\Modules\Tire\Constants\InspectionRequestPermissions as P;
+use App\Modules\Tire\Constants\TireDashboardPermissions;
 use App\Modules\Tire\Constants\TireInspectionPermissions as TireInspectionP;
 use App\Modules\Tire\Constants\TireInspectionStatus as S;
 use App\Modules\Tire\Constants\FinalApprovalPermissions as FinalP;
@@ -46,6 +47,7 @@ final class TireInspectionController extends AdminController
             'statuses' => ['PENDING', 'INSPECTED', 'SUBMITTED', 'VERIFIED', 'PENDING_APPROVAL', 'PENDING_FINAL_APPROVAL', 'RETURNED_FOR_REWORK', 'APPROVED', 'AWAITING_PROCUREMENT', 'REJECTED', 'COMPLETED', 'ALL'],
             'canSubmitForApproval' => $this->allowed(FinalP::GARAGE_FORWARD),
             'canRejectInspected' => false,
+            'canViewDashboard' => TireDashboardPermissions::allows(auth()->user()),
         ]);
     }
 
@@ -102,6 +104,7 @@ final class TireInspectionController extends AdminController
             'vehicles' => db_connect()->table('vehicles')->select('id, plate_number')->where('deleted_at', null)->orderBy('plate_number', 'ASC')->get()->getResult(),
             'canSubmitForApproval' => $this->allowed(FinalP::GARAGE_FORWARD),
             'canRejectInspected' => false,
+            'canViewDashboard' => TireDashboardPermissions::allows(auth()->user()),
         ]);
     }
 
@@ -204,13 +207,38 @@ final class TireInspectionController extends AdminController
     {
         // Inspection creators can open the detail page for their own rows from
         // the inspection queue, just as they can open the quick view.
-        if (! $this->allowed(P::CREATE) && ! $this->allowed(P::VIEW) && ! $this->allowed(TireInspectionP::VIEW) && ! $this->allowed(TireInspectionP::VIEW_INSPECTED)) return $this->denied();
+        $hasInspectionAccess = $this->allowed(P::CREATE) || $this->allowed(P::VIEW) || $this->allowed(TireInspectionP::VIEW) || $this->allowed(TireInspectionP::VIEW_INSPECTED);
+        $hasFinalDecisionAccess = $this->allowed(FinalP::FINAL_APPROVAL) || $this->allowed(FinalP::FINAL_REJECTION);
+        if (! $hasInspectionAccess && ! $hasFinalDecisionAccess) return $this->denied();
         $inspection = $this->inspections->findByHash($hash);
         if ($inspection === null) return $this->notFound();
+        if (! $hasInspectionAccess && strtoupper((string) ($inspection->request->status ?? '')) !== 'PENDING_FINAL_APPROVAL') return $this->denied();
         if ((string) $inspection->status === S::DRAFT && (int) $inspection->inspector_user_id !== $this->userId() && ! $this->allowed(P::APPROVE)) return $this->denied();
-        $ownerOnly = $this->allowed(P::CREATE) && ! $this->allowed(P::APPROVE) && ! $this->allowed(P::REJECT);
+        $ownerOnly = $this->allowed(P::CREATE) && ! $this->allowed(P::APPROVE) && ! $this->allowed(P::REJECT) && ! $this->allowed(FinalP::FINAL_APPROVAL) && ! $this->allowed(FinalP::FINAL_REJECTION);
         if ($ownerOnly && (int) $inspection->inspector_user_id !== $this->userId()) return $this->denied();
         $user = auth()->user();
+        $requestHash = trim((string) ($inspection->request->hash_id ?? ''));
+        $finalPending = strtoupper((string) ($inspection->request->status ?? '')) === 'PENDING_FINAL_APPROVAL';
+        $canFinalApprove = $this->allowed(FinalP::FINAL_APPROVAL) && $finalPending;
+        $canFinalReject = ($this->allowed(FinalP::FINAL_APPROVAL) || $this->allowed(FinalP::FINAL_REJECTION)) && $finalPending;
+        $finalApprovalOptions = [
+            'availableTires' => [],
+            'cannibalizableTires' => [],
+            'trailers' => [],
+            'trailerPositions' => [],
+            'mechanics' => [],
+            'canCannibalize' => auth()->user()?->inGroup('transport_head') ?? false,
+        ];
+        if ($canFinalApprove) {
+            $finalApprovalOptions = [
+                'availableTires' => $this->finalWorkflow->availableTires(),
+                'cannibalizableTires' => $this->finalWorkflow->cannibalizableTires(),
+                'trailers' => $this->finalWorkflow->trailerOptions(),
+                'trailerPositions' => $this->finalWorkflow->activeTrailerPositions(),
+                'mechanics' => $this->finalWorkflow->activeMechanics(),
+                'canCannibalize' => auth()->user()?->inGroup('transport_head') ?? false,
+            ];
+        }
         $reviewOptions = ($this->allowed(TireInspectionP::APPROVE) && (string) $inspection->status === S::VERIFIED)
             ? $this->inspections->rotationTargetOptions()
             : [];
@@ -220,6 +248,11 @@ final class TireInspectionController extends AdminController
             'canEdit' => $this->allowed(P::CREATE) && in_array((string) $inspection->status, [S::DRAFT, S::RETURNED], true)
                 && ((int) $inspection->inspector_user_id === $this->userId() || $this->allowed(P::APPROVE)),
             'canSubmitForApproval' => $this->allowed(FinalP::GARAGE_FORWARD) && (string) $inspection->status === S::SUBMITTED,
+            'canFinalApprove' => $canFinalApprove,
+            'canFinalReject' => $canFinalReject,
+            'finalApprovalOptions' => $finalApprovalOptions,
+            'finalApprovalUrl' => $requestHash === '' ? null : site_url(ADMIN_AREA . '/tires/final-approvals/' . rawurlencode($requestHash)),
+            'finalRequestHash' => rawurlencode($requestHash),
             'canApprove' => false,
             'canReject' => false,
             'canReturnForRework' => $this->allowed(P::REJECT) && (string) $inspection->status === S::SUBMITTED,
@@ -249,7 +282,7 @@ final class TireInspectionController extends AdminController
 
     public function reject(string $hash)
     {
-        if (! $this->allowed(FinalP::FINAL_REJECTION)) return $this->denied();
+        if (! $this->allowed(FinalP::FINAL_APPROVAL) && ! $this->allowed(FinalP::FINAL_REJECTION)) return $this->denied();
         $inspection = $this->inspections->findByHash($hash);
         if ($inspection === null) return $this->notFound();
         $requestHash = trim((string) ($inspection->request->hash_id ?? ''));

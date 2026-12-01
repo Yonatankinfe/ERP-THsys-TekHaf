@@ -30,7 +30,7 @@ $filterPanelOpen = $activeFilterCount > 0;
                 <h2><?= esc(lang('Tire.tireMasterHeading')) ?></h2>
                 <p><?= esc(lang('Tire.tireMasterIntro')) ?></p>
             </div>
-            <?php if ($canCreate): ?><div class="tm-page-actions"><a class="btn btn-primary px-4" href="<?= url_to('tire-master-new') ?>"><i class="fas fa-plus" aria-hidden="true"></i> <?= esc(lang('Tire.registerTire')) ?></a></div><?php endif; ?>
+            <?php if ($canCreate || ! empty($canViewDashboard)): ?><div class="tm-page-actions"><?php if ($canCreate): ?><a class="btn btn-primary px-4" href="<?= url_to('tire-master-new') ?>"><i class="fas fa-plus" aria-hidden="true"></i> <?= esc(lang('Tire.registerTire')) ?></a><?php endif; ?><?php if (! empty($canViewDashboard)): ?><a class="btn btn-outline-primary px-4" href="<?= url_to('tire-dashboard') ?>"><i class="fas fa-chart-line" aria-hidden="true"></i> Dashboard</a><?php endif; ?></div><?php endif; ?>
         </div>
     </x-page-head>
 

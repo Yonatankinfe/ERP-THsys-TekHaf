@@ -19,7 +19,7 @@
 .tm-page-header h2 { margin: 0; color: var(--tm-ink); font-size: 1.375rem; font-weight: 500; line-height: 1.75rem; letter-spacing: -.01em; }
 .tm-form-page .tm-page-title { color: var(--tm-ink); font-size: 1.375rem; font-weight: 500; line-height: 1.75rem; letter-spacing: -.01em; }
 .tm-page-header p { margin: 4px 0 0; color: var(--tm-muted); font-size: .8125rem; line-height: 1.2rem; }
-.tm-page-actions { display: flex; align-items: center; gap: 8px; }
+.tm-page-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
 .tm-page-actions .btn { display: inline-flex; align-items: center; gap: 8px; min-height: 38px; border-radius: 999px; font-size: .8125rem; font-weight: 500; }
 
 .tm-metrics { margin: 0 0 16px; }

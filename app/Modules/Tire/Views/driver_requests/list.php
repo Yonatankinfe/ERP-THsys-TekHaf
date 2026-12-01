@@ -21,9 +21,10 @@ $requestUrl = url_to('tire-my-requests');
                 <h2><?= ! empty($isDriverPortal) ? 'Tires' : 'Tire Requests' ?></h2>
                 <p><?= ! empty($isDriverPortal) ? 'View your tire requests and request inspections for your assigned vehicle.' : 'Report a tire issue and follow it from inspection through the next review step.' ?></p>
             </div>
-            <?php if (! empty($canCreateRequest)): ?>
+            <?php if (! empty($canCreateRequest) || ! empty($canViewDashboard)): ?>
                 <div class="tm-page-actions">
-                    <a class="btn btn-primary px-4" href="<?= esc(site_url(ADMIN_AREA . '/tires/my-requests/create')) ?>"><i class="fas fa-plus" aria-hidden="true"></i> Request Tire Inspection</a>
+                    <?php if (! empty($canCreateRequest)): ?><a class="btn btn-primary px-4" href="<?= esc(site_url(ADMIN_AREA . '/tires/my-requests/create')) ?>"><i class="fas fa-plus" aria-hidden="true"></i> Request Tire Inspection</a><?php endif; ?>
+                    <?php if (! empty($canViewDashboard)): ?><a class="btn btn-outline-primary px-4" href="<?= url_to('tire-dashboard') ?>"><i class="fas fa-chart-line" aria-hidden="true"></i> Dashboard</a><?php endif; ?>
                 </div>
             <?php endif; ?>
         </div>

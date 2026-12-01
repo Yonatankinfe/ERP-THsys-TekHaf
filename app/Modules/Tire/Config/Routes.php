@@ -6,6 +6,11 @@ use CodeIgniter\Router\RouteCollection;
 
 /** @var RouteCollection $routes */
 $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Tire\Controllers'], static function ($routes): void {
+    $routes->get('tires/dashboard', 'TireDashboardController::index', ['as' => 'tire-dashboard']);
+    $routes->get('tires/dashboard/data', 'TireDashboardController::data', ['as' => 'tire-dashboard-data']);
+    $routes->get('tires/dashboard/day', 'TireDashboardController::day', ['as' => 'tire-dashboard-day-data']);
+    $routes->get('tires/dashboard/ledger', 'TireDashboardController::ledger', ['as' => 'tire-dashboard-ledger-data']);
+
     // Inspector draft / submit workflow.
     $routes->get('tires/inspections', 'TireInspectionController::index', ['as' => 'tire-inspection-list']);
     $routes->get('tires/inspections/requests/(:segment)/quick-view', 'TireInspectionController::quickView/$1', ['as' => 'tire-inspection-quick-view']);

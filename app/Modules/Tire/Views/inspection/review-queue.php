@@ -27,6 +27,7 @@ $safetyCount = count(array_filter($inspections, static fn ($row): bool => (int) 
     <x-page-head>
         <div class="tm-page-header">
             <div><h2>Tire Inspection Review</h2><p>Review submitted tire inspections and record the Garage Head decision.</p></div>
+            <?php if (! empty($canViewDashboard)): ?><div class="tm-page-actions"><a class="btn btn-outline-primary px-4" href="<?= url_to('tire-dashboard') ?>"><i class="fas fa-chart-line" aria-hidden="true"></i> Dashboard</a></div><?php endif; ?>
         </div>
     </x-page-head>
 

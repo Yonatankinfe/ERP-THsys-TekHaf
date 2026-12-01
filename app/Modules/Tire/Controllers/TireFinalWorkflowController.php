@@ -37,7 +37,7 @@ final class TireFinalWorkflowController extends AdminController
             'requests' => $this->approvals->finalQueue($filters),
             'filters' => $filters,
             'canApprove' => $this->allowed(P::FINAL_APPROVAL),
-            'canReject' => $this->allowed(P::FINAL_REJECTION),
+            'canReject' => $this->allowed(P::FINAL_APPROVAL) || $this->allowed(P::FINAL_REJECTION),
         ]);
     }
 
@@ -55,9 +55,8 @@ final class TireFinalWorkflowController extends AdminController
             'trailers' => $this->approvals->trailerOptions(),
             'trailerPositions' => $this->approvals->activeTrailerPositions(),
             'mechanics' => $this->approvals->activeMechanics(),
-            'workOrders' => $this->approvals->workOrderOptions((int) $request->vehicle_id),
             'canApprove' => $this->allowed(P::FINAL_APPROVAL),
-            'canReject' => $this->allowed(P::FINAL_REJECTION),
+            'canReject' => $this->allowed(P::FINAL_APPROVAL) || $this->allowed(P::FINAL_REJECTION),
             'canExecute' => $this->allowed(P::FINAL_APPROVAL) || $this->allowed(P::EXECUTE),
         ]);
     }
@@ -67,15 +66,16 @@ final class TireFinalWorkflowController extends AdminController
         if (! $this->allowed(P::FINAL_APPROVAL)) return $this->denied();
         $result = $this->approvals->approve($hash, $this->userId(), $this->request->getPost() ?? []);
         if (! $result['success']) return redirect()->back()->withInput()->with('error', implode(' ', $result['errors'] ?? ['Final approval could not be saved.']));
+        $showUrl = site_url(ADMIN_AREA . '/tires/my-requests/' . rawurlencode($hash));
         if (($result['status'] ?? '') === 'AWAITING_PROCUREMENT') {
-            return redirect()->to(site_url(ADMIN_AREA . '/tires/final-approvals'))->with('message', 'Approved and sent to procurement. Execution is locked until procurement is complete.');
+            return redirect()->to($showUrl)->with('message', 'Tire request approved and sent to procurement.');
         }
-        return redirect()->to(site_url(ADMIN_AREA . '/tires/executions/' . rawurlencode($hash)))->with('message', 'Final approval recorded. The request is ready for execution.');
+        return redirect()->to($showUrl)->with('message', 'Tire request approved and ready for execution.');
     }
 
     public function reject(string $hash)
     {
-        if (! $this->allowed(P::FINAL_REJECTION)) return $this->denied();
+        if (! $this->allowed(P::FINAL_APPROVAL) && ! $this->allowed(P::FINAL_REJECTION)) return $this->denied();
         $result = $this->approvals->reject($hash, $this->userId(), trim((string) $this->request->getPost('decision_reason')));
         if (! $result['success']) return redirect()->back()->withInput()->with('error', implode(' ', $result['errors'] ?? ['Final rejection could not be saved.']));
         return redirect()->to(site_url(ADMIN_AREA . '/tires/final-approvals'))->with('message', 'Final rejection recorded.');
@@ -142,5 +142,26 @@ final class TireFinalWorkflowController extends AdminController
         if ($row === null) return $this->response->setJSON(['success' => false, 'errors' => ['Request not found.']])->setStatusCode(404);
         $context = $this->execution->context((string) $row->hash_id);
         return $this->response->setJSON(['success' => true, 'request' => $context]);
+    }
+
+    private function allowed(string $permission): bool
+    {
+        $user = auth()->user();
+        return $user !== null && (int) $user->id === $this->userId() && $user->can($permission);
+    }
+
+    private function userId(): int
+    {
+        return (int) (auth()->id() ?? 0);
+    }
+
+    private function denied()
+    {
+        return redirect()->to(site_url(ADMIN_AREA))->with('error', 'You do not have the correct permissions.');
+    }
+
+    private function notFound()
+    {
+        return $this->response->setStatusCode(404)->setBody('Tire request not found.');
     }
 }

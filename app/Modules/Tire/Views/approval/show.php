@@ -6,10 +6,12 @@ $isPending = $status === 'PENDING_FINAL_APPROVAL';
 $currentKm = $request->inspection_odometer ?? $request->current_odometer ?? '';
 $previousKm = $request->current_odometer ?? '';
 $this->section('styles'); ?>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/css/tom-select.bootstrap5.css">
 <style>
 .ta-page{--ta-ink:#17344d;--ta-muted:#6b8093;--ta-line:#e1e9ef;--ta-soft:#f5f8fb;color:var(--ta-ink);max-width:1500px;margin:auto}.ta-top{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:1rem}.ta-back{color:#58738b;text-decoration:none;font-weight:650}.ta-hero{padding:1.4rem 1.6rem;border:1px solid #dce7ef;border-radius:17px;background:linear-gradient(120deg,#fff 25%,#eef6fb);margin-bottom:1rem}.ta-eyebrow{font-size:.72rem;font-weight:800;letter-spacing:.1em;color:#56718a;text-transform:uppercase}.ta-title{font-size:1.5rem;font-weight:780;margin:.2rem 0}.ta-lead{margin:0;color:var(--ta-muted)}.ta-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(330px,.8fr);gap:1rem}.ta-card{border:1px solid var(--ta-line);border-radius:15px;background:#fff;overflow:hidden}.ta-card-head{padding:1rem 1.2rem;border-bottom:1px solid var(--ta-line);display:flex;align-items:center;gap:.8rem}.ta-card-icon{width:2.4rem;height:2.4rem;border-radius:11px;background:#eaf3f8;color:#276c8f;display:grid;place-items:center}.ta-card-head h2{font-size:1rem;font-weight:750;margin:0}.ta-card-head p{font-size:.82rem;color:var(--ta-muted);margin:.15rem 0 0}.ta-card-body{padding:1.2rem}.ta-snapshot{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem}.ta-stat{border:1px solid var(--ta-line);border-radius:12px;padding:.8rem;background:#fff}.ta-stat span{display:block;color:var(--ta-muted);font-size:.75rem}.ta-stat strong{display:block;font-size:.98rem;margin-top:.2rem}.ta-safety{border-left:4px solid #cf4337;background:#fff4f2;border-radius:10px;padding:.8rem 1rem;color:#893329}.ta-safe{border-left:4px solid #2f8d5e;background:#f1faf5;border-radius:10px;padding:.8rem 1rem;color:#246442}.ta-section-label{font-size:.76rem;text-transform:uppercase;letter-spacing:.07em;font-weight:800;color:#5a7389;margin:1.2rem 0 .65rem}.ta-confirm{display:flex;gap:.65rem;align-items:flex-start;border:1px solid var(--ta-line);border-radius:11px;padding:.8rem .9rem;margin-bottom:.6rem}.ta-confirm input{margin-top:.25rem}.ta-confirm strong{display:block;font-size:.9rem}.ta-confirm small{color:var(--ta-muted)}.ta-field{margin-bottom:.85rem}.ta-field label{font-size:.83rem;font-weight:680;margin-bottom:.35rem}.ta-help{font-size:.76rem;color:var(--ta-muted);margin-top:.3rem}.ta-actions{display:flex;gap:.6rem;flex-wrap:wrap;border-top:1px solid var(--ta-line);padding-top:1rem;margin-top:1rem}.ta-reject{border:1px solid #f0d5d2;background:#fff9f8}.ta-hidden{display:none!important}.ta-history{color:var(--ta-muted);font-size:.88rem}.ta-history strong{color:var(--ta-ink)}@media(max-width:900px){.ta-grid{grid-template-columns:1fr}.ta-snapshot{grid-template-columns:1fr 1fr}}@media(max-width:580px){.ta-top{align-items:flex-start;flex-direction:column}.ta-snapshot{grid-template-columns:1fr}}
+.ta-page .ts-wrapper{width:100%}.ta-page .ts-wrapper.single .ts-control{min-height:38px;padding:.45rem .75rem;border:1px solid #dfe5eb;border-radius:9px;background:#fff;color:#495969;box-shadow:none;font-size:.83rem}.ta-page .ts-wrapper.focus .ts-control{border-color:#86b7fe;box-shadow:0 0 0 .2rem rgba(13,110,253,.12)}.ta-final-approval-dropdown{z-index:2000!important;overflow:hidden;border-color:#d9e3eb!important;border-radius:10px!important;box-shadow:0 10px 28px rgba(20,45,65,.16)!important;font-size:.85rem}.ta-final-approval-dropdown .option{padding:.55rem .75rem}.ta-final-approval-dropdown .active{background:#eef5fb!important;color:#244f70!important}
 </style>
-<?php $this->endSection(); $this->section('content'); ?>
+<?php $this->endSection(); $this->section('main'); ?>
 <main class="container-fluid ta-page py-3">
     <div class="ta-top"><a class="ta-back" href="<?= esc(site_url(ADMIN_AREA . '/tires/final-approvals')) ?>"><i class="fas fa-arrow-left me-2" aria-hidden="true"></i>Final approval queue</a><span class="badge <?= (int) ($request->safety_fail ?? 0) === 1 ? 'text-bg-danger' : 'text-bg-warning' ?>"><?= (int) ($request->safety_fail ?? 0) === 1 ? 'Safety failure' : 'Final review' ?></span></div>
     <header class="ta-hero"><div class="ta-eyebrow">Final authority review · <?= esc($request->request_number) ?></div><h1 class="ta-title">Approve the source and work order</h1><p class="ta-lead">Check both confirmations, review the tire history and record the authorized replacement path. Approval will enable workshop execution.</p></header>
@@ -65,7 +67,6 @@ $this->section('styles'); ?>
                 <div class="ta-card-body">
                     <form method="post" action="<?= esc(site_url(ADMIN_AREA . '/tires/final-approvals/' . $requestHash . '/approve')) ?>" id="ta-approval-form">
                         <?= csrf_field() ?>
-                        <label class="ta-confirm"><input type="checkbox" name="final_physical_visit_confirmed" value="1" required><span><strong>Physical visit confirmed</strong><small>I confirm I reviewed the physical vehicle and tire visit recorded by the Garage Head.</small></span></label>
                         <label class="ta-confirm"><input type="checkbox" name="final_history_reviewed" value="1" required><span><strong>Tire history reviewed</strong><small>I reviewed the tire life, maintenance and inspection history before deciding.</small></span></label>
 
                         <div class="ta-section-label">Authorized source</div>
@@ -107,26 +108,25 @@ $this->section('styles'); ?>
                         </div>
 
                         <div class="ta-section-label">Work order and odometer</div>
-                        <div class="ta-field"><label for="ta-work-order">Link an existing work order <span class="text-muted">or leave blank to create one</span></label><select class="form-select" id="ta-work-order" name="work_order_id"><option value="">Create a tire work order</option><?php foreach ($workOrders as $wo): ?><option value="<?= (int) $wo->id ?>" <?= (string) old('work_order_id') === (string) $wo->id ? 'selected' : '' ?>><?= esc($wo->order_number ?? ('WO #' . $wo->id)) ?> · <?= esc($wo->garage_section) ?> · <?= esc($wo->status) ?></option><?php endforeach ?></select></div>
                         <div class="ta-new-wo">
-                            <div class="ta-field"><label for="ta-mechanic">Assigned mechanic <span class="text-danger">*</span></label><select class="form-select" id="ta-mechanic" name="assigned_mechanic_id"><option value="">Select an active mechanic</option><?php foreach ($mechanics as $mechanic): ?><option value="<?= (int) $mechanic->id ?>" <?= (string) old('assigned_mechanic_id') === (string) $mechanic->id ? 'selected' : '' ?>><?= esc(trim(($mechanic->employee_name ?: '') . ' · ' . ($mechanic->employee_code ?? ''))) ?></option><?php endforeach ?></select></div>
-                            <div class="ta-field"><label for="ta-section">Garage section <span class="text-danger">*</span></label><input class="form-control" id="ta-section" name="garage_section" value="<?= esc(old('garage_section', 'Tire Service')) ?>" maxlength="120" required></div>
+                            <div class="ta-field"><label for="ta-mechanic">Assigned mechanic <span class="text-danger">*</span></label><select class="form-select" id="ta-mechanic" name="assigned_mechanic_id" data-tom-select-placeholder="Search mechanics" required><option value=""><?= empty($mechanics) ? 'No active or probationary employees available' : 'Select a mechanic' ?></option><?php foreach ($mechanics as $mechanic): ?><option value="<?= (int) $mechanic->id ?>" <?= (string) old('assigned_mechanic_id') === (string) $mechanic->id ? 'selected' : '' ?>><?= esc(trim(($mechanic->employee_name ?: '') . ' · ' . ($mechanic->employee_code ?? ''))) ?></option><?php endforeach ?></select></div>
                         </div>
                         <div class="row g-2">
                             <div class="col-6 ta-field"><label for="ta-previous">Previous odometer (km) <span class="text-danger">*</span></label><input class="form-control" id="ta-previous" type="number" min="0" step="0.01" name="previous_odometer" value="<?= esc(old('previous_odometer', $previousKm)) ?>" required></div>
                             <div class="col-6 ta-field"><label for="ta-current">Current odometer (km) <span class="text-danger">*</span></label><input class="form-control" id="ta-current" type="number" min="0" step="0.01" name="current_odometer" value="<?= esc(old('current_odometer', $currentKm)) ?>" required></div>
                         </div>
                         <div class="ta-field"><label for="ta-note">Approval note</label><textarea class="form-control" id="ta-note" name="decision_note" rows="2"><?= esc(old('decision_note')) ?></textarea></div>
-                        <div class="ta-actions"><button class="btn btn-primary" type="submit" onclick="return confirm('Record the final approval and link the work order?')"><i class="fas fa-check me-1" aria-hidden="true"></i>Approve and link work order</button></div>
+                        <div class="ta-actions"><button class="btn btn-success rounded-pill px-4" type="button" data-bs-toggle="modal" data-bs-target="#ta-approve-confirm-modal">Approve</button></div>
                     </form>
                 </div>
             </section>
             <?php endif ?>
 
             <?php if ($canReject && $isPending): ?>
-            <section class="ta-card ta-reject" aria-labelledby="ta-reject-title"><div class="ta-card-head"><span class="ta-card-icon text-danger bg-danger-subtle"><i class="fas fa-ban" aria-hidden="true"></i></span><div><h2 id="ta-reject-title">Reject request</h2><p>Reason is stored in the inspection and request history.</p></div></div><div class="ta-card-body">
-                <form method="post" action="<?= esc(site_url(ADMIN_AREA . '/tires/final-approvals/' . $requestHash . '/reject')) ?>" onsubmit="return confirm('Reject this tire request?')"><?= csrf_field() ?><div class="ta-field"><label for="ta-reason">Rejection reason <span class="text-danger">*</span></label><textarea class="form-control" id="ta-reason" name="decision_reason" rows="3" minlength="10" required><?= esc(old('decision_reason')) ?></textarea><div class="ta-help">Enter at least 10 characters.</div></div><button class="btn btn-outline-danger" type="submit">Reject request</button></form>
-            </div></section>
+            <section class="ta-card ta-reject mb-3" aria-labelledby="ta-reject-title">
+                <div class="ta-card-head"><span class="ta-card-icon text-danger bg-danger-subtle"><i class="fas fa-ban" aria-hidden="true"></i></span><div><h2 id="ta-reject-title">Reject request</h2><p>A rejection comment is required and will be saved in the request history.</p></div></div>
+                <div class="ta-card-body"><button class="btn btn-outline-danger rounded-pill px-4" type="button" data-bs-toggle="modal" data-bs-target="#ta-final-reject-modal">Reject request</button></div>
+            </section>
             <?php endif ?>
 
             <?php if ($status === 'APPROVED' && $canExecute): ?><a class="btn btn-success w-100 mb-3" href="<?= esc(site_url(ADMIN_AREA . '/tires/executions/' . $requestHash)) ?>"><i class="fas fa-screwdriver-wrench me-2" aria-hidden="true"></i>Open workshop execution</a><?php endif ?>
@@ -134,10 +134,16 @@ $this->section('styles'); ?>
         </div>
     </div>
 </main>
+<?php if ($canApprove && $isPending): ?>
+<?= view('App\\Modules\\Tire\\Views\\approval\\_final_approval_confirmation_modal') ?>
+<?php endif ?>
+<?php if ($canReject && $isPending): ?>
+<?= view('App\\Modules\\Tire\\Views\\approval\\_final_rejection_modal', ['requestHash' => $requestHash]) ?>
+<?php endif ?>
+<script src="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/js/tom-select.complete.min.js"></script>
 <script>
 (() => {
     const source = document.getElementById('ta-source');
-    const workOrder = document.getElementById('ta-work-order');
     if (!source) return;
     const available = document.querySelector('.ta-source-tire');
     const donor = document.querySelector('.ta-donor-tire');
@@ -153,8 +159,27 @@ $this->section('styles'); ?>
     const returnDate = document.getElementById('ta-return-date');
     const partPrice = document.getElementById('ta-part-price');
     const mechanic = document.getElementById('ta-mechanic');
-    const garageSection = document.getElementById('ta-section');
-    const newWorkOrder = document.querySelector('.ta-new-wo');
+    if (mechanic && window.TomSelect && !mechanic.tomselect) {
+        const mechanicOptions = Array.from(mechanic.options)
+            .filter((option) => option.value !== '')
+            .map((option) => ({value: option.value, text: option.textContent.trim()}));
+        new TomSelect(mechanic, {
+            create: false,
+            allowEmptyOption: true,
+            closeAfterSelect: true,
+            dropdownParent: 'body',
+            dropdownClass: 'ta-final-approval-dropdown',
+            maxOptions: null,
+            options: mechanicOptions,
+            items: mechanic.value ? [mechanic.value] : [],
+            placeholder: mechanic.dataset.tomSelectPlaceholder || 'Search mechanics',
+            searchField: ['text'],
+            onDropdownOpen: function () {
+                this.dropdown.style.zIndex = '2000';
+                this.positionDropdown();
+            },
+        });
+    }
     const sync = () => {
         const value = source.value;
         available.classList.toggle('ta-hidden', !['NEW', 'RETREAD', 'INVENTORY'].includes(value));
@@ -168,13 +193,20 @@ $this->section('styles'); ?>
         canibalReason.required = sourceOdo.required = donorCondition.required = returnDate.required = partPrice.required = value === 'CANNIBALIZE';
         targetVehicle.required = targetPosition.required = value === 'ROTATE';
         targetVehicle.disabled = targetPosition.disabled = value !== 'ROTATE';
-        const createWorkOrder = !workOrder.value;
-        newWorkOrder.classList.toggle('ta-hidden', !createWorkOrder);
-        mechanic.required = garageSection.required = createWorkOrder;
+        mechanic.required = true;
     };
     source.addEventListener('change', sync);
-    workOrder.addEventListener('change', sync);
     sync();
 })();
+document.getElementById('ta-approve-confirm-modal')?.addEventListener('show.bs.modal', (event) => {
+    const form = document.getElementById('ta-approval-form');
+    if (form && !form.reportValidity()) event.preventDefault();
+});
+document.getElementById('ta-approval-form')?.addEventListener('submit', () => {
+    const button = document.querySelector('[data-approval-submit]');
+    if (!button) return;
+    button.disabled = true;
+    button.innerHTML = '<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Approving…';
+});
 </script>
 <?php $this->endSection(); ?>

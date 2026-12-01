@@ -10,7 +10,7 @@ $this->section('styles'); ?>
 .tfw-card{border:1px solid var(--tfw-line);border-radius:14px;background:#fff;overflow:hidden}.tfw-table{margin:0}.tfw-table thead th{background:#f6f9fb;color:#587086;font-size:.72rem;letter-spacing:.05em;text-transform:uppercase;border-bottom:1px solid var(--tfw-line);white-space:nowrap}.tfw-table td{vertical-align:middle;padding:.9rem .8rem}.tfw-primary{font-weight:700;color:#18324b}.tfw-secondary{font-size:.82rem;color:var(--tfw-muted)}.tfw-safety{display:inline-flex;align-items:center;gap:.35rem;padding:.28rem .55rem;border-radius:99px;font-size:.74rem;font-weight:750;background:#fff1f0;color:#a3322a}.tfw-clear{background:#eef7f2;color:#237249}.tfw-empty{padding:3rem 1rem;text-align:center;color:var(--tfw-muted)}
 @media(max-width:800px){.tfw-hero{align-items:flex-start}.tfw-table{min-width:850px}}
 </style>
-<?php $this->endSection(); $this->section('content'); ?>
+<?php $this->endSection(); $this->section('main'); ?>
 <main class="container-fluid tfw-page py-3">
     <header class="tfw-hero">
         <div><div class="tfw-kicker">Tire operations · final review</div><h1 class="tfw-title">Final tire approvals</h1><p class="tfw-sub">Review the Garage Head’s visit confirmation and inspection history before approving a source or rejecting the request.</p></div>

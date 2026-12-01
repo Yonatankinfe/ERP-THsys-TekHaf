@@ -11,6 +11,7 @@ use App\Modules\Tire\Constants\TirePositionPermissions;
 use App\Modules\Tire\Constants\TireServiceLocationPermissions;
 use App\Modules\Tire\Constants\TireSpecificationPermissions;
 use App\Modules\Tire\Constants\TireMasterPermissions as TireMasterPermission;
+use App\Modules\Tire\Constants\TireDashboardPermissions as TireDashboardPermission;
 use App\Modules\Tire\Constants\TireAssignmentPermissions as TireAssignmentPermission;
 use App\Modules\Tire\Constants\TireDailyCheckPermissions as TireDailyCheckPermission;
 use App\Modules\Tire\Constants\TireRequestPermissions as TireRequestPermission;
@@ -36,6 +37,7 @@ final class Module extends BaseModule
         $canUseDriverPortal = $access->canAccessTireModule($userId)
             && ($access->canViewAll($userId) || $access->hasPermission($userId, TireRequestPermission::VIEW));
         $canViewTireMaster = $user->can(TireMasterPermission::VIEW);
+        $canViewTireDashboard = TireDashboardPermission::allows($user);
         $canViewAssignments = $user->can(TireAssignmentPermission::VIEW)
             || $user->can(TireAssignmentPermission::CREATE)
             || $user->can(TireAssignmentPermission::REMOVE)
@@ -75,6 +77,7 @@ final class Module extends BaseModule
 
         $hasActiveTireAssignment = $access->hasActiveTireAssignmentForUser($userId);
         $canSeeTireManagement = $canViewTireMaster
+            || $canViewTireDashboard
             || $canViewInspections
             || $canViewFinalApprovals
             || $canExecuteTireChanges
@@ -105,6 +108,15 @@ final class Module extends BaseModule
             $tireMenu = $sidebar->collection('tires')
                 ?? $sidebar->createCollection('tires', 'Tires');
             $tireMenu->setFontAwesomeIcon('fas fa-dot-circle')->setCollapsible();
+
+            if ($canViewTireDashboard) {
+                $tireMenu->addItem(new MenuItem([
+                    'title' => 'Tire Report',
+                    'namedRoute' => 'tire-dashboard',
+                    'fontAwesomeIcon' => 'fas fa-chart-line',
+                    'permission' => '',
+                ]));
+            }
 
             if ($canViewTireMaster) {
                 $tireMenu->addItem(new MenuItem([

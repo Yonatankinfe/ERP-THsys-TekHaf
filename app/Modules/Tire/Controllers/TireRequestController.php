@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace App\Modules\Tire\Controllers;
 
 use App\Modules\Tire\Constants\TireRequestPermissions as P;
+use App\Modules\Tire\Constants\TireDashboardPermissions;
 use App\Modules\Tire\Constants\TireInspectionPermissions as InspectionP;
+use App\Modules\Tire\Constants\FinalApprovalPermissions as FinalP;
 use App\Modules\Tire\Services\TireAccessService;
 use App\Modules\Tire\Services\TireInspectionService;
+use App\Modules\Tire\Services\TireFinalApprovalService;
 use App\Modules\Tire\Services\TireRequestService;
 use Bonfire\Core\AdminController;
 use CodeIgniter\HTTP\RequestInterface;
@@ -42,6 +45,7 @@ final class TireRequestController extends AdminController
             'isDriverPortal' => $this->access->employeeIdForUser($userId) !== null
                 && $this->access->hasPermission($userId, P::CREATE),
             'canCreateRequest' => $this->access->hasPermission($userId, P::CREATE),
+            'canViewDashboard' => TireDashboardPermissions::allows(auth()->user()),
             'filters' => $this->request->getGet() ?? [],
             'requestTypes' => ['CHANGE_TIRE' => 'Change Tire', 'NEW_TIRE' => 'New Tire', 'REPAIR' => 'Repair', 'ROTATE' => 'Rotate'],
             'statuses' => ['DRAFT', 'PENDING', 'INSPECTED', 'VERIFIED', 'PENDING_APPROVAL', 'PENDING_FINAL_APPROVAL', 'APPROVED', 'AWAITING_PROCUREMENT', 'IN_PROGRESS', 'COMPLETED', 'REJECTED', 'CANCELLED'],
@@ -142,18 +146,43 @@ final class TireRequestController extends AdminController
     {
         $userId = $this->currentUserId();
         $canInspect = $this->access->canInspectRequests($userId);
-        if (! $this->canUsePortal($userId, P::VIEW) && ! $canInspect) return $this->denied();
+        $canFinalApprove = $this->access->hasPermission($userId, FinalP::FINAL_APPROVAL);
+        $canFinalReject = $canFinalApprove || $this->access->hasPermission($userId, FinalP::FINAL_REJECTION);
+        $isFinalReviewer = $canFinalApprove || $canFinalReject;
+        if (! $this->canUsePortal($userId, P::VIEW) && ! $canInspect && ! $isFinalReviewer) return $this->denied();
         $request = $this->requests->findForUser($hashId, $userId);
+        if ($request === null && $isFinalReviewer) {
+            $request = $this->requests->findForFinalReview($hashId);
+        }
         if ($request === null) return $this->notFound();
         $requestStatus = strtoupper((string) $request->status);
         $canStartInspection = $this->access->hasPermission($userId, InspectionP::CREATE)
             && in_array($requestStatus, ['PENDING', 'SUBMITTED', 'REQUESTED'], true);
-        $inspection = $this->access->hasPermission($userId, InspectionP::VIEW)
+        $inspection = ($this->access->hasPermission($userId, InspectionP::VIEW) || $isFinalReviewer)
             ? (new TireInspectionService())->findForRequest((int) $request->id)
             : null;
         $canSubmitForApproval = $inspection !== null
             && (string) $inspection->status === 'SUBMITTED'
             && $this->access->hasPermission($userId, InspectionP::SUBMIT_FOR_APPROVAL);
+        $finalApprovalOptions = [
+            'availableTires' => [],
+            'cannibalizableTires' => [],
+            'trailers' => [],
+            'trailerPositions' => [],
+            'mechanics' => [],
+            'canCannibalize' => auth()->user()?->inGroup('transport_head') ?? false,
+        ];
+        if ($canFinalApprove && $requestStatus === 'PENDING_FINAL_APPROVAL') {
+            $approvalService = new TireFinalApprovalService();
+            $finalApprovalOptions = [
+                'availableTires' => $approvalService->availableTires(),
+                'cannibalizableTires' => $approvalService->cannibalizableTires(),
+                'trailers' => $approvalService->trailerOptions(),
+                'trailerPositions' => $approvalService->activeTrailerPositions(),
+                'mechanics' => $approvalService->activeMechanics(),
+                'canCannibalize' => auth()->user()?->inGroup('transport_head') ?? false,
+            ];
+        }
 
         return $this->render('App\\Modules\\Tire\\Views\\driver_requests\\show', [
             'request' => $request,
@@ -168,6 +197,11 @@ final class TireRequestController extends AdminController
             'canStartInspection' => $canStartInspection,
             'inspection' => $inspection,
             'canSubmitForApproval' => $canSubmitForApproval,
+            'isFinalReviewer' => $isFinalReviewer,
+            'canFinalApprove' => $canFinalApprove && $requestStatus === 'PENDING_FINAL_APPROVAL',
+            'canFinalReject' => $canFinalReject && $requestStatus === 'PENDING_FINAL_APPROVAL',
+            'finalApprovalOptions' => $finalApprovalOptions,
+            'finalApprovalUrl' => site_url(ADMIN_AREA . '/tires/final-approvals/' . rawurlencode((string) $request->hash_id)),
             'inspectionDetailsUrl' => $inspection === null ? null : site_url(ADMIN_AREA . '/tires/inspections/' . rawurlencode((string) $inspection->hash_id)),
             'startInspectionUrl' => $canStartInspection ? site_url(ADMIN_AREA . '/tires/inspections/' . rawurlencode((string) $request->hash_id) . '/create') : null,
             'isInspector' => $canInspect,
@@ -178,7 +212,9 @@ final class TireRequestController extends AdminController
                 'NO_FAULT_FOUND' => 'No fault found',
                 'MONITOR' => 'Monitor condition',
             ],
-            'backUrl' => $canInspect ? site_url(ADMIN_AREA . '/tires/inspections') : site_url(ADMIN_AREA . '/tires/my-requests'),
+            'backUrl' => $isFinalReviewer
+                ? site_url(ADMIN_AREA . '/tires/final-approvals')
+                : ($canInspect ? site_url(ADMIN_AREA . '/tires/inspections') : site_url(ADMIN_AREA . '/tires/my-requests')),
         ]);
     }
 

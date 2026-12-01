@@ -87,6 +87,7 @@ foreach ($requests as $requestRow) {
                 <h2>Tire Inspection</h2>
 
             </div>
+            <?php if (! empty($canViewDashboard)): ?><div class="tm-page-actions"><a class="btn btn-outline-primary px-4" href="<?= url_to('tire-dashboard') ?>"><i class="fas fa-chart-line" aria-hidden="true"></i> Dashboard</a></div><?php endif; ?>
         </div>
     </x-page-head>
 

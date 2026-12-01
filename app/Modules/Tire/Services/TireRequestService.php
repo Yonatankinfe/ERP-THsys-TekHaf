@@ -122,6 +122,17 @@ final class TireRequestService
         return $builder->get(1)->getRow();
     }
 
+    /** Request detail for a caller already authorised to review final tire decisions. */
+    public function findForFinalReview(string $hashId): ?object
+    {
+        return $this->requestDetailsBuilder()
+            ->where('tr.hash_id', $hashId)
+            ->where('tr.deleted_at', null)
+            ->whereIn('tr.status', [S::PENDING_FINAL_APPROVAL, S::AWAITING_PROCUREMENT, S::APPROVED, S::IN_PROGRESS, S::COMPLETED, S::REJECTED])
+            ->get(1)
+            ->getRow();
+    }
+
     /** A page view uses the same vehicle-card service query as Tire Assignment. */
     public function vehicleCard(int $vehicleId, int $userId): ?array
     {

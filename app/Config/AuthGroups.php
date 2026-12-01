@@ -210,10 +210,7 @@ class AuthGroups extends BonfireAuthGroups
             "description" =>
                 "Responsible for overseeing and optimizing the entire transport and logistics function of the company. This role involves strategic planning, fleet management, cost control, and ensuring compliance with industry regulations. The manager works closely with drivers, maintenance teams, and senior management to ensure efficient, safe, and cost-effective transport operations."
         ],
-        "transport_head" => [
-            "title" => "Transport Head",
-            "description" => "Makes the final tire approval and rejection decision after the Garage Head forwards the inspection."
-        ],
+
         "transport_operation_officer" => [
             "title" => "Transport Operations Officer",
             "description" =>
@@ -645,6 +642,8 @@ class AuthGroups extends BonfireAuthGroups
         "tiremaster.create" => "Can register individual tires",
         "tiremaster.edit" => "Can edit or deactivate individual tires",
         "tiremaster.delete" => "Can soft delete individual tires",
+        "tire_dashboard_view" => "Can view the tire management dashboard",
+        "tire.report" => "Can view tire reports and the tire management dashboard",
         "tireassignment.view" => "Can view tire assignments and fitment history",
         "tireassignment.create" => "Can assign a tire to a vehicle position",
         "tireassignment.remove" => "Can remove a tire from an assigned position",
@@ -1159,6 +1158,8 @@ class AuthGroups extends BonfireAuthGroups
             "tirebrandcategory.*",
             "tirespecification.*",
             "tiremaster.view",
+            "tire_dashboard_view",
+            "tire.report",
             "tiremaster.create",
             "tiremaster.edit",
             "tiremaster.delete",
@@ -2388,6 +2389,25 @@ class AuthGroups extends BonfireAuthGroups
             "exits.view",
             "exits.edit",
             "exits.create",
+            "tirepolicy.*",
+            "tireposition.*",
+            "tireservicelocation.*",
+            "tirebrand.*",
+            "tirebrandcategory.*",
+            "tirespecification.*",
+            "tiremaster.view",
+            "tire_dashboard_view",
+            "tire.report",
+            "tiremaster.create",
+            "tiremaster.edit",
+            "tiremaster.delete",
+            "tireassignment.view",
+            "tireassignment.create",
+            "tireassignment.remove",
+            "tireassignment.reassign",
+            "tireactivity.view",
+            "tireactivity.comment",
+            "tirevehiclecard.view",
             "tire.dailycheck.view",
             "tire.dailycheck.create",
             "tire.dailycheck.edit",
@@ -2405,19 +2425,16 @@ class AuthGroups extends BonfireAuthGroups
             "tire.inspection.submit",
             "tire.inspection.verify",
             "tire.inspection.approve",
+            "tire.inspection.override",
+            "tire.inspection.view_inspected",
+            "tire.inspection.submit_for_approval",
+            "tire.inspection.reject",
+            "tire.final.approve",
+            "tire.final.reject",
+            "tire.execution.execute",
             "tire.vehicle.card.view",
             "tire.assignment.override-driver",
-            "tire.assignment.change-driver",
-            "inspection_requests.view",
-            "tire.final.approve",
-            "tire.final.reject"
-        ],
-        "transport_head" => [
-            "admin.access",
-            "me.security",
-            "inspection_requests.view",
-            "tire.final.approve",
-            "tire.final.reject"
+            "tire.assignment.change-driver"
         ],
         "transport_operation_officer" => [
             "admin.access",
@@ -2643,6 +2660,8 @@ class AuthGroups extends BonfireAuthGroups
         "garage_head" => [
             "admin.access",
             "me.security",
+            "tire_dashboard_view",
+            "tire.report",
             "inspection_requests.view",
             "tire.inspection.view_inspected",
             "tire.inspection.submit_for_approval",

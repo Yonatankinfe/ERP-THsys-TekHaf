@@ -124,7 +124,8 @@ final class TireFinalWorkflowService
         return $this->db->table('employees e')
             ->select("e.id, e.employee_code, e.job_title, COALESCE(NULLIF(TRIM(CONCAT(COALESCE(u.first_name, ''), ' ', COALESCE(u.last_name, ''))), ''), u.username, e.employee_code) AS employee_name", false)
             ->join('users u', 'u.id = e.user_id', 'left')
-            ->where('e.deleted_at', null)->where('e.employment_status', 'active')
+            ->where('e.deleted_at', null)
+            ->where("LOWER(TRIM(e.employment_status)) IN ('active', 'probation')", null, false)
             ->orderBy('u.first_name', 'ASC')->orderBy('u.last_name', 'ASC')->orderBy('e.employee_code', 'ASC')->get()->getResult();
     }
 
@@ -169,7 +170,6 @@ final class TireFinalWorkflowService
                 throw new RuntimeException('This request has not been forwarded for final approval.');
             }
             if ((int) ($request->garage_visit_confirmed_by ?? 0) === $userId) throw new RuntimeException('The final authority must be different from the Garage Head who forwarded this request.');
-            if (! $this->truthy($input['final_physical_visit_confirmed'] ?? false)) throw new RuntimeException('Physical visit confirmation is required before approval.');
             if (! $this->truthy($input['final_history_reviewed'] ?? false)) throw new RuntimeException('History review confirmation is required before approval.');
 
             $source = strtoupper(trim((string) ($input['authorized_source'] ?? '')));
@@ -259,8 +259,6 @@ final class TireFinalWorkflowService
                 'target_position_id' => $targetPositionId,
                 'work_order_id' => $workOrder['work_order_id'],
                 'maintenance_request_id' => $workOrder['maintenance_request_id'],
-                'final_physical_visit_confirmed' => 1,
-                'final_physical_visit_at' => $now,
                 'final_history_reviewed' => 1,
                 'final_history_reviewed_at' => $now,
                 'final_decision' => 'APPROVED',
@@ -590,10 +588,9 @@ final class TireFinalWorkflowService
             $garageSection = (string) $workOrder->garage_section;
         } else {
             $mechanicId = $this->positiveInt($input['assigned_mechanic_id'] ?? null);
-            $garageSection = trim((string) ($input['garage_section'] ?? ''));
+            $garageSection = trim((string) ($input['garage_section'] ?? 'Tire Service')) ?: 'Tire Service';
             if ($mechanicId === null) throw new RuntimeException('Choose the mechanic assigned to the tire work order.');
-            if ($garageSection === '') throw new RuntimeException('Garage section is required for the work order.');
-            if ($this->db->table('employees')->where('id', $mechanicId)->where('employment_status', 'active')->where('deleted_at', null)->countAllResults() !== 1) throw new RuntimeException('The selected mechanic is not an active employee.');
+            if ($this->db->table('employees')->where('id', $mechanicId)->where("LOWER(TRIM(employment_status)) IN ('active', 'probation')", null, false)->where('deleted_at', null)->countAllResults() !== 1) throw new RuntimeException('The selected mechanic is not an active or probationary employee.');
             $year = date('Y');
             $orderNumber = $this->nextNumber('tire_work_orders', 'TWO', $year);
             $maintenanceId = $this->insertRow('maintenance_requests', [

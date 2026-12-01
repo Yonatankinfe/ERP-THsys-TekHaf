@@ -1,8 +1,12 @@
 <?php
 $status = strtoupper((string) ($request->status ?? 'DRAFT'));
+$successMessage = session()->getFlashdata('message');
+$pageError = session()->getFlashdata('error');
 $hash = rawurlencode((string) $request->hash_id);
 $inspectionResultLabel = $inspectionResults[$request->inspection_result ?? ''] ?? null;
-$backLabel = $isInspector ? 'Back to inspection queue' : 'Back to My Requests';
+$backLabel = ! empty($isFinalReviewer)
+    ? 'Back to final approval queue'
+    : ($isInspector ? 'Back to inspection queue' : 'Back to My Requests');
 
 $statusLabel = \App\Modules\Tire\Constants\TireRequestStatus::label($status);
 $statusBadge = \App\Modules\Tire\Constants\TireRequestStatus::badgeClass($status);
@@ -123,8 +127,14 @@ $inspectionBoardStatus = $isCancelled ? 'Cancelled' : ($isRejected ? 'Rejected' 
             </div>
         </div>
         <div class="col-lg-5 ms-lg-auto tr-detail-header-actions-col">
-            <?php if ($canSubmit || $canEdit || $canDelete || $canSubmitForApproval): ?>
+            <?php if ($canSubmit || $canEdit || $canDelete || $canSubmitForApproval || $canFinalApprove || $canFinalReject): ?>
                 <div class="tr-detail-header-actions">
+                    <?php if ($canFinalApprove): ?>
+                        <button class="btn btn-success btn-sm rounded-pill" type="button" data-bs-toggle="modal" data-bs-target="#ta-final-approve-modal">Approve request</button>
+                    <?php endif ?>
+                    <?php if ($canFinalReject): ?>
+                        <button class="btn btn-outline-danger btn-sm rounded-pill" type="button" data-bs-toggle="modal" data-bs-target="#ta-final-reject-modal">Reject request</button>
+                    <?php endif ?>
                     <?php if ($canSubmitForApproval && $inspection !== null): ?>
                         <button class="btn btn-success btn-sm rounded-pill tr-approve-inspection-btn" type="button" data-bs-toggle="modal" data-bs-target="#submit-inspection-approval-modal" data-submit-approval-url="<?= esc(site_url(ADMIN_AREA . '/tires/inspection-requests/' . rawurlencode((string) $inspection->hash_id) . '/submit-for-approval')) ?>">Approve inspection</button>
                     <?php endif ?>
@@ -149,8 +159,8 @@ $inspectionBoardStatus = $isCancelled ? 'Cancelled' : ($isRejected ? 'Rejected' 
         </div>
     </div>
 
-    <?php if ($error = session()->getFlashdata('error')): ?>
-        <div class="erp-hint erp-hint--danger tr-detail-flash" role="alert"><i class="fas fa-circle-exclamation" aria-hidden="true"></i><span><?= esc($error) ?></span></div>
+    <?php if ($pageError): ?>
+        <div class="erp-hint erp-hint--danger tr-detail-flash" role="alert"><i class="fas fa-circle-exclamation" aria-hidden="true"></i><span><?= esc($pageError) ?></span></div>
     <?php endif ?>
 
     <?php if ($isCancelled || $isRejected): ?>
@@ -554,5 +564,31 @@ document.addEventListener('click', (event) => {
 <?php endif ?>
 <?php if ($canSubmitForApproval): ?>
 <?= view('App\\Modules\\Tire\\Views\\inspection\\_submit_for_approval_modal') ?>
+<?php endif ?>
+<?php if ($canFinalReject): ?>
+<?= view('App\\Modules\\Tire\\Views\\approval\\_final_rejection_modal', ['requestHash' => $hash]) ?>
+<?php endif ?>
+<?php if ($canFinalApprove): ?>
+<?= view('App\\Modules\\Tire\\Views\\approval\\_final_approval_prompt_modal', [
+    'request' => $request,
+    'inspection' => $inspection,
+    'requestHash' => $hash,
+    'approvalOptions' => $finalApprovalOptions,
+    'autoOpen' => ! empty($pageError),
+]) ?>
+<?php endif ?>
+<?php if ($successMessage): ?>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const toast = document.getElementById('successToast');
+    const toastMessage = document.getElementById('toastMessage');
+    const message = <?= json_encode($successMessage, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;
+    if (!toast || !toastMessage || !window.bootstrap?.Toast) return;
+    toast.classList.remove('bg-danger');
+    toast.classList.add('bg-success');
+    toastMessage.textContent = message;
+    window.bootstrap.Toast.getOrCreateInstance(toast).show();
+});
+</script>
 <?php endif ?>
 <?php $this->endSection() ?>

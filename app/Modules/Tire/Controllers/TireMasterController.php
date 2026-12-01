@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Tire\Controllers;
 
 use App\Modules\Tire\Constants\TireMasterPermissions;
+use App\Modules\Tire\Constants\TireDashboardPermissions;
 use App\Modules\Tire\Constants\TireMasterValues;
 use App\Modules\Tire\Constants\TireAssignmentPermissions;
 use App\Modules\Tire\Constants\TireViews;
@@ -53,6 +54,7 @@ class TireMasterController extends AdminController
             'sourceTypes' => TireMasterValues::SOURCE_TYPES,
             'summary' => $this->tireService->dashboardSummary(),
             'canCreate' => $this->canCreate(),
+            'canViewDashboard' => TireDashboardPermissions::allows(auth()->user()),
             'canEdit' => $this->canEdit(),
             'longStorageDays' => $this->tireService->longStorageDays(),
         ];
