@@ -6,6 +6,7 @@ namespace App\Modules\Reports\Controllers;
 
 use App\Modules\Reports\Config\ReportConstants;
 use App\Modules\Reports\Services\ReportService;
+use App\Modules\Reports\ValueObjects\ReportFilter;
 use Bonfire\Core\AdminController;
 use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
@@ -57,7 +58,8 @@ class ReportsController extends AdminController
         }
 
         try {
-            $data = $this->reportService->getSnapshotData();
+            [$filter, $canViewAll, $currentUserId] = $this->resolveFilterScope();
+            $data = $this->reportService->getSnapshotData($filter, $canViewAll, $currentUserId);
 
             return $this->renderView(ReportConstants::VIEW_SNAPSHOT, $data);
         } catch (Throwable $e) {
@@ -73,7 +75,45 @@ class ReportsController extends AdminController
     }
 
     /**
-     * Displays proforma quote summary metrics and 90-day trend chart.
+     * HTMX fragment endpoint for filtered Customer Leads & Pipeline + DataTable.
+     */
+    public function leadsSnapshot(): ResponseInterface|string
+    {
+        if ($redirect = $this->authorize()) {
+            return $redirect;
+        }
+
+        try {
+            [$filter, $canViewAll, $currentUserId] = $this->resolveFilterScope();
+            $data           = $this->reportService->getLeadsData($filter, $canViewAll, $currentUserId);
+            $salesEngineers = $this->reportService->getSalesEngineers();
+
+            $data['filterSummaryLabel'] = $this->reportService->buildFilterSummaryLabel(
+                $filter,
+                $salesEngineers,
+                $canViewAll,
+                $currentUserId
+            );
+            $data['isHtmxOob'] = true;
+
+            $pushUrl = site_url(ADMIN_AREA . '/reports/snapshot') . '?' . $filter->queryString();
+            $this->response->setHeader('HX-Push-Url', $pushUrl);
+
+            return $this->render($this->viewPrefix . ReportConstants::VIEW_LEADS, $data);
+        } catch (Throwable $e) {
+            log_message('error', '[ReportsController::leadsSnapshot] Failed to load leads fragment: {message}', [
+                'message'   => $e->getMessage(),
+                'exception' => $e,
+            ]);
+
+            return $this->response
+                ->setStatusCode(500)
+                ->setBody('<div class="alert alert-danger mb-0">' . esc(lang('Reports.loadFailed')) . '</div>');
+        }
+    }
+
+    /**
+     * Displays proforma quote summary metrics and trend chart.
      */
     public function proformaReport(): ResponseInterface|string
     {
@@ -82,7 +122,8 @@ class ReportsController extends AdminController
         }
 
         try {
-            $data = $this->reportService->getProformaData();
+            [$filter, $canViewAll, $currentUserId] = $this->resolveFilterScope();
+            $data = $this->reportService->getProformaData($filter, $canViewAll, $currentUserId);
 
             return $this->renderView(ReportConstants::VIEW_PROFORMA, $data);
         } catch (Throwable $e) {
@@ -91,14 +132,14 @@ class ReportsController extends AdminController
                 'exception' => $e,
             ]);
 
-            return redirect()
-                ->to(ADMIN_AREA)
-                ->with('error', lang('Reports.loadFailed'));
+            return $this->response
+                ->setStatusCode(500)
+                ->setBody('<div class="alert alert-danger mb-0">' . esc(lang('Reports.loadFailed')) . '</div>');
         }
     }
 
     /**
-     * Displays sales invoice summary metrics and 90-day trend chart.
+     * Displays sales invoice summary metrics and trend chart.
      */
     public function salesSnapshot(): ResponseInterface|string
     {
@@ -107,7 +148,8 @@ class ReportsController extends AdminController
         }
 
         try {
-            $data = $this->reportService->getSalesData();
+            [$filter, $canViewAll, $currentUserId] = $this->resolveFilterScope();
+            $data = $this->reportService->getSalesData($filter, $canViewAll, $currentUserId);
 
             return $this->renderView(ReportConstants::VIEW_SALES, $data);
         } catch (Throwable $e) {
@@ -116,9 +158,9 @@ class ReportsController extends AdminController
                 'exception' => $e,
             ]);
 
-            return redirect()
-                ->to(ADMIN_AREA)
-                ->with('error', lang('Reports.loadFailed'));
+            return $this->response
+                ->setStatusCode(500)
+                ->setBody('<div class="alert alert-danger mb-0">' . esc(lang('Reports.loadFailed')) . '</div>');
         }
     }
 
@@ -157,7 +199,8 @@ class ReportsController extends AdminController
         }
 
         try {
-            $data = $this->reportService->getClientsByRegion();
+            [$filter] = $this->resolveFilterScope();
+            $data     = $this->reportService->getClientsByRegion($filter);
 
             return $this->renderView(ReportConstants::VIEW_CLIENTS_BY_REGION, $data);
         } catch (Throwable $e) {
@@ -182,7 +225,8 @@ class ReportsController extends AdminController
         }
 
         try {
-            $data = $this->reportService->getDetailedClientsByRegion();
+            [$filter] = $this->resolveFilterScope();
+            $data     = $this->reportService->getDetailedClientsByRegion($filter);
 
             return $this->renderView(ReportConstants::VIEW_DETAILED_CLIENTS_BY_REGION, $data);
         } catch (Throwable $e) {
@@ -195,6 +239,28 @@ class ReportsController extends AdminController
                 ->to(ADMIN_AREA)
                 ->with('error', lang('Reports.loadFailed'));
         }
+    }
+
+    /**
+     * Resolves validated ReportFilter and user permission scope from the current request.
+     *
+     * @return array{0: ReportFilter, 1: bool, 2: int|null}
+     */
+    protected function resolveFilterScope(): array
+    {
+        $user          = auth()->user();
+        $canViewAll    = (bool) ($user?->can(ReportConstants::PERMISSION_VIEW_ALL) || $user?->can('reports.all_access'));
+        $currentUserId = $user?->id !== null ? (int) $user->id : null;
+        $allowedIds    = $canViewAll ? $this->reportService->getAllowedSalesEngineerIds() : [];
+
+        $filter = ReportFilter::fromRequest(
+            $this->request,
+            $canViewAll,
+            $currentUserId,
+            $allowedIds
+        );
+
+        return [$filter, $canViewAll, $currentUserId];
     }
 
     /**

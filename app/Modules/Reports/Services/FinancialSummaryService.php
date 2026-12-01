@@ -6,6 +6,10 @@ namespace App\Modules\Reports\Services;
 
 use App\Modules\FinancialDocuments\Models\FinancialDocumentModel;
 use App\Modules\Reports\Config\ReportConstants;
+use App\Modules\Reports\ValueObjects\ReportFilter;
+use DateInterval;
+use DateTimeImmutable;
+use DateTimeZone;
 
 /**
  * Service responsible for calculating financial document period totals
@@ -21,7 +25,7 @@ class FinancialSummaryService
     }
 
     /**
-     * Calculates financial sums for Today, Past 7 Days, Past 30 Days, and Past 90 Days.
+     * Legacy rolling period sums (kept for backward compatibility).
      *
      * @param string|array<string> $types Document type or list of document types.
      * @return array{today: float, past7Days: float, past30Days: float, past90Days: float}
@@ -37,42 +41,167 @@ class FinancialSummaryService
     }
 
     /**
-     * Generates a 2D array formatted for Google Line Charts from financial document records.
+     * Calculates range-based financial KPIs: total, daily average, document count,
+     * change vs previous period of identical length, and optional today's sum.
      *
-     * Format: [['Date', $amountLabel], ['2026-01-01', 1234.50], ...]
+     * @param string|array<string> $types
+     * @return array{
+     *     total: float,
+     *     dailyAverage: float,
+     *     docCount: int,
+     *     changePct: float|null,
+     *     previousTotal: float,
+     *     today: float|null,
+     *     rangeDays: int
+     * }
+     */
+    public function getRangeMetrics(string|array $types, ReportFilter $filter): array
+    {
+        $current = $this->financialDocumentModel->getPeriodAggregate(
+            $types,
+            $filter->dateFrom,
+            $filter->exclusiveEndDate(),
+            $filter->userIds
+        );
+
+        $prevPeriod = $filter->previousPeriod();
+        $previous   = $this->financialDocumentModel->getPeriodAggregate(
+            $types,
+            $prevPeriod['from'],
+            $prevPeriod['exclusiveEnd'],
+            $filter->userIds
+        );
+
+        $days         = $filter->rangeDays();
+        $total        = $current['total_amount'];
+        $prevTotal    = $previous['total_amount'];
+        $dailyAverage = $days > 0 ? ($total / $days) : 0.0;
+
+        $changePct = null;
+        if ($previous['doc_count'] > 0 && $prevTotal > 0.0) {
+            $changePct = round((($total - $prevTotal) / $prevTotal) * 100, 1);
+        }
+
+        $todaySum = null;
+        if ($filter->includesToday()) {
+            $tz    = new DateTimeZone(ReportConstants::TIMEZONE);
+            $today = new DateTimeImmutable('today', $tz);
+            $tom   = $today->add(new DateInterval('P1D'));
+
+            $todayAgg = $this->financialDocumentModel->getPeriodAggregate(
+                $types,
+                $today->format('Y-m-d'),
+                $tom->format('Y-m-d'),
+                $filter->userIds
+            );
+            $todaySum = $todayAgg['total_amount'];
+        }
+
+        return [
+            'total'         => $total,
+            'dailyAverage'  => $dailyAverage,
+            'docCount'      => $current['doc_count'],
+            'changePct'     => $changePct,
+            'previousTotal' => $prevTotal,
+            'today'         => $todaySum,
+            'rangeDays'     => $days,
+        ];
+    }
+
+    /**
+     * Generates a 2D array formatted for Google Charts with missing buckets zero-filled.
      *
      * @param array<string>|string $types
-     * @param string               $amountLabel Column header for the amount axis.
      * @return array<int, array{0: string, 1: float|string}>
      */
-    public function getChartData(array|string $types, string $amountLabel): array
-    {
-        $documentTypes = (array) $types;
-        $records       = $this->financialDocumentModel->getChartDataByType($documentTypes);
-
+    public function getFilteredChartData(
+        array|string $types,
+        string $amountLabel,
+        ReportFilter $filter,
+    ): array {
+        $records   = $this->financialDocumentModel->getTrendDataFiltered($types, $filter);
         $chartData = [
             [ReportConstants::CHART_COL_DATE, $amountLabel],
         ];
 
-        foreach ($records as $record) {
-            $chartData[] = [
-                (string) $record->date,
-                (float) ($record->grand_total_amount ?? 0.0),
-            ];
+        if ($records === []) {
+            return $chartData;
+        }
+
+        $bucketMap = [];
+        foreach ($records as $row) {
+            $bucketMap[(string) $row['bucket']] = (float) ($row['total_amount'] ?? 0.0);
+        }
+
+        $tz       = new DateTimeZone(ReportConstants::TIMEZONE);
+        $from     = DateTimeImmutable::createFromFormat('!Y-m-d', $filter->dateFrom, $tz);
+        $to       = DateTimeImmutable::createFromFormat('!Y-m-d', $filter->dateTo, $tz);
+        $grouping = $filter->grouping();
+
+        if (!$from || !$to) {
+            return $chartData;
+        }
+
+        if ($grouping === 'month') {
+            $cursor = $from->modify('first day of this month');
+            $end    = $to->modify('first day of this month');
+            $step   = new DateInterval('P1M');
+        } elseif ($grouping === 'week') {
+            // Align to Monday (ISO week start, matching MySQL WEEKDAY())
+            $fromDow = (int) $from->format('N') - 1;
+            $toDow   = (int) $to->format('N') - 1;
+            $cursor  = $from->sub(new DateInterval("P{$fromDow}D"));
+            $end     = $to->sub(new DateInterval("P{$toDow}D"));
+            $step    = new DateInterval('P7D');
+        } else {
+            $cursor = $from;
+            $end    = $to;
+            $step   = new DateInterval('P1D');
+        }
+
+        while ($cursor <= $end) {
+            $key         = $cursor->format('Y-m-d');
+            $chartData[] = [$key, $bucketMap[$key] ?? 0.0];
+            $cursor      = $cursor->add($step);
         }
 
         return $chartData;
     }
 
     /**
-     * Generates the JSON string representation of chart data ready for view injection.
+     * Generates the JSON string representation of filtered chart data.
      *
      * @param array<string>|string $types
-     * @param string               $amountLabel Column header for the amount axis.
-     * @return string JSON-encoded chart data array.
+     */
+    public function getFilteredChartDataJson(
+        array|string $types,
+        string $amountLabel,
+        ReportFilter $filter,
+    ): string {
+        return json_encode(
+            $this->getFilteredChartData($types, $amountLabel, $filter),
+            JSON_THROW_ON_ERROR | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT
+        );
+    }
+
+    /**
+     * Legacy method retained for backward compatibility.
+     *
+     * @param array<string>|string $types
+     * @return array<int, array{0: string, 1: float|string}>
+     */
+    public function getChartData(array|string $types, string $amountLabel): array
+    {
+        return $this->getFilteredChartData($types, $amountLabel, ReportFilter::default());
+    }
+
+    /**
+     * Legacy method retained for backward compatibility.
+     *
+     * @param array<string>|string $types
      */
     public function getChartDataJson(array|string $types, string $amountLabel): string
     {
-        return json_encode($this->getChartData($types, $amountLabel), JSON_THROW_ON_ERROR);
+        return $this->getFilteredChartDataJson($types, $amountLabel, ReportFilter::default());
     }
 }

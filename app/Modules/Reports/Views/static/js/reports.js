@@ -4,6 +4,7 @@
  * - Material charts for Line, Horizontal Bar, and Stacked Column (with Classic fallback)
  * - Classic PieChart for Donut/Pie (no Material pie exists)
  * - Each chart is drawn only when visible and width changed
+ * - Filter bar (Flatpickr range + presets + Tom Select) + HTMX fragment lifecycle
  * - No MutationObserver, no polling, no self-triggered redraw loops
  */
 (function (window, document, $) {
@@ -11,11 +12,67 @@
 
     const DEFAULT_HEIGHT = 300;
 
+    function formatYmd(d) {
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return y + '-' + m + '-' + day;
+    }
+
+    function getPresetRange(key) {
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        let from = new Date(today);
+        let to = new Date(today);
+
+        switch (key) {
+            case 'last_7':
+                from.setDate(today.getDate() - 6);
+                break;
+            case 'last_30':
+                from.setDate(today.getDate() - 29);
+                break;
+            case 'last_90':
+                from.setDate(today.getDate() - 89);
+                break;
+            case 'this_month':
+                from = new Date(today.getFullYear(), today.getMonth(), 1);
+                break;
+            case 'last_month':
+                from = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+                to = new Date(today.getFullYear(), today.getMonth(), 0);
+                break;
+            case 'this_year':
+                from = new Date(today.getFullYear(), 0, 1);
+                break;
+            default:
+                return null;
+        }
+        return { from: formatYmd(from), to: formatYmd(to) };
+    }
+
+    function detectPreset(fromStr, toStr) {
+        const keys = ['last_7', 'last_30', 'last_90', 'this_month', 'last_month', 'this_year'];
+        for (let i = 0; i < keys.length; i++) {
+            const r = getPresetRange(keys[i]);
+            if (r && r.from === fromStr && r.to === toStr) {
+                return keys[i];
+            }
+        }
+        return 'custom';
+    }
+
     window.ReportManager = {
         isChartsLoaded: false,
         chartRegistry: new Map(), // id -> { drawFn, element, drawnWidth }
         chartColors: [],
         observer: null,
+        dataTableInstance: null,
+        flatpickrInstance: null,
+        tomSelectInstance: null,
+        proformaStale: false,
+        salesStale: true, // sales tab loads lazily on first click
+        inFlightCount: 0,
 
         init: function () {
             this.loadThemeTokens();
@@ -24,6 +81,13 @@
             this.initGoogleCharts();
             this.setupWindowResize();
             this.setupHtmxHooks();
+            this.initFilterBar();
+
+            if (window.reportData) {
+                const canViewClient = !!(window.reportFilterConfig && window.reportFilterConfig.canViewClient);
+                this.renderLeadsSection(window.reportData, canViewClient);
+            }
+
             window.addEventListener('beforeprint', () => this.redrawVisibleCharts(true));
         },
 
@@ -70,8 +134,18 @@
         // Visibility triggers for Bootstrap tabs and Alpine tabs / view toggles
         setupVisibilityTriggers: function () {
             const redraw = () => requestAnimationFrame(() => this.redrawVisibleCharts(false));
-            document.addEventListener('shown.bs.tab', redraw); // Proformas / Sales tabs
-            window.addEventListener('reports:redraw', redraw); // Alpine lead tabs + toggles
+            document.addEventListener('shown.bs.tab', (e) => {
+                const targetId = e.target && e.target.id;
+                if (targetId === 'sales-tab' && this.salesStale && window.htmx) {
+                    this.salesStale = false;
+                    window.htmx.trigger(document.body, 'reports:loadSales');
+                } else if (targetId === 'proforma-tab' && this.proformaStale && window.htmx) {
+                    this.proformaStale = false;
+                    window.htmx.trigger(document.body, 'reports:reloadProforma');
+                }
+                redraw();
+            });
+            window.addEventListener('reports:redraw', redraw);
         },
 
         // Register chart callback and track element + drawnWidth
@@ -147,11 +221,237 @@
             });
         },
 
-        // HTMX settles swaps: redraw newly rendered charts
+        // HTMX settles swaps, disables controls in-flight, and handles errors
         setupHtmxHooks: function () {
+            const setFilterDisabled = (disabled) => {
+                const form = document.getElementById('reportsFilterForm');
+                if (!form) return;
+                form.querySelectorAll('input, select, button').forEach((el) => {
+                    el.disabled = disabled;
+                });
+                if (this.tomSelectInstance) {
+                    if (disabled) this.tomSelectInstance.disable();
+                    else this.tomSelectInstance.enable();
+                }
+            };
+
+            document.body.addEventListener('htmx:beforeRequest', (e) => {
+                const elt = e.detail && e.detail.elt;
+                if (!elt) return;
+                if (elt.id === 'reportsFilterForm' || elt.id === 'proforma-tab' || elt.id === 'sales-tab') {
+                    this.inFlightCount++;
+                    setFilterDisabled(true);
+                }
+            });
+
+            document.body.addEventListener('htmx:afterRequest', (e) => {
+                const elt = e.detail && e.detail.elt;
+                if (!elt) return;
+                if (elt.id === 'reportsFilterForm' || elt.id === 'proforma-tab' || elt.id === 'sales-tab') {
+                    this.inFlightCount = Math.max(0, this.inFlightCount - 1);
+                    if (this.inFlightCount === 0) {
+                        setFilterDisabled(false);
+                    }
+                }
+            });
+
             document.body.addEventListener('htmx:afterSettle', () => {
                 this.redrawVisibleCharts(false);
             });
+
+            document.body.addEventListener('htmx:responseError', (e) => {
+                const target = e.detail && e.detail.target;
+                const elt = e.detail && e.detail.elt;
+                if (!target) return;
+                if (!['leadsReportSection', 'proforma', 'sales'].includes(target.id)) return;
+
+                const i18n = window.reportI18n || {};
+                const esc = (s) => $('<div>').text(s == null ? '' : s).html();
+                target.innerHTML =
+                    '<div class="erp-empty-state" role="alert">' +
+                    '<div class="erp-empty-state__title">' + esc(i18n.requestFailed || 'Could not refresh report data. Please try again.') + '</div>' +
+                    '<div class="mt-3"><button type="button" class="btn btn-sm btn-outline-secondary reports-retry-btn">' +
+                    esc(i18n.retry || 'Retry') + '</button></div></div>';
+
+                const retryBtn = target.querySelector('.reports-retry-btn');
+                if (retryBtn && elt && window.htmx) {
+                    retryBtn.addEventListener('click', () => {
+                        if (elt.id === 'reportsFilterForm') {
+                            window.htmx.trigger(elt, 'reports:applyFilter');
+                        } else if (elt.id === 'proforma-tab') {
+                            window.htmx.trigger(document.body, 'reports:reloadProforma');
+                        } else if (elt.id === 'sales-tab') {
+                            window.htmx.trigger(document.body, 'reports:loadSales');
+                        }
+                    });
+                }
+            });
+        },
+
+        // =====================================================================
+        // Filter Bar: Flatpickr Range + Presets + Tom Select
+        // =====================================================================
+
+        initFilterBar: function () {
+            const form = document.getElementById('reportsFilterForm');
+            const dateInput = document.getElementById('reportsDateRangeInput');
+            const dateFromEl = document.getElementById('reportsDateFrom');
+            const dateToEl = document.getElementById('reportsDateTo');
+            const presetEl = document.getElementById('reportsPresetSelect');
+            const usersEl = document.getElementById('reportsUsersSelect');
+            const resetBtn = document.getElementById('reportsFilterReset');
+            const refreshBtn = document.getElementById('reportsRefreshBtn');
+
+            if (!form || !dateInput || !dateFromEl || !dateToEl) return;
+
+            const i18n = window.reportI18n || {};
+            const docLang = (document.documentElement.lang || 'en').split('-')[0].toLowerCase();
+
+            // Sync initial preset dropdown
+            if (presetEl) {
+                presetEl.value = detectPreset(dateFromEl.value, dateToEl.value);
+            }
+
+            // Destroy prior Flatpickr instance if any
+            if (dateInput._flatpickr) {
+                dateInput._flatpickr.destroy();
+            }
+
+            if (typeof window.flatpickr === 'function') {
+                const fpLocale = (window.flatpickr.l10ns && window.flatpickr.l10ns[docLang]) ? docLang : 'default';
+                this.flatpickrInstance = window.flatpickr(dateInput, {
+                    mode: 'range',
+                    dateFormat: 'Y-m-d',
+                    altInput: true,
+                    altFormat: 'M j, Y',
+                    maxDate: 'today',
+                    allowInput: false,
+                    conjunction: i18n.dateRangeConjunction || ' to ',
+                    locale: fpLocale,
+                    defaultDate: [dateFromEl.value, dateToEl.value],
+                    onClose: (selectedDates) => {
+                        if (selectedDates.length === 2) {
+                            const newFrom = formatYmd(selectedDates[0]);
+                            const newTo = formatYmd(selectedDates[1]);
+                            if (newFrom !== dateFromEl.value || newTo !== dateToEl.value) {
+                                dateFromEl.value = newFrom;
+                                dateToEl.value = newTo;
+                                if (presetEl) {
+                                    presetEl.value = detectPreset(newFrom, newTo);
+                                }
+                                this.applyFilter();
+                            }
+                        }
+                    }
+                });
+            }
+
+            if (presetEl) {
+                presetEl.addEventListener('change', () => {
+                    const range = getPresetRange(presetEl.value);
+                    if (!range) return;
+                    dateFromEl.value = range.from;
+                    dateToEl.value = range.to;
+                    if (this.flatpickrInstance) {
+                        this.flatpickrInstance.setDate([range.from, range.to], false);
+                    }
+                    this.applyFilter();
+                });
+            }
+
+            // Initialize Tom Select for Sales Engineers (destroy prior if any)
+            if (usersEl) {
+                if (usersEl.tomselect) {
+                    usersEl.tomselect.destroy();
+                }
+                let userTimer = null;
+                const triggerUsersChange = () => {
+                    clearTimeout(userTimer);
+                    userTimer = setTimeout(() => this.applyFilter(), 300);
+                };
+
+                if (typeof window.TomSelect === 'function') {
+                    this.tomSelectInstance = new window.TomSelect(usersEl, {
+                        plugins: ['remove_button'],
+                        placeholder: i18n.allSalesEngineers || 'All sales engineers',
+                        maxOptions: null,
+                        onChange: triggerUsersChange
+                    });
+                } else {
+                    usersEl.addEventListener('change', triggerUsersChange);
+                }
+            }
+
+            if (resetBtn) {
+                resetBtn.addEventListener('click', () => {
+                    const def = getPresetRange('last_90');
+                    dateFromEl.value = def.from;
+                    dateToEl.value = def.to;
+                    if (presetEl) presetEl.value = 'last_90';
+                    if (this.flatpickrInstance) {
+                        this.flatpickrInstance.setDate([def.from, def.to], false);
+                    }
+                    if (this.tomSelectInstance) {
+                        this.tomSelectInstance.clear(true);
+                    } else if (usersEl) {
+                        Array.from(usersEl.options).forEach((o) => { o.selected = false; });
+                    }
+                    this.applyFilter();
+                });
+            }
+
+            if (refreshBtn) {
+                refreshBtn.addEventListener('click', () => this.applyFilter());
+            }
+        },
+
+        applyFilter: function () {
+            const form = document.getElementById('reportsFilterForm');
+            if (!form || !window.htmx) return;
+
+            window.htmx.trigger(form, 'reports:applyFilter');
+
+            const proformaTab = document.getElementById('proforma-tab');
+            const salesTab = document.getElementById('sales-tab');
+
+            if (proformaTab && proformaTab.classList.contains('active')) {
+                this.proformaStale = false;
+                window.htmx.trigger(document.body, 'reports:reloadProforma');
+            } else {
+                this.proformaStale = true;
+            }
+
+            if (salesTab && salesTab.classList.contains('active')) {
+                this.salesStale = false;
+                window.htmx.trigger(document.body, 'reports:loadSales');
+            } else {
+                this.salesStale = true;
+            }
+        },
+
+        /**
+         * Registers all Section 2 charts and initializes Section 3 DataTable.
+         */
+        renderLeadsSection: function (data, canViewClient) {
+            if (!data) return;
+            const i18n = window.reportI18n || {};
+            const customersLabel = i18n.customers || 'Customers';
+            const interestsLabel = i18n.interests || 'Interests';
+
+            this.renderHorizontalBar('chart_leads_by_region_overview', data.clientsByRegion, 'region_name', 'client_count', customersLabel, 0);
+            this.renderHorizontalBar('chart_leads_by_agent_overview', data.clientsBySalesAgent, 'agent_full_name', 'client_count', customersLabel, 1);
+            this.renderHorizontalBar('chart_top_tractors_overview', data.topTractors, 'item_name', 'count_interest', interestsLabel, 2);
+            this.renderHorizontalBar('chart_top_implements_overview', data.topImplements, 'item_name', 'count_interest', interestsLabel, 3);
+            this.renderStackedColumnChart('chart_agent_followups_overview', data.agentFollowUps);
+
+            this.renderHorizontalBar('chart_leads_by_region_bar_tab', data.clientsByRegion, 'region_name', 'client_count', customersLabel, 0);
+            this.renderDonutChart('chart_leads_by_region_donut_tab', data.clientsByRegion, 'region_name', 'client_count', 7);
+            this.renderHorizontalBar('chart_leads_by_agent_bar_tab', data.clientsBySalesAgent, 'agent_full_name', 'client_count', customersLabel, 1);
+            this.renderDonutChart('chart_leads_by_agent_donut_tab', data.clientsBySalesAgent, 'agent_full_name', 'client_count', 7);
+            this.renderHorizontalBar('chart_top_tractors_tab', data.topTractors, 'item_name', 'count_interest', interestsLabel, 2);
+            this.renderHorizontalBar('chart_top_implements_tab', data.topImplements, 'item_name', 'count_interest', interestsLabel, 3);
+
+            this.initCustomerInterestsTable('#customerInterestsDatatable', data.customerInterests, !!canViewClient);
         },
 
         chartHeight: function (container) {
@@ -166,9 +466,6 @@
         // Renderers: Material with Classic Fallback
         // =====================================================================
 
-        /**
-         * Horizontal Bar Chart (Material google.charts.Bar with Classic fallback)
-         */
         renderHorizontalBar: function (containerId, rawData, labelKey, valueKey, seriesLabel, colorIndex) {
             this.registerChart(containerId, () => {
                 const container = document.getElementById(containerId);
@@ -225,9 +522,6 @@
             });
         },
 
-        /**
-         * Donut Chart (Classic corechart PieChart - no Material Pie exists)
-         */
         renderDonutChart: function (containerId, rawData, labelKey, valueKey, topN) {
             topN = topN || 7;
             this.registerChart(containerId, () => {
@@ -263,9 +557,6 @@
             });
         },
 
-        /**
-         * Stacked Column Chart (Material google.charts.Bar with isStacked: true & Classic fallback)
-         */
         renderStackedColumnChart: function (containerId, rawData) {
             this.registerChart(containerId, () => {
                 const container = document.getElementById(containerId);
@@ -332,9 +623,6 @@
             });
         },
 
-        /**
-         * Line Trend Chart (Material google.charts.Line with Classic fallback)
-         */
         renderLineTrendChart: function (containerId, rawDataJson, title, subtitle) {
             this.registerChart(containerId, () => {
                 const container = document.getElementById(containerId);
@@ -348,7 +636,6 @@
                     return;
                 }
 
-                // If only header row or empty, show empty state
                 if (!Array.isArray(arr) || arr.length <= 1) {
                     return this.showEmptyState(containerId);
                 }
@@ -379,9 +666,7 @@
                             width: w,
                             legend: { position: 'none' },
                             colors: [primaryColor],
-                            vAxis: {
-                                format: 'short'
-                            }
+                            vAxis: { format: 'short' }
                         };
                         const chart = new google.charts.Line(container);
                         chart.draw(dt, google.charts.Line.convertOptions(materialOptions));
@@ -410,7 +695,6 @@
             });
         },
 
-        // Escapes text safely to avoid raw HTML injection
         showEmptyState: function (containerId) {
             const container = document.getElementById(containerId);
             if (!container) return;
@@ -424,17 +708,26 @@
         },
 
         // =====================================================================
-        // DataTables 2 with strict escaping
+        // DataTables 2 with safe destroy before re-init & strict escaping
         // =====================================================================
 
         initCustomerInterestsTable: function (tableSelector, customerData, canViewClient) {
             const tableEl = document.querySelector(tableSelector);
             if (!tableEl || typeof DataTable === 'undefined') return;
 
+            if (this.dataTableInstance) {
+                try {
+                    this.dataTableInstance.destroy();
+                } catch (e) {
+                    // ignore if already removed from DOM
+                }
+                this.dataTableInstance = null;
+            }
+
             const i18n = window.reportI18n || {};
             const esc = (s) => $('<div>').text(s == null ? '' : s).html();
 
-            new DataTable(tableSelector, {
+            this.dataTableInstance = new DataTable(tableSelector, {
                 data: customerData || [],
                 responsive: true,
                 autoWidth: false,

@@ -546,6 +546,8 @@ class AuthGroups extends BonfireAuthGroups
             "Can manage status tracker settings in admin area",
         // Reports module related permissions:
         "reports.list" => "Can view list of reports",
+        "reports.viewAll" =>
+            "Can view reports across all sales engineers (otherwise restricted to own data)",
         "reports.all_access" =>
             "Can view all reports across the entire system (Super View)",
         "reports.settings" => "Can manage reports settings in admin area",

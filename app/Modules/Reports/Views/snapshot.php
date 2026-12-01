@@ -18,7 +18,7 @@
             <div class="erp-page-header__meta">
                 <span><?= lang('Reports.lastUpdated') ?>: <?= date('M j, Y H:i') ?></span>
                 <span class="mx-1">•</span>
-                <span><?= lang('Reports.periodPast90Days') ?></span>
+                <span id="reportsFilterMetaSummary"><?= esc($filterSummaryLabel ?? lang('Reports.periodPast90Days')) ?></span>
                 <span class="mx-1">•</span>
                 <span><?= esc($currency ?? 'ETB') ?></span>
             </div>
@@ -26,8 +26,8 @@
 
         <div class="erp-page-header__actions">
             <button type="button"
+                    id="reportsRefreshBtn"
                     class="btn btn-sm btn-outline-secondary"
-                    onclick="window.location.reload();"
                     title="<?= lang('Reports.refresh') ?>">
                 <i class="fas fa-rotate-right fa-xs me-1" aria-hidden="true"></i>
                 <span><?= lang('Reports.refresh') ?></span>
@@ -42,6 +42,14 @@
         </div>
     </div>
 </x-page-head>
+
+<!-- Filter Bar -->
+<?= view('App\Modules\Reports\Views\partials\_filter_bar', [
+    'filter'         => $filter,
+    'salesEngineers' => $salesEngineers ?? [],
+    'canViewAll'     => $canViewAll ?? false,
+    'adminLink'      => $adminLink,
+]) ?>
 
 <!-- =========================================================================
      Section 1: Executive KPI Metrics & Trend Analytics (Proformas | Sales)
@@ -59,7 +67,8 @@
                     aria-controls="proforma"
                     aria-selected="true"
                     hx-get="<?= esc($adminLink) . 'proformasnapshot' ?>"
-                    hx-trigger="load"
+                    hx-trigger="load, reports:reloadProforma from:body"
+                    hx-include="#reportsFilterForm"
                     hx-target="#proforma"
                     hx-swap="innerHTML"
                     hx-indicator="#financialTabsLoading">
@@ -76,7 +85,8 @@
                     aria-controls="sales"
                     aria-selected="false"
                     hx-get="<?= esc($adminLink) . 'salessnapshot' ?>"
-                    hx-trigger="click once"
+                    hx-trigger="reports:loadSales from:body"
+                    hx-include="#reportsFilterForm"
                     hx-target="#sales"
                     hx-swap="innerHTML"
                     hx-indicator="#financialTabsLoading">
@@ -128,314 +138,19 @@
 </div>
 
 <!-- =========================================================================
-     Section 2: Customer Leads & Pipeline Intelligence
+     Section 2 & 3: Customer Leads Pipeline + DataTable (HTMX Swappable)
      ========================================================================= -->
-<?php
-// Pre-render tables for the Chart/Table toggle components
-ob_start(); ?>
-<div class="table-responsive">
-    <table class="table erp-table table-hover align-middle mb-0">
-        <thead>
-            <tr>
-                <th><?= lang('Regions.regionTitle') ?></th>
-                <th class="text-end"><?= lang('Reports.number_of_customers') ?></th>
-            </tr>
-        </thead>
-        <tbody>
-            <?php foreach ($clientsByRegion as $r): ?>
-                <tr>
-                    <td><?= esc(standardize_name($r['region_name'] ?? '')) ?></td>
-                    <td class="text-end erp-tabular-nums"><?= esc($r['client_count'] ?? 0) ?></td>
-                </tr>
-            <?php endforeach; ?>
-        </tbody>
-    </table>
-</div>
-<?php $regionsTableHtml = ob_get_clean();
-
-ob_start(); ?>
-<div class="table-responsive">
-    <table class="table erp-table table-hover align-middle mb-0">
-        <thead>
-            <tr>
-                <th><?= lang('Reports.sales_agent') ?></th>
-                <th class="text-end"><?= lang('Reports.number_of_customers') ?></th>
-            </tr>
-        </thead>
-        <tbody>
-            <?php foreach ($clientsBySalesAgent as $agent): ?>
-                <tr>
-                    <td><?= esc(standardize_name($agent['agent_full_name'] ?? '')) ?></td>
-                    <td class="text-end erp-tabular-nums"><?= esc($agent['client_count'] ?? 0) ?></td>
-                </tr>
-            <?php endforeach; ?>
-        </tbody>
-    </table>
-</div>
-<?php $agentsTableHtml = ob_get_clean();
-
-ob_start(); ?>
-<div class="table-responsive">
-    <table class="table erp-table table-hover align-middle mb-0">
-        <thead>
-            <tr>
-                <th><?= lang('Items.labelItemName') ?></th>
-                <th class="text-end"><?= lang('Reports.interests') ?></th>
-            </tr>
-        </thead>
-        <tbody>
-            <?php foreach ($topItemsInterestByTractors as $item): ?>
-                <tr>
-                    <td><?= esc(standardize_name($item['item_name'] ?? '')) ?></td>
-                    <td class="text-end erp-tabular-nums"><?= esc($item['count_interest'] ?? 0) ?></td>
-                </tr>
-            <?php endforeach; ?>
-        </tbody>
-    </table>
-</div>
-<?php $tractorsTableHtml = ob_get_clean();
-
-ob_start(); ?>
-<div class="table-responsive">
-    <table class="table erp-table table-hover align-middle mb-0">
-        <thead>
-            <tr>
-                <th><?= lang('Items.labelItemName') ?></th>
-                <th class="text-end"><?= lang('Reports.interests') ?></th>
-            </tr>
-        </thead>
-        <tbody>
-            <?php foreach ($topItemsInterestByImplements as $item): ?>
-                <tr>
-                    <td><?= esc(standardize_name($item['item_name'] ?? '')) ?></td>
-                    <td class="text-end erp-tabular-nums"><?= esc($item['count_interest'] ?? 0) ?></td>
-                </tr>
-            <?php endforeach; ?>
-        </tbody>
-    </table>
-</div>
-<?php $implementsTableHtml = ob_get_clean();
-?>
-
-<div class="reports-section-mb" x-data="{ leadTab: 'overview' }" x-init="$watch('leadTab', () => $nextTick(() => window.dispatchEvent(new CustomEvent('reports:redraw'))))">
-    <div class="d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-2 mb-3">
-        <div>
-            <h4 class="erp-card__title fs-6"><?= lang('Reports.customerLeadsPipeline') ?></h4>
-            <div class="erp-card__subtitle"><?= lang('Reports.customer_lead_item_interests') ?></div>
-        </div>
-
-        <!-- Segmented Section Pills -->
-        <nav class="erp-segmented" role="tablist" aria-label="<?= lang('Reports.customerLeadsPipeline') ?>">
-            <button type="button"
-                    class="nav-link"
-                    :class="leadTab === 'overview' ? 'active' : ''"
-                    @click="leadTab = 'overview'"
-                    role="tab">
-                <?= lang('Reports.overview') ?>
-            </button>
-            <button type="button"
-                    class="nav-link"
-                    :class="leadTab === 'by_region' ? 'active' : ''"
-                    @click="leadTab = 'by_region'"
-                    role="tab">
-                <?= lang('Reports.byRegion') ?>
-            </button>
-            <button type="button"
-                    class="nav-link"
-                    :class="leadTab === 'by_agent' ? 'active' : ''"
-                    @click="leadTab = 'by_agent'"
-                    role="tab">
-                <?= lang('Reports.bySalesAgent') ?>
-            </button>
-            <button type="button"
-                    class="nav-link"
-                    :class="leadTab === 'interests' ? 'active' : ''"
-                    @click="leadTab = 'interests'"
-                    role="tab">
-                <?= lang('Reports.equipmentInterests') ?>
-            </button>
-        </nav>
-    </div>
-
-    <!-- Overview View Grid -->
-    <div x-show="leadTab === 'overview'">
-        <div class="row g-3">
-            <!-- Region Distribution (Horizontal Bar with Table Toggle) -->
-            <div class="col-12 col-lg-6">
-                <?= view('App\Modules\Reports\Views\partials\_chart_card', [
-                    'chartId'      => 'chart_leads_by_region_overview',
-                    'title'        => lang('Reports.customer_lead_by_regions'),
-                    'subtitle'     => lang('Reports.customers') . ' ' . lang('Reports.byAdministrativeTerritory'),
-                    'heightClass'  => 'erp-chart-h-md',
-                    'hasToggle'    => true,
-                    'tableContent' => $regionsTableHtml,
-                    'isEmpty'      => empty($clientsByRegion),
-                ]) ?>
-            </div>
-
-            <!-- Sales Agent Distribution (Horizontal Bar with Table Toggle) -->
-            <div class="col-12 col-lg-6">
-                <?= view('App\Modules\Reports\Views\partials\_chart_card', [
-                    'chartId'      => 'chart_leads_by_agent_overview',
-                    'title'        => lang('Reports.customer_lead_by_sales_agent'),
-                    'subtitle'     => lang('Reports.assignedLeadsPerRep'),
-                    'heightClass'  => 'erp-chart-h-md',
-                    'hasToggle'    => true,
-                    'tableContent' => $agentsTableHtml,
-                    'isEmpty'      => empty($clientsBySalesAgent),
-                ]) ?>
-            </div>
-
-            <!-- Top Tractors Interests -->
-            <div class="col-12 col-lg-6">
-                <?= view('App\Modules\Reports\Views\partials\_chart_card', [
-                    'chartId'      => 'chart_top_tractors_overview',
-                    'title'        => lang('Reports.top_customer_lead_interests_by_tractors'),
-                    'subtitle'     => lang('Reports.expressedDemandTractor'),
-                    'heightClass'  => 'erp-chart-h-sm',
-                    'hasToggle'    => true,
-                    'tableContent' => $tractorsTableHtml,
-                    'isEmpty'      => empty($topItemsInterestByTractors),
-                ]) ?>
-            </div>
-
-            <!-- Top Implements Interests -->
-            <div class="col-12 col-lg-6">
-                <?= view('App\Modules\Reports\Views\partials\_chart_card', [
-                    'chartId'      => 'chart_top_implements_overview',
-                    'title'        => lang('Reports.top_customer_lead_interests_by_implements'),
-                    'subtitle'     => lang('Reports.expressedDemandImplement'),
-                    'heightClass'  => 'erp-chart-h-sm',
-                    'hasToggle'    => true,
-                    'tableContent' => $implementsTableHtml,
-                    'isEmpty'      => empty($topItemsInterestByImplements),
-                ]) ?>
-            </div>
-
-            <!-- Monthly Follow-up Stacked Activity -->
-            <div class="col-12">
-                <?= view('App\Modules\Reports\Views\partials\_chart_card', [
-                    'chartId'     => 'chart_agent_followups_overview',
-                    'title'       => lang('Reports.customer_status_follow_up_by_sales_agent'),
-                    'subtitle'    => lang('Reports.labelPast3Months') . ' • ' . lang('Reports.teamStatusVelocity'),
-                    'heightClass' => 'erp-chart-h-md',
-                    'isEmpty'     => empty($statusFollowUpVsSalesAgentStackedColumnChart),
-                ]) ?>
-            </div>
-        </div>
-    </div>
-
-    <!-- By Region View -->
-    <div x-show="leadTab === 'by_region'" x-cloak>
-        <div class="row g-3">
-            <div class="col-12 col-lg-8">
-                <?= view('App\Modules\Reports\Views\partials\_chart_card', [
-                    'chartId'      => 'chart_leads_by_region_bar_tab',
-                    'title'        => lang('Reports.customer_lead_by_regions') . ' ' . lang('Reports.ranking'),
-                    'subtitle'     => lang('Reports.descendingClientCountTerritory'),
-                    'heightClass'  => 'erp-chart-h-lg',
-                    'hasToggle'    => true,
-                    'tableContent' => $regionsTableHtml,
-                    'isEmpty'      => empty($clientsByRegion),
-                ]) ?>
-            </div>
-            <div class="col-12 col-lg-4">
-                <?= view('App\Modules\Reports\Views\partials\_chart_card', [
-                    'chartId'     => 'chart_leads_by_region_donut_tab',
-                    'title'       => lang('Reports.territoryShare'),
-                    'subtitle'    => lang('Reports.topRegionsOtherShare'),
-                    'heightClass' => 'erp-chart-h-lg',
-                    'isEmpty'     => empty($clientsByRegion),
-                ]) ?>
-            </div>
-        </div>
-    </div>
-
-    <!-- By Sales Agent View -->
-    <div x-show="leadTab === 'by_agent'" x-cloak>
-        <div class="row g-3">
-            <div class="col-12 col-lg-8">
-                <?= view('App\Modules\Reports\Views\partials\_chart_card', [
-                    'chartId'      => 'chart_leads_by_agent_bar_tab',
-                    'title'        => lang('Reports.customer_lead_by_sales_agent') . ' ' . lang('Reports.clientVolume'),
-                    'subtitle'     => lang('Reports.activeAccountsPerMember'),
-                    'heightClass'  => 'erp-chart-h-lg',
-                    'hasToggle'    => true,
-                    'tableContent' => $agentsTableHtml,
-                    'isEmpty'      => empty($clientsBySalesAgent),
-                ]) ?>
-            </div>
-            <div class="col-12 col-lg-4">
-                <?= view('App\Modules\Reports\Views\partials\_chart_card', [
-                    'chartId'     => 'chart_leads_by_agent_donut_tab',
-                    'title'       => lang('Reports.portfolioShare'),
-                    'subtitle'    => lang('Reports.topAgentsOtherShare'),
-                    'heightClass' => 'erp-chart-h-lg',
-                    'isEmpty'     => empty($clientsBySalesAgent),
-                ]) ?>
-            </div>
-        </div>
-    </div>
-
-    <!-- Equipment Interests View -->
-    <div x-show="leadTab === 'interests'" x-cloak>
-        <div class="row g-3">
-            <div class="col-12 col-lg-6">
-                <?= view('App\Modules\Reports\Views\partials\_chart_card', [
-                    'chartId'      => 'chart_top_tractors_tab',
-                    'title'        => lang('Reports.top_customer_lead_interests_by_tractors'),
-                    'subtitle'     => lang('Reports.tractorModelsDemand'),
-                    'heightClass'  => 'erp-chart-h-lg',
-                    'hasToggle'    => true,
-                    'tableContent' => $tractorsTableHtml,
-                    'isEmpty'      => empty($topItemsInterestByTractors),
-                ]) ?>
-            </div>
-            <div class="col-12 col-lg-6">
-                <?= view('App\Modules\Reports\Views\partials\_chart_card', [
-                    'chartId'      => 'chart_top_implements_tab',
-                    'title'        => lang('Reports.top_customer_lead_interests_by_implements'),
-                    'subtitle'     => lang('Reports.implementCategoriesDemand'),
-                    'heightClass'  => 'erp-chart-h-lg',
-                    'hasToggle'    => true,
-                    'tableContent' => $implementsTableHtml,
-                    'isEmpty'      => empty($topItemsInterestByImplements),
-                ]) ?>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- =========================================================================
-     Section 3: Detailed Customer Lead Item Interests (DataTables 2)
-     ========================================================================= -->
-<div class="erp-card mb-4">
-    <div class="erp-card__header">
-        <div>
-            <h5 class="erp-card__title"><?= lang('Reports.customer_lead_item_interests') ?></h5>
-            <div class="erp-card__subtitle"><?= lang('Reports.registrySubtitle') ?></div>
-        </div>
-    </div>
-    <div class="erp-card__body">
-        <div class="table-responsive">
-            <table id="customerInterestsDatatable" class="table erp-table table-hover align-middle w-100">
-                <thead>
-                    <tr>
-                        <th><?= lang('Clients.labelClientNameOrPerson') ?></th>
-                        <th><?= lang('Clients.phone') ?></th>
-                        <th><?= lang('Items.labelItemName') ?></th>
-                        <th class="text-end"><?= lang('Items.itemQuantity') ?></th>
-                        <th><?= lang('Clients.labelCustomerInterestLevel') ?></th>
-                        <th><?= lang('Regions.regionName') ?></th>
-                        <th class="text-center"><?= lang('Items.labelAction') ?></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <!-- Populated dynamically via DataTables 2 client-side array -->
-                </tbody>
-            </table>
-        </div>
-    </div>
+<div id="leadsReportSection">
+    <?= view('App\Modules\Reports\Views\partials\_leads', [
+        'clientsByRegion'                              => $clientsByRegion ?? [],
+        'clientsBySalesAgent'                          => $clientsBySalesAgent ?? [],
+        'topItemsInterestByTractors'                   => $topItemsInterestByTractors ?? [],
+        'topItemsInterestByImplements'                 => $topItemsInterestByImplements ?? [],
+        'statusFollowUpVsSalesAgentStackedColumnChart' => $statusFollowUpVsSalesAgentStackedColumnChart ?? [],
+        'customerInterests'                            => $customerInterests ?? [],
+        'canViewClient'                                => $canViewClient ?? false,
+        'isHtmxOob'                                    => false,
+    ]) ?>
 </div>
 
 </div>
@@ -464,120 +179,21 @@ window.reportI18n = {
     interestLevel: <?= json_encode(lang('Clients.labelCustomerInterestLevel')) ?>,
     region: <?= json_encode(lang('Regions.regionName')) ?>,
     action: <?= json_encode(lang('Items.labelAction')) ?>,
-    view: <?= json_encode(lang('Clients.show')) ?>
+    view: <?= json_encode(lang('Clients.show')) ?>,
+    customers: <?= json_encode(lang('Reports.customers')) ?>,
+    interests: <?= json_encode(lang('Reports.interests')) ?>,
+    allSalesEngineers: <?= json_encode(lang('Reports.allSalesEngineers')) ?>,
+    dateRangeConjunction: <?= json_encode(lang('Reports.dateRangeConjunction')) ?>,
+    retry: <?= json_encode(lang('Reports.retry')) ?>,
+    requestFailed: <?= json_encode(lang('Reports.requestFailed')) ?>
 };
 
-window.reportData = {
-    clientsByRegion: <?= json_encode($clientsByRegion ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT) ?>,
-    clientsBySalesAgent: <?= json_encode($clientsBySalesAgent ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT) ?>,
-    topTractors: <?= json_encode($topItemsInterestByTractors ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT) ?>,
-    topImplements: <?= json_encode($topItemsInterestByImplements ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT) ?>,
-    agentFollowUps: <?= json_encode($statusFollowUpVsSalesAgentStackedColumnChart ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT) ?>,
-    customerInterests: <?= json_encode($customerInterests ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT) ?>
+window.reportFilterConfig = {
+    dateFrom: <?= json_encode($filter->dateFrom) ?>,
+    dateTo: <?= json_encode($filter->dateTo) ?>,
+    userIds: <?= json_encode($filter->userIds) ?>,
+    canViewAll: <?= !empty($canViewAll) ? 'true' : 'false' ?>,
+    canViewClient: <?= !empty($canViewClient) ? 'true' : 'false' ?>
 };
-
-document.addEventListener('DOMContentLoaded', function () {
-    // 1. Overview Charts (Lazy registered)
-    ReportManager.renderHorizontalBar(
-        'chart_leads_by_region_overview',
-        window.reportData.clientsByRegion,
-        'region_name',
-        'client_count',
-        <?= json_encode(lang('Reports.customers')) ?>,
-        0
-    );
-
-    ReportManager.renderHorizontalBar(
-        'chart_leads_by_agent_overview',
-        window.reportData.clientsBySalesAgent,
-        'agent_full_name',
-        'client_count',
-        <?= json_encode(lang('Reports.customers')) ?>,
-        1
-    );
-
-    ReportManager.renderHorizontalBar(
-        'chart_top_tractors_overview',
-        window.reportData.topTractors,
-        'item_name',
-        'count_interest',
-        <?= json_encode(lang('Reports.interests')) ?>,
-        2
-    );
-
-    ReportManager.renderHorizontalBar(
-        'chart_top_implements_overview',
-        window.reportData.topImplements,
-        'item_name',
-        'count_interest',
-        <?= json_encode(lang('Reports.interests')) ?>,
-        3
-    );
-
-    ReportManager.renderStackedColumnChart(
-        'chart_agent_followups_overview',
-        window.reportData.agentFollowUps
-    );
-
-    // 2. Sub-tab Charts (Registered lazily, drawn on tab activation)
-    ReportManager.renderHorizontalBar(
-        'chart_leads_by_region_bar_tab',
-        window.reportData.clientsByRegion,
-        'region_name',
-        'client_count',
-        <?= json_encode(lang('Reports.customers')) ?>,
-        0
-    );
-
-    ReportManager.renderDonutChart(
-        'chart_leads_by_region_donut_tab',
-        window.reportData.clientsByRegion,
-        'region_name',
-        'client_count',
-        7
-    );
-
-    ReportManager.renderHorizontalBar(
-        'chart_leads_by_agent_bar_tab',
-        window.reportData.clientsBySalesAgent,
-        'agent_full_name',
-        'client_count',
-        <?= json_encode(lang('Reports.customers')) ?>,
-        1
-    );
-
-    ReportManager.renderDonutChart(
-        'chart_leads_by_agent_donut_tab',
-        window.reportData.clientsBySalesAgent,
-        'agent_full_name',
-        'client_count',
-        7
-    );
-
-    ReportManager.renderHorizontalBar(
-        'chart_top_tractors_tab',
-        window.reportData.topTractors,
-        'item_name',
-        'count_interest',
-        <?= json_encode(lang('Reports.interests')) ?>,
-        2
-    );
-
-    ReportManager.renderHorizontalBar(
-        'chart_top_implements_tab',
-        window.reportData.topImplements,
-        'item_name',
-        'count_interest',
-        <?= json_encode(lang('Reports.interests')) ?>,
-        3
-    );
-
-    // 3. DataTable 2 Initializer
-    ReportManager.initCustomerInterestsTable(
-        '#customerInterestsDatatable',
-        window.reportData.customerInterests,
-        <?= !empty($canViewClient) ? 'true' : 'false' ?>
-    );
-});
 </script>
 <?php $this->endSection(); ?>

@@ -85,37 +85,43 @@ class ClientInterestModel extends Model
     /**
      * Get customer lead item interests with region details.
      *
+     * @param \App\Modules\Reports\ValueObjects\ReportFilter|null $filter
      * @return array
      */
-    public function getCustomerLeadItemInterests()
+    public function getCustomerLeadItemInterests(?\App\Modules\Reports\ValueObjects\ReportFilter $filter = null)
     {
-      
-     
+        $builder = $this->db->table($this->table)
+            ->select([
+                'clients.id AS client_id',
+                'clients.hash_id AS client_hash_id',
+                'clients.title AS client_name',
+                'clients.tin',
+                'clients.phone',
+                'clients.contact_person',
+                'clients.position',
+                'clients.primary_email',
+                'client_item_interests.item_id',
+                'items.title AS item_title',
+                'client_item_interests.quantity',
+                'client_item_interests.interest_level',
+                'regions.title AS region_title',
+                'regions.short_title AS region_short_title',
+            ])
+            ->join('clients', 'client_item_interests.client_id = clients.id')
+            ->join('regions', 'clients.region_id = regions.id')
+            ->join('items', 'client_item_interests.item_id = items.id')
+            ->where('client_item_interests.deleted_at IS NULL')
+            ->where('clients.deleted_at IS NULL');
 
-          //  $builder = $this->db->table('clients');
-        $this->select([
-            'clients.id AS client_id',
-            'clients.hash_id AS client_hash_id',
-            'clients.title AS client_name',
-            'clients.tin',
-            'clients.phone',
-            'clients.contact_person',
-            'clients.position',
-            'clients.primary_email',
-            'client_item_interests.item_id',
-            'items.title AS item_title',
-            'client_item_interests.quantity',
-            'client_item_interests.interest_level',
-            'regions.title AS region_title',
-            'regions.short_title AS region_short_title',
-        ]);
-        $this->join('clients', 'client_item_interests.client_id = clients.id');
-        $this->join('regions', 'clients.region_id = regions.id');
-        $this->join('items', 'client_item_interests.item_id = items.id');
-        //$this->where('clients.region_id IS NOT NULL');
+        if ($filter !== null) {
+            $builder->where('client_item_interests.created_at >=', $filter->dateFrom . ' 00:00:00')
+                ->where('client_item_interests.created_at <', $filter->exclusiveEndDate() . ' 00:00:00');
 
-        return $this->get()->getResultArray();
+            if ($filter->userIds !== []) {
+                $builder->whereIn('client_item_interests.user_id', $filter->userIds);
+            }
+        }
 
-       
+        return $builder->get()->getResultArray();
     }
 }

@@ -13,7 +13,19 @@ namespace App\Modules\Reports\Config;
 final class ReportConstants
 {
     // Permissions
-    public const PERMISSION_LIST = 'reports.list';
+    public const PERMISSION_LIST     = 'reports.list';
+    public const PERMISSION_VIEW_ALL = 'reports.viewAll';
+
+    // Sales Engineer group in Bonfire/Shield
+    public const GROUP_SALES_ENGINEER = 'salesrepresentative';
+
+    // Filter & timezone defaults
+    public const TIMEZONE             = 'Africa/Addis_Ababa';
+    public const DEFAULT_RANGE_DAYS   = 90;
+    public const MAX_RANGE_DAYS       = 366;
+    public const GROUP_WEEK_THRESHOLD = 120;
+    public const GROUP_MONTH_THRESHOLD = 400;
+    public const CACHE_TTL_SECONDS    = 300;
 
     // Document types
     public const DOC_QUOTE                = 'quote';
@@ -38,6 +50,7 @@ final class ReportConstants
     public const VIEW_SNAPSHOT                   = 'snapshot';
     public const VIEW_PROFORMA                   = 'proforma';
     public const VIEW_SALES                      = 'sales';
+    public const VIEW_LEADS                      = 'partials/_leads';
     public const VIEW_TABLE                      = '_table';
     public const VIEW_WIDGET                     = 'widget';
     public const VIEW_CLIENTS_BY_REGION          = 'clients_by_region';
