@@ -221,18 +221,17 @@
             });
         },
 
-        // HTMX settles swaps, disables controls in-flight, and handles errors
+        // HTMX settles swaps, disables interactive triggers in-flight (never form inputs), and handles errors
         setupHtmxHooks: function () {
-            const setFilterDisabled = (disabled) => {
+            const setFilterLoading = (loading) => {
                 const form = document.getElementById('reportsFilterForm');
                 if (!form) return;
-                form.querySelectorAll('input, select, button').forEach((el) => {
-                    el.disabled = disabled;
+                form.classList.toggle('reports-filter--loading', loading);
+                form.setAttribute('aria-busy', loading ? 'true' : 'false');
+                ['reportsPresetSelect', 'reportsFilterReset', 'reportsRefreshBtn'].forEach((id) => {
+                    const el = document.getElementById(id);
+                    if (el) el.disabled = loading;
                 });
-                if (this.tomSelectInstance) {
-                    if (disabled) this.tomSelectInstance.disable();
-                    else this.tomSelectInstance.enable();
-                }
             };
 
             document.body.addEventListener('htmx:beforeRequest', (e) => {
@@ -240,7 +239,7 @@
                 if (!elt) return;
                 if (elt.id === 'reportsFilterForm' || elt.id === 'proforma-tab' || elt.id === 'sales-tab') {
                     this.inFlightCount++;
-                    setFilterDisabled(true);
+                    setFilterLoading(true);
                 }
             });
 
@@ -250,12 +249,13 @@
                 if (elt.id === 'reportsFilterForm' || elt.id === 'proforma-tab' || elt.id === 'sales-tab') {
                     this.inFlightCount = Math.max(0, this.inFlightCount - 1);
                     if (this.inFlightCount === 0) {
-                        setFilterDisabled(false);
+                        setFilterLoading(false);
                     }
                 }
             });
 
             document.body.addEventListener('htmx:afterSettle', () => {
+                this.verifyFragmentRanges();
                 this.redrawVisibleCharts(false);
             });
 
@@ -453,6 +453,31 @@
             this.renderHorizontalBar('chart_top_implements_tab', data.topImplements, 'item_name', 'count_interest', interestsLabel, 3);
 
             this.initCustomerInterestsTable('#customerInterestsDatatable', data.customerInterests, !!canViewClient);
+        },
+
+        verifyFragmentRanges: function () {
+            const fromEl = document.getElementById('reportsDateFrom');
+            const toEl = document.getElementById('reportsDateTo');
+            if (!fromEl || !toEl) return;
+
+            const expectedFrom = fromEl.value;
+            const expectedTo = toEl.value;
+
+            ['proforma', 'sales', 'leadsReportSection'].forEach((paneId) => {
+                const pane = document.getElementById(paneId);
+                if (!pane) return;
+                const marker = pane.querySelector('[data-date-from][data-date-to]');
+                if (!marker) return;
+
+                const actualFrom = marker.getAttribute('data-date-from');
+                const actualTo = marker.getAttribute('data-date-to');
+                if (actualFrom !== expectedFrom || actualTo !== expectedTo) {
+                    console.warn('[ReportManager] Filter range mismatch in #' + paneId, {
+                        expected: { from: expectedFrom, to: expectedTo },
+                        actual: { from: actualFrom, to: actualTo }
+                    });
+                }
+            });
         },
 
         chartHeight: function (container) {

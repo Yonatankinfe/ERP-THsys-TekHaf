@@ -776,11 +776,19 @@ class FinancialDocumentModel extends Model
         $docTypes = (array) $types;
         $grouping = $filter->grouping();
 
-        $bucketExpr = match ($grouping) {
-            'month' => "DATE_FORMAT(issue_date, '%Y-%m-01')",
-            'week'  => "DATE_FORMAT(DATE_SUB(issue_date, INTERVAL WEEKDAY(issue_date) DAY), '%Y-%m-%d')",
-            default => "DATE_FORMAT(issue_date, '%Y-%m-%d')",
-        };
+        if ($this->db->DBDriver === 'SQLite3') {
+            $bucketExpr = match ($grouping) {
+                'month' => "strftime('%Y-%m-01', issue_date)",
+                'week'  => "date(issue_date, '-' || ((CAST(strftime('%w', issue_date) AS INTEGER) + 6) % 7) || ' days')",
+                default => "strftime('%Y-%m-%d', issue_date)",
+            };
+        } else {
+            $bucketExpr = match ($grouping) {
+                'month' => "DATE_FORMAT(issue_date, '%Y-%m-01')",
+                'week'  => "DATE_FORMAT(DATE_SUB(issue_date, INTERVAL WEEKDAY(issue_date) DAY), '%Y-%m-%d')",
+                default => "DATE_FORMAT(issue_date, '%Y-%m-%d')",
+            };
+        }
 
         $builder = $this->db->table($this->table)
             ->select("{$bucketExpr} AS bucket, COALESCE(SUM(grand_total_amount), 0) AS total_amount", false)

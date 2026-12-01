@@ -46,6 +46,13 @@ if ($changePct !== null) {
 ?>
 
 <!-- Range-Based KPI Metric Cards Row -->
+<?php if (isset($filter) && $filter instanceof \App\Modules\Reports\ValueObjects\ReportFilter): ?>
+    <div class="d-flex align-items-center justify-content-between mb-2"
+         data-date-from="<?= esc($filter->dateFrom) ?>"
+         data-date-to="<?= esc($filter->dateTo) ?>">
+        <span class="erp-card__subtitle"><?= esc($filter->rangeLabel()) ?></span>
+    </div>
+<?php endif; ?>
 <div class="row g-3 mb-3">
     <div class="col-12 col-sm-6 col-xl-3">
         <?= view('App\Modules\Reports\Views\partials\_kpi_card', [

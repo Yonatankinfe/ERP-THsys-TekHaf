@@ -69,10 +69,11 @@ class ReportService
         ?ReportFilter $filter = null,
         bool $canViewAll = true,
         ?int $currentUserId = null,
+        bool $noCache = false,
     ): array {
         $filter        ??= ReportFilter::default($canViewAll, $currentUserId);
         $salesEngineers  = $this->getSalesEngineers();
-        $leadsData       = $this->getLeadsData($filter, $canViewAll, $currentUserId);
+        $leadsData       = $this->getLeadsData($filter, $canViewAll, $currentUserId, $noCache);
         $quoteMetrics    = $this->financialSummaryService->getRangeMetrics(ReportConstants::DOC_QUOTE, $filter);
 
         return array_merge($leadsData, [
@@ -100,11 +101,12 @@ class ReportService
         ReportFilter $filter,
         bool $canViewAll = true,
         ?int $currentUserId = null,
+        bool $noCache = false,
     ): array {
         $canViewClient = (bool) auth()->user()?->can('clients.view');
         $cacheKey      = $filter->cacheKey('leads_' . ($canViewClient ? 'vc1' : 'vc0'), $canViewAll, $currentUserId);
 
-        return cache()->remember($cacheKey, ReportConstants::CACHE_TTL_SECONDS, function () use ($filter, $canViewClient): array {
+        $resolver = function () use ($filter, $canViewClient): array {
             $rawInterests       = $this->clientInterestModel->getCustomerLeadItemInterests($filter);
             $sanitizedInterests = [];
 
@@ -154,7 +156,13 @@ class ReportService
                 'currency'                                     => ReportConstants::DEFAULT_CURRENCY,
                 'adminLink'                                    => $this->adminLink,
             ];
-        });
+        };
+
+        if ($noCache && ENVIRONMENT !== 'production') {
+            return $resolver();
+        }
+
+        return cache()->remember($cacheKey, ReportConstants::CACHE_TTL_SECONDS, $resolver);
     }
 
     /**
@@ -166,11 +174,12 @@ class ReportService
         ?ReportFilter $filter = null,
         bool $canViewAll = true,
         ?int $currentUserId = null,
+        bool $noCache = false,
     ): array {
         $filter ??= ReportFilter::default($canViewAll, $currentUserId);
         $cacheKey = $filter->cacheKey('proforma', $canViewAll, $currentUserId);
 
-        return cache()->remember($cacheKey, ReportConstants::CACHE_TTL_SECONDS, function () use ($filter): array {
+        $resolver = function () use ($filter): array {
             $metrics       = $this->financialSummaryService->getRangeMetrics(ReportConstants::DOC_QUOTE, $filter);
             $chartDataJson = $this->financialSummaryService->getFilteredChartDataJson(
                 [ReportConstants::DOC_QUOTE],
@@ -190,7 +199,13 @@ class ReportService
                 'currency'                       => ReportConstants::DEFAULT_CURRENCY,
                 'adminLink'                      => $this->adminLink,
             ];
-        });
+        };
+
+        if ($noCache && ENVIRONMENT !== 'production') {
+            return $resolver();
+        }
+
+        return cache()->remember($cacheKey, ReportConstants::CACHE_TTL_SECONDS, $resolver);
     }
 
     /**
@@ -202,11 +217,12 @@ class ReportService
         ?ReportFilter $filter = null,
         bool $canViewAll = true,
         ?int $currentUserId = null,
+        bool $noCache = false,
     ): array {
         $filter ??= ReportFilter::default($canViewAll, $currentUserId);
         $cacheKey = $filter->cacheKey('sales', $canViewAll, $currentUserId);
 
-        return cache()->remember($cacheKey, ReportConstants::CACHE_TTL_SECONDS, function () use ($filter): array {
+        $resolver = function () use ($filter): array {
             $metrics       = $this->financialSummaryService->getRangeMetrics(ReportConstants::SALES_DOC_TYPES, $filter);
             $chartDataJson = $this->financialSummaryService->getFilteredChartDataJson(
                 ReportConstants::SALES_DOC_TYPES,
@@ -226,7 +242,121 @@ class ReportService
                 'currency'                       => ReportConstants::DEFAULT_CURRENCY,
                 'adminLink'                      => $this->adminLink,
             ];
-        });
+        };
+
+        if ($noCache && ENVIRONMENT !== 'production') {
+            return $resolver();
+        }
+
+        return cache()->remember($cacheKey, ReportConstants::CACHE_TTL_SECONDS, $resolver);
+    }
+
+    /**
+     * Dev-only reconciliation payload comparing KPI totals, chart point sums, SQL, and legacy sums.
+     *
+     * @return array<string, mixed>
+     */
+    public function getDebugTotals(
+        ReportFilter $filter,
+        bool $canViewAll,
+        ?int $currentUserId,
+    ): array {
+        $db = \Config\Database::connect();
+
+        $proformaMetrics = $this->financialSummaryService->getRangeMetrics(ReportConstants::DOC_QUOTE, $filter);
+        $proformaSql     = (string) $db->getLastQuery()?->getQuery();
+        $proformaChart   = $this->financialSummaryService->getFilteredChartData([ReportConstants::DOC_QUOTE], ReportConstants::CHART_LABEL_PROFORMA, $filter);
+        $proformaChartSql = (string) $db->getLastQuery()?->getQuery();
+        $proformaChartSum = array_sum(array_map(static fn (array $r): float => (float) $r[1], array_slice($proformaChart, 1)));
+        $legacyProforma90 = $this->financialSummaryService->getPeriodSums(ReportConstants::DOC_QUOTE);
+
+        $salesMetrics  = $this->financialSummaryService->getRangeMetrics(ReportConstants::SALES_DOC_TYPES, $filter);
+        $salesSql      = (string) $db->getLastQuery()?->getQuery();
+        $salesChart    = $this->financialSummaryService->getFilteredChartData(ReportConstants::SALES_DOC_TYPES, ReportConstants::CHART_LABEL_SALES, $filter);
+        $salesChartSql = (string) $db->getLastQuery()?->getQuery();
+        $salesChartSum = array_sum(array_map(static fn (array $r): float => (float) $r[1], array_slice($salesChart, 1)));
+        $legacySales90 = $this->financialSummaryService->getPeriodSums(ReportConstants::SALES_DOC_TYPES);
+
+        $regions = $this->reportModel->getClientsByRegion($filter);
+        $regionsSql = (string) $db->getLastQuery()?->getQuery();
+        $agents = $this->reportModel->getClientsBySalesAgent($filter);
+        $agentsSql = (string) $db->getLastQuery()?->getQuery();
+        $tractors = $this->reportModel->getTopItemsByInterest(ReportConstants::ITEM_TRACTORS, ReportConstants::DEFAULT_ITEM_LIMIT, $filter);
+        $tractorsSql = (string) $db->getLastQuery()?->getQuery();
+        $implements = $this->reportModel->getTopItemsByInterest(ReportConstants::ITEM_IMPLEMENTS, ReportConstants::DEFAULT_ITEM_LIMIT, $filter);
+        $followUps = $this->reportModel->getStatusFollowUpVsSalesAgentStackedColumnChart(ReportConstants::DEFAULT_STACKED_CHART_LIMIT, $filter);
+        $followUpsSql = (string) $db->getLastQuery()?->getQuery();
+        $interests = $this->clientInterestModel->getCustomerLeadItemInterests($filter);
+        $interestsSql = (string) $db->getLastQuery()?->getQuery();
+
+        return [
+            'effectiveFilter' => [
+                'dateFrom'     => $filter->dateFrom,
+                'dateTo'       => $filter->dateTo,
+                'exclusiveEnd' => $filter->exclusiveEndDate(),
+                'rangeDays'    => $filter->rangeDays(),
+                'grouping'     => $filter->grouping(),
+                'userIds'      => $filter->userIds,
+                'canViewAll'   => $canViewAll,
+            ],
+            'cacheKeys' => [
+                'proforma' => $filter->cacheKey('proforma', $canViewAll, $currentUserId),
+                'sales'    => $filter->cacheKey('sales', $canViewAll, $currentUserId),
+                'leads'    => $filter->cacheKey('leads_vc1', $canViewAll, $currentUserId),
+            ],
+            'sections' => [
+                'proforma' => [
+                    'kpiTotal'    => $proformaMetrics['total'],
+                    'docCount'    => $proformaMetrics['docCount'],
+                    'dailyAvg'    => $proformaMetrics['dailyAverage'],
+                    'changePct'   => $proformaMetrics['changePct'],
+                    'chartSum'    => $proformaChartSum,
+                    'chartPoints' => max(0, count($proformaChart) - 1),
+                    'legacy90d'   => $legacyProforma90,
+                    'sqlAggregate'=> $proformaSql,
+                    'sqlChart'    => $proformaChartSql,
+                ],
+                'sales' => [
+                    'kpiTotal'    => $salesMetrics['total'],
+                    'docCount'    => $salesMetrics['docCount'],
+                    'dailyAvg'    => $salesMetrics['dailyAverage'],
+                    'changePct'   => $salesMetrics['changePct'],
+                    'chartSum'    => $salesChartSum,
+                    'chartPoints' => max(0, count($salesChart) - 1),
+                    'legacy90d'   => $legacySales90,
+                    'sqlAggregate'=> $salesSql,
+                    'sqlChart'    => $salesChartSql,
+                ],
+                'clientsByRegion' => [
+                    'rowCount' => count($regions),
+                    'total'    => array_sum(array_map(static fn (array $r): int => (int) ($r['client_count'] ?? 0), $regions)),
+                    'sql'      => $regionsSql,
+                ],
+                'clientsBySalesAgent' => [
+                    'rowCount' => count($agents),
+                    'total'    => array_sum(array_map(static fn (array $r): int => (int) ($r['client_count'] ?? 0), $agents)),
+                    'sql'      => $agentsSql,
+                ],
+                'topTractors' => [
+                    'rowCount' => count($tractors),
+                    'total'    => array_sum(array_map(static fn (array $r): int => (int) ($r['count_interest'] ?? 0), $tractors)),
+                    'sql'      => $tractorsSql,
+                ],
+                'topImplements' => [
+                    'rowCount' => count($implements),
+                    'total'    => array_sum(array_map(static fn (array $r): int => (int) ($r['count_interest'] ?? 0), $implements)),
+                ],
+                'statusFollowUp' => [
+                    'rowCount' => count($followUps),
+                    'total'    => array_sum(array_map(static fn (array $r): int => (int) ($r['count_status'] ?? 0), $followUps)),
+                    'sql'      => $followUpsSql,
+                ],
+                'customerInterests' => [
+                    'rowCount' => count($interests),
+                    'sql'      => $interestsSql,
+                ],
+            ],
+        ];
     }
 
     /**

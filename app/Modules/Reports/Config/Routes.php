@@ -10,6 +10,7 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Reports\Controllers'], s
     $routes->get('reports/proformasnapshot', 'ReportsController::proformaReport');
     $routes->get('reports/salessnapshot', 'ReportsController::salesSnapshot');
     $routes->get('reports/leadssnapshot', 'ReportsController::leadsSnapshot');
+    $routes->get('reports/debug-totals', 'ReportsController::debugTotals');
     
    
 });
