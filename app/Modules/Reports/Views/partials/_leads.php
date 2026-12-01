@@ -98,6 +98,52 @@ ob_start(); ?>
     </table>
 </div>
 <?php $implementsTableHtml = ob_get_clean();
+
+ob_start();
+$followUpRows  = $statusFollowUpVsSalesAgentStackedColumnChart ?? [];
+$excludedCols  = ['status_year', 'status_month', 'count_status'];
+$agentColumns  = [];
+if ($followUpRows !== []) {
+    foreach (array_keys($followUpRows[0]) as $colKey) {
+        if (!in_array($colKey, $excludedCols, true)) {
+            $agentColumns[] = $colKey;
+        }
+    }
+}
+$monthNames = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+?>
+<div class="table-responsive">
+    <table class="table erp-table table-hover align-middle mb-0">
+        <thead>
+            <tr>
+                <th><?= lang('Reports.date') ?></th>
+                <?php foreach ($agentColumns as $colKey): ?>
+                    <th class="text-end">
+                        <?= esc($colKey === 'others' ? lang('Reports.other') : standardize_name($colKey)) ?>
+                    </th>
+                <?php endforeach; ?>
+                <th class="text-end"><?= lang('Reports.totalInRange') ?></th>
+            </tr>
+        </thead>
+        <tbody>
+            <?php foreach ($followUpRows as $row): ?>
+                <?php
+                    $mNum  = (int) ($row['status_month'] ?? 1);
+                    $yr    = (string) ($row['status_year'] ?? '');
+                    $label = trim(($monthNames[$mNum] ?? (string) $mNum) . ' ' . $yr);
+                ?>
+                <tr>
+                    <td><?= esc($label) ?></td>
+                    <?php foreach ($agentColumns as $colKey): ?>
+                        <td class="text-end erp-tabular-nums"><?= esc((int) ($row[$colKey] ?? 0)) ?></td>
+                    <?php endforeach; ?>
+                    <td class="text-end erp-tabular-nums"><?= esc((int) ($row['count_status'] ?? 0)) ?></td>
+                </tr>
+            <?php endforeach; ?>
+        </tbody>
+    </table>
+</div>
+<?php $followUpsTableHtml = ob_get_clean();
 ?>
 
 <?php if ($isHtmxOob && isset($filterSummaryLabel)): ?>
@@ -200,11 +246,13 @@ ob_start(); ?>
 
             <div class="col-12">
                 <?= view('App\Modules\Reports\Views\partials\_chart_card', [
-                    'chartId'     => 'chart_agent_followups_overview',
-                    'title'       => lang('Reports.customer_status_follow_up_by_sales_agent'),
-                    'subtitle'    => lang('Reports.followUpSelectedRange') . ' • ' . lang('Reports.teamStatusVelocity'),
-                    'heightClass' => 'erp-chart-h-md',
-                    'isEmpty'     => empty($statusFollowUpVsSalesAgentStackedColumnChart),
+                    'chartId'      => 'chart_agent_followups_overview',
+                    'title'        => lang('Reports.customer_status_follow_up_by_sales_agent'),
+                    'subtitle'     => lang('Reports.followUpSelectedRange') . ' • ' . lang('Reports.teamStatusVelocity'),
+                    'heightClass'  => 'erp-chart-h-md',
+                    'hasToggle'    => true,
+                    'tableContent' => $followUpsTableHtml,
+                    'isEmpty'      => empty($statusFollowUpVsSalesAgentStackedColumnChart),
                 ]) ?>
             </div>
         </div>
@@ -226,11 +274,13 @@ ob_start(); ?>
             </div>
             <div class="col-12 col-lg-4">
                 <?= view('App\Modules\Reports\Views\partials\_chart_card', [
-                    'chartId'     => 'chart_leads_by_region_donut_tab',
-                    'title'       => lang('Reports.territoryShare'),
-                    'subtitle'    => lang('Reports.topRegionsOtherShare'),
-                    'heightClass' => 'erp-chart-h-lg',
-                    'isEmpty'     => empty($clientsByRegion),
+                    'chartId'      => 'chart_leads_by_region_donut_tab',
+                    'title'        => lang('Reports.territoryShare'),
+                    'subtitle'     => lang('Reports.topRegionsOtherShare'),
+                    'heightClass'  => 'erp-chart-h-lg',
+                    'hasToggle'    => false,
+                    'tableContent' => null,
+                    'isEmpty'      => empty($clientsByRegion),
                 ]) ?>
             </div>
         </div>
@@ -252,11 +302,13 @@ ob_start(); ?>
             </div>
             <div class="col-12 col-lg-4">
                 <?= view('App\Modules\Reports\Views\partials\_chart_card', [
-                    'chartId'     => 'chart_leads_by_agent_donut_tab',
-                    'title'       => lang('Reports.portfolioShare'),
-                    'subtitle'    => lang('Reports.topAgentsOtherShare'),
-                    'heightClass' => 'erp-chart-h-lg',
-                    'isEmpty'     => empty($clientsBySalesAgent),
+                    'chartId'      => 'chart_leads_by_agent_donut_tab',
+                    'title'        => lang('Reports.portfolioShare'),
+                    'subtitle'     => lang('Reports.topAgentsOtherShare'),
+                    'heightClass'  => 'erp-chart-h-lg',
+                    'hasToggle'    => false,
+                    'tableContent' => null,
+                    'isEmpty'      => empty($clientsBySalesAgent),
                 ]) ?>
             </div>
         </div>
@@ -303,7 +355,7 @@ ob_start(); ?>
     </div>
     <div class="erp-card__body">
         <div class="table-responsive">
-            <table id="customerInterestsDatatable" class="table erp-table table-hover align-middle w-100">
+            <table id="customerInterestsDatatable" class="table erp-table erp-table--compact table-hover align-middle w-100">
                 <thead>
                     <tr>
                         <th><?= lang('Clients.labelClientNameOrPerson') ?></th>
