@@ -573,7 +573,7 @@
                 agentKeys.forEach((key) => {
                     const name = key === 'others'
                         ? ((window.reportI18n && window.reportI18n.other) || 'Others')
-                        : key.replace(/([A-Z])/g, ' $1').replace(/^./, (s) => s.toUpperCase());
+                        : key.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase().replace(/\b\w/g, (s) => s.toUpperCase());
                     dt.addColumn('number', name);
                 });
 
