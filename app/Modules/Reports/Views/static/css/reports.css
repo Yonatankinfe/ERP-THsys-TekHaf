@@ -1,20 +1,77 @@
 /**
  * TEKHAF ERP — REPORTS MODULE STYLESHEET (reports.css)
  * Layer: Module (Scoped strictly to .reports-page)
- * Size: < 80 lines. Consumes --erp-* tokens only.
+ * Consumes --erp-* tokens only.
  */
 
 .reports-page {
     position: relative;
 }
 
-/* Reports Specific Grid & Spacing */
 .reports-page .reports-grid-gap {
     gap: 0.875rem;
 }
 
 .reports-page .reports-section-mb {
     margin-bottom: 1.25rem;
+}
+
+/* Filter Bar */
+.reports-page .reports-filter,
+.reports-page .reports-filter .erp-card__body {
+    overflow: visible;
+    position: relative;
+    z-index: 10;
+}
+
+.ts-dropdown {
+    z-index: 1055;
+}
+
+.reports-page .reports-filter__grid {
+    display: grid;
+    grid-template-columns: 160px minmax(220px, 260px) minmax(220px, 1fr) auto;
+    gap: 0.75rem;
+    align-items: end;
+}
+
+.reports-page .reports-filter__label {
+    display: block;
+    font-size: var(--erp-fs-subtext);
+    font-weight: var(--erp-fw-medium);
+    color: var(--erp-text-muted);
+    margin-bottom: 0.25rem;
+}
+
+.reports-page .reports-filter__actions {
+    display: flex;
+    align-items: center;
+}
+
+@media (max-width: 991.98px) {
+    .reports-page .reports-filter__grid {
+        grid-template-columns: 1fr 1fr;
+    }
+    .reports-page .reports-filter__field--users {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .reports-page .reports-filter__grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Fit Flatpickr calendar on narrow mobile screens (360px) */
+.flatpickr-calendar {
+    max-width: calc(100vw - 1.5rem);
+}
+
+@media print {
+    .reports-page .reports-filter {
+        display: none !important;
+    }
 }
 
 /* HTMX Loading Bar */

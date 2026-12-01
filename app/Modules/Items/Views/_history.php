@@ -5,7 +5,7 @@ $financialDocumentModel = new FinancialDocumentModel();
 
 <div class="erp-lines mb-3">
     <div class="erp-table-wrap p-3">
-        <table id="itemHistoryData" class="table erp-table erp-table--compact nowrap" style="width:100%;">
+        <table id="itemHistoryData" class="table erp-table erp-table--compact" style="width:100%;">
             <thead>
                 <tr>
                     <th scope="col"><?= lang('Items.customerName') ?></th>
@@ -22,7 +22,7 @@ $financialDocumentModel = new FinancialDocumentModel();
                     <?php foreach ($history as $sale) : ?>
                         <?php $salesType = $financialDocumentModel->getSalesTypeLabel($sale['type']); ?>
                         <tr>
-                            <td class="text-uppercase fw-medium"><?= esc($sale['customer_name']) ?></td>
+                            <td class="text-uppercase"><?= esc($sale['customer_name']) ?></td>
                             <td><?= esc($sale['reference_number']) ?></td>
                             <td><?= esc($salesType) ?></td>
                             <td><?= esc($sale['issue_date']) ?></td>

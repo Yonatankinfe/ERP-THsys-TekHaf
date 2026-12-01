@@ -728,6 +728,80 @@ class FinancialDocumentModel extends Model
         }
 
     /**
+     * Returns total amount and document count for approved documents in a half-open
+     * date range [from, exclusiveEnd) optionally filtered by Sales Engineer user IDs.
+     *
+     * @param array<string>|string $types
+     * @param int[]                $userIds
+     * @return array{total_amount: float, doc_count: int}
+     */
+    public function getPeriodAggregate(
+        array|string $types,
+        string $from,
+        string $exclusiveEnd,
+        array $userIds = [],
+    ): array {
+        $docTypes = (array) $types;
+
+        $builder = $this->db->table($this->table)
+            ->select('COALESCE(SUM(grand_total_amount), 0) AS total_amount, COUNT(id) AS doc_count')
+            ->where('deleted_at IS NULL')
+            ->where('approval_status', 'approved')
+            ->whereIn('type', $docTypes)
+            ->where('issue_date >=', $from)
+            ->where('issue_date <', $exclusiveEnd);
+
+        if ($userIds !== []) {
+            $builder->whereIn('user_id', $userIds);
+        }
+
+        $row = $builder->get()->getRowArray();
+
+        return [
+            'total_amount' => (float) ($row['total_amount'] ?? 0.0),
+            'doc_count'    => (int) ($row['doc_count'] ?? 0),
+        ];
+    }
+
+    /**
+     * Returns trend buckets (by day, week, or month) for approved documents in the filter range.
+     *
+     * @param array<string>|string $types
+     * @return array<int, array{bucket: string, total_amount: float}>
+     */
+    public function getTrendDataFiltered(
+        array|string $types,
+        \App\Modules\Reports\ValueObjects\ReportFilter $filter,
+    ): array {
+        $docTypes = (array) $types;
+        $grouping = $filter->grouping();
+
+        $bucketExpr = match ($grouping) {
+            'month' => "DATE_FORMAT(issue_date, '%Y-%m-01')",
+            'week'  => "DATE_FORMAT(DATE_SUB(issue_date, INTERVAL WEEKDAY(issue_date) DAY), '%Y-%m-%d')",
+            default => "DATE_FORMAT(issue_date, '%Y-%m-%d')",
+        };
+
+        $builder = $this->db->table($this->table)
+            ->select("{$bucketExpr} AS bucket, COALESCE(SUM(grand_total_amount), 0) AS total_amount", false)
+            ->where('deleted_at IS NULL')
+            ->where('approval_status', 'approved')
+            ->whereIn('type', $docTypes)
+            ->where('issue_date >=', $filter->dateFrom)
+            ->where('issue_date <', $filter->exclusiveEndDate());
+
+        if ($filter->userIds !== []) {
+            $builder->whereIn('user_id', $filter->userIds);
+        }
+
+        return $builder
+            ->groupBy('bucket')
+            ->orderBy('bucket', 'ASC')
+            ->get()
+            ->getResultArray();
+    }
+
+    /**
      * Get chart data grouped by date for specified financial document types.
      *
      * This method retrieves the count of financial documents grouped by date for specific financial
