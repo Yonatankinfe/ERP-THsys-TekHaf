@@ -349,7 +349,7 @@ $renderLine = static function (string $n, array $row, bool $locked): string {
              4 · TERMS & CONDITIONS
              ============================================================ -->
         <div class="erp-card qf-section">
-            <div class="card-header-custom">
+            <div class="card-header-custom border-bottom-0">
                 <h6><span class="qf-step">4</span>Terms &amp; conditions</h6>
             </div>
             <div class="card-body-custom">

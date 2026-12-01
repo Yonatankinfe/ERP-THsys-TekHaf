@@ -373,6 +373,7 @@
                 if (typeof window.TomSelect === 'function') {
                     this.tomSelectInstance = new window.TomSelect(usersEl, {
                         plugins: ['remove_button'],
+                        dropdownParent: 'body',
                         placeholder: i18n.allSalesEngineers || 'All sales engineers',
                         maxOptions: null,
                         onChange: triggerUsersChange

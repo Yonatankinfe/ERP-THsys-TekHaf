@@ -17,6 +17,17 @@
 }
 
 /* Filter Bar */
+.reports-page .reports-filter,
+.reports-page .reports-filter .erp-card__body {
+    overflow: visible;
+    position: relative;
+    z-index: 10;
+}
+
+.ts-dropdown {
+    z-index: 1055;
+}
+
 .reports-page .reports-filter__grid {
     display: grid;
     grid-template-columns: 160px minmax(220px, 260px) minmax(220px, 1fr) auto;

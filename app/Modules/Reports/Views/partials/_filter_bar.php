@@ -67,7 +67,7 @@ $selectedUsersMap = array_flip($filter->userIds);
                         <?php foreach ($salesEngineers as $engineer): ?>
                             <?php $uid = (int) $engineer['id']; ?>
                             <option value="<?= $uid ?>" <?= isset($selectedUsersMap[$uid]) ? 'selected' : '' ?>>
-                                <?= esc($engineer['full_name']) ?>
+                                <?= standardize_name(esc($engineer['full_name'])) ?>
                             </option>
                         <?php endforeach; ?>
                     </select>

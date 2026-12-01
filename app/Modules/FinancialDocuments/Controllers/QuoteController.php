@@ -1219,7 +1219,6 @@ class QuoteController extends AdminController
     }
 
 
-
     /**
      * Client autocomplete
      */
