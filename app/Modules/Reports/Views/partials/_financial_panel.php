@@ -56,31 +56,39 @@ if ($changePct !== null) {
 <div class="row g-3 mb-3">
     <div class="col-12 col-sm-6 col-xl-3">
         <?= view('App\Modules\Reports\Views\partials\_kpi_card', [
-            'title'    => lang('Reports.totalInRange'),
-            'value'    => (float) $metrics['total'],
-            'currency' => $currency,
-            'icon'     => 'far fa-calendar',
-            'subtitle' => $totalSubtitle,
-        ]) ?>
+            'title'       => lang('Reports.totalInRange'),
+            'value'       => (float) $metrics['total'],
+            'displayText' => null,
+            'isCurrency'  => true,
+            'showExact'   => true,
+            'currency'    => $currency,
+            'icon'        => 'far fa-calendar',
+            'subtitle'    => $totalSubtitle,
+        ], ['saveData' => false]) ?>
     </div>
     <div class="col-12 col-sm-6 col-xl-3">
         <?= view('App\Modules\Reports\Views\partials\_kpi_card', [
-            'title'    => lang('Reports.dailyAverage'),
-            'value'    => (float) $metrics['dailyAverage'],
-            'currency' => $currency,
-            'icon'     => 'fas fa-chart-line',
-            'subtitle' => sprintf(lang('Reports.overDaysCount'), (int) $metrics['rangeDays']),
-        ]) ?>
+            'title'       => lang('Reports.dailyAverage'),
+            'value'       => (float) $metrics['dailyAverage'],
+            'displayText' => null,
+            'isCurrency'  => true,
+            'showExact'   => true,
+            'currency'    => $currency,
+            'icon'        => 'fas fa-chart-line',
+            'subtitle'    => sprintf(lang('Reports.overDaysCount'), (int) $metrics['rangeDays']),
+        ], ['saveData' => false]) ?>
     </div>
     <div class="col-12 col-sm-6 col-xl-3">
         <?= view('App\Modules\Reports\Views\partials\_kpi_card', [
-            'title'      => lang('Reports.documentCount'),
-            'value'      => (int) $metrics['docCount'],
-            'isCurrency' => false,
-            'showExact'  => false,
-            'icon'       => 'far fa-file-lines',
-            'subtitle'   => $docSubtitle ?? lang('Reports.kpiAudited'),
-        ]) ?>
+            'title'       => lang('Reports.documentCount'),
+            'value'       => (int) $metrics['docCount'],
+            'displayText' => null,
+            'isCurrency'  => false,
+            'showExact'   => false,
+            'currency'    => $currency,
+            'icon'        => 'far fa-file-lines',
+            'subtitle'    => $docSubtitle ?? lang('Reports.kpiAudited'),
+        ], ['saveData' => false]) ?>
     </div>
     <div class="col-12 col-sm-6 col-xl-3">
         <?= view('App\Modules\Reports\Views\partials\_kpi_card', [
@@ -89,9 +97,10 @@ if ($changePct !== null) {
             'displayText' => $changeDisplay,
             'isCurrency'  => false,
             'showExact'   => false,
+            'currency'    => $currency,
             'icon'        => 'fas fa-arrow-trend-up',
             'subtitle'    => $changeSub,
-        ]) ?>
+        ], ['saveData' => false]) ?>
     </div>
 </div>
 

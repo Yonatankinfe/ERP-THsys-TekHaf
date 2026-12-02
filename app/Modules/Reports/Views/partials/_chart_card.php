@@ -76,7 +76,7 @@ $class        = $class ?? '';
                 <?= view('App\Modules\Reports\Views\partials\_empty_state', [
                     'title'   => lang('Reports.noChartData'),
                     'message' => lang('Reports.noChartDataDescription'),
-                ]) ?>
+                ], ['saveData' => false]) ?>
             </div>
         <?php else: ?>
             <div class="erp-chart-viewport">

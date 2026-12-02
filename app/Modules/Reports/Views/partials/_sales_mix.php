@@ -92,7 +92,7 @@ $regItemsExportUrl = site_url(ADMIN_AREA . '/reports/export/widget/region_items'
             'tableContent' => $catTableHtml,
             'actions'      => $catExportBtn,
             'isEmpty'      => empty($categories),
-        ]) ?>
+        ], ['saveData' => false]) ?>
     </div>
 
     <!-- Revenue by Region (Top 5 + Other) -->
@@ -106,7 +106,7 @@ $regItemsExportUrl = site_url(ADMIN_AREA . '/reports/export/widget/region_items'
             'tableContent' => $regTableHtml,
             'actions'      => '',
             'isEmpty'      => empty($revenueByRegion),
-        ]) ?>
+        ], ['saveData' => false]) ?>
     </div>
 
     <!-- Sales Items by Region (Full Width Matrix + Single Drill-down Table) -->
@@ -142,7 +142,7 @@ $regItemsExportUrl = site_url(ADMIN_AREA . '/reports/export/widget/region_items'
                     <?= view('App\Modules\Reports\Views\partials\_empty_state', [
                         'title'   => lang('Reports.noChartData'),
                         'message' => lang('Reports.noChartDataDescription'),
-                    ]) ?>
+                    ], ['saveData' => false]) ?>
                 <?php else: ?>
                     <?php
                         $colTotalsRev = array_fill_keys($matrixCats, 0.0);

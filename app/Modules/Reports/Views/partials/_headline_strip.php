@@ -42,12 +42,15 @@ if (!empty($sameDaysLastMonth)) {
      data-date-to="<?= esc($filter->dateTo) ?>">
     <div class="col-12 col-sm-6 col-xl-3">
         <?= view('App\Modules\Reports\Views\partials\_kpi_card', [
-            'title'    => lang('Reports.salesTotalHeadline') . ' (' . lang('Reports.inclVat') . ')',
-            'value'    => (float) $sales['total'],
-            'currency' => $currency,
-            'icon'     => 'fas fa-file-invoice-dollar',
-            'subtitle' => $momText !== '' ? $momText : ((int) $sales['docCount'] . ' ' . lang('Reports.documentCount') . ' • ' . $filter->rangeLabel()),
-        ]) ?>
+            'title'       => lang('Reports.salesTotalHeadline') . ' (' . lang('Reports.inclVat') . ')',
+            'value'       => (float) $sales['total'],
+            'displayText' => null,
+            'isCurrency'  => true,
+            'showExact'   => true,
+            'currency'    => $currency,
+            'icon'        => 'fas fa-file-invoice-dollar',
+            'subtitle'    => $momText !== '' ? $momText : ((int) $sales['docCount'] . ' ' . lang('Reports.documentCount') . ' • ' . $filter->rangeLabel()),
+        ], ['saveData' => false]) ?>
     </div>
     <div class="col-12 col-sm-6 col-xl-3">
         <?= view('App\Modules\Reports\Views\partials\_kpi_card', [
@@ -56,18 +59,22 @@ if (!empty($sameDaysLastMonth)) {
             'displayText' => $cashCreditDisplay,
             'isCurrency'  => false,
             'showExact'   => false,
+            'currency'    => $currency,
             'icon'        => 'fas fa-wallet',
             'subtitle'    => $cashCreditSub,
-        ]) ?>
+        ], ['saveData' => false]) ?>
     </div>
     <div class="col-12 col-sm-6 col-xl-3">
         <?= view('App\Modules\Reports\Views\partials\_kpi_card', [
-            'title'    => lang('Reports.proformasTotal') . ' (' . lang('Reports.inclVat') . ')',
-            'value'    => (float) $proforma['total'],
-            'currency' => $currency,
-            'icon'     => 'far fa-file-lines',
-            'subtitle' => (int) $proforma['docCount'] . ' ' . lang('Reports.documentCount') . ' • ' . $filter->rangeLabel(),
-        ]) ?>
+            'title'       => lang('Reports.proformasTotal') . ' (' . lang('Reports.inclVat') . ')',
+            'value'       => (float) $proforma['total'],
+            'displayText' => null,
+            'isCurrency'  => true,
+            'showExact'   => true,
+            'currency'    => $currency,
+            'icon'        => 'far fa-file-lines',
+            'subtitle'    => (int) $proforma['docCount'] . ' ' . lang('Reports.documentCount') . ' • ' . $filter->rangeLabel(),
+        ], ['saveData' => false]) ?>
     </div>
     <div class="col-12 col-sm-6 col-xl-3">
         <?= view('App\Modules\Reports\Views\partials\_kpi_card', [
@@ -76,8 +83,9 @@ if (!empty($sameDaysLastMonth)) {
             'displayText' => $salesChangeDisplay,
             'isCurrency'  => false,
             'showExact'   => false,
+            'currency'    => $currency,
             'icon'        => 'fas fa-arrow-trend-up',
             'subtitle'    => $salesChangeSub,
-        ]) ?>
+        ], ['saveData' => false]) ?>
     </div>
 </div>

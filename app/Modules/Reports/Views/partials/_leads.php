@@ -216,7 +216,7 @@ $monthNames = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep'
                     'hasToggle'    => true,
                     'tableContent' => $regionsTableHtml,
                     'isEmpty'      => empty($clientsByRegion),
-                ]) ?>
+                ], ['saveData' => false]) ?>
             </div>
 
             <div class="col-12 col-lg-6">
@@ -228,7 +228,7 @@ $monthNames = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep'
                     'hasToggle'    => true,
                     'tableContent' => $agentsTableHtml,
                     'isEmpty'      => empty($clientsBySalesAgent),
-                ]) ?>
+                ], ['saveData' => false]) ?>
             </div>
 
             <div class="col-12 col-lg-6">
@@ -240,7 +240,7 @@ $monthNames = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep'
                     'hasToggle'    => true,
                     'tableContent' => $tractorsTableHtml,
                     'isEmpty'      => empty($topItemsInterestByTractors),
-                ]) ?>
+                ], ['saveData' => false]) ?>
             </div>
 
             <div class="col-12 col-lg-6">
@@ -252,7 +252,7 @@ $monthNames = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep'
                     'hasToggle'    => true,
                     'tableContent' => $implementsTableHtml,
                     'isEmpty'      => empty($topItemsInterestByImplements),
-                ]) ?>
+                ], ['saveData' => false]) ?>
             </div>
 
             <div class="col-12">
@@ -264,7 +264,7 @@ $monthNames = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep'
                     'hasToggle'    => true,
                     'tableContent' => $followUpsTableHtml,
                     'isEmpty'      => empty($statusFollowUpVsSalesAgentStackedColumnChart),
-                ]) ?>
+                ], ['saveData' => false]) ?>
             </div>
         </div>
     </div>
@@ -281,7 +281,7 @@ $monthNames = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep'
                     'hasToggle'    => true,
                     'tableContent' => $regionsTableHtml,
                     'isEmpty'      => empty($clientsByRegion),
-                ]) ?>
+                ], ['saveData' => false]) ?>
             </div>
             <div class="col-12 col-lg-4">
                 <?= view('App\Modules\Reports\Views\partials\_chart_card', [
@@ -292,7 +292,7 @@ $monthNames = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep'
                     'hasToggle'    => false,
                     'tableContent' => null,
                     'isEmpty'      => empty($clientsByRegion),
-                ]) ?>
+                ], ['saveData' => false]) ?>
             </div>
         </div>
     </div>
@@ -309,7 +309,7 @@ $monthNames = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep'
                     'hasToggle'    => true,
                     'tableContent' => $agentsTableHtml,
                     'isEmpty'      => empty($clientsBySalesAgent),
-                ]) ?>
+                ], ['saveData' => false]) ?>
             </div>
             <div class="col-12 col-lg-4">
                 <?= view('App\Modules\Reports\Views\partials\_chart_card', [
@@ -320,7 +320,7 @@ $monthNames = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep'
                     'hasToggle'    => false,
                     'tableContent' => null,
                     'isEmpty'      => empty($clientsBySalesAgent),
-                ]) ?>
+                ], ['saveData' => false]) ?>
             </div>
         </div>
     </div>
@@ -337,7 +337,7 @@ $monthNames = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep'
                     'hasToggle'    => true,
                     'tableContent' => $tractorsTableHtml,
                     'isEmpty'      => empty($topItemsInterestByTractors),
-                ]) ?>
+                ], ['saveData' => false]) ?>
             </div>
             <div class="col-12 col-lg-6">
                 <?= view('App\Modules\Reports\Views\partials\_chart_card', [
@@ -348,7 +348,7 @@ $monthNames = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep'
                     'hasToggle'    => true,
                     'tableContent' => $implementsTableHtml,
                     'isEmpty'      => empty($topItemsInterestByImplements),
-                ]) ?>
+                ], ['saveData' => false]) ?>
             </div>
         </div>
     </div>

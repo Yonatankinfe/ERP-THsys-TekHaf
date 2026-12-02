@@ -10,4 +10,4 @@ echo view('App\Modules\Reports\Views\partials\_financial_panel', [
     'chartId'                        => 'financial_document_sales_linechart_material',
     'chartTitle'                     => lang('Reports.salesOverTime'),
     'docSubtitle'                    => lang('Reports.approvedInvoicesInRange'),
-]);
+], ['saveData' => false]);
