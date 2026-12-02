@@ -97,7 +97,7 @@ class Bonfire extends BonfireBonfire
         'qpmmetrics-list' => 35,     
         'pages-list' => 36,
         'user-list' => 37,
-        'reports-list' => 38,
+        'reports-snapshot-list' => 38,
         'statusreports-list' => 39,
         'quotereports-list' => 40,
         'salesreports-list' => 41,

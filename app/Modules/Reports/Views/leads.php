@@ -3,7 +3,7 @@
 <?php $this->section('styles'); ?>
 <link rel="stylesheet" href="<?= base_url('assets/erp/css/erp-tokens.css') ?>">
 <link rel="stylesheet" href="<?= base_url('assets/erp/css/erp-components.css') ?>">
-<link rel="stylesheet" href="<?= base_url('assets/module/reports/css/reports.css') ?>">
+<?= load_module_css('Reports', 'reports') ?>
 <?php $this->endSection(); ?>
 
 <?php $this->section('main'); ?>
@@ -22,10 +22,7 @@
                     <i class="fas fa-arrow-left fa-xs me-1" aria-hidden="true"></i>
                     <span><?= lang('Reports.backToSnapshot') ?></span>
                 </a>
-                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="window.print();">
-                    <i class="fas fa-print fa-xs me-1" aria-hidden="true"></i>
-                    <span><?= lang('Reports.print') ?></span>
-                </button>
+
             </div>
         </div>
     </x-page-head>
@@ -55,7 +52,7 @@
 
 <?php $this->section('scripts'); ?>
 <script src="https://www.gstatic.com/charts/loader.js"></script>
-<script src="<?= base_url('assets/module/reports/js/reports.js') ?>"></script>
+<?= load_module_js('Reports', 'reports') ?>
 <script>
 window.reportI18n = {
     searchCustomerPlaceholder: <?= json_encode(lang('Reports.searchCustomerPlaceholder')) ?>,
