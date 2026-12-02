@@ -15,6 +15,32 @@
 .tm-master h2,
 .tm-master h3 { font-family: inherit; }
 
+/* List screens follow the Admin font and the shared ERP type scale. */
+.tm-list-page { font-family: inherit; }
+.tm-list-page :is(button, input, select, textarea) { font-family: inherit; }
+.tm-list-page .erp-breadcrumb { font-size: .75rem; }
+.tm-list-page .tm-list-title { font-size: 1rem; font-weight: 500; }
+.tm-list-page .tm-list-count,
+.tm-list-page .tm-metric-label,
+.tm-list-page .tm-table thead th,
+.tm-list-page .tm-cell-sub,
+.tm-list-page .tm-status-badge,
+.tm-list-page .tm-filter-count,
+.tm-list-page .tm-filter-label,
+.tm-list-page .tm-filter-panel-head span,
+.tm-list-page .tm-table .dropdown-item,
+.tm-list-page .dt-container,
+.tm-list-page .dt-container .dt-length select,
+.tm-list-page .dt-container .page-link { font-size: .75rem; }
+.tm-list-page .tm-metric-value { font-size: 1.5rem; font-weight: 500; }
+.tm-list-page :is(.tm-page-actions .btn, .tm-search input, .tm-filter-toggle, .tm-filter-panel-head strong, .tm-filter-label .form-control, .tm-filter-label .form-select, .tm-toolbar-actions .btn, .tm-table, .tm-surface-empty, .tm-flash) { font-size: .875rem; }
+.tm-list-page :is(.tm-filter-toggle, .tm-filter-panel-head strong, .tm-table a) { font-weight: 500; }
+.tm-list-page .ti-inspection-table .ti-priority { font-size: .75rem; }
+.tm-list-page :is(.ti-inspection-qv-eyebrow, .ti-inspection-qv-grid small, .ti-inspection-qv-reading-grid small) { font-size: .75rem; }
+.tm-list-page .ti-inspection-qv-heading h2 { font-size: 1.125rem; }
+.tm-list-page :is(.ti-inspection-qv-heading p, .ti-inspection-qv-grid article > span, .ti-inspection-qv-reading-grid article > span, .ti-inspection-qv-empty-reading, .ti-inspection-qv-not-started p, .ti-inspection-qv-complaint p, .ti-inspection-qv-show) { font-size: .875rem; }
+.tm-list-page .ti-inspection-qv-complaint h3 { font-size: 1rem; }
+
 .tm-page-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .tm-page-header h2 { margin: 0; color: var(--tm-ink); font-size: 1.375rem; font-weight: 500; line-height: 1.75rem; letter-spacing: -.01em; }
 .tm-form-page .tm-page-title { color: var(--tm-ink); font-size: 1.375rem; font-weight: 500; line-height: 1.75rem; letter-spacing: -.01em; }

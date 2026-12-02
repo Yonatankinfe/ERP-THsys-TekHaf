@@ -47,14 +47,16 @@
         var width = Math.max(240, host.clientWidth || 760), height = 260, left = 42, right = 12, top = 16, bottom = 34;
         var chartWidth = width - left - right, chartHeight = height - top - bottom;
         var step = Math.max(1, Math.ceil(rows.length / 42));
-        var samples = rows.filter(function (_, index) { return index % step === 0; });
+        var samples = rows.filter(function (row, index) {
+            return index % step === 0 || Number(row.checks || 0) > 0 || Number(row.requests || 0) > 0 || Number(row.inspections || 0) > 0;
+        });
         if (rows.length && samples[samples.length - 1] !== rows[rows.length - 1]) samples.push(rows[rows.length - 1]);
         var maximum = Math.max(4, ...rows.map(function (row) { return Math.max(Number(row.checks || 0), Number(row.requests || 0), Number(row.inspections || 0)); }));
         var svg = node('svg', { viewBox: '0 0 ' + width + ' ' + height, preserveAspectRatio: 'xMinYMin meet', role: 'img', 'aria-label': 'Daily tire checks and tire requests over the selected date range' });
         [0, .25, .5, .75, 1].forEach(function (fraction) {
             var y = top + chartHeight * fraction;
             svg.appendChild(node('line', { x1: left, x2: width - right, y1: y, y2: y, stroke: '#edf0f3', 'stroke-width': 1 }));
-            var label = node('text', { x: left - 8, y: y + 3, fill: '#8a96a3', 'font-size': 10, 'text-anchor': 'end' });
+            var label = node('text', { x: left - 8, y: y + 3, fill: '#8a96a3', 'font-size': 11, 'text-anchor': 'end' });
             label.textContent = String(Math.round(maximum * (1 - fraction)));
             svg.appendChild(label);
         });
@@ -89,7 +91,7 @@
             var labels = [0, Math.floor((rows.length - 1) / 2), rows.length - 1];
             labels.forEach(function (index) {
                 var x = left + (rows.length <= 1 ? chartWidth / 2 : index / (rows.length - 1) * chartWidth);
-                var text = node('text', { x: x, y: height - 9, fill: '#8793a0', 'font-size': 10, 'text-anchor': index === 0 ? 'start' : (index === rows.length - 1 ? 'end' : 'middle') });
+                var text = node('text', { x: x, y: height - 9, fill: '#8793a0', 'font-size': 11, 'text-anchor': index === 0 ? 'start' : (index === rows.length - 1 ? 'end' : 'middle') });
                 text.textContent = new Date(rows[index].date + 'T12:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
                 svg.appendChild(text);
             });
@@ -135,7 +137,7 @@
         var count = node('text', { x: center, y: center - 2, fill: '#253444', 'font-size': 27, 'font-weight': 650, 'text-anchor': 'middle' });
         count.textContent = number.format(selected ? Number(selected.value || 0) : total);
         svg.appendChild(count);
-        var caption = node('text', { x: center, y: center + 18, fill: '#84909d', 'font-size': 10, 'text-anchor': 'middle' });
+        var caption = node('text', { x: center, y: center + 18, fill: '#84909d', 'font-size': 11, 'text-anchor': 'middle' });
         caption.textContent = selected ? statusLabel(selected.label) : 'registered tires';
         svg.appendChild(caption);
         host.replaceChildren(svg);
@@ -194,6 +196,17 @@
     function setReportView(target, view) {
         var chart = document.querySelector('[data-td-report-chart="' + target + '"]');
         var table = document.querySelector('[data-td-report-table="' + target + '"]');
+        var panel = (chart || table) && (chart || table).closest('.td-panel');
+        if (panel && view === 'table') {
+            if (!panel.classList.contains('is-table-view')) {
+                var panelHeight = panel.getBoundingClientRect().height;
+                if (panelHeight > 0) panel.style.height = panelHeight + 'px';
+                panel.classList.add('is-table-view');
+            }
+        } else if (panel) {
+            panel.classList.remove('is-table-view');
+            panel.style.height = '';
+        }
         if (chart) chart.hidden = view !== 'chart';
         if (table) table.hidden = view !== 'table';
         document.querySelectorAll('[data-td-view-target="' + target + '"]').forEach(function (button) {
@@ -258,7 +271,7 @@
             var track = node('rect', { x: left, y: y + 5, width: barWidth, height: 16, rx: 8, fill: '#f0f3f6' });
             var bar = node('rect', { x: left, y: y + 5, width: Math.max(value ? 3 : 0, barWidth * value / max), height: 16, rx: 8, fill: config.color ? config.color(row, index) : colors[index % colors.length] });
             if (isSelected) { bar.setAttribute('stroke', '#214c78'); bar.setAttribute('stroke-width', '2'); }
-            var countText = node('text', { x: left + barWidth + 9, y: y + 18, fill: '#34475b', 'font-size': 11, 'font-weight': 650 });
+            var countText = node('text', { x: left + barWidth + 9, y: y + 18, fill: '#34475b', 'font-size': 11, 'font-weight': 600 });
             countText.textContent = number.format(value);
             var title = node('title', {});
             title.textContent = label + ': ' + number.format(value);
@@ -321,7 +334,7 @@
         [0, .5, 1].forEach(function (fraction) {
             var y = top + chartHeight * fraction;
             svg.appendChild(node('line', { x1: left, x2: width - right, y1: y, y2: y, stroke: '#edf0f3', 'stroke-width': 1 }));
-            var tick = node('text', { x: left - 8, y: y + 3, fill: '#8a96a3', 'font-size': 10, 'text-anchor': 'end' });
+            var tick = node('text', { x: left - 8, y: y + 3, fill: '#8a96a3', 'font-size': 11, 'text-anchor': 'end' });
             tick.textContent = number.format(Math.round(max * (1 - fraction)));
             svg.appendChild(tick);
         });
@@ -348,7 +361,7 @@
                 if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectServiceMonth(row.month); }
             });
             svg.appendChild(group);
-            var monthLabel = node('text', { x: x + barWidth / 2, y: height - 10, fill: '#8793a0', 'font-size': 9, 'text-anchor': 'middle' });
+            var monthLabel = node('text', { x: x + barWidth / 2, y: height - 10, fill: '#8793a0', 'font-size': 11, 'text-anchor': 'middle' });
             monthLabel.textContent = new Date(row.month + '-15T12:00:00').toLocaleDateString(undefined, { month: 'short' });
             svg.appendChild(monthLabel);
         });
@@ -678,8 +691,7 @@
             var card = document.createElement('article'); card.className = 'td-stat';
             var label = document.createElement('div'); label.className = 'td-stat-label'; label.textContent = item[0];
             var value = document.createElement('div'); value.className = 'td-stat-value'; value.textContent = number.format(Number(item[1] || 0));
-            var note = document.createElement('div'); note.className = 'td-stat-note'; note.textContent = 'Current filtered fleet';
-            card.append(label, value, note); return card;
+            card.append(label, value); return card;
         }));
     }
 
@@ -694,13 +706,10 @@
         if (!data.canViewTires || !tire.tire_hash) return '<span class="td-leader-no-action">—</span>';
         var base = root.dataset.tdTireShowBase + '/' + encodeURIComponent(String(tire.tire_hash));
         var showUrl = escapeHtml(base);
-        var quickViewUrl = escapeHtml(base + '/quick-view');
         var accessibleLabel = escapeHtml('Actions for ' + String(tire.serial_no || 'tire'));
         return '<div class="dropdown td-leader-action-menu">'
             + '<button type="button" class="btn btn-default btn-sm dropdown-toggle btn-3-dots" data-bs-toggle="dropdown" data-bs-strategy="fixed" data-bs-boundary="viewport" data-bs-popper-config=\'{"strategy":"fixed"}\' aria-expanded="false" aria-haspopup="true" title="' + accessibleLabel + '" aria-label="' + accessibleLabel + '"></button>'
             + '<ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">'
-            + '<li><button class="dropdown-item" type="button" hx-get="' + quickViewUrl + '" hx-target="#modals-container" hx-swap="innerHTML">Quick View</button></li>'
-            + '<li><hr class="dropdown-divider mx-2"></li>'
             + '<li><a class="dropdown-item" href="' + showUrl + '">Show</a></li>'
             + '</ul></div>';
     }
@@ -1248,10 +1257,78 @@
         if (!filterForm) return;
         ['search', 'vehicle_id', 'brand_id', 'status', 'condition', 'date_from', 'date_to', 'calendar_year'].forEach(function (name) {
             var input = filterForm.elements.namedItem(name);
-            if (input && filters[name] !== undefined) input.value = String(filters[name]);
+            if (!input || filters[name] === undefined) return;
+            if (input.tomselect) input.tomselect.setValue(String(filters[name]), true);
+            else input.value = String(filters[name]);
         });
+        syncDashboardDateRange();
         var yearSelect = document.getElementById('td-calendar-year');
         if (yearSelect && filters.calendar_year !== undefined) yearSelect.value = String(filters.calendar_year);
+    }
+
+    function syncDashboardDateRange() {
+        var input = document.querySelector('[data-td-dashboard-range]');
+        if (!input || !filterForm) return;
+        var from = filterForm.elements.namedItem('date_from').value || '';
+        var to = filterForm.elements.namedItem('date_to').value || '';
+        if (input._flatpickr) input._flatpickr.setDate(from && to ? [from, to] : [], false, 'Y-m-d');
+        else input.value = from && to ? from + ' to ' + to : '';
+    }
+
+    function initDashboardVehicleSelect() {
+        var select = document.getElementById('td-dashboard-vehicle');
+        if (!select || !window.TomSelect || select.tomselect) return;
+        new window.TomSelect(select, {
+            create: false,
+            allowEmptyOption: true,
+            maxOptions: 500,
+            searchField: ['text'],
+            placeholder: 'Search vehicles',
+            onChange: updateFilterCount
+        });
+    }
+
+    function initDashboardDateRange() {
+        var input = document.querySelector('[data-td-dashboard-range]');
+        if (!input || !filterForm) return;
+        var fromInput = filterForm.elements.namedItem('date_from');
+        var toInput = filterForm.elements.namedItem('date_to');
+        var from = fromInput.value || '';
+        var to = toInput.value || '';
+        var picker = window.flatpickr;
+        if (typeof picker === 'function') {
+            var language = (document.documentElement.lang || 'en').split('-')[0].toLowerCase();
+            var locale = picker.l10ns && picker.l10ns[language] ? language : 'default';
+            picker(input, {
+                mode: 'range',
+                dateFormat: 'Y-m-d',
+                altInput: true,
+                altInputClass: 'form-control td-dashboard-range',
+                altFormat: 'M j, Y',
+                maxDate: 'today',
+                disableMobile: true,
+                allowInput: false,
+                conjunction: ' to ',
+                locale: locale,
+                defaultDate: from && to ? [from, to] : [],
+                onClose: function (selectedDates) {
+                    if (selectedDates.length !== 2) return;
+                    fromInput.value = localKey(selectedDates[0]);
+                    toInput.value = localKey(selectedDates[1]);
+                    updateFilterCount();
+                }
+            });
+        } else {
+            input.removeAttribute('readonly');
+            input.value = from && to ? from + ' to ' + to : '';
+            input.addEventListener('change', function () {
+                var dates = input.value.split(/\s+to\s+/i);
+                if (dates.length !== 2) return;
+                fromInput.value = dates[0].trim();
+                toInput.value = dates[1].trim();
+                updateFilterCount();
+            });
+        }
     }
 
     function renderDashboard() {
@@ -1508,6 +1585,8 @@
         });
     }
 
+    initDashboardVehicleSelect();
+    initDashboardDateRange();
     initChartDateFilters();
     initLedgerDateRange();
     renderDashboard();
@@ -1544,12 +1623,15 @@
         if (reset) reset.addEventListener('click', function (event) {
             event.preventDefault();
             filterForm.elements.namedItem('search').value = '';
-            filterForm.elements.namedItem('vehicle_id').value = '0';
+            var vehicleFilter = filterForm.elements.namedItem('vehicle_id');
+            if (vehicleFilter.tomselect) vehicleFilter.tomselect.setValue('0', true);
+            else vehicleFilter.value = '0';
             filterForm.elements.namedItem('brand_id').value = '0';
             filterForm.elements.namedItem('status').value = '';
             filterForm.elements.namedItem('condition').value = '';
             filterForm.elements.namedItem('date_from').value = '';
             filterForm.elements.namedItem('date_to').value = '';
+            syncDashboardDateRange();
             filterForm.elements.namedItem('calendar_year').value = String(new Date().getFullYear());
                 calendarCursor = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
             loadDashboard(currentFilters());
@@ -1561,6 +1643,7 @@
                 var format = function (date) { return localKey(date); };
                 filterForm.querySelector('[name="date_from"]').value = format(start);
                 filterForm.querySelector('[name="date_to"]').value = format(end);
+                syncDashboardDateRange();
                 loadDashboard(currentFilters());
             });
         });

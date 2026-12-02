@@ -14,21 +14,26 @@ $filterPanelOpen = $activeFilterCount > 0;
 $requestUrl = url_to('tire-my-requests');
 ?>
 
-<div class="tm-master">
-    <x-page-head>
-        <div class="tm-page-header">
-            <div>
-                <h2><?= ! empty($isDriverPortal) ? 'Tires' : 'Tire Requests' ?></h2>
-                <p><?= ! empty($isDriverPortal) ? 'View your tire requests and request inspections for your assigned vehicle.' : 'Report a tire issue and follow it from inspection through the next review step.' ?></p>
-            </div>
-            <?php if (! empty($canCreateRequest) || ! empty($canViewDashboard)): ?>
-                <div class="tm-page-actions">
-                    <?php if (! empty($canCreateRequest)): ?><a class="btn btn-primary px-4" href="<?= esc(site_url(ADMIN_AREA . '/tires/my-requests/create')) ?>"><i class="fas fa-plus" aria-hidden="true"></i> Request Tire Inspection</a><?php endif; ?>
-                    <?php if (! empty($canViewDashboard)): ?><a class="btn btn-outline-primary px-4" href="<?= url_to('tire-dashboard') ?>"><i class="fas fa-chart-line" aria-hidden="true"></i> Dashboard</a><?php endif; ?>
-                </div>
-            <?php endif; ?>
+<div class="tm-master tm-list-page">
+    <div class="erp-page-head mt-3 mb-2">
+        <div class="erp-page-head__main">
+            <nav class="erp-breadcrumb" aria-label="Breadcrumb">
+                <ol class="breadcrumb mb-1">
+                    <li class="breadcrumb-item"><a href="<?= site_url(ADMIN_AREA) ?>">Dashboard</a></li>
+                    <li class="breadcrumb-item"><a href="<?= site_url(ADMIN_AREA . '/tires') ?>">Tire</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Tire Requests</li>
+                </ol>
+            </nav>
+            <h1 class="erp-page-head__title mb-0">Tire Requests</h1>
+            <p class="erp-page-head__sub"><?= ! empty($isDriverPortal) ? 'Submit and track requests for inspections or tire changes for your assigned vehicle.' : 'Track tire requests from inspection through approval and completion.' ?></p>
         </div>
-    </x-page-head>
+        <?php if (! empty($canCreateRequest) || ! empty($canViewDashboard)): ?>
+            <div class="erp-page-head__actions tm-page-actions">
+                <?php if (! empty($canCreateRequest)): ?><a class="btn btn-primary px-4" href="<?= esc(site_url(ADMIN_AREA . '/tires/my-requests/create')) ?>"><i class="fas fa-plus" aria-hidden="true"></i> Request Tire Inspection</a><?php endif; ?>
+                <?php if (! empty($canViewDashboard)): ?><a class="btn btn-outline-primary px-4" href="<?= url_to('tire-dashboard') ?>"><i class="fas fa-chart-line" aria-hidden="true"></i> Dashboard</a><?php endif; ?>
+            </div>
+        <?php endif; ?>
+    </div>
 
     <?php if ($message = session()->getFlashdata('message')): ?><div class="tm-flash" role="status"><i class="fas fa-check-circle me-2" aria-hidden="true"></i><?= esc($message) ?></div><?php endif; ?>
     <?php if ($error = session()->getFlashdata('error')): ?><div class="tm-flash error" role="alert"><i class="fas fa-exclamation-circle me-2" aria-hidden="true"></i><?= esc($error) ?></div><?php endif; ?>

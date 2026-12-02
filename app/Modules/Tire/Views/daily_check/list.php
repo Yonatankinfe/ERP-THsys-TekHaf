@@ -16,20 +16,25 @@ $hasActiveFilters = count(array_filter($filters, static fn ($value): bool => tri
 $searchValue = (string) ($filters['search'] ?? '');
 ?>
 
-<div class="tm-master tdc-list-page">
-    <x-page-head>
-        <div class="tm-page-header">
-            <div>
-                <h2>Driver Daily Check</h2>
-                <p>Daily tire condition checks performed by drivers in the yard.</p>
-            </div>
-            <?php if ($canCreate): ?>
-                <div class="tm-page-actions">
-                    <a class="btn btn-primary px-4" href="<?= url_to('tire-daily-check-create') ?>"><i class="fas fa-plus" aria-hidden="true"></i> New Daily Check</a>
-                </div>
-            <?php endif; ?>
+<div class="tm-master tm-list-page tdc-list-page">
+    <div class="erp-page-head mt-3 mb-2">
+        <div class="erp-page-head__main">
+            <nav class="erp-breadcrumb" aria-label="Breadcrumb">
+                <ol class="breadcrumb mb-1">
+                    <li class="breadcrumb-item"><a href="<?= site_url(ADMIN_AREA) ?>">Dashboard</a></li>
+                    <li class="breadcrumb-item"><a href="<?= site_url(ADMIN_AREA . '/tires') ?>">Tire</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Driver Daily Check</li>
+                </ol>
+            </nav>
+            <h1 class="erp-page-head__title mb-0">Driver Daily Check</h1>
+            <p class="erp-page-head__sub">Review driver tire checks, reported conditions and safety issues.</p>
         </div>
-    </x-page-head>
+        <?php if ($canCreate): ?>
+            <div class="erp-page-head__actions tm-page-actions">
+                <a class="btn btn-primary px-4" href="<?= url_to('tire-daily-check-create') ?>"><i class="fas fa-plus" aria-hidden="true"></i> New Daily Check</a>
+            </div>
+        <?php endif; ?>
+    </div>
 
     <?php if ($message = session()->getFlashdata('message')): ?><div class="tm-flash" role="status"><i class="fas fa-check-circle me-2" aria-hidden="true"></i><?= esc($message) ?></div><?php endif; ?>
     <?php if ($error = session()->getFlashdata('error')): ?><div class="tm-flash error" role="alert"><i class="fas fa-exclamation-circle me-2" aria-hidden="true"></i><?= esc($error) ?></div><?php endif; ?>

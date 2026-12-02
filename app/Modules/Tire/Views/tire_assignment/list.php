@@ -5,12 +5,24 @@
 <?php $assignmentStatuses = \App\Modules\Tire\Constants\TireAssignmentValues::STATUSES; ?>
 <?php $assignmentFilterKeys = ['vehicle_id', 'position_id', 'status', 'asset_type', 'employee_id', 'installed_from', 'installed_to']; ?>
 <?php $activeAssignmentFilterCount = count(array_filter($assignmentFilterKeys, static fn (string $key): bool => (string) ($filters[$key] ?? '') !== '')); ?>
-<div class="tm-master ta-page">
-    <x-page-head><div class="ta-page-head"><div><a class="ta-back" href="<?= url_to('tire-master-list') ?>"><i class="fas fa-arrow-left-long"></i> <?= esc(lang('Tire.tireMasterHeading')) ?></a><h2 class="bsc-headline mb-0"><?= esc(lang('Tire.assignmentsHeading')) ?></h2><p><?= esc(lang('Tire.assignmentsIntro')) ?></p></div>
-        <div class="ta-page-actions">
+<div class="tm-master tm-list-page ta-page">
+    <div class="erp-page-head mt-3 mb-2">
+        <div class="erp-page-head__main">
+            <nav class="erp-breadcrumb" aria-label="Breadcrumb">
+                <ol class="breadcrumb mb-1">
+                    <li class="breadcrumb-item"><a href="<?= site_url(ADMIN_AREA) ?>">Dashboard</a></li>
+                    <li class="breadcrumb-item"><a href="<?= site_url(ADMIN_AREA . '/tires') ?>">Tire</a></li>
+                    <li class="breadcrumb-item active" aria-current="page"><?= esc(lang('Tire.assignmentsHeading')) ?></li>
+                </ol>
+            </nav>
+            <h1 class="erp-page-head__title mb-0"><?= esc(lang('Tire.assignmentsHeading')) ?></h1>
+            <p class="erp-page-head__sub"><?= esc(lang('Tire.assignmentsIntro')) ?></p>
+        </div>
+        <div class="erp-page-head__actions ta-page-actions">
             <?php if ($canViewVehicleCard): ?><a class="btn btn-outline-primary rounded-pill px-3" href="<?= url_to('tire-vehicle-card') ?>"><i class="fas fa-truck me-1" aria-hidden="true"></i><?= esc(lang('Tire.vehicleTireCard')) ?></a><?php endif; ?>
             <?php if ($canAssign): ?><button class="btn btn-primary rounded-pill px-3" type="button" hx-get="<?= url_to('tire-assignment-new') ?>" hx-target="#modals-container" hx-swap="innerHTML"><i class="fas fa-plus me-1"></i><?= esc(lang('Tire.assignTire')) ?></button><?php endif; ?>
-        </div></div></x-page-head>
+        </div>
+    </div>
     <?php if ($error = session()->getFlashdata('error')): ?><div class="alert alert-danger rounded-3 py-2"><?= esc($error) ?></div><?php endif; ?>
     <div class="ta-summary row g-3 mb-3">
         <?php

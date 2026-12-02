@@ -91,7 +91,7 @@ $dashboardPayload = [
                     <span class="td-filter-search"><i class="fas fa-search" aria-hidden="true"></i><input type="search" name="search" value="<?= esc((string) ($filters['search'] ?? '')) ?>" placeholder="Serial, brand or plate" autocomplete="off"></span>
                 </label>
                 <label>Vehicle
-                    <select name="vehicle_id" class="form-select">
+                    <select id="td-dashboard-vehicle" name="vehicle_id" class="form-select">
                         <option value="0">All vehicles</option>
                         <?php foreach ($options['vehicles'] as $vehicle): ?>
                             <option value="<?= (int) $vehicle['id'] ?>" <?= (int) ($filters['vehicle_id'] ?? 0) === (int) $vehicle['id'] ? 'selected' : '' ?>><?= esc($vehicle['plate_number'] . ' · ' . ucwords(str_replace('_', ' ', $vehicle['vehicle_type']))) ?></option>
@@ -122,12 +122,11 @@ $dashboardPayload = [
                         <?php endforeach; ?>
                     </select>
                 </label>
-                <label>From
-                    <input class="form-control" type="date" name="date_from" value="<?= esc($filters['date_from'] ?? '') ?>">
+                <label>Date range
+                    <input class="form-control" type="text" data-td-dashboard-range placeholder="Select a date range" autocomplete="off" readonly>
                 </label>
-                <label>To
-                    <input class="form-control" type="date" name="date_to" value="<?= esc($filters['date_to'] ?? '') ?>">
-                </label>
+                <input type="hidden" name="date_from" value="<?= esc($filters['date_from'] ?? '') ?>">
+                <input type="hidden" name="date_to" value="<?= esc($filters['date_to'] ?? '') ?>">
                 <input type="hidden" name="calendar_year" value="<?= (int) ($filters['calendar_year'] ?? date('Y')) ?>">
                 <div class="td-filter-actions">
                     <button type="submit"><i class="fas fa-check" aria-hidden="true"></i> Apply</button>
@@ -171,7 +170,7 @@ $dashboardPayload = [
                 ['Available in store', (int) ($stats['available'] ?? 0)],
                 ['Under repair', (int) ($stats['under_repair'] ?? 0)],
             ] as [$label, $value]): ?>
-                <article class="td-stat"><div class="td-stat-label"><?= esc($label) ?></div><div class="td-stat-value"><?= number_format($value) ?></div><div class="td-stat-note">Current filtered fleet</div></article>
+                <article class="td-stat"><div class="td-stat-label"><?= esc($label) ?></div><div class="td-stat-value"><?= number_format($value) ?></div></article>
             <?php endforeach; ?>
         </section>
 
@@ -185,7 +184,7 @@ $dashboardPayload = [
         <section class="td-report-grid" aria-label="Tire report snapshot">
             <article class="td-panel" data-td-chart-card="monthly">
                 <header class="td-panel-head td-report-panel-head">
-                    <div><h3>Service follow-up by month</h3><p>Monthly checks, requests and inspections for the selected period. Select a month for its breakdown.</p></div>
+                    <div><h3>Service follow-up by month</h3></div>
                     <div class="td-report-tools"><?= $chartDateFilter('monthly') ?><div class="td-view-toggle" role="group" aria-label="Service follow-up display">
                         <button type="button" class="is-active" aria-pressed="true" data-td-view-target="monthly" data-td-view="chart">Chart</button>
                         <button type="button" aria-pressed="false" data-td-view-target="monthly" data-td-view="table">Table</button>
@@ -195,7 +194,7 @@ $dashboardPayload = [
             </article>
 
             <article class="td-panel" data-td-chart-card="lifecycle">
-                <header class="td-panel-head td-report-panel-head"><div><h3>Fleet by lifecycle</h3><p>Current status of tires registered in the selected period.</p></div>
+                <header class="td-panel-head td-report-panel-head"><div><h3>Fleet by lifecycle</h3></div>
                     <div class="td-report-tools"><?= $chartDateFilter('lifecycle') ?><div class="td-view-toggle" role="group" aria-label="Lifecycle status display">
                         <button type="button" class="is-active" aria-pressed="true" data-td-view-target="lifecycle" data-td-view="chart">Chart</button>
                         <button type="button" aria-pressed="false" data-td-view-target="lifecycle" data-td-view="table">Table</button>
@@ -206,7 +205,7 @@ $dashboardPayload = [
 
             <article class="td-panel" data-td-chart-card="condition">
                 <header class="td-panel-head td-report-panel-head">
-                    <div><h3>Tire condition profile</h3><p>Current condition of tires registered in the selected period · select a condition to focus this card.</p></div>
+                    <div><h3>Tire condition profile</h3></div>
                     <div class="td-report-tools"><?= $chartDateFilter('condition') ?><div class="td-view-toggle" role="group" aria-label="Condition profile display">
                         <button type="button" class="is-active" aria-pressed="true" data-td-view-target="condition" data-td-view="chart">Chart</button>
                         <button type="button" aria-pressed="false" data-td-view-target="condition" data-td-view="table">Table</button>
@@ -217,7 +216,7 @@ $dashboardPayload = [
 
             <article class="td-panel" data-td-chart-card="pipeline">
                 <header class="td-panel-head td-report-panel-head">
-                    <div><h3>Tire request pipeline</h3><p>Requests by current workflow status in the selected date range.</p></div>
+                    <div><h3>Tire request pipeline</h3></div>
                     <div class="td-report-tools"><?= $chartDateFilter('pipeline') ?><div class="td-view-toggle" role="group" aria-label="Request pipeline display">
                         <button type="button" class="is-active" aria-pressed="true" data-td-view-target="pipeline" data-td-view="chart">Chart</button>
                         <button type="button" aria-pressed="false" data-td-view-target="pipeline" data-td-view="table">Table</button>

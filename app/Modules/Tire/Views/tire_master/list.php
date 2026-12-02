@@ -23,16 +23,21 @@ $activeFilterCount = count(array_filter($filterKeys, static fn (string $key): bo
 $filterPanelOpen = $activeFilterCount > 0;
 ?>
 
-<div class="tm-master">
-    <x-page-head>
-        <div class="tm-page-header">
-            <div>
-                <h2><?= esc(lang('Tire.tireMasterHeading')) ?></h2>
-                <p><?= esc(lang('Tire.tireMasterIntro')) ?></p>
-            </div>
-            <?php if ($canCreate || ! empty($canViewDashboard)): ?><div class="tm-page-actions"><?php if ($canCreate): ?><a class="btn btn-primary px-4" href="<?= url_to('tire-master-new') ?>"><i class="fas fa-plus" aria-hidden="true"></i> <?= esc(lang('Tire.registerTire')) ?></a><?php endif; ?><?php if (! empty($canViewDashboard)): ?><a class="btn btn-outline-primary px-4" href="<?= url_to('tire-dashboard') ?>"><i class="fas fa-chart-line" aria-hidden="true"></i> Dashboard</a><?php endif; ?></div><?php endif; ?>
+<div class="tm-master tm-list-page">
+    <div class="erp-page-head mt-3 mb-2">
+        <div class="erp-page-head__main">
+            <nav class="erp-breadcrumb" aria-label="Breadcrumb">
+                <ol class="breadcrumb mb-1">
+                    <li class="breadcrumb-item"><a href="<?= site_url(ADMIN_AREA) ?>">Dashboard</a></li>
+                    <li class="breadcrumb-item"><a href="<?= site_url(ADMIN_AREA . '/tires') ?>">Tire</a></li>
+                    <li class="breadcrumb-item active" aria-current="page"><?= esc(lang('Tire.tireMasterHeading')) ?></li>
+                </ol>
+            </nav>
+            <h1 class="erp-page-head__title mb-0"><?= esc(lang('Tire.tireMasterHeading')) ?></h1>
+            <p class="erp-page-head__sub"><?= esc(lang('Tire.tireMasterIntro')) ?></p>
         </div>
-    </x-page-head>
+        <?php if ($canCreate || ! empty($canViewDashboard)): ?><div class="erp-page-head__actions tm-page-actions"><?php if ($canCreate): ?><a class="btn btn-primary px-4" href="<?= url_to('tire-master-new') ?>"><i class="fas fa-plus" aria-hidden="true"></i> <?= esc(lang('Tire.registerTire')) ?></a><?php endif; ?><?php if (! empty($canViewDashboard)): ?><a class="btn btn-outline-primary px-4" href="<?= url_to('tire-dashboard') ?>"><i class="fas fa-chart-line" aria-hidden="true"></i> Dashboard</a><?php endif; ?></div><?php endif; ?>
+    </div>
 
     <?php if ($message = session()->getFlashdata('message')): ?><div class="tm-flash" role="status"><i class="fas fa-check-circle me-2" aria-hidden="true"></i><?= esc($message) ?></div><?php endif; ?>
     <?php if ($error = session()->getFlashdata('error')): ?><div class="tm-flash error" role="alert"><i class="fas fa-exclamation-circle me-2" aria-hidden="true"></i><?= esc($error) ?></div><?php endif; ?>

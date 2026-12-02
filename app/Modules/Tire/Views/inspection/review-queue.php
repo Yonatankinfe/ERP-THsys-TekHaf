@@ -23,13 +23,21 @@ $canRejectInspected = (bool) ($canRejectInspected ?? false);
 $statusFilter = strtoupper((string) ($filters['status'] ?? 'SUBMITTED'));
 $safetyCount = count(array_filter($inspections, static fn ($row): bool => (int) $row->safety_fail === 1));
 ?>
-<div class="tm-master">
-    <x-page-head>
-        <div class="tm-page-header">
-            <div><h2>Tire Inspection Review</h2><p>Review submitted tire inspections and record the Garage Head decision.</p></div>
-            <?php if (! empty($canViewDashboard)): ?><div class="tm-page-actions"><a class="btn btn-outline-primary px-4" href="<?= url_to('tire-dashboard') ?>"><i class="fas fa-chart-line" aria-hidden="true"></i> Dashboard</a></div><?php endif; ?>
+<div class="tm-master tm-list-page">
+    <div class="erp-page-head mt-3 mb-2">
+        <div class="erp-page-head__main">
+            <nav class="erp-breadcrumb" aria-label="Breadcrumb">
+                <ol class="breadcrumb mb-1">
+                    <li class="breadcrumb-item"><a href="<?= site_url(ADMIN_AREA) ?>">Dashboard</a></li>
+                    <li class="breadcrumb-item"><a href="<?= site_url(ADMIN_AREA . '/tires') ?>">Tire</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Tire Inspection Review</li>
+                </ol>
+            </nav>
+            <h1 class="erp-page-head__title mb-0">Tire Inspection Review</h1>
+            <p class="erp-page-head__sub">Review submitted tire inspections and record the Garage Head decision.</p>
         </div>
-    </x-page-head>
+        <?php if (! empty($canViewDashboard)): ?><div class="erp-page-head__actions tm-page-actions"><a class="btn btn-outline-primary px-4" href="<?= url_to('tire-dashboard') ?>"><i class="fas fa-chart-line" aria-hidden="true"></i> Dashboard</a></div><?php endif; ?>
+    </div>
 
     <?php if ($message = session()->getFlashdata('message')): ?><div class="tm-flash" role="status"><i class="fas fa-check-circle me-2" aria-hidden="true"></i><?= esc($message) ?></div><?php endif ?>
     <?php if ($error = session()->getFlashdata('error')): ?><div class="tm-flash error" role="alert"><i class="fas fa-exclamation-circle me-2" aria-hidden="true"></i><?= esc($error) ?></div><?php endif ?>
