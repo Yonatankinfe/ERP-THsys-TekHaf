@@ -33,11 +33,11 @@ final class ReportsFilterAndFragmentsTest extends CIUnitTestCase
         $this->assertSame('2026-09-30', $filter->dateTo);
         $this->assertSame([6], $filter->userIds);
 
-        // Invalid dates fall back to default 90-day range
+        // Invalid dates fall back to default "This month" range
         $badReq = Services::incomingrequest(null, false);
         $badReq->setGlobal('get', ['date_from' => 'abc', 'date_to' => '2026-99-99']);
         $fallback = ReportFilter::fromRequest($badReq, true, 1);
-        $this->assertSame(ReportConstants::DEFAULT_RANGE_DAYS, $fallback->rangeDays());
+        $this->assertTrue($fallback->isThisMonth());
 
         // User without reports.viewAll is locked to own ID even if URL specifies another user
         $restricted = ReportFilter::fromRequest($req, false, 14, [6, 11, 14]);
@@ -116,5 +116,63 @@ final class ReportsFilterAndFragmentsTest extends CIUnitTestCase
         $defaultHtml   = $extractBody($controller->proformaReport());
         $this->assertStringContainsString('data-date-from="' . $defaultFilter->dateFrom . '"', $defaultHtml);
         $this->assertStringContainsString('data-date-to="' . $defaultFilter->dateTo . '"', $defaultHtml);
+    }
+
+    public function testSnapshotUsesIntersectOnceAndFilterFormPrecedesLazySections(): void
+    {
+        $snapshotPath = APPPATH . 'Modules/Reports/Views/snapshot.php';
+        $html         = (string) file_get_contents($snapshotPath);
+
+        $this->assertStringNotContainsString('hx-trigger="revealed', $html);
+        $this->assertStringContainsString('hx-trigger="intersect once, reports:reloadSalesMix from:body"', $html);
+        $this->assertStringContainsString('hx-trigger="intersect once, reports:reloadTopPerformers from:body"', $html);
+        $this->assertStringContainsString('hx-trigger="intersect once, reports:reloadCompactLeads from:body"', $html);
+
+        $filterBarPos = strpos($html, '_filter_bar');
+        $salesMixPos  = strpos($html, 'id="salesMixSection"');
+        $this->assertNotFalse($filterBarPos);
+        $this->assertNotFalse($salesMixPos);
+        $this->assertLessThan($salesMixPos, $filterBarPos);
+    }
+
+    public function testSalesMixFragmentHasBalancedAlpineAttributesWithTrickyRegionNames(): void
+    {
+        $trickyRegion = 'O\'Brien "North" / አዲስ አበባ';
+        $html         = view('App\Modules\Reports\Views\partials\_sales_mix', [
+            'filter'          => new ReportFilter('2026-01-01', '2026-12-02'),
+            'categories'      => [['category_name' => 'Tractors', 'units' => 3, 'revenue' => 27494811.0, 'share_pct' => 100.0]],
+            'revenueByRegion' => [['region_name' => $trickyRegion, 'units' => 3, 'revenue' => 27494811.0, 'share_pct' => 100.0]],
+            'matrixRegions'   => [$trickyRegion],
+            'matrixCats'      => ['Tractors'],
+            'matrix'          => [$trickyRegion => ['Tractors' => ['qty' => 3.0, 'rev' => 27494811.0]]],
+            'itemsByRegion'   => [$trickyRegion => [['category_name' => 'Tractors', 'item_code' => 'TR-1', 'item_name' => 'Tractor', 'quantity' => 3.0, 'revenue' => 27494811.0]]],
+            'currency'        => 'ETB',
+            'canExport'       => false,
+        ]);
+
+        $dom = new \DOMDocument('1.0', 'UTF-8');
+        libxml_use_internal_errors(true);
+        $dom->loadHTML('<?xml encoding="utf-8" ?>' . $html);
+        $errors = libxml_get_errors();
+        libxml_clear_errors();
+
+        // Find the card with x-data
+        $xpath = new \DOMXPath($dom);
+        $cards = $xpath->query('//*[@x-data]');
+        $this->assertGreaterThanOrEqual(1, $cards->length);
+
+        $foundMatrixCard = false;
+        foreach ($cards as $card) {
+            $xData = $card->getAttribute('x-data');
+            if ($xData === "{ metricMode: 'rev', activeRegion: '' }") {
+                $foundMatrixCard = true;
+            }
+        }
+        $this->assertTrue($foundMatrixCard, 'Constant x-data attribute was broken or missing.');
+
+        $rows = $xpath->query('//tr[@data-region]');
+        $this->assertGreaterThanOrEqual(2, $rows->length); // 1 matrix row + 1 drill-down row
+        $this->assertSame($trickyRegion, $rows->item(0)->getAttribute('data-region'));
+        $this->assertSame("activeRegion === \$el.dataset.region ? 'table-active' : ''", $rows->item(0)->getAttribute(':class'));
     }
 }

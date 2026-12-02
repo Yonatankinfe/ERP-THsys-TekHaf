@@ -263,7 +263,18 @@
                 const target = e.detail && e.detail.target;
                 const elt = e.detail && e.detail.elt;
                 if (!target) return;
-                if (!['leadsReportSection', 'proforma', 'sales'].includes(target.id)) return;
+                const retryMap = {
+                    leadsReportSection: () => elt && window.htmx.trigger(elt, 'reports:applyFilter'),
+                    proforma: () => window.htmx.trigger(document.body, 'reports:reloadProforma'),
+                    sales: () => window.htmx.trigger(document.body, 'reports:loadSales'),
+                    headlineStripSection: () => window.htmx.trigger(document.body, 'reports:reloadHeadline'),
+                    trend12Section: () => window.htmx.trigger(document.body, 'reports:reloadTrend12'),
+                    attentionHealthSection: () => window.htmx.trigger(document.body, 'reports:reloadAttention'),
+                    salesMixSection: () => window.htmx.trigger(document.body, 'reports:reloadSalesMix'),
+                    topPerformersSection: () => window.htmx.trigger(document.body, 'reports:reloadTopPerformers'),
+                    compactLeadsSection: () => window.htmx.trigger(document.body, 'reports:reloadCompactLeads')
+                };
+                if (!retryMap[target.id]) return;
 
                 const i18n = window.reportI18n || {};
                 const esc = (s) => $('<div>').text(s == null ? '' : s).html();
@@ -274,16 +285,8 @@
                     esc(i18n.retry || 'Retry') + '</button></div></div>';
 
                 const retryBtn = target.querySelector('.reports-retry-btn');
-                if (retryBtn && elt && window.htmx) {
-                    retryBtn.addEventListener('click', () => {
-                        if (elt.id === 'reportsFilterForm') {
-                            window.htmx.trigger(elt, 'reports:applyFilter');
-                        } else if (elt.id === 'proforma-tab') {
-                            window.htmx.trigger(document.body, 'reports:reloadProforma');
-                        } else if (elt.id === 'sales-tab') {
-                            window.htmx.trigger(document.body, 'reports:loadSales');
-                        }
-                    });
+                if (retryBtn && window.htmx) {
+                    retryBtn.addEventListener('click', retryMap[target.id]);
                 }
             });
         },
@@ -385,10 +388,10 @@
 
             if (resetBtn) {
                 resetBtn.addEventListener('click', () => {
-                    const def = getPresetRange('last_90');
+                    const def = getPresetRange('this_month');
                     dateFromEl.value = def.from;
                     dateToEl.value = def.to;
-                    if (presetEl) presetEl.value = 'last_90';
+                    if (presetEl) presetEl.value = 'this_month';
                     if (this.flatpickrInstance) {
                         this.flatpickrInstance.setDate([def.from, def.to], false);
                     }
@@ -404,13 +407,58 @@
             if (refreshBtn) {
                 refreshBtn.addEventListener('click', () => this.applyFilter());
             }
+
+            const exportBtn = document.getElementById('reportsExportBtn');
+            if (exportBtn) {
+                exportBtn.addEventListener('click', () => {
+                    const span = exportBtn.querySelector('span');
+                    if (span && i18n.exporting) {
+                        span.textContent = i18n.exporting;
+                        setTimeout(() => {
+                            span.textContent = i18n.exportExcel || 'Export to Excel';
+                        }, 2500);
+                    }
+                });
+            }
         },
 
         applyFilter: function () {
             const form = document.getElementById('reportsFilterForm');
             if (!form || !window.htmx) return;
 
-            window.htmx.trigger(form, 'reports:applyFilter');
+            const cfg = window.reportFilterConfig || {};
+            if (cfg.pageMode === 'leads') {
+                window.htmx.trigger(form, 'reports:applyFilter');
+                return;
+            }
+
+            // Build query string from active form values for URL sync and Excel export link
+            const params = new URLSearchParams(new FormData(form));
+            const qs = params.toString();
+
+            if (cfg.snapshotUrl && window.history && window.history.replaceState) {
+                window.history.replaceState(null, '', cfg.snapshotUrl + (qs ? '?' + qs : ''));
+            }
+
+            const exportBtn = document.getElementById('reportsExportBtn');
+            if (exportBtn) {
+                const base = exportBtn.getAttribute('data-base-url');
+                if (base) exportBtn.setAttribute('href', base + (qs ? '?' + qs : ''));
+            }
+
+            const summaryEl = document.getElementById('reportsFilterMetaSummary');
+            const fromEl = document.getElementById('reportsDateFrom');
+            const toEl = document.getElementById('reportsDateTo');
+            if (summaryEl && fromEl && toEl) {
+                summaryEl.textContent = fromEl.value + ' – ' + toEl.value;
+            }
+
+            window.htmx.trigger(document.body, 'reports:reloadHeadline');
+            window.htmx.trigger(document.body, 'reports:reloadTrend12');
+            window.htmx.trigger(document.body, 'reports:reloadAttention');
+            window.htmx.trigger(document.body, 'reports:reloadSalesMix');
+            window.htmx.trigger(document.body, 'reports:reloadTopPerformers');
+            window.htmx.trigger(document.body, 'reports:reloadCompactLeads');
 
             const proformaTab = document.getElementById('proforma-tab');
             const salesTab = document.getElementById('sales-tab');
@@ -463,7 +511,7 @@
             const expectedFrom = fromEl.value;
             const expectedTo = toEl.value;
 
-            ['proforma', 'sales', 'leadsReportSection'].forEach((paneId) => {
+            ['proforma', 'sales', 'leadsReportSection', 'headlineStripSection', 'salesMixSection', 'topPerformersSection', 'compactLeadsSection'].forEach((paneId) => {
                 const pane = document.getElementById(paneId);
                 if (!pane) return;
                 const marker = pane.querySelector('[data-date-from][data-date-to]');
@@ -491,6 +539,58 @@
         // =====================================================================
         // Renderers: Material with Classic Fallback
         // =====================================================================
+
+        render12MonthTrend: function (containerId, rows) {
+            this.registerChart(containerId, () => {
+                const container = document.getElementById(containerId);
+                if (!container) return;
+                if (!rows || !rows.length) return this.showEmptyState(containerId);
+
+                const i18n = window.reportI18n || {};
+                const dt = new google.visualization.DataTable();
+                dt.addColumn('string', i18n.date || 'Month');
+                dt.addColumn('number', i18n.proformas || 'Proformas');
+                dt.addColumn('number', i18n.sales || 'Sales');
+
+                rows.forEach((r) => {
+                    dt.addRow([
+                        String(r.label || r.ym || ''),
+                        parseFloat(r.proforma_total) || 0,
+                        parseFloat(r.sales_total) || 0
+                    ]);
+                });
+
+                const h = this.chartHeight(container);
+                const w = this.chartWidth(container);
+                const colors = [this.getChartColor(0), this.getChartColor(1)];
+
+                try {
+                    if (google.charts && google.charts.Bar) {
+                        const materialOptions = {
+                            bars: 'vertical',
+                            height: h,
+                            width: w,
+                            legend: { position: 'top' },
+                            colors: colors,
+                            vAxis: { format: 'short' }
+                        };
+                        new google.charts.Bar(container).draw(dt, google.charts.Bar.convertOptions(materialOptions));
+                        return;
+                    }
+                    throw new Error('google.charts.Bar is not available');
+                } catch (e) {
+                    console.error('[ReportManager] Material 12M Bar failed for ' + containerId + ', falling back:', e);
+                    new google.visualization.ColumnChart(container).draw(dt, {
+                        height: h,
+                        width: w,
+                        legend: { position: 'top' },
+                        colors: colors,
+                        vAxis: { minValue: 0, format: 'short' },
+                        animation: { startup: false }
+                    });
+                }
+            });
+        },
 
         renderHorizontalBar: function (containerId, rawData, labelKey, valueKey, seriesLabel, colorIndex) {
             this.registerChart(containerId, () => {

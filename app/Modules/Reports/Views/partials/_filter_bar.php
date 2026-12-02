@@ -24,11 +24,11 @@ $selectedUsersMap = array_flip($filter->userIds);
                     <?= lang('Reports.filterPreset') ?>
                 </label>
                 <select id="reportsPresetSelect" class="form-select form-select-sm">
-                    <option value="last_7"><?= lang('Reports.presetLast7Days') ?></option>
-                    <option value="last_30"><?= lang('Reports.presetLast30Days') ?></option>
-                    <option value="last_90"><?= lang('Reports.presetLast90Days') ?></option>
                     <option value="this_month"><?= lang('Reports.presetThisMonth') ?></option>
                     <option value="last_month"><?= lang('Reports.presetLastMonth') ?></option>
+                    <option value="last_90"><?= lang('Reports.presetLast90Days') ?></option>
+                    <option value="last_30"><?= lang('Reports.presetLast30Days') ?></option>
+                    <option value="last_7"><?= lang('Reports.presetLast7Days') ?></option>
                     <option value="this_year"><?= lang('Reports.presetThisYear') ?></option>
                     <option value="custom"><?= lang('Reports.presetCustom') ?></option>
                 </select>

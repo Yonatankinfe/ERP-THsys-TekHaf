@@ -810,6 +810,400 @@ class FinancialDocumentModel extends Model
     }
 
     /**
+     * Returns Cash vs Credit sales split (headline basis: grand_total_amount, incl. VAT).
+     *
+     * @return array<string, array{amount: float, count: int}>
+     */
+    public function getCashCreditSplit(\App\Modules\Reports\ValueObjects\ReportFilter $filter): array
+    {
+        $builder = $this->db->table($this->table)
+            ->select('type, COALESCE(SUM(grand_total_amount), 0) AS total_amount, COUNT(id) AS doc_count')
+            ->where('deleted_at IS NULL')
+            ->where('approval_status', 'approved')
+            ->whereIn('type', \App\Modules\Reports\Config\ReportConstants::SALES_DOC_TYPES)
+            ->where('issue_date >=', $filter->dateFrom)
+            ->where('issue_date <', $filter->exclusiveEndDate());
+
+        if ($filter->userIds !== []) {
+            $builder->whereIn('user_id', $filter->userIds);
+        }
+
+        $rows   = $builder->groupBy('type')->get()->getResultArray();
+        $result = [
+            \App\Modules\Reports\Config\ReportConstants::DOC_CASH_SALES_INVOICE   => ['amount' => 0.0, 'count' => 0],
+            \App\Modules\Reports\Config\ReportConstants::DOC_CREDIT_SALES_INVOICE => ['amount' => 0.0, 'count' => 0],
+        ];
+
+        foreach ($rows as $row) {
+            $t = (string) $row['type'];
+            if (isset($result[$t])) {
+                $result[$t] = [
+                    'amount' => (float) ($row['total_amount'] ?? 0.0),
+                    'count'  => (int) ($row['doc_count'] ?? 0),
+                ];
+            }
+        }
+
+        return $result;
+    }
+
+    /**
+     * Returns Sales by real item_categories (line-total basis: quantity * unit_price, excl. VAT).
+     *
+     * @return array<int, array{category_id: int|null, category_name: string, units: float, revenue: float}>
+     */
+    public function getSalesByCategoryFiltered(\App\Modules\Reports\ValueObjects\ReportFilter $filter): array
+    {
+        $builder = $this->db->table('financial_documents fd')
+            ->select("i.category_id, COALESCE(ic.name, 'Uncategorized') AS category_name, COALESCE(SUM(fdi.quantity), 0) AS units, COALESCE(SUM(fdi.quantity * fdi.unit_price), 0) AS revenue", false)
+            ->join('financial_document_items fdi', 'fdi.financial_document_id = fd.id')
+            ->join('items i', 'i.id = fdi.item_id', 'left')
+            ->join('item_categories ic', 'ic.id = i.category_id', 'left')
+            ->where('fd.deleted_at IS NULL')
+            ->where('fd.approval_status', 'approved')
+            ->whereIn('fd.type', \App\Modules\Reports\Config\ReportConstants::SALES_DOC_TYPES)
+            ->where('fd.issue_date >=', $filter->dateFrom)
+            ->where('fd.issue_date <', $filter->exclusiveEndDate());
+
+        if ($filter->userIds !== []) {
+            $builder->whereIn('fd.user_id', $filter->userIds);
+        }
+
+        return $builder
+            ->groupBy('i.category_id, category_name')
+            ->orderBy('revenue', 'DESC')
+            ->get()
+            ->getResultArray();
+    }
+
+    /**
+     * Returns Sales items by client region & category (line-total basis: quantity * unit_price, excl. VAT).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function getSalesItemsByRegion(\App\Modules\Reports\ValueObjects\ReportFilter $filter): array
+    {
+        $builder = $this->db->table('financial_documents fd')
+            ->select("
+                c.region_id,
+                COALESCE(NULLIF(TRIM(r.short_title), ''), NULLIF(TRIM(r.title), ''), 'Undefined') AS region_name,
+                i.category_id,
+                COALESCE(ic.name, 'Uncategorized') AS category_name,
+                i.id AS item_id,
+                COALESCE(i.code, '') AS item_code,
+                COALESCE(NULLIF(TRIM(i.title), ''), fdi.item_description) AS item_name,
+                COALESCE(SUM(fdi.quantity), 0) AS quantity,
+                COALESCE(SUM(fdi.quantity * fdi.unit_price), 0) AS revenue
+            ", false)
+            ->join('financial_document_items fdi', 'fdi.financial_document_id = fd.id')
+            ->join('items i', 'i.id = fdi.item_id', 'left')
+            ->join('item_categories ic', 'ic.id = i.category_id', 'left')
+            ->join('clients c', 'c.id = fd.client_id', 'left')
+            ->join('regions r', 'r.id = c.region_id', 'left')
+            ->where('fd.deleted_at IS NULL')
+            ->where('fd.approval_status', 'approved')
+            ->whereIn('fd.type', \App\Modules\Reports\Config\ReportConstants::SALES_DOC_TYPES)
+            ->where('fd.issue_date >=', $filter->dateFrom)
+            ->where('fd.issue_date <', $filter->exclusiveEndDate());
+
+        if ($filter->userIds !== []) {
+            $builder->whereIn('fd.user_id', $filter->userIds);
+        }
+
+        return $builder
+            ->groupBy('c.region_id, region_name, i.category_id, category_name, i.id, item_code, item_name')
+            ->orderBy('revenue', 'DESC')
+            ->get()
+            ->getResultArray();
+    }
+
+    /**
+     * Returns Revenue by client region (line-total basis: quantity * unit_price, excl. VAT).
+     *
+     * @return array<int, array{region_id: int|null, region_name: string, units: float, revenue: float}>
+     */
+    public function getRevenueByRegion(\App\Modules\Reports\ValueObjects\ReportFilter $filter): array
+    {
+        $builder = $this->db->table('financial_documents fd')
+            ->select("
+                c.region_id,
+                COALESCE(NULLIF(TRIM(r.short_title), ''), NULLIF(TRIM(r.title), ''), 'Undefined') AS region_name,
+                COALESCE(SUM(fdi.quantity), 0) AS units,
+                COALESCE(SUM(fdi.quantity * fdi.unit_price), 0) AS revenue
+            ", false)
+            ->join('financial_document_items fdi', 'fdi.financial_document_id = fd.id')
+            ->join('clients c', 'c.id = fd.client_id', 'left')
+            ->join('regions r', 'r.id = c.region_id', 'left')
+            ->where('fd.deleted_at IS NULL')
+            ->where('fd.approval_status', 'approved')
+            ->whereIn('fd.type', \App\Modules\Reports\Config\ReportConstants::SALES_DOC_TYPES)
+            ->where('fd.issue_date >=', $filter->dateFrom)
+            ->where('fd.issue_date <', $filter->exclusiveEndDate());
+
+        if ($filter->userIds !== []) {
+            $builder->whereIn('fd.user_id', $filter->userIds);
+        }
+
+        return $builder
+            ->groupBy('c.region_id, region_name')
+            ->orderBy('revenue', 'DESC')
+            ->get()
+            ->getResultArray();
+    }
+
+    /**
+     * Returns Top N customers by sales revenue (line-total basis, excl. VAT).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function getTopCustomersByRevenue(\App\Modules\Reports\ValueObjects\ReportFilter $filter, int $limit = 5): array
+    {
+        $builder = $this->db->table('financial_documents fd')
+            ->select("
+                fd.client_id,
+                c.hash_id AS client_hash_id,
+                COALESCE(NULLIF(TRIM(c.title), ''), 'Unknown') AS client_name,
+                COUNT(DISTINCT fd.id) AS doc_count,
+                COALESCE(SUM(fdi.quantity * fdi.unit_price), 0) AS revenue
+            ", false)
+            ->join('financial_document_items fdi', 'fdi.financial_document_id = fd.id')
+            ->join('clients c', 'c.id = fd.client_id', 'left')
+            ->where('fd.deleted_at IS NULL')
+            ->where('fd.approval_status', 'approved')
+            ->whereIn('fd.type', \App\Modules\Reports\Config\ReportConstants::SALES_DOC_TYPES)
+            ->where('fd.issue_date >=', $filter->dateFrom)
+            ->where('fd.issue_date <', $filter->exclusiveEndDate());
+
+        if ($filter->userIds !== []) {
+            $builder->whereIn('fd.user_id', $filter->userIds);
+        }
+
+        return $builder
+            ->groupBy('fd.client_id, client_hash_id, client_name')
+            ->orderBy('revenue', 'DESC')
+            ->limit($limit)
+            ->get()
+            ->getResultArray();
+    }
+
+    /**
+     * Returns Top N items by sales revenue (line-total basis, excl. VAT).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function getTopItemsByRevenue(\App\Modules\Reports\ValueObjects\ReportFilter $filter, int $limit = 5): array
+    {
+        $builder = $this->db->table('financial_documents fd')
+            ->select("
+                i.id AS item_id,
+                COALESCE(i.code, '') AS item_code,
+                COALESCE(NULLIF(TRIM(i.title), ''), fdi.item_description) AS item_name,
+                COALESCE(SUM(fdi.quantity), 0) AS units,
+                COALESCE(SUM(fdi.quantity * fdi.unit_price), 0) AS revenue
+            ", false)
+            ->join('financial_document_items fdi', 'fdi.financial_document_id = fd.id')
+            ->join('items i', 'i.id = fdi.item_id', 'left')
+            ->where('fd.deleted_at IS NULL')
+            ->where('fd.approval_status', 'approved')
+            ->whereIn('fd.type', \App\Modules\Reports\Config\ReportConstants::SALES_DOC_TYPES)
+            ->where('fd.issue_date >=', $filter->dateFrom)
+            ->where('fd.issue_date <', $filter->exclusiveEndDate());
+
+        if ($filter->userIds !== []) {
+            $builder->whereIn('fd.user_id', $filter->userIds);
+        }
+
+        return $builder
+            ->groupBy('i.id, item_code, item_name')
+            ->orderBy('revenue', 'DESC')
+            ->limit($limit)
+            ->get()
+            ->getResultArray();
+    }
+
+    /**
+     * Returns Sales Engineer leaderboard (proformas issued + sales invoiced, headline basis incl. VAT).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function getEngineerLeaderboard(\App\Modules\Reports\ValueObjects\ReportFilter $filter): array
+    {
+        $builder = $this->db->table('financial_documents fd')
+            ->select("
+                fd.user_id,
+                COALESCE(NULLIF(TRIM(CONCAT(COALESCE(u.first_name, ''), ' ', COALESCE(u.last_name, ''))), ''), u.username, CONCAT('User #', fd.user_id)) AS engineer_name,
+                SUM(CASE WHEN fd.type = 'quote' THEN 1 ELSE 0 END) AS proforma_count,
+                COALESCE(SUM(CASE WHEN fd.type = 'quote' THEN fd.grand_total_amount ELSE 0 END), 0) AS proforma_value,
+                SUM(CASE WHEN fd.type IN ('cash_sales_invoice', 'credit_sales_invoice') THEN 1 ELSE 0 END) AS sales_count,
+                COALESCE(SUM(CASE WHEN fd.type IN ('cash_sales_invoice', 'credit_sales_invoice') THEN fd.grand_total_amount ELSE 0 END), 0) AS sales_value
+            ", false)
+            ->join('users u', 'u.id = fd.user_id', 'left')
+            ->where('fd.deleted_at IS NULL')
+            ->where('fd.approval_status', 'approved')
+            ->whereIn('fd.type', ['quote', 'cash_sales_invoice', 'credit_sales_invoice'])
+            ->where('fd.issue_date >=', $filter->dateFrom)
+            ->where('fd.issue_date <', $filter->exclusiveEndDate());
+
+        if ($filter->userIds !== []) {
+            $builder->whereIn('fd.user_id', $filter->userIds);
+        }
+
+        return $builder
+            ->groupBy('fd.user_id, engineer_name')
+            ->orderBy('sales_value', 'DESC')
+            ->orderBy('proforma_value', 'DESC')
+            ->get()
+            ->getResultArray();
+    }
+
+    /**
+     * Returns monthly totals for the last 12 complete months + current month (13 months).
+     * Ignores date range, respects Sales Engineer userIds.
+     *
+     * @param int[] $userIds
+     * @return array<int, array<string, mixed>>
+     */
+    public function get12MonthTrend(array $userIds = [], ?string $todayYmd = null): array
+    {
+        $tz    = new \DateTimeZone(\App\Modules\Reports\Config\ReportConstants::TIMEZONE);
+        $today = $todayYmd
+            ? \DateTimeImmutable::createFromFormat('!Y-m-d', $todayYmd, $tz)
+            : new \DateTimeImmutable('today', $tz);
+
+        $startMonth = $today->modify('first day of this month')->sub(new \DateInterval('P12M'));
+        $exclEnd    = $today->add(new \DateInterval('P1D'));
+
+        $ymExpr = $this->db->DBDriver === 'SQLite3'
+            ? "strftime('%Y-%m', issue_date)"
+            : "DATE_FORMAT(issue_date, '%Y-%m')";
+
+        $builder = $this->db->table($this->table)
+            ->select("
+                {$ymExpr} AS ym,
+                SUM(CASE WHEN type = 'quote' THEN 1 ELSE 0 END) AS proforma_count,
+                COALESCE(SUM(CASE WHEN type = 'quote' THEN grand_total_amount ELSE 0 END), 0) AS proforma_total,
+                SUM(CASE WHEN type IN ('cash_sales_invoice', 'credit_sales_invoice') THEN 1 ELSE 0 END) AS sales_count,
+                COALESCE(SUM(CASE WHEN type IN ('cash_sales_invoice', 'credit_sales_invoice') THEN grand_total_amount ELSE 0 END), 0) AS sales_total
+            ", false)
+            ->where('deleted_at IS NULL')
+            ->where('approval_status', 'approved')
+            ->whereIn('type', ['quote', 'cash_sales_invoice', 'credit_sales_invoice'])
+            ->where('issue_date >=', $startMonth->format('Y-m-d'))
+            ->where('issue_date <', $exclEnd->format('Y-m-d'));
+
+        if ($userIds !== []) {
+            $builder->whereIn('user_id', $userIds);
+        }
+
+        $rows   = $builder->groupBy('ym')->orderBy('ym', 'ASC')->get()->getResultArray();
+        $rowMap = [];
+        foreach ($rows as $r) {
+            $rowMap[(string) $r['ym']] = $r;
+        }
+
+        $series = [];
+        $cursor = $startMonth;
+        $endM   = $today->modify('first day of this month');
+        while ($cursor <= $endM) {
+            $ym       = $cursor->format('Y-m');
+            $r        = $rowMap[$ym] ?? null;
+            $series[] = [
+                'ym'             => $ym,
+                'label'          => $cursor->format('M Y'),
+                'proforma_count' => (int) ($r['proforma_count'] ?? 0),
+                'proforma_total' => (float) ($r['proforma_total'] ?? 0.0),
+                'sales_count'    => (int) ($r['sales_count'] ?? 0),
+                'sales_total'    => (float) ($r['sales_total'] ?? 0.0),
+            ];
+            $cursor = $cursor->add(new \DateInterval('P1M'));
+        }
+
+        return $series;
+    }
+
+    /**
+     * Returns "today" attention counts: expiring approved proformas (next 7 days) & pending approvals.
+     *
+     * @param int[] $userIds
+     * @return array{expiring_proformas: int, pending_approvals: int}
+     */
+    public function getAttentionCounts(array $userIds = [], ?string $todayYmd = null): array
+    {
+        $tz    = new \DateTimeZone(\App\Modules\Reports\Config\ReportConstants::TIMEZONE);
+        $today = $todayYmd
+            ? \DateTimeImmutable::createFromFormat('!Y-m-d', $todayYmd, $tz)
+            : new \DateTimeImmutable('today', $tz);
+
+        $in7Days = $today->add(new \DateInterval('P7D'))->format('Y-m-d');
+
+        $expBuilder = $this->db->table($this->table)
+            ->where('deleted_at IS NULL')
+            ->where('type', \App\Modules\Reports\Config\ReportConstants::DOC_QUOTE)
+            ->where('approval_status', 'approved')
+            ->where('valid_until >=', $today->format('Y-m-d'))
+            ->where('valid_until <=', $in7Days);
+
+        if ($userIds !== []) {
+            $expBuilder->whereIn('user_id', $userIds);
+        }
+
+        $pendBuilder = $this->db->table($this->table)
+            ->where('deleted_at IS NULL')
+            ->where('approval_status', 'pending');
+
+        if ($userIds !== []) {
+            $pendBuilder->whereIn('user_id', $userIds);
+        }
+
+        return [
+            'expiring_proformas' => (int) $expBuilder->countAllResults(),
+            'pending_approvals'  => (int) $pendBuilder->countAllResults(),
+        ];
+    }
+
+    /**
+     * Reconciliation helper: compares headline (grand_total) vs line (quantity * unit_price) for approved sales.
+     *
+     * @return array{grand_total: float, sub_total: float, tax_total: float, line_total: float}
+     */
+    public function getSalesBasisReconciliation(\App\Modules\Reports\ValueObjects\ReportFilter $filter): array
+    {
+        $hdrBuilder = $this->db->table($this->table)
+            ->select('COALESCE(SUM(grand_total_amount), 0) AS grand_total, COALESCE(SUM(sub_total_amount), 0) AS sub_total, COALESCE(SUM(tax_amount), 0) AS tax_total')
+            ->where('deleted_at IS NULL')
+            ->where('approval_status', 'approved')
+            ->whereIn('type', \App\Modules\Reports\Config\ReportConstants::SALES_DOC_TYPES)
+            ->where('issue_date >=', $filter->dateFrom)
+            ->where('issue_date <', $filter->exclusiveEndDate());
+
+        if ($filter->userIds !== []) {
+            $hdrBuilder->whereIn('user_id', $filter->userIds);
+        }
+        $hdr = $hdrBuilder->get()->getRowArray();
+
+        $lineBuilder = $this->db->table('financial_documents fd')
+            ->select('COALESCE(SUM(fdi.quantity * fdi.unit_price), 0) AS line_total', false)
+            ->join('financial_document_items fdi', 'fdi.financial_document_id = fd.id')
+            ->where('fd.deleted_at IS NULL')
+            ->where('fd.approval_status', 'approved')
+            ->whereIn('fd.type', \App\Modules\Reports\Config\ReportConstants::SALES_DOC_TYPES)
+            ->where('fd.issue_date >=', $filter->dateFrom)
+            ->where('fd.issue_date <', $filter->exclusiveEndDate());
+
+        if ($filter->userIds !== []) {
+            $lineBuilder->whereIn('fd.user_id', $filter->userIds);
+        }
+        $line = $lineBuilder->get()->getRowArray();
+
+        return [
+            'grand_total' => (float) ($hdr['grand_total'] ?? 0.0),
+            'sub_total'   => (float) ($hdr['sub_total'] ?? 0.0),
+            'tax_total'   => (float) ($hdr['tax_total'] ?? 0.0),
+            'line_total'  => (float) ($line['line_total'] ?? 0.0),
+        ];
+    }
+
+    /**
      * Get chart data grouped by date for specified financial document types.
      *
      * This method retrieves the count of financial documents grouped by date for specific financial

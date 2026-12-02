@@ -66,6 +66,11 @@ class ItemModel extends Model
     ];
 
     public $validationRules = [];
+    public array $itemTypes = [];
+    public array $itemStockingUnitMeasurements = [];
+    public string $stockingUnitMeasurementsKeys = '';
+    public string $typesKeys = '';
+    public string $taxRatesKeys = '';
     protected $useTimestamps = true;
     protected $createdField = "created_at";
     protected $updatedField = "updated_at";
@@ -926,6 +931,39 @@ class ItemModel extends Model
             )
             ->groupEnd()
             ->findAll();
+    }
+
+    /**
+     * Returns current inventory health counts ("as of today") reusing the
+     * minimum_stock and slow-moving (90d) definitions.
+     *
+     * @return array{below_min_stock: int, out_of_stock: int, slow_moving: int, total_active: int}
+     */
+    public function getInventoryHealthSummary(int $slowMovingDays = 90): array
+    {
+        $row = $this->db->table($this->table)
+            ->select("
+                COUNT(id) AS total_active,
+                SUM(CASE WHEN minimum_stock > 0 AND current_quantity < minimum_stock THEN 1 ELSE 0 END) AS below_min_stock,
+                SUM(CASE WHEN current_quantity <= 0 THEN 1 ELSE 0 END) AS out_of_stock
+            ", false)
+            ->where('type', 'stock_item')
+            ->where('deleted_at IS NULL')
+            ->groupStart()
+                ->where('is_in_active IS NULL')
+                ->orWhere('is_in_active', 0)
+            ->groupEnd()
+            ->get()
+            ->getRowArray();
+
+        $slowMoving = count($this->getSlowMovingItems($slowMovingDays));
+
+        return [
+            'below_min_stock' => (int) ($row['below_min_stock'] ?? 0),
+            'out_of_stock'    => (int) ($row['out_of_stock'] ?? 0),
+            'slow_moving'     => $slowMoving,
+            'total_active'    => (int) ($row['total_active'] ?? 0),
+        ];
     }
 
     /**
