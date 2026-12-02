@@ -69,7 +69,7 @@ $specsTrigger = static fn ($row): string => 'data-item-specs="' . (int) ($row->i
     <div class="erp-empty">No items on this quote.</div>
 <?php else: ?>
     <div class="erp-table-wrap">
-        <table class="erp-table">
+        <table class="erp-table erp-table--compact">
             <thead>
                 <tr>
                     <th scope="col">#</th>

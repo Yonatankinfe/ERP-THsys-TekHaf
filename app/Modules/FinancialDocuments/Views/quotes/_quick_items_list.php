@@ -8,7 +8,7 @@ $items = is_iterable($items ?? null) ? $items : [];
 <?php if ($items === []): ?>
     <div class="erp-empty">No items on this quote.</div>
 <?php else: ?>
-    <table class="erp-table">
+    <table class="erp-table erp-table--compact">
         <thead>
             <tr>
                 <th scope="col" style="width: 4rem;">#</th>

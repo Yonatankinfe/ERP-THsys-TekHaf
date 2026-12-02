@@ -173,7 +173,7 @@ $canSeeDriverTire = ! $canSeeTireManagement
     && ($hasActiveTireResponsibility || $canSeeDriverTirePortal || $canSee('tire.request.view', 'tire.request.create', 'tire.vehicle.card.view', 'tirevehiclecard.view', 'tire.dailycheck.view'));
 $canSeeCrm           = $canSee('clients.list');
 $canSeeHr            = $canSee('employees.list', 'leaves.list', 'jobs.view');
-$canSeePayroll       = $canSee('payroll.view', 'payroll.list', 'loans.view');
+$canSeePayroll       = $canSee('payroll.view', 'payroll.list');
 $canSeeTransactions  = $canSee('quotes.list', 'salesinvoices.list');
 $canSeePurchasing    = $canSee(
     'storerequisitions.list',

@@ -200,7 +200,7 @@ foreach ($followedList as $followed) {
 <div class="col-12">
 <div class="table-responsive">
 <div class="erp-table-wrap border-0">
-<table id="customersFollowedUpDatatable" class="erp-table nowrap" style="width:100%">
+<table id="customersFollowedUpDatatable" class="table erp-table erp-table--compact nowrap" style="width:100%">
     <thead>
         <tr>
             <th scope="col"><?= lang('Clients.labelClientNameOrPerson') ?></th>

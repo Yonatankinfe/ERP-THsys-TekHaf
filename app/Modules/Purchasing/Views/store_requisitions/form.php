@@ -17,17 +17,6 @@ class="back">&larr;
 
 </div>
 
-<div class="col-auto">
-
-<?php if (isset($requisition->id)): ?>
-<?= renderStepper($requisition->approval_status, 'store_requisitions') ?>
-
-<?php else: ?>
-<?= renderStepper('draft', 'store_requisitions') ?>  
-<?php endif ?>
-
-</div>
-
 <?php if (isset($requisition->id)) : ?>
 <div class="col-auto">
 <a href="<?= url_to('storerequisition-show', $requisition->hash_id) ?>" class="d-inline-flex align-items-center btn btn-outline-primary text-decoration-none px-3 rounded-pill"><?= lang('Purchasing.show') ?></a>

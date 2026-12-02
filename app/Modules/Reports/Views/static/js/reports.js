@@ -1,0 +1,847 @@
+/**
+ * TEKHAF ERP — Reports module engine (reports.js)
+ * - Google Charts loaded once with ['corechart', 'bar', 'line']
+ * - Material charts for Line, Horizontal Bar, and Stacked Column (with Classic fallback)
+ * - Classic PieChart for Donut/Pie (no Material pie exists)
+ * - Each chart is drawn only when visible and width changed
+ * - Filter bar (Flatpickr range + presets + Tom Select) + HTMX fragment lifecycle
+ * - No MutationObserver, no polling, no self-triggered redraw loops
+ */
+(function (window, document, $) {
+    'use strict';
+
+    const DEFAULT_HEIGHT = 300;
+
+    function formatYmd(d) {
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return y + '-' + m + '-' + day;
+    }
+
+    function getPresetRange(key) {
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        let from = new Date(today);
+        let to = new Date(today);
+
+        switch (key) {
+            case 'last_7':
+                from.setDate(today.getDate() - 6);
+                break;
+            case 'last_30':
+                from.setDate(today.getDate() - 29);
+                break;
+            case 'last_90':
+                from.setDate(today.getDate() - 89);
+                break;
+            case 'this_month':
+                from = new Date(today.getFullYear(), today.getMonth(), 1);
+                break;
+            case 'last_month':
+                from = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+                to = new Date(today.getFullYear(), today.getMonth(), 0);
+                break;
+            case 'this_year':
+                from = new Date(today.getFullYear(), 0, 1);
+                break;
+            default:
+                return null;
+        }
+        return { from: formatYmd(from), to: formatYmd(to) };
+    }
+
+    function detectPreset(fromStr, toStr) {
+        const keys = ['last_7', 'last_30', 'last_90', 'this_month', 'last_month', 'this_year'];
+        for (let i = 0; i < keys.length; i++) {
+            const r = getPresetRange(keys[i]);
+            if (r && r.from === fromStr && r.to === toStr) {
+                return keys[i];
+            }
+        }
+        return 'custom';
+    }
+
+    window.ReportManager = {
+        isChartsLoaded: false,
+        chartRegistry: new Map(), // id -> { drawFn, element, drawnWidth }
+        chartColors: [],
+        observer: null,
+        dataTableInstance: null,
+        flatpickrInstance: null,
+        tomSelectInstance: null,
+        proformaStale: false,
+        salesStale: true, // sales tab loads lazily on first click
+        inFlightCount: 0,
+
+        init: function () {
+            this.loadThemeTokens();
+            this.setupObserver();
+            this.setupVisibilityTriggers();
+            this.initGoogleCharts();
+            this.setupWindowResize();
+            this.setupHtmxHooks();
+            this.initFilterBar();
+
+            if (window.reportData) {
+                const canViewClient = !!(window.reportFilterConfig && window.reportFilterConfig.canViewClient);
+                this.renderLeadsSection(window.reportData, canViewClient);
+            }
+
+            window.addEventListener('beforeprint', () => this.redrawVisibleCharts(true));
+        },
+
+        loadThemeTokens: function () {
+            const styles = window.getComputedStyle(document.documentElement);
+            const fallback = ['#1a56db', '#0e9f6e', '#d97706', '#7c3aed', '#0284c7', '#e02424', '#047481', '#64748b'];
+            this.chartColors = fallback.map((fb, i) =>
+                styles.getPropertyValue('--erp-chart-' + (i + 1)).trim() || fb
+            );
+        },
+
+        getChartColor: function (index) {
+            return this.chartColors[(index || 0) % this.chartColors.length];
+        },
+
+        // Load Google Charts exactly once with corechart, bar, and line packages
+        initGoogleCharts: function () {
+            if (typeof google === 'undefined' || !google.charts) {
+                console.error('[ReportManager] Google Charts loader not available');
+                return;
+            }
+            google.charts.load('current', {
+                packages: ['corechart', 'bar', 'line'],
+                language: document.documentElement.lang || 'en'
+            });
+            google.charts.setOnLoadCallback(() => {
+                this.isChartsLoaded = true;
+                this.redrawVisibleCharts(false);
+            });
+        },
+
+        // Shared IntersectionObserver for scrolling/entering viewport
+        setupObserver: function () {
+            if (!('IntersectionObserver' in window)) return;
+            this.observer = new IntersectionObserver((entries) => {
+                entries.forEach((entry) => {
+                    if (entry.isIntersecting) {
+                        this.drawChart(entry.target.id, false);
+                    }
+                });
+            }, { threshold: 0.01 });
+        },
+
+        // Visibility triggers for Bootstrap tabs and Alpine tabs / view toggles
+        setupVisibilityTriggers: function () {
+            const redraw = () => requestAnimationFrame(() => this.redrawVisibleCharts(false));
+            document.addEventListener('shown.bs.tab', (e) => {
+                const targetId = e.target && e.target.id;
+                if (targetId === 'sales-tab' && this.salesStale && window.htmx) {
+                    this.salesStale = false;
+                    window.htmx.trigger(document.body, 'reports:loadSales');
+                } else if (targetId === 'proforma-tab' && this.proformaStale && window.htmx) {
+                    this.proformaStale = false;
+                    window.htmx.trigger(document.body, 'reports:reloadProforma');
+                }
+                redraw();
+            });
+            window.addEventListener('reports:redraw', redraw);
+        },
+
+        // Register chart callback and track element + drawnWidth
+        registerChart: function (containerId, drawFn) {
+            const container = document.getElementById(containerId);
+            if (!container) return;
+
+            const previous = this.chartRegistry.get(containerId);
+            if (previous && previous.element !== container && this.observer) {
+                this.observer.unobserve(previous.element);
+            }
+
+            // New or swapped element: reset drawnWidth to 0
+            this.chartRegistry.set(containerId, {
+                drawFn: drawFn,
+                element: container,
+                drawnWidth: 0
+            });
+
+            if (this.observer) {
+                this.observer.observe(container);
+            }
+
+            this.drawChart(containerId, false);
+        },
+
+        isElementVisible: function (el) {
+            return !!(el && el.isConnected && el.offsetWidth > 0);
+        },
+
+        // Draw chart only when connected, visible, and width changed (or forced)
+        drawChart: function (containerId, force) {
+            if (!this.isChartsLoaded) return;
+            const item = this.chartRegistry.get(containerId);
+            if (!item) return;
+
+            // Element was replaced by HTMX: drop stale entry
+            if (!item.element || !item.element.isConnected) {
+                if (this.observer && item.element) {
+                    this.observer.unobserve(item.element);
+                }
+                this.chartRegistry.delete(containerId);
+                return;
+            }
+
+            if (!this.isElementVisible(item.element)) {
+                return; // wait for visibility event
+            }
+
+            const width = item.element.offsetWidth;
+            if (!force && item.drawnWidth === width) {
+                return; // already drawn at this exact size
+            }
+            item.drawnWidth = width;
+
+            try {
+                console.debug('[ReportManager] draw ' + containerId + ' w=' + width);
+                item.drawFn();
+            } catch (e) {
+                console.error('[ReportManager] Draw failed for ' + containerId + ':', e);
+            }
+        },
+
+        redrawVisibleCharts: function (force) {
+            Array.from(this.chartRegistry.keys()).forEach((id) => this.drawChart(id, !!force));
+        },
+
+        setupWindowResize: function () {
+            let timer = null;
+            window.addEventListener('resize', () => {
+                clearTimeout(timer);
+                timer = setTimeout(() => this.redrawVisibleCharts(false), 200);
+            });
+        },
+
+        // HTMX settles swaps, disables interactive triggers in-flight (never form inputs), and handles errors
+        setupHtmxHooks: function () {
+            const setFilterLoading = (loading) => {
+                const form = document.getElementById('reportsFilterForm');
+                if (!form) return;
+                form.classList.toggle('reports-filter--loading', loading);
+                form.setAttribute('aria-busy', loading ? 'true' : 'false');
+                ['reportsPresetSelect', 'reportsFilterReset', 'reportsRefreshBtn'].forEach((id) => {
+                    const el = document.getElementById(id);
+                    if (el) el.disabled = loading;
+                });
+            };
+
+            document.body.addEventListener('htmx:beforeRequest', (e) => {
+                const elt = e.detail && e.detail.elt;
+                if (!elt) return;
+                if (elt.id === 'reportsFilterForm' || elt.id === 'proforma-tab' || elt.id === 'sales-tab') {
+                    this.inFlightCount++;
+                    setFilterLoading(true);
+                }
+            });
+
+            document.body.addEventListener('htmx:afterRequest', (e) => {
+                const elt = e.detail && e.detail.elt;
+                if (!elt) return;
+                if (elt.id === 'reportsFilterForm' || elt.id === 'proforma-tab' || elt.id === 'sales-tab') {
+                    this.inFlightCount = Math.max(0, this.inFlightCount - 1);
+                    if (this.inFlightCount === 0) {
+                        setFilterLoading(false);
+                    }
+                }
+            });
+
+            document.body.addEventListener('htmx:afterSettle', () => {
+                this.verifyFragmentRanges();
+                this.redrawVisibleCharts(false);
+            });
+
+            document.body.addEventListener('htmx:responseError', (e) => {
+                const target = e.detail && e.detail.target;
+                const elt = e.detail && e.detail.elt;
+                if (!target) return;
+                if (!['leadsReportSection', 'proforma', 'sales'].includes(target.id)) return;
+
+                const i18n = window.reportI18n || {};
+                const esc = (s) => $('<div>').text(s == null ? '' : s).html();
+                target.innerHTML =
+                    '<div class="erp-empty-state" role="alert">' +
+                    '<div class="erp-empty-state__title">' + esc(i18n.requestFailed || 'Could not refresh report data. Please try again.') + '</div>' +
+                    '<div class="mt-3"><button type="button" class="btn btn-sm btn-outline-secondary reports-retry-btn">' +
+                    esc(i18n.retry || 'Retry') + '</button></div></div>';
+
+                const retryBtn = target.querySelector('.reports-retry-btn');
+                if (retryBtn && elt && window.htmx) {
+                    retryBtn.addEventListener('click', () => {
+                        if (elt.id === 'reportsFilterForm') {
+                            window.htmx.trigger(elt, 'reports:applyFilter');
+                        } else if (elt.id === 'proforma-tab') {
+                            window.htmx.trigger(document.body, 'reports:reloadProforma');
+                        } else if (elt.id === 'sales-tab') {
+                            window.htmx.trigger(document.body, 'reports:loadSales');
+                        }
+                    });
+                }
+            });
+        },
+
+        // =====================================================================
+        // Filter Bar: Flatpickr Range + Presets + Tom Select
+        // =====================================================================
+
+        initFilterBar: function () {
+            const form = document.getElementById('reportsFilterForm');
+            const dateInput = document.getElementById('reportsDateRangeInput');
+            const dateFromEl = document.getElementById('reportsDateFrom');
+            const dateToEl = document.getElementById('reportsDateTo');
+            const presetEl = document.getElementById('reportsPresetSelect');
+            const usersEl = document.getElementById('reportsUsersSelect');
+            const resetBtn = document.getElementById('reportsFilterReset');
+            const refreshBtn = document.getElementById('reportsRefreshBtn');
+
+            if (!form || !dateInput || !dateFromEl || !dateToEl) return;
+
+            const i18n = window.reportI18n || {};
+            const docLang = (document.documentElement.lang || 'en').split('-')[0].toLowerCase();
+
+            // Sync initial preset dropdown
+            if (presetEl) {
+                presetEl.value = detectPreset(dateFromEl.value, dateToEl.value);
+            }
+
+            // Destroy prior Flatpickr instance if any
+            if (dateInput._flatpickr) {
+                dateInput._flatpickr.destroy();
+            }
+
+            if (typeof window.flatpickr === 'function') {
+                const fpLocale = (window.flatpickr.l10ns && window.flatpickr.l10ns[docLang]) ? docLang : 'default';
+                this.flatpickrInstance = window.flatpickr(dateInput, {
+                    mode: 'range',
+                    dateFormat: 'Y-m-d',
+                    altInput: true,
+                    altFormat: 'M j, Y',
+                    maxDate: 'today',
+                    allowInput: false,
+                    conjunction: i18n.dateRangeConjunction || ' to ',
+                    locale: fpLocale,
+                    defaultDate: [dateFromEl.value, dateToEl.value],
+                    onClose: (selectedDates) => {
+                        if (selectedDates.length === 2) {
+                            const newFrom = formatYmd(selectedDates[0]);
+                            const newTo = formatYmd(selectedDates[1]);
+                            if (newFrom !== dateFromEl.value || newTo !== dateToEl.value) {
+                                dateFromEl.value = newFrom;
+                                dateToEl.value = newTo;
+                                if (presetEl) {
+                                    presetEl.value = detectPreset(newFrom, newTo);
+                                }
+                                this.applyFilter();
+                            }
+                        }
+                    }
+                });
+            }
+
+            if (presetEl) {
+                presetEl.addEventListener('change', () => {
+                    const range = getPresetRange(presetEl.value);
+                    if (!range) return;
+                    dateFromEl.value = range.from;
+                    dateToEl.value = range.to;
+                    if (this.flatpickrInstance) {
+                        this.flatpickrInstance.setDate([range.from, range.to], false);
+                    }
+                    this.applyFilter();
+                });
+            }
+
+            // Initialize Tom Select for Sales Engineers (destroy prior if any)
+            if (usersEl) {
+                if (usersEl.tomselect) {
+                    usersEl.tomselect.destroy();
+                }
+                let userTimer = null;
+                const triggerUsersChange = () => {
+                    clearTimeout(userTimer);
+                    userTimer = setTimeout(() => this.applyFilter(), 300);
+                };
+
+                if (typeof window.TomSelect === 'function') {
+                    this.tomSelectInstance = new window.TomSelect(usersEl, {
+                        plugins: ['remove_button'],
+                        dropdownParent: 'body',
+                        placeholder: i18n.allSalesEngineers || 'All sales engineers',
+                        maxOptions: null,
+                        onChange: triggerUsersChange
+                    });
+                } else {
+                    usersEl.addEventListener('change', triggerUsersChange);
+                }
+            }
+
+            if (resetBtn) {
+                resetBtn.addEventListener('click', () => {
+                    const def = getPresetRange('last_90');
+                    dateFromEl.value = def.from;
+                    dateToEl.value = def.to;
+                    if (presetEl) presetEl.value = 'last_90';
+                    if (this.flatpickrInstance) {
+                        this.flatpickrInstance.setDate([def.from, def.to], false);
+                    }
+                    if (this.tomSelectInstance) {
+                        this.tomSelectInstance.clear(true);
+                    } else if (usersEl) {
+                        Array.from(usersEl.options).forEach((o) => { o.selected = false; });
+                    }
+                    this.applyFilter();
+                });
+            }
+
+            if (refreshBtn) {
+                refreshBtn.addEventListener('click', () => this.applyFilter());
+            }
+        },
+
+        applyFilter: function () {
+            const form = document.getElementById('reportsFilterForm');
+            if (!form || !window.htmx) return;
+
+            window.htmx.trigger(form, 'reports:applyFilter');
+
+            const proformaTab = document.getElementById('proforma-tab');
+            const salesTab = document.getElementById('sales-tab');
+
+            if (proformaTab && proformaTab.classList.contains('active')) {
+                this.proformaStale = false;
+                window.htmx.trigger(document.body, 'reports:reloadProforma');
+            } else {
+                this.proformaStale = true;
+            }
+
+            if (salesTab && salesTab.classList.contains('active')) {
+                this.salesStale = false;
+                window.htmx.trigger(document.body, 'reports:loadSales');
+            } else {
+                this.salesStale = true;
+            }
+        },
+
+        /**
+         * Registers all Section 2 charts and initializes Section 3 DataTable.
+         */
+        renderLeadsSection: function (data, canViewClient) {
+            if (!data) return;
+            const i18n = window.reportI18n || {};
+            const customersLabel = i18n.customers || 'Customers';
+            const interestsLabel = i18n.interests || 'Interests';
+
+            this.renderHorizontalBar('chart_leads_by_region_overview', data.clientsByRegion, 'region_name', 'client_count', customersLabel, 0);
+            this.renderHorizontalBar('chart_leads_by_agent_overview', data.clientsBySalesAgent, 'agent_full_name', 'client_count', customersLabel, 1);
+            this.renderHorizontalBar('chart_top_tractors_overview', data.topTractors, 'item_name', 'count_interest', interestsLabel, 2);
+            this.renderHorizontalBar('chart_top_implements_overview', data.topImplements, 'item_name', 'count_interest', interestsLabel, 3);
+            this.renderStackedColumnChart('chart_agent_followups_overview', data.agentFollowUps);
+
+            this.renderHorizontalBar('chart_leads_by_region_bar_tab', data.clientsByRegion, 'region_name', 'client_count', customersLabel, 0);
+            this.renderDonutChart('chart_leads_by_region_donut_tab', data.clientsByRegion, 'region_name', 'client_count', 7);
+            this.renderHorizontalBar('chart_leads_by_agent_bar_tab', data.clientsBySalesAgent, 'agent_full_name', 'client_count', customersLabel, 1);
+            this.renderDonutChart('chart_leads_by_agent_donut_tab', data.clientsBySalesAgent, 'agent_full_name', 'client_count', 7);
+            this.renderHorizontalBar('chart_top_tractors_tab', data.topTractors, 'item_name', 'count_interest', interestsLabel, 2);
+            this.renderHorizontalBar('chart_top_implements_tab', data.topImplements, 'item_name', 'count_interest', interestsLabel, 3);
+
+            this.initCustomerInterestsTable('#customerInterestsDatatable', data.customerInterests, !!canViewClient);
+        },
+
+        verifyFragmentRanges: function () {
+            const fromEl = document.getElementById('reportsDateFrom');
+            const toEl = document.getElementById('reportsDateTo');
+            if (!fromEl || !toEl) return;
+
+            const expectedFrom = fromEl.value;
+            const expectedTo = toEl.value;
+
+            ['proforma', 'sales', 'leadsReportSection'].forEach((paneId) => {
+                const pane = document.getElementById(paneId);
+                if (!pane) return;
+                const marker = pane.querySelector('[data-date-from][data-date-to]');
+                if (!marker) return;
+
+                const actualFrom = marker.getAttribute('data-date-from');
+                const actualTo = marker.getAttribute('data-date-to');
+                if (actualFrom !== expectedFrom || actualTo !== expectedTo) {
+                    console.warn('[ReportManager] Filter range mismatch in #' + paneId, {
+                        expected: { from: expectedFrom, to: expectedTo },
+                        actual: { from: actualFrom, to: actualTo }
+                    });
+                }
+            });
+        },
+
+        chartHeight: function (container) {
+            return (container && container.clientHeight > 50) ? container.clientHeight : DEFAULT_HEIGHT;
+        },
+
+        chartWidth: function (container) {
+            return (container && container.offsetWidth > 0) ? container.offsetWidth : 400;
+        },
+
+        // =====================================================================
+        // Renderers: Material with Classic Fallback
+        // =====================================================================
+
+        renderHorizontalBar: function (containerId, rawData, labelKey, valueKey, seriesLabel, colorIndex) {
+            this.registerChart(containerId, () => {
+                const container = document.getElementById(containerId);
+                if (!container) return;
+                if (!rawData || !rawData.length) return this.showEmptyState(containerId);
+
+                const sorted = [...rawData].sort((a, b) =>
+                    (parseFloat(b[valueKey]) || 0) - (parseFloat(a[valueKey]) || 0));
+
+                const dt = new google.visualization.DataTable();
+                dt.addColumn('string', 'Category');
+                dt.addColumn('number', seriesLabel || 'Count');
+                sorted.forEach((it) => dt.addRow([(it[labelKey] || '').toString(), parseFloat(it[valueKey]) || 0]));
+
+                const h = this.chartHeight(container);
+                const w = this.chartWidth(container);
+                const primaryColor = this.getChartColor(colorIndex);
+
+                try {
+                    if (google.charts && google.charts.Bar) {
+                        const materialOptions = {
+                            bars: 'horizontal',
+                            height: h,
+                            width: w,
+                            legend: { position: 'none' },
+                            colors: [primaryColor],
+                            bar: { groupWidth: '70%' },
+                            axes: {
+                                x: { 0: { side: 'bottom', label: '' } }
+                            }
+                        };
+                        const chart = new google.charts.Bar(container);
+                        chart.draw(dt, google.charts.Bar.convertOptions(materialOptions));
+                        return;
+                    }
+                    throw new Error('google.charts.Bar is not available');
+                } catch (e) {
+                    console.error('[ReportManager] Material Bar failed for ' + containerId + ', falling back to Classic:', e);
+                    try {
+                        new google.visualization.BarChart(container).draw(dt, {
+                            height: h,
+                            width: w,
+                            legend: { position: 'none' },
+                            colors: [primaryColor],
+                            chartArea: { left: 140, top: 10, width: '70%', height: '80%' },
+                            hAxis: { minValue: 0, textStyle: { fontSize: 11 }, gridlines: { color: '#f1f5f9' } },
+                            vAxis: { textStyle: { fontSize: 12 } },
+                            animation: { startup: false }
+                        });
+                    } catch (classicErr) {
+                        console.error('[ReportManager] Classic BarChart fallback also failed for ' + containerId + ':', classicErr);
+                    }
+                }
+            });
+        },
+
+        renderDonutChart: function (containerId, rawData, labelKey, valueKey, topN) {
+            topN = topN || 7;
+            this.registerChart(containerId, () => {
+                const container = document.getElementById(containerId);
+                if (!container) return;
+                if (!rawData || !rawData.length) return this.showEmptyState(containerId);
+
+                const sorted = [...rawData].sort((a, b) =>
+                    (parseFloat(b[valueKey]) || 0) - (parseFloat(a[valueKey]) || 0));
+
+                const dt = new google.visualization.DataTable();
+                dt.addColumn('string', 'Category');
+                dt.addColumn('number', 'Count');
+
+                let otherSum = 0;
+                sorted.forEach((it, i) => {
+                    const v = parseFloat(it[valueKey]) || 0;
+                    if (i < topN) dt.addRow([(it[labelKey] || '').toString(), v]);
+                    else otherSum += v;
+                });
+                if (otherSum > 0) {
+                    dt.addRow([(window.reportI18n && window.reportI18n.other) || 'Other', otherSum]);
+                }
+
+                new google.visualization.PieChart(container).draw(dt, {
+                    height: this.chartHeight(container),
+                    pieHole: 0.48,
+                    chartArea: { width: '90%', height: '85%' },
+                    colors: this.chartColors,
+                    legend: { position: 'bottom', textStyle: { fontSize: 11 } },
+                    pieSliceTextStyle: { fontSize: 11 }
+                });
+            });
+        },
+
+        renderStackedColumnChart: function (containerId, rawData) {
+            this.registerChart(containerId, () => {
+                const container = document.getElementById(containerId);
+                if (!container) return;
+                if (!rawData || !rawData.length) return this.showEmptyState(containerId);
+
+                const excluded = new Set(['status_year', 'status_month', 'count_status']);
+                const agentKeys = Object.keys(rawData[0]).filter((k) => !excluded.has(k));
+                if (!agentKeys.length) return this.showEmptyState(containerId);
+
+                const dt = new google.visualization.DataTable();
+                dt.addColumn('string', 'Period');
+                agentKeys.forEach((key) => {
+                    const name = key === 'others'
+                        ? ((window.reportI18n && window.reportI18n.other) || 'Others')
+                        : key.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase().replace(/\b\w/g, (s) => s.toUpperCase());
+                    dt.addColumn('number', name);
+                });
+
+                const months = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+                rawData.forEach((row) => {
+                    const m = parseInt(row.status_month, 10) || 1;
+                    const r = [(months[m] || m) + ' ' + (row.status_year || '')];
+                    agentKeys.forEach((k) => r.push(parseFloat(row[k]) || 0));
+                    dt.addRow(r);
+                });
+
+                const h = this.chartHeight(container);
+                const w = this.chartWidth(container);
+
+                try {
+                    if (google.charts && google.charts.Bar) {
+                        const materialOptions = {
+                            isStacked: true,
+                            bars: 'vertical',
+                            height: h,
+                            width: w,
+                            legend: { position: 'top', maxLines: 2 },
+                            colors: this.chartColors
+                        };
+                        const chart = new google.charts.Bar(container);
+                        chart.draw(dt, google.charts.Bar.convertOptions(materialOptions));
+                        return;
+                    }
+                    throw new Error('google.charts.Bar is not available');
+                } catch (e) {
+                    console.error('[ReportManager] Material Stacked Bar failed for ' + containerId + ', falling back to Classic:', e);
+                    try {
+                        new google.visualization.ColumnChart(container).draw(dt, {
+                            height: h,
+                            width: w,
+                            isStacked: true,
+                            colors: this.chartColors,
+                            chartArea: { width: '85%', height: '70%' },
+                            legend: { position: 'top', maxLines: 2, textStyle: { fontSize: 11 } },
+                            hAxis: { textStyle: { fontSize: 11 } },
+                            vAxis: { minValue: 0, textStyle: { fontSize: 11 }, gridlines: { color: '#f1f5f9' } },
+                            animation: { startup: false }
+                        });
+                    } catch (classicErr) {
+                        console.error('[ReportManager] Classic ColumnChart fallback also failed for ' + containerId + ':', classicErr);
+                    }
+                }
+            });
+        },
+
+        renderLineTrendChart: function (containerId, rawDataJson, title, subtitle) {
+            this.registerChart(containerId, () => {
+                const container = document.getElementById(containerId);
+                if (!container || !rawDataJson) return;
+
+                let arr;
+                try {
+                    arr = typeof rawDataJson === 'string' ? JSON.parse(rawDataJson) : rawDataJson;
+                } catch (e) {
+                    console.error('[ReportManager] Invalid JSON for trend chart:', e);
+                    return;
+                }
+
+                if (!Array.isArray(arr) || arr.length <= 1) {
+                    return this.showEmptyState(containerId);
+                }
+
+                const header = arr[0];
+                const dt = new google.visualization.DataTable();
+                const isDate = /^\d{4}-\d{2}-\d{2}/.test(String(arr[1][0]));
+                dt.addColumn(isDate ? 'date' : 'string', header[0]);
+                dt.addColumn('number', header[1]);
+
+                for (let i = 1; i < arr.length; i++) {
+                    let x = arr[i][0];
+                    if (isDate) {
+                        const p = String(x).substring(0, 10).split('-');
+                        x = new Date(+p[0], +p[1] - 1, +p[2]);
+                    }
+                    dt.addRow([x, parseFloat(arr[i][1]) || 0]);
+                }
+
+                const h = this.chartHeight(container);
+                const w = this.chartWidth(container);
+                const primaryColor = this.getChartColor(0);
+
+                try {
+                    if (google.charts && google.charts.Line) {
+                        const materialOptions = {
+                            height: h,
+                            width: w,
+                            legend: { position: 'none' },
+                            colors: [primaryColor],
+                            vAxis: { format: 'short' }
+                        };
+                        const chart = new google.charts.Line(container);
+                        chart.draw(dt, google.charts.Line.convertOptions(materialOptions));
+                        return;
+                    }
+                    throw new Error('google.charts.Line is not available');
+                } catch (e) {
+                    console.error('[ReportManager] Material Line failed for ' + containerId + ', falling back to Classic:', e);
+                    try {
+                        new google.visualization.LineChart(container).draw(dt, {
+                            height: h,
+                            width: w,
+                            legend: { position: 'none' },
+                            colors: [primaryColor],
+                            lineWidth: 2,
+                            pointSize: 3,
+                            chartArea: { left: 70, top: 20, width: '88%', height: '70%' },
+                            hAxis: { textStyle: { fontSize: 11 }, format: 'yyyy-MM-dd' },
+                            vAxis: { minValue: 0, format: 'short', textStyle: { fontSize: 11 }, gridlines: { color: '#f1f5f9' } },
+                            animation: { startup: false }
+                        });
+                    } catch (classicErr) {
+                        console.error('[ReportManager] Classic LineChart fallback also failed for ' + containerId + ':', classicErr);
+                    }
+                }
+            });
+        },
+
+        showEmptyState: function (containerId) {
+            const container = document.getElementById(containerId);
+            if (!container) return;
+            const i18n = window.reportI18n || {};
+            const esc = (s) => $('<div>').text(s == null ? '' : s).html();
+            container.innerHTML =
+                '<div class="erp-empty-state">' +
+                '<div class="erp-empty-state__title">' + esc(i18n.noData || 'No data available') + '</div>' +
+                '<div class="erp-empty-state__message">' + esc(i18n.noDataDescription || 'There are no records for this period.') + '</div>' +
+                '</div>';
+        },
+
+        // =====================================================================
+        // DataTables 2 with safe destroy before re-init & strict escaping
+        // =====================================================================
+
+        initCustomerInterestsTable: function (tableSelector, customerData, canViewClient) {
+            const tableEl = document.querySelector(tableSelector);
+            if (!tableEl || typeof DataTable === 'undefined') return;
+
+            if (this.dataTableInstance) {
+                try {
+                    this.dataTableInstance.destroy();
+                } catch (e) {
+                    // ignore if already removed from DOM
+                }
+                this.dataTableInstance = null;
+            }
+
+            const i18n = window.reportI18n || {};
+            const esc = (s) => $('<div>').text(s == null ? '' : s).html();
+
+            this.dataTableInstance = new DataTable(tableSelector, {
+                data: customerData || [],
+                responsive: true,
+                autoWidth: false,
+                pageLength: 10,
+                lengthMenu: [10, 25, 50, 100],
+                order: [[0, 'asc']],
+                layout: {
+                    topStart: { search: { placeholder: i18n.searchCustomerPlaceholder || 'Search...' } },
+                    topEnd: 'pageLength',
+                    bottomStart: 'info',
+                    bottomEnd: 'paging'
+                },
+                language: {
+                    search: '',
+                    info: i18n.info || 'Showing _START_ to _END_ of _TOTAL_ entries',
+                    infoEmpty: i18n.infoEmpty || 'No entries available',
+                    emptyTable: i18n.emptyTable || 'No customer interest records found'
+                },
+                columns: [
+                    {
+                        data: 'client_name',
+                        title: i18n.clientName || 'Customer / Contact',
+                        render: function (data, type, row) {
+                            if (type !== 'display') return data || '';
+                            if (canViewClient && row.view_url) {
+                                return '<a href="' + esc(row.view_url) + '" class="text-decoration-none">' + esc(data) + '</a>';
+                            }
+                            return esc(data);
+                        }
+                    },
+                    {
+                        data: 'phone',
+                        title: i18n.phone || 'Phone',
+                        render: function (data, type) {
+                            if (type !== 'display' || !data) return data || '—';
+                            const clean = String(data).replace(/[^\d+]/g, '');
+                            return '<a href="tel:' + clean + '" class="text-decoration-none">' + esc(data) + '</a>';
+                        }
+                    },
+                    {
+                        data: 'item_title',
+                        title: i18n.itemTitle || 'Item Interest',
+                        render: function (data) { return esc(data || '—'); }
+                    },
+                    {
+                        data: 'quantity',
+                        title: i18n.quantity || 'Qty',
+                        className: 'text-end erp-tabular-nums',
+                        render: function (data) { return data || 0; }
+                    },
+                    {
+                        data: 'interest_level',
+                        title: i18n.interestLevel || 'Interest Level',
+                        render: function (data, type, row) {
+                            const level = (data || '').toString().toLowerCase();
+                            const name = row.interest_level_name || level;
+                            let mod = 'low';
+                            if (level === 'high' || level === '3') mod = 'high';
+                            else if (level === 'medium' || level === '2') mod = 'medium';
+                            return '<span class="erp-badge-level erp-badge-level--' + mod + '">' + esc(name) + '</span>';
+                        }
+                    },
+                    {
+                        data: 'region_short_title',
+                        title: i18n.region || 'Region',
+                        render: function (data) {
+                            return '<span class="text-body-secondary small">' + esc(data || '—') + '</span>';
+                        }
+                    },
+                    {
+                        data: 'view_url',
+                        title: i18n.action || 'Action',
+                        orderable: false,
+                        searchable: false,
+                        className: 'text-center',
+                        render: function (data) {
+                            if (!canViewClient || !data) return '—';
+                            return '<a href="' + esc(data) + '" class="btn btn-sm btn-outline-secondary py-0 px-2" title="' +
+                                esc(i18n.view || 'View') + '"><i class="fas fa-eye fa-xs"></i></a>';
+                        }
+                    }
+                ]
+            });
+        }
+    };
+
+    $(document).ready(function () {
+        window.ReportManager.init();
+    });
+
+})(window, document, window.jQuery);

@@ -1,296 +1,324 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Modules\Reports\Controllers;
 
-
-use CodeIgniter\Controller;
-use CodeIgniter\HTTP\CLIRequest;
-use CodeIgniter\HTTP\IncomingRequest;
+use App\Modules\Reports\Config\ReportConstants;
+use App\Modules\Reports\Services\ReportService;
+use App\Modules\Reports\ValueObjects\ReportFilter;
+use Bonfire\Core\AdminController;
 use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
 use Psr\Log\LoggerInterface;
+use Throwable;
 
-use Bonfire\Core\AdminController;
-use CodeIgniter\I18n\Time;
-use App\Modules\Reports\Models\ReportModel;
-use App\Modules\Clients\Models\ClientInterestModel;
-use App\Modules\FinancialDocuments\Models\FinancialDocumentModel;
-
+/**
+ * Reports controller providing executive dashboards, financial summaries,
+ * and client interest breakdowns.
+ */
 class ReportsController extends AdminController
 {
-    protected $reportModel;
-    protected $theme = 'Admin';
+    protected $theme      = 'Admin';
     protected $viewPrefix = 'App\Modules\Reports\Views\\';
-    protected $modelPrefix = 'App\Modules\Reports\Models\\';
 
+    public function __construct(
+        protected ?ReportService $reportService = null,
+    ) {
+    }
+
+    /**
+     * Initializes controller and lazy-loads dependencies.
+     */
     public function initController(
         RequestInterface $request,
         ResponseInterface $response,
         LoggerInterface $logger,
-    ) {
+    ): void {
         parent::initController($request, $response, $logger);
-        /** user code below */
-        $this->adminLink = site_url(ADMIN_AREA . '/reports/');
-    }
 
-    public function list()
-    {
-        if (!auth()->user()->can('reports.list')) {
-            return redirect()
-                ->to(ADMIN_AREA)
-                ->with('error', lang('Bonfire.notAuthorized'));
-        }
-
-       
-
-
-
-        $reportModel = new ReportModel();
-        $clientInterestModel = new ClientInterestModel();
-        $financialDocumentModel = new FinancialDocumentModel();
-
-        $clientsByRegion = $reportModel->getClientsByRegion();
-        $clientsBySalesAgent = $reportModel->getClientsBySalesAgent();
-        $topItemsInterestByTractors = $reportModel->getTopItemsByInterest(
-            'tractors',
-        );
-        $topItemsInterestByImplements = $reportModel->getTopItemsByInterest(
-            'implements',
-        );
-        $topItemsInterestBySpareparts = $reportModel->getTopItemsByInterest(
-            'spareparts',
-        );
-        $statusFollowUpVsSalesAgentStackedColumnChart = $reportModel->getStatusFollowUpVsSalesAgentStackedColumnChart();
-
-        $customerInterests = $clientInterestModel->getCustomerLeadItemInterests();
-
-        $todaySum = $financialDocumentModel->sumFinancialDocumentToday('quote');
-
-        $past7DaysSum = $financialDocumentModel->sumFinancialDocumentPast7Days(
-            'quote',
-        );
-
-        $past30DaysSum = $financialDocumentModel->sumFinancialDocumentPast30Days(
-            'quote',
-        );
-
-        $past90DaysSum = $financialDocumentModel->sumFinancialDocumentPast90Days(
-            'quote',
-        );
-
-        $view = $this->request->is('post')
-            ? $this->viewPrefix . '_table'
-            : $this->viewPrefix . 'snapshot';
-
-        return $this->render($view, [
-            'clientsByRegion' => $clientsByRegion,
-            'clientsBySalesAgent' => $clientsBySalesAgent,
-            'topItemsInterestByTractors' => $topItemsInterestByTractors,
-            'topItemsInterestByImplements' => $topItemsInterestByImplements,
-            'topItemsInterestBySpareparts' => $topItemsInterestBySpareparts,
-            'statusFollowUpVsSalesAgentStackedColumnChart' => $statusFollowUpVsSalesAgentStackedColumnChart,
-            'customerInterests' => $customerInterests,
-            'todaySum' => $todaySum,
-            'past7DaysSum' => $past7DaysSum,
-            'past30DaysSum' => $past30DaysSum,
-            'past90DaysSum' => $past90DaysSum,
-            'adminLink' => $this->adminLink,
-        ]);
-    }
-
-    // Reports snapshot
-    public function snapshot()
-    {
-        if (!auth()->user()->can('reports.list')) {
-            return redirect()
-                ->to(ADMIN_AREA)
-                ->with('error', lang('Bonfire.notAuthorized'));
-        }
-
-        $reportModel = new ReportModel();
-        $clientInterestModel = new ClientInterestModel();
-        $financialDocumentModel = new FinancialDocumentModel();
-
-        $clientsByRegion = $reportModel->getClientsByRegion();
-        $clientsBySalesAgent = $reportModel->getClientsBySalesAgent();
-        $topItemsInterestByTractors = $reportModel->getTopItemsByInterest(
-            'tractors',
-        );
-        $topItemsInterestByImplements = $reportModel->getTopItemsByInterest(
-            'implements',
-        );
-        $topItemsInterestBySpareparts = $reportModel->getTopItemsByInterest(
-            'spareparts',
-        );
-        $statusFollowUpVsSalesAgentStackedColumnChart = $reportModel->getStatusFollowUpVsSalesAgentStackedColumnChart();
-
-        $customerInterests = $clientInterestModel->getCustomerLeadItemInterests();
-
-        $todaySum = $financialDocumentModel->sumFinancialDocumentToday('quote');
-
-        $past7DaysSum = $financialDocumentModel->sumFinancialDocumentPast7Days(
-            'quote',
-        );
-
-        $past30DaysSum = $financialDocumentModel->sumFinancialDocumentPast30Days(
-            'quote',
-        );
-
-        $past90DaysSum = $financialDocumentModel->sumFinancialDocumentPast90Days(
-            'quote',
-        );
-
-        $view = $this->request->is('post')
-            ? $this->viewPrefix . '_table'
-            : $this->viewPrefix . 'snapshot';
-
-        return $this->render($view, [
-            'clientsByRegion' => $clientsByRegion,
-            'clientsBySalesAgent' => $clientsBySalesAgent,
-            'topItemsInterestByTractors' => $topItemsInterestByTractors,
-            'topItemsInterestByImplements' => $topItemsInterestByImplements,
-            'topItemsInterestBySpareparts' => $topItemsInterestBySpareparts,
-            'statusFollowUpVsSalesAgentStackedColumnChart' => $statusFollowUpVsSalesAgentStackedColumnChart,
-            'customerInterests' => $customerInterests,
-            'todaySum' => $todaySum,
-            'past7DaysSum' => $past7DaysSum,
-            'past30DaysSum' => $past30DaysSum,
-            'past90DaysSum' => $past90DaysSum,
-            'adminLink' => $this->adminLink,
-        ]);
-    }
-
-    // Reports proformaReport
-    public function proformaReport()
-    {
-        if (!auth()->user()->can('reports.list')) {
-            return redirect()
-                ->to(ADMIN_AREA)
-                ->with('error', lang('Bonfire.notAuthorized'));
-        }
-
-        $reportModel = new ReportModel();
-        $clientInterestModel = new ClientInterestModel();
-        $financialDocumentModel = new FinancialDocumentModel();
-
-
-
-        $todaySum = $financialDocumentModel->sumFinancialDocumentToday('quote');
-
-        $past7DaysSum = $financialDocumentModel->sumFinancialDocumentPast7Days(
-            'quote',
-        );
-
-        $past30DaysSum = $financialDocumentModel->sumFinancialDocumentPast30Days(
-            'quote',
-        );
-
-        $past90DaysSum = $financialDocumentModel->sumFinancialDocumentPast90Days(
-            'quote',
-        );
-
-        
-     // Fetch chart data for quotes (last 90 days)      
-     $financialDocumentData = $financialDocumentModel->getChartDataByType(['quote']);
-    $financialDocumentChartData = [['Date', 'Proforma amount']];
-    foreach ($financialDocumentData as $q) {
-        $financialDocumentChartData[] = [$q->date, (float) $q->grand_total_amount];
-    }
-
-
-
-        $view = $this->request->is('post')
-            ? $this->viewPrefix . '_table'
-            : $this->viewPrefix . 'proforma';
-
-        return $this->render($view, [
-            'todaySum' => $todaySum,
-            'past7DaysSum' => $past7DaysSum,
-            'past30DaysSum' => $past30DaysSum,
-            'past90DaysSum' => $past90DaysSum,
-            'financialDocumentLineChartData' => json_encode($financialDocumentChartData),
-            'adminLink' => $this->adminLink,
-        ]);
-    }
-
-    // Reports salesSnapshot
-    public function salesSnapshot()
-    {
-        if (!auth()->user()->can('reports.list')) {
-            return redirect()
-                ->to(ADMIN_AREA)
-                ->with('error', lang('Bonfire.notAuthorized'));
-        }
-
-        $reportModel = new ReportModel();
-        $clientInterestModel = new ClientInterestModel();
-        $financialDocumentModel = new FinancialDocumentModel();
-
-        $todaySum = $financialDocumentModel->sumFinancialDocumentToday(['cash_sales_invoice', 'credit_sales_invoice']);
-
-        $past7DaysSum = $financialDocumentModel->sumFinancialDocumentPast7Days([
-            'cash_sales_invoice',
-            'credit_sales_invoice',
-        ]);
-
-        $past30DaysSum = $financialDocumentModel->sumFinancialDocumentPast30Days(
-            ['cash_sales_invoice', 'credit_sales_invoice'],
-        );
-
-        $past90DaysSum = $financialDocumentModel->sumFinancialDocumentPast90Days(
-            ['cash_sales_invoice', 'credit_sales_invoice'],
-        );
-
-
-         // Fetch chart data for credit and cash sales invoices (last 90 days)      
-     $financialDocumentData = $financialDocumentModel->getChartDataByType(['cash_sales_invoice', 'credit_sales_invoice']);
-    $financialDocumentChartData = [['Date', 'Sales amount']];
-    foreach ($financialDocumentData as $q) {
-        $financialDocumentChartData[] = [$q->date, (float) $q->grand_total_amount];
-    }
-
-        $view = $this->request->is('post')
-            ? $this->viewPrefix . '_table'
-            : $this->viewPrefix . 'sales';
-
-        return $this->render($view, [
-            'todaySum' => $todaySum,
-            'past7DaysSum' => $past7DaysSum,
-            'past30DaysSum' => $past30DaysSum,
-            'past90DaysSum' => $past90DaysSum,
-            'financialDocumentLineChartData' => json_encode($financialDocumentChartData),
-            'adminLink' => $this->adminLink,
-        ]);
-    }
-
-    public function widget()
-    {
-        $reportModel = new ReportModel();
-        $data['reports'] = $reportModel->getSummaryData(); // Fetch summary data
-        return view('Reports/widget', $data);
+        $this->reportService ??= new ReportService();
     }
 
     /**
-     * Show the clients grouped by region.
-     *
-     * @return \CodeIgniter\HTTP\Response
+     * Delegates to snapshot report to preserve both GET and POST routes.
      */
-    public function clientsByRegion()
+    public function list(): ResponseInterface|string
     {
-        $data['clientsByRegion'] = $this->reportModel->getClientsByRegion();
-        return view('Reports/clients_by_region', $data);
+        return $this->snapshot();
     }
 
     /**
-     * Show detailed client data with region info.
-     *
-     * @return \CodeIgniter\HTTP\Response
+     * Displays main report snapshot containing regional, agent, item, and quote summaries.
      */
-    public function detailedClientsByRegion()
+    public function snapshot(): ResponseInterface|string
     {
-        $data[
-            'detailedClientsByRegion'
-        ] = $this->reportModel->getDetailedClientsByRegion();
-        return view('Reports/detailed_clients_by_region', $data);
+        if ($redirect = $this->authorize()) {
+            return $redirect;
+        }
+
+        try {
+            [$filter, $canViewAll, $currentUserId] = $this->resolveFilterScope();
+            $data = $this->reportService->getSnapshotData($filter, $canViewAll, $currentUserId, $this->isNoCache());
+
+            return $this->renderView(ReportConstants::VIEW_SNAPSHOT, $data);
+        } catch (Throwable $e) {
+            log_message('error', '[ReportsController::snapshot] Failed to load snapshot: {message}', [
+                'message'   => $e->getMessage(),
+                'exception' => $e,
+            ]);
+
+            return redirect()
+                ->to(ADMIN_AREA)
+                ->with('error', lang('Reports.loadFailed'));
+        }
+    }
+
+    /**
+     * HTMX fragment endpoint for filtered Customer Leads & Pipeline + DataTable.
+     */
+    public function leadsSnapshot(): ResponseInterface|string
+    {
+        if ($redirect = $this->authorize()) {
+            return $redirect;
+        }
+
+        try {
+            [$filter, $canViewAll, $currentUserId] = $this->resolveFilterScope();
+            $data           = $this->reportService->getLeadsData($filter, $canViewAll, $currentUserId, $this->isNoCache());
+            $salesEngineers = $this->reportService->getSalesEngineers();
+
+            $data['filterSummaryLabel'] = $this->reportService->buildFilterSummaryLabel(
+                $filter,
+                $salesEngineers,
+                $canViewAll,
+                $currentUserId
+            );
+            $data['isHtmxOob'] = true;
+
+            $pushUrl = site_url(ADMIN_AREA . '/reports/snapshot') . '?' . $filter->queryString();
+            $this->response->setHeader('HX-Push-Url', $pushUrl);
+
+            return $this->render($this->viewPrefix . ReportConstants::VIEW_LEADS, $data);
+        } catch (Throwable $e) {
+            log_message('error', '[ReportsController::leadsSnapshot] Failed to load leads fragment: {message}', [
+                'message'   => $e->getMessage(),
+                'exception' => $e,
+            ]);
+
+            return $this->response
+                ->setStatusCode(500)
+                ->setBody('<div class="alert alert-danger mb-0">' . esc(lang('Reports.loadFailed')) . '</div>');
+        }
+    }
+
+    /**
+     * Displays proforma quote summary metrics and trend chart.
+     */
+    public function proformaReport(): ResponseInterface|string
+    {
+        if ($redirect = $this->authorize()) {
+            return $redirect;
+        }
+
+        try {
+            [$filter, $canViewAll, $currentUserId] = $this->resolveFilterScope();
+            $data = $this->reportService->getProformaData($filter, $canViewAll, $currentUserId, $this->isNoCache());
+
+            return $this->renderView(ReportConstants::VIEW_PROFORMA, $data);
+        } catch (Throwable $e) {
+            log_message('error', '[ReportsController::proformaReport] Failed to load proforma report: {message}', [
+                'message'   => $e->getMessage(),
+                'exception' => $e,
+            ]);
+
+            return $this->response
+                ->setStatusCode(500)
+                ->setBody('<div class="alert alert-danger mb-0">' . esc(lang('Reports.loadFailed')) . '</div>');
+        }
+    }
+
+    /**
+     * Displays sales invoice summary metrics and trend chart.
+     */
+    public function salesSnapshot(): ResponseInterface|string
+    {
+        if ($redirect = $this->authorize()) {
+            return $redirect;
+        }
+
+        try {
+            [$filter, $canViewAll, $currentUserId] = $this->resolveFilterScope();
+            $data = $this->reportService->getSalesData($filter, $canViewAll, $currentUserId, $this->isNoCache());
+
+            return $this->renderView(ReportConstants::VIEW_SALES, $data);
+        } catch (Throwable $e) {
+            log_message('error', '[ReportsController::salesSnapshot] Failed to load sales snapshot: {message}', [
+                'message'   => $e->getMessage(),
+                'exception' => $e,
+            ]);
+
+            return $this->response
+                ->setStatusCode(500)
+                ->setBody('<div class="alert alert-danger mb-0">' . esc(lang('Reports.loadFailed')) . '</div>');
+        }
+    }
+
+    /**
+     * Renders summary widget view.
+     */
+    public function widget(): ResponseInterface|string
+    {
+        if ($redirect = $this->authorize()) {
+            return $redirect;
+        }
+
+        try {
+            $data = $this->reportService->getWidgetData();
+
+            return $this->renderView(ReportConstants::VIEW_WIDGET, $data);
+        } catch (Throwable $e) {
+            log_message('error', '[ReportsController::widget] Failed to load widget data: {message}', [
+                'message'   => $e->getMessage(),
+                'exception' => $e,
+            ]);
+
+            return redirect()
+                ->to(ADMIN_AREA)
+                ->with('error', lang('Reports.loadFailed'));
+        }
+    }
+
+    /**
+     * Displays clients grouped by region.
+     */
+    public function clientsByRegion(): ResponseInterface|string
+    {
+        if ($redirect = $this->authorize()) {
+            return $redirect;
+        }
+
+        try {
+            [$filter] = $this->resolveFilterScope();
+            $data     = $this->reportService->getClientsByRegion($filter);
+
+            return $this->renderView(ReportConstants::VIEW_CLIENTS_BY_REGION, $data);
+        } catch (Throwable $e) {
+            log_message('error', '[ReportsController::clientsByRegion] Failed to load clients by region: {message}', [
+                'message'   => $e->getMessage(),
+                'exception' => $e,
+            ]);
+
+            return redirect()
+                ->to(ADMIN_AREA)
+                ->with('error', lang('Reports.loadFailed'));
+        }
+    }
+
+    /**
+     * Displays detailed client records with regional metadata.
+     */
+    public function detailedClientsByRegion(): ResponseInterface|string
+    {
+        if ($redirect = $this->authorize()) {
+            return $redirect;
+        }
+
+        try {
+            [$filter] = $this->resolveFilterScope();
+            $data     = $this->reportService->getDetailedClientsByRegion($filter);
+
+            return $this->renderView(ReportConstants::VIEW_DETAILED_CLIENTS_BY_REGION, $data);
+        } catch (Throwable $e) {
+            log_message('error', '[ReportsController::detailedClientsByRegion] Failed to load detailed clients by region: {message}', [
+                'message'   => $e->getMessage(),
+                'exception' => $e,
+            ]);
+
+            return redirect()
+                ->to(ADMIN_AREA)
+                ->with('error', lang('Reports.loadFailed'));
+        }
+    }
+
+    /**
+     * Dev-only superadmin reconciliation endpoint returning SQL, counts, totals, and cache keys.
+     */
+    public function debugTotals(): ResponseInterface
+    {
+        if (ENVIRONMENT === 'production' || !auth()->user()?->inGroup('superadmin')) {
+            return $this->response->setStatusCode(403)->setJSON(['error' => 'Forbidden']);
+        }
+
+        [$filter, $canViewAll, $currentUserId] = $this->resolveFilterScope();
+        $payload = $this->reportService->getDebugTotals($filter, $canViewAll, $currentUserId);
+
+        return $this->response->setJSON($payload);
+    }
+
+    /**
+     * Whether dev-only cache bypass (?nocache=1) was requested.
+     */
+    protected function isNoCache(): bool
+    {
+        return ENVIRONMENT !== 'production' && (string) $this->request->getGet('nocache') === '1';
+    }
+
+    /**
+     * Resolves validated ReportFilter and user permission scope from the current request.
+     *
+     * @return array{0: ReportFilter, 1: bool, 2: int|null}
+     */
+    protected function resolveFilterScope(): array
+    {
+        $user          = auth()->user();
+        $canViewAll    = (bool) ($user?->can(ReportConstants::PERMISSION_VIEW_ALL) || $user?->can('reports.all_access'));
+        $currentUserId = $user?->id !== null ? (int) $user->id : null;
+        $allowedIds    = $canViewAll ? $this->reportService->getAllowedSalesEngineerIds() : [];
+
+        $filter = ReportFilter::fromRequest(
+            $this->request,
+            $canViewAll,
+            $currentUserId,
+            $allowedIds
+        );
+
+        return [$filter, $canViewAll, $currentUserId];
+    }
+
+    /**
+     * Validates user authorization for reports access.
+     */
+    protected function authorize(): ?ResponseInterface
+    {
+        if (!auth()->user()?->can(ReportConstants::PERMISSION_LIST)) {
+            return redirect()
+                ->to(ADMIN_AREA)
+                ->with('error', lang('Reports.notAuthorized'));
+        }
+
+        return null;
+    }
+
+    /**
+     * Renders view using Bonfire admin layout or partial table for AJAX POST.
+     *
+     * @param array<string, mixed> $data
+     */
+    protected function renderView(string $viewName, array $data = []): string
+    {
+        return $this->render($this->resolveView($viewName), $data);
+    }
+
+    /**
+     * Resolves view path based on HTTP method (partial table on POST).
+     */
+    protected function resolveView(string $defaultView): string
+    {
+        $view = $this->request->is('post')
+            ? ReportConstants::VIEW_TABLE
+            : $defaultView;
+
+        return $this->viewPrefix . $view;
     }
 }

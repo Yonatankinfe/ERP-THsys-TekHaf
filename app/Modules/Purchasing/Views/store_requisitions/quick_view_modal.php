@@ -14,15 +14,6 @@
 
 <div class="modal-body">
 
-<div class="row justify-content-end">
-<div class="col-auto">
-<?php if (isset($voucher->id)): ?>
-<?= renderStepper($voucher->approval_status, 'store_requisitions') ?>
-<?php endif ?>
-
-</div>
-</div> 
-
 <?php if ($voucher->is_converted_to_pr): ?>
     <div class="alert alert-info d-flex align-items-center" role="alert">
         <i class="fas fa-exchange-alt me-3 fa-2x"></i>

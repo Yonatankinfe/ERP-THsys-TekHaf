@@ -17,7 +17,7 @@
 
 <x-admin-box>
     <div id="categories_table_wrapper">
-        <?= view('App\\Modules\\Items\\Views\\item_categories\\_table', [
+        <?= view('App\Modules\Items\Views\item_categories\_table', [
             'categories' => $categories,
             'pager'      => $pager,
             'adminLink'  => $adminLink,
@@ -27,11 +27,11 @@
 
 <div id="modals-container"></div>
 
-<?= view('App\\Modules\\Items\\Views\\item_categories\\_modal_form', [
+<?= view('App\Modules\Items\Views\item_categories\_modal_form', [
     'adminLink' => $adminLink,
 ]) ?>
 
-<?= view('App\\Modules\\Items\\Views\\item_categories\\_specs_modal') ?>
+<?= view('App\Modules\Items\Views\item_categories\_specs_modal') ?>
 
 <?php $this->endSection() ?>
 

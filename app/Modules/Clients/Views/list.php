@@ -32,12 +32,12 @@
 
 <!-- Stream tabs -->
 <div class="erp-tabs-container">
-    <button type="button" class="erp-tabs-scroll-btn" id="streamTabs" aria-label="Scroll tabs left" style="display: none;">
+    <button type="button" class="erp-tabs-scroll-btn" id="streamTabsScrollLeft" aria-label="Scroll tabs left" style="display: none;">
         <i class="fas fa-chevron-left" aria-hidden="true"></i>
     </button>
 
     <div class="erp-tabs">
-        <ul class="nav nav-nowrap" id="streamTabs" role="tablist" aria-label="Customers">
+        <ul class="nav nav-nowrap" id="customerStreamTabs" role="tablist" aria-label="Customers">
             <li class="nav-item" role="presentation">
             <button class="nav-link active" id="allCustomers-tab" data-bs-toggle="tab" data-bs-target="#allCustomers" type="button" role="tab" aria-controls="allCustomers" aria-selected="true"
                     hx-get="<?= $adminLink . 'all' ?>" hx-trigger="load" hx-target="#allCustomers" hx-swap="innerHTML">
@@ -71,33 +71,42 @@
     <div class="tab-content mt-4" id="customerTabsContent">
         
         <div class="tab-pane fade show active" id="allCustomers" role="tabpanel" aria-labelledby="allCustomers-tab">
-            <div class="tab-pane-loading d-none"><?= lang('Clients.loading') ?></div>
-                    <?= view('App\Modules\Clients\Views\partials\_skeleton', 
-                    [
-                        'rows'  => 3,
-                        'label' => lang('Clients.loading'),
-                    ]) 
-                ?>            
+            <?= view('App\Views\components\skeletons\_table', [
+                'cols'         => 7,
+                'rows'         => 5,
+                'hasSelection' => false,
+                'hasActions'   => true,
+                'identityType' => 'simple',
+                'density'      => 'compact',
+                'card'         => false,
+                'label'        => lang('Clients.loading'),
+            ]) ?>            
         </div>
 
         <div class="tab-pane fade" id="followedUp" role="tabpanel" aria-labelledby="followedUp-tab">
-            <div class="tab-pane-loading d-none"><?= lang('Clients.loading') ?></div>
-            <?= view('App\Modules\Clients\Views\partials\_skeleton', 
-                    [
-                        'rows'  => 3,
-                        'label' => lang('Clients.loading'),
-                    ]) 
-                ?>    
+            <?= view('App\Views\components\skeletons\_table', [
+                'cols'         => 7,
+                'rows'         => 5,
+                'hasSelection' => false,
+                'hasActions'   => true,
+                'identityType' => 'simple',
+                'density'      => 'compact',
+                'card'         => false,
+                'label'        => lang('Clients.loading'),
+            ]) ?>    
         </div>
 
         <div class="tab-pane fade" id="unFollowed" role="tabpanel" aria-labelledby="unFollowed-tab">
-            <div class="tab-pane-loading d-none"><?= lang('Clients.loading') ?></div>
-            <?= view('App\Modules\Clients\Views\partials\_skeleton', 
-                    [
-                        'rows'  => 3,
-                        'label' => lang('Clients.loading'),
-                    ]) 
-                ?>    
+            <?= view('App\Views\components\skeletons\_table', [
+                'cols'         => 7,
+                'rows'         => 5,
+                'hasSelection' => false,
+                'hasActions'   => true,
+                'identityType' => 'simple',
+                'density'      => 'compact',
+                'card'         => false,
+                'label'        => lang('Clients.loading'),
+            ]) ?>    
         </div>
      
     </div>

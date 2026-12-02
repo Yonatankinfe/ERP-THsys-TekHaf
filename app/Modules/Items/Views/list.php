@@ -1,5 +1,17 @@
+<?php $this->extend('master') ?>
+<?php $this->section('main') ?>
 <?php
 use App\Modules\Items\Constants\ItemStatus;
+
+$statistics = $statistics ?? [];
+$canCreate = $canCreate ?? false;
+$canEdit = $canEdit ?? false;
+$canDelete = $canDelete ?? false;
+$canImport = $canImport ?? false;
+$categories = $categories ?? [];
+$search = $search ?? '';
+$type = $type ?? '';
+$stock_status = $stock_status ?? '';
 
 // Define route URLs for JavaScript
 $routeShow = site_url(ADMIN_AREA . '/items/show');
@@ -8,252 +20,167 @@ $routeDelete = site_url(ADMIN_AREA . '/items/delete');
 $routeTableData = route_to('items-table-data');
 ?>
 
-<?php $this->extend('master') ?>
-<?php $this->section('main') ?>
+<!-- ======================= Page header ======================= -->
+<div class="erp-page-head mt-3 mb-2">
+    <div class="erp-page-head__main">
+        <nav class="erp-breadcrumb" aria-label="breadcrumb">
+            <ol class="breadcrumb mb-1">
+                <li class="breadcrumb-item"><a href="<?= site_url(ADMIN_AREA) ?>"><?= lang('Bonfire.dashboard') ?? 'Dashboard' ?></a></li>
+                <li class="breadcrumb-item active" aria-current="page"><?= lang('Items.itemTitle') ?></li>
+            </ol>
+        </nav>
 
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+        <div class="erp-page-head__title-row">
+            <h1 class="erp-page-head__title"><?= lang('Items.itemTitle') ?></h1>
+        </div>
 
-<style>
-    .stat-card {
-        transition: transform 0.2s ease, box-shadow 0.2s ease;
-        cursor: default;
-    }
-    .stat-card:hover {
-        transform: translateY(-4px);
-        box-shadow: 0 8px 25px rgba(0,0,0,0.1);
-    }
-    .stat-card .stat-icon {
-        width: 48px;
-        height: 48px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        border-radius: 12px;
-    }
-    .stat-card .stat-number {
-        font-size: 1.75rem;
-        font-weight: 600;
-        line-height: 1.2;
-    }
-    .filter-section {
-        background: #f8f9fa;
-        padding: 1.25rem;
-        border-radius: 0.75rem;
-        margin-bottom: 1.5rem;
-        border: 1px solid #e9ecef;
-    }
-    .filter-section .form-label {
-        font-weight: 500;
-        font-size: 0.85rem;
-        color: #495057;
-    }
-    .filter-actions {
-        display: flex;
-        gap: 0.5rem;
-        align-items: flex-end;
-    }
-    .badge-status {
-        font-size: 0.75rem;
-        padding: 0.35rem 0.75rem;
-    }
-    .stock-indicator {
-        width: 10px;
-        height: 10px;
-        border-radius: 50%;
-        display: inline-block;
-        margin-right: 6px;
-    }
-    .stock-indicator-in-stock { background-color: #198754; }
-    .stock-indicator-low { background-color: #ffc107; }
-    .stock-indicator-out { background-color: #dc3545; }
-    
-    /* Quick action buttons */
-    .quick-actions {
-        display: flex;
-        gap: 0.5rem;
-        flex-wrap: wrap;
-    }
-    .quick-actions .btn {
-        padding: 0.25rem 0.75rem;
-        font-size: 0.8rem;
-    }
-    
-    /* Responsive table */
-    @media (max-width: 768px) {
-        .stat-card .stat-number {
-            font-size: 1.25rem;
-        }
-        .filter-actions {
-            flex-wrap: wrap;
-        }
-    }
-</style>
+        <p class="erp-page-head__sub">
+            <?= lang('Items.manageItemsDescription') ?? 'Manage your inventory items, specifications, and stock levels' ?>
+        </p>
+    </div>
 
-<x-page-head>
-    <div class="row align-items-center">
-        <div class="col">
-            <h2><?= lang('Items.itemTitle') ?></h2>
-            <p class="text-muted small mb-0 d-none">Manage your inventory items, specifications, and stock levels</p>
-        </div>
-        <div class="col-auto">
-            <div class="d-flex gap-2 flex-wrap">
-                <?php if ($canImport ?? false): ?>
-                    <a href="<?= route_to('item-import') ?>" class="btn btn-outline-secondary text-decoration-none px-3 rounded-pill d-none">
-                        <i class="fas fa-file-import me-2"></i><?= lang('Items.labelImport') ?>
-                    </a>
-                <?php endif ?>
-                <?php if ($canCreate ?? false): ?>
-                    <a href="<?= route_to('item-new') ?>" class="btn btn-primary text-decoration-none px-4 rounded-pill">
-                        <i class="fas fa-plus me-2"></i><?= lang('Items.newItem') ?>
-                    </a>
-                <?php endif ?>
-            </div>
-        </div>
-    </div>
-</x-page-head>
-
-<!-- Statistics Cards -->
-<div class="row mb-4">
-    <div class="col-xl-3 col-lg-6 col-md-6 mb-3">
-        <div class="card stat-card border-0 shadow-sm h-100">
-            <div class="card-body">
-                <div class="d-flex align-items-center">
-                    <div class="stat-icon bg-primary-subtle text-primary me-3">
-                        <i class="fas fa-boxes fa-lg"></i>
-                    </div>
-                    <div>
-                        <div class="stat-number"><?= $statistics['total'] ?? 0 ?></div>
-                        <div class="text-muted small"><?= lang('Items.totalItems') ?></div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-    <div class="col-xl-3 col-lg-6 col-md-6 mb-3">
-        <div class="card stat-card border-0 shadow-sm h-100">
-            <div class="card-body">
-                <div class="d-flex align-items-center">
-                    <div class="stat-icon bg-success-subtle text-success me-3">
-                        <i class="fas fa-check-circle fa-lg"></i>
-                    </div>
-                    <div>
-                        <div class="stat-number"><?= $statistics['active'] ?? 0 ?></div>
-                        <div class="text-muted small"><?= lang('Items.activeItems') ?></div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-    <div class="col-xl-3 col-lg-6 col-md-6 mb-3">
-        <div class="card stat-card border-0 shadow-sm h-100">
-            <div class="card-body">
-                <div class="d-flex align-items-center">
-                    <div class="stat-icon bg-warning-subtle text-warning me-3">
-                        <i class="fas fa-exclamation-triangle fa-lg"></i>
-                    </div>
-                    <div>
-                        <div class="stat-number"><?= $statistics['low_stock'] ?? 0 ?></div>
-                        <div class="text-muted small"><?= lang('Items.lowStock') ?></div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-    <div class="col-xl-3 col-lg-6 col-md-6 mb-3">
-        <div class="card stat-card border-0 shadow-sm h-100">
-            <div class="card-body">
-                <div class="d-flex align-items-center">
-                    <div class="stat-icon bg-danger-subtle text-danger me-3">
-                        <i class="fas fa-times-circle fa-lg"></i>
-                    </div>
-                    <div>
-                        <div class="stat-number"><?= $statistics['out_of_stock'] ?? 0 ?></div>
-                        <div class="text-muted small"><?= lang('Items.outOfStock') ?></div>
-                    </div>
-                </div>
-            </div>
+    <div class="col-auto">
+        <div class="d-flex gap-2 flex-wrap">
+            <?php if ($canImport): ?>
+                <a href="<?= route_to('item-import') ?>" class="erp-btn erp-btn--ghost px-3 rounded-pill d-none">
+                    <i class="fas fa-file-import me-2"></i><?= lang('Items.labelImport') ?>
+                </a>
+            <?php endif ?>
+            <?php if ($canCreate): ?>
+                <a href="<?= route_to('item-new') ?>" class="erp-btn erp-btn--primary px-4 py-2 rounded-pill">
+                    <i class="fas fa-plus me-2"></i><?= lang('Items.newItem') ?>
+                </a>
+            <?php endif ?>
         </div>
     </div>
 </div>
 
+<!-- ======================= Statistics strip ======================= -->
+<div class="erp-kpis">
+    <div class="erp-kpi">
+        <span class="erp-kpi__label"><?= lang('Items.totalItems') ?></span>
+        <span class="erp-kpi__value"><?= $statistics['total'] ?? 0 ?></span>
+        <span class="erp-kpi__meta"><?= lang('Items.itemTitle') ?></span>
+    </div>
+
+    <div class="erp-kpi">
+        <span class="erp-kpi__label"><?= lang('Items.activeItems') ?></span>
+        <span class="erp-kpi__value"><?= $statistics['active'] ?? 0 ?></span>
+        <span class="erp-kpi__meta"><?= lang('Items.inStock') ?></span>
+    </div>
+
+    <div class="erp-kpi">
+        <span class="erp-kpi__label"><?= lang('Items.lowStock') ?></span>
+        <span class="erp-kpi__value"><?= $statistics['low_stock'] ?? 0 ?></span>
+        <span class="erp-kpi__meta"><?= lang('Items.lowStock') ?></span>
+    </div>
+
+    <div class="erp-kpi">
+        <span class="erp-kpi__label"><?= lang('Items.outOfStock') ?></span>
+        <span class="erp-kpi__value text-danger"><?= $statistics['out_of_stock'] ?? 0 ?></span>
+        <span class="erp-kpi__meta"><?= lang('Items.outOfStock') ?></span>
+    </div>
+</div>
+
 <x-admin-box>
+
+<div x-data="{ filtersOpen: false }">
+    <!-- Filter Toggle Button -->
+    <div class="d-flex justify-content-end mb-3">
+        <button
+            @click="filtersOpen = !filtersOpen"
+            :class="{ 'collapsed': !filtersOpen }"
+            class="btn filter-toggle-btn btn-outline-dark d-flex align-items-center rounded-pill"
+            type="button"
+        >
+            <span x-text="filtersOpen ? '<?= lang('Items.hideFilters') ?? 'Hide filters' ?>' : '<?= lang('Items.showFilters') ?? 'Show filters' ?>'"></span>
+            <span class="badge bg-primary ms-2 d-none" id="activeFilterCount">0</span>
+            <span class="ms-2">
+                <svg x-show="!filtersOpen" xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-chevron-down" viewBox="0 0 16 16">
+                    <path fill-rule="evenodd" d="M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708z"/>
+                </svg>
+                <svg x-show="filtersOpen" xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-chevron-up" viewBox="0 0 16 16">
+                    <path fill-rule="evenodd" d="M7.646 4.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1-.708.708L8 5.707l-5.646 5.647a.5.5 0 0 1-.708-.708l6-6z"/>
+                </svg>
+            </span>
+        </button>
+    </div>
+
     <!-- Filter Section -->
-    <div class="filter-section">
-        <div class="row align-items-end g-3">
-            <div class="col-md-10">
-                <input type="text" id="searchFilter" class="form-control" 
-                       placeholder="<?= lang('Items.searchPlaceholder') ?>" 
-                       value="<?= esc($search ?? '') ?>">
+    <div x-show="filtersOpen" x-collapse.duration.300ms class="filter-container">
+        <div class="row mb-3">
+            <div class="col-md-6 mb-2">
+                <div class="erp-bom-search">
+                    <i class="fas fa-magnifying-glass" aria-hidden="true"></i>
+                    <input type="search" class="erp-bom-search__input" id="searchFilter" name="searchFilter" 
+                           placeholder="<?= lang('Items.searchPlaceholder') ?>" 
+                           value="<?= esc($search ?? '') ?>" 
+                           aria-controls="itemsDatatable">
+                </div>
             </div>
-            <div class="col-md-4">
-                <label for="categoryFilter" class="form-label">
-                    <i class="fas fa-tags me-1"></i><?= lang('Items.itemCategoryType') ?>
-                </label>
-                <select id="categoryFilter" class="form-select">
-                    <option value=""><?= lang('Items.labelAll') ?></option>                    
+        </div>
 
-                            <?php if (isset($categories) && count($categories)): ?>
-                                <?php foreach ($categories as $categories_item): ?>
-                                    <option value="<?= esc($categories_item->category_name) ?>">
-                                        <?= esc(standardize_name($categories_item->category_name)) ?>
-                                    </option>    
-                                <?php endforeach; ?>
-                            <?php endif; ?>                      
-
-                
+        <div class="row mb-4 border-bottom pb-4">
+            <div class="col-md-3 mb-2">
+                <label for="categoryFilter" class="form-label"><?= lang('Items.itemCategoryType') ?></label>
+                <select class="form-control sr-filter tom-select-category" id="categoryFilter">
+                    <option value=""><?= lang('Items.labelAll') ?></option>
+                    <?php if (isset($categories) && count($categories)): ?>
+                        <?php foreach ($categories as $categories_item): ?>
+                            <option value="<?= esc($categories_item->category_name) ?>">
+                                <?= esc(standardize_name($categories_item->category_name)) ?>
+                            </option>    
+                        <?php endforeach; ?>
+                    <?php endif; ?>
                 </select>
             </div>
-            <div class="col-md-2">
-                <label for="itemClassFilter" class="form-label">
-                    <i class="fas fa-layer-group me-1"></i><?= lang('Items.itemClass') ?>
-                </label>
-                <select id="itemClassFilter" class="form-select">
+
+            <div class="col-md-3 mb-2">
+                <label for="itemClassFilter" class="form-label"><?= lang('Items.itemClass') ?></label>
+                <select class="form-control sr-filter" id="itemClassFilter">
                     <option value=""><?= lang('Items.labelAll') ?></option>
                     <option value="stock_item" <?= ($type ?? '') === 'stock_item' ? 'selected' : '' ?>><?= lang('Items.labelStockItem') ?></option>
                     <option value="non_stock_item" <?= ($type ?? '') === 'non_stock_item' ? 'selected' : '' ?>><?= lang('Items.labelNonStockItem') ?></option>
                     <option value="description_only" <?= ($type ?? '') === 'description_only' ? 'selected' : '' ?>><?= lang('Items.labelDescriptionOnly') ?></option>
                 </select>
             </div>
-            <div class="col-md-2">
-                <label for="stockStatusFilter" class="form-label">
-                    <i class="fas fa-clipboard-list me-1"></i><?= lang('Items.stockStatus') ?>
-                </label>
-                <select id="stockStatusFilter" class="form-select">
+
+            <div class="col-md-3 mb-2">
+                <label for="stockStatusFilter" class="form-label"><?= lang('Items.stockStatus') ?></label>
+                <select class="form-control sr-filter" id="stockStatusFilter">
                     <option value=""><?= lang('Items.labelAll') ?></option>
                     <option value="in_stock" <?= ($stock_status ?? '') === 'in_stock' ? 'selected' : '' ?>><?= lang('Items.inStock') ?></option>
                     <option value="low_stock" <?= ($stock_status ?? '') === 'low_stock' ? 'selected' : '' ?>><?= lang('Items.lowStock') ?></option>
                     <option value="out_of_stock" <?= ($stock_status ?? '') === 'out_of_stock' ? 'selected' : '' ?>><?= lang('Items.outOfStock') ?></option>
                 </select>
             </div>
-            <div class="col-md-3">
-                <div class="filter-actions">
-                    <button id="applyFilters" class="btn btn-dark rounded-pill px-4">
-                        <i class="fas fa-search me-1"></i><?= lang('Purchasing.filterApply') ?>
-                    </button>
-                    <button id="clearFilters" class="btn btn-outline-dark rounded-pill px-4">
-                        <i class="fas fa-eraser me-1"></i><?= lang('Purchasing.filterClear') ?>
-                    </button>
-                    
-                </div>
+
+            <div class="col-md-3 mb-2 d-flex align-items-end">
+                <button id="applyFilters" type="button" class="btn btn-dark rounded-pill me-2">
+                    <i class="fas fa-search me-1"></i><?= lang('Purchasing.filterApply') ?? 'Apply' ?>
+                </button>
+                <button id="clearFilters" type="button" class="btn btn-outline-dark rounded-pill">
+                    <i class="fas fa-eraser me-1"></i><?= lang('Purchasing.filterClear') ?? 'Clear' ?>
+                </button>
             </div>
         </div>
-        
+
         <!-- Quick Filters -->
-        <div class="row mt-3">
+        <div class="row">
             <div class="col-12">
-                <div class="quick-actions">
-                    <span class="text-muted small me-2"><?= lang('Items.quickFilters') ?>:</span>
-                    <button class="btn btn-outline-secondary btn-sm quick-filter" data-filter="all">
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <span class="text-muted small me-1"><?= lang('Items.quickFilters') ?>:</span>
+                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 quick-filter active" data-filter="all">
                         <?= lang('Items.allItems') ?>
                     </button>
-                    <button class="btn btn-outline-success btn-sm quick-filter" data-filter="in_stock">
-                        <span class="stock-indicator stock-indicator-in-stock"></span><?= lang('Items.inStock') ?>
+                    <button type="button" class="btn btn-sm btn-outline-success rounded-pill px-3 quick-filter" data-filter="in_stock">
+                        <i class="fas fa-circle text-success me-1 fa-2xs"></i><?= lang('Items.inStock') ?>
                     </button>
-                    <button class="btn btn-outline-warning btn-sm quick-filter" data-filter="low_stock">
-                        <span class="stock-indicator stock-indicator-low"></span><?= lang('Items.lowStock') ?>
+                    <button type="button" class="btn btn-sm btn-outline-warning rounded-pill px-3 quick-filter" data-filter="low_stock">
+                        <i class="fas fa-circle text-warning me-1 fa-2xs"></i><?= lang('Items.lowStock') ?>
                     </button>
-                    <button class="btn btn-outline-danger btn-sm quick-filter" data-filter="out_of_stock">
-                        <span class="stock-indicator stock-indicator-out"></span><?= lang('Items.outOfStock') ?>
+                    <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-3 quick-filter" data-filter="out_of_stock">
+                        <i class="fas fa-circle text-danger me-1 fa-2xs"></i><?= lang('Items.outOfStock') ?>
                     </button>
                 </div>
             </div>
@@ -262,63 +189,122 @@ $routeTableData = route_to('items-table-data');
 
     <!-- Table -->
     <div class="table-responsive">
-        <table id="itemsDatatable" class="table table-hover align-middle" width="100%">
+        <table id="itemsDatatable" class="table erp-table erp-table--compact nowrap" style="width:100%">
             <thead>
                 <tr>
-                    <th class="text-first"><?= lang('Items.itemCode') ?></th>
-                    <th><?= lang('Items.labelName') ?></th>
-                    <th><?= lang('Items.itemCategoryType') ?></th>
-                    <th><?= lang('Items.itemClass') ?></th>
-                    <th><?= lang('Items.itemSellingPrice') ?></th>
-                    <th><?= lang('Items.currentStock') ?></th>
-                    <th><?= lang('Items.status') ?></th>
-                    <th class="text-end"><?= lang('Items.labelAction') ?></th>
+                    <th scope="col"><?= lang('Items.itemCode') ?></th>
+                    <th scope="col"><?= lang('Items.labelName') ?></th>
+                    <th scope="col"><?= lang('Items.itemCategoryType') ?></th>
+                    <th scope="col"><?= lang('Items.itemClass') ?></th>
+                    <th scope="col" class="erp-th--num"><?= lang('Items.itemSellingPrice') ?></th>
+                    <th scope="col" class="text-center"><?= lang('Items.currentStock') ?></th>
+                    <th scope="col" class="text-center"><?= lang('Items.status') ?></th>
+                    <th scope="col" class="text-end"><span class="visually-hidden"><?= lang('Items.labelAction') ?></span></th>
                 </tr>
             </thead>
             <tbody></tbody>
         </table>
     </div>
+
+</div>
+
 </x-admin-box>
 
 <?php $this->endSection() ?>
 
 <?php $this->section('scripts') ?>
 
-<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
-
-<script>
+<script type="text/javascript">
 $(document).ready(function() {
-    // Define routes from PHP (using JavaScript variables)
+    // Route URLs
     const routeShow = '<?= $routeShow ?>';
     const routeEdit = '<?= $routeEdit ?>';
     const routeDelete = '<?= $routeDelete ?>';
-    
-    // Get language strings
-    const langView = '<?= lang('Items.show') ?>';
-    const langEdit = '<?= lang('Items.edit') ?>';
-    const langDelete = '<?= lang('Items.delete') ?>';
-    const langInStock = '<?= lang('Items.inStock') ?>';
-    const langLowStock = '<?= lang('Items.lowStock') ?>';
-    const langOutOfStock = '<?= lang('Items.outOfStock') ?>';
-    const langStockItem = '<?= lang('Items.labelStockItem') ?>';
-    const langNonStockItem = '<?= lang('Items.labelNonStockItem') ?>';
-    const langDescriptionOnly = '<?= lang('Items.labelDescriptionOnly') ?>';
-    const langConfirmDelete = '<?= lang('Items.confirmDelete') ?>';
-    const langDeleteWarning = '<?= lang('Items.deleteItemWarning') ?>';
-    const langYesDelete = '<?= lang('Items.yesDelete') ?>';
-    const langCancel = '<?= lang('Items.cancel') ?>';
-    const langDeleted = '<?= lang('Items.deleted') ?>';
-    const langItemDeleted = '<?= lang('Items.itemDeleted') ?>';
-    const langError = '<?= lang('Items.error') ?>';
-    const langDeleteError = '<?= lang('Items.deleteError') ?>';
-    
+    const routeTableData = '<?= $routeTableData ?>';
+
+    // Permissions
+    const canEdit = <?= json_encode((bool) $canEdit) ?>;
+    const canDelete = <?= json_encode((bool) $canDelete) ?>;
+
+    // Language strings
+    const langView = '<?= lang('Items.show') ?? 'View' ?>';
+    const langEdit = '<?= lang('Items.edit') ?? 'Edit' ?>';
+    const langDelete = '<?= lang('Items.delete') ?? 'Delete' ?>';
+    const langInStock = '<?= lang('Items.inStock') ?? 'In Stock' ?>';
+    const langLowStock = '<?= lang('Items.lowStock') ?? 'Low Stock' ?>';
+    const langOutOfStock = '<?= lang('Items.outOfStock') ?? 'Out of Stock' ?>';
+    const langStockItem = '<?= lang('Items.labelStockItem') ?? 'Stock item' ?>';
+    const langNonStockItem = '<?= lang('Items.labelNonStockItem') ?? 'Non-stock item' ?>';
+    const langDescriptionOnly = '<?= lang('Items.labelDescriptionOnly') ?? 'Description only' ?>';
+    const langConfirmDelete = '<?= lang('Items.confirmDelete') ?? 'Confirm Delete' ?>';
+    const langDeleteWarning = '<?= lang('Items.deleteItemWarning') ?? 'Are you sure you want to delete this item? This action cannot be undone.' ?>';
+    const langYesDelete = '<?= lang('Items.yesDelete') ?? 'Yes, delete it!' ?>';
+    const langCancel = '<?= lang('Items.cancel') ?? 'Cancel' ?>';
+    const langDeleted = '<?= lang('Items.deleted') ?? 'Deleted!' ?>';
+    const langItemDeleted = '<?= lang('Items.itemDeleted') ?? 'Item deleted successfully.' ?>';
+    const langError = '<?= lang('Items.error') ?? 'Error' ?>';
+    const langDeleteError = '<?= lang('Items.deleteError') ?? 'Failed to delete item.' ?>';
+
+    // Helper: HTML escape
+    function escapeHtml(str) {
+        if (str == null) return '';
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+    }
+
+    // Active filter badge count
+    function updateFilterBadge() {
+        var n = 0;
+        ['#searchFilter', '#categoryFilter', '#itemClassFilter', '#stockStatusFilter'].forEach(function(sel) {
+            if ($(sel).length && $(sel).val()) { n++; }
+        });
+        $('#activeFilterCount').text(n).toggleClass('d-none', n === 0);
+    }
+
+    // Debounced reload so rapid filter changes don't abort in-flight requests
+    var reloadTimer = null;
+    function debouncedReload() {
+        clearTimeout(reloadTimer);
+        reloadTimer = setTimeout(function () {
+            updateFilterBadge();
+            if (window.itemsTable) {
+                window.itemsTable.ajax.reload();
+            }
+        }, 300);
+    }
+
+    // Initialize TomSelect for category dropdown if available
+    if (typeof TomSelect !== 'undefined') {
+        const categorySelect = document.getElementById('categoryFilter');
+        if (categorySelect && !categorySelect.tomselect) {
+            new TomSelect(categorySelect, {
+                controlClass: 'ts-control form-control',
+                copyClassesToDropdown: false,
+                plugins: ['clear_button'],
+                maxOptions: 500,
+                placeholder: '<?= lang('Items.labelAll') ?? 'All' ?>',
+                allowEmptyOption: true
+            });
+        }
+    }
+
+    // Prevent duplicate initialization on HTMX swaps / Turbo
+    if ($.fn.DataTable.isDataTable('#itemsDatatable')) {
+        $('#itemsDatatable').DataTable().destroy();
+    }
+
     // Initialize DataTable
-    const itemsTable = $('#itemsDatatable').DataTable({
+    window.itemsTable = $('#itemsDatatable').DataTable({
+        responsive: false,
         processing: true,
         serverSide: false,
         pageLength: 25,
         ajax: {
-            url: '<?= $routeTableData ?>',
+            url: routeTableData,
             dataSrc: 'data',
             data: function(d) {
                 d.search = $('#searchFilter').val();
@@ -327,44 +313,31 @@ $(document).ready(function() {
                 d.stock_status = $('#stockStatusFilter').val();
             }
         },
-        order: [[0, 'asc']],        
-        language: {
-            search: "<?= lang('Items.search') ?>:",
-            lengthMenu: "<?= lang('Items.show') ?> _MENU_ <?= lang('Items.entries') ?>",
-            info: "<?= lang('Items.showing') ?> _START_ <?= lang('Items.to') ?> _END_ <?= lang('Items.of') ?> _TOTAL_ <?= lang('Items.entries') ?>",
-            emptyTable: "<?= lang('Items.noDataAvailable') ?>",
-            zeroRecords: "<?= lang('Items.noMatchingRecords') ?>"
-        },
+        order: [[0, 'asc']],
         columns: [
+            // Code link
             { 
                 data: null,
                 render: function(data, type, row) {
-                    return `<a href="${routeShow}/${row.id}" class="fw-medium text-primary">${row.code}</a>`;
+                    return `<a href="${routeShow}/${row.id}" class="text-primary">${escapeHtml(row.code)}</a>`;
                 }
             },
+            // Title link
             { 
                 data: null,
                 render: function(data, type, row) {
-                    return `<a href="${routeEdit}/${row.id}" class="text-dark text-decoration-none">${row.title}</a>`;
+                    return `<a href="${routeEdit}/${row.id}" class="text-dark text-decoration-none">${escapeHtml(row.title)}</a>`;
                 }
             },
+            // Category badge
             { 
                 data: null,
                 render: function(data, type, row) {
                     const category = row.category_type || 'N/A';
-                    const colors = {
-                        'spareparts': 'primary',
-                        'tractors': 'success',
-                        'implements': 'warning',
-                        'transport': 'info',
-                        'thresher': 'secondary',
-                        'tyre': 'dark',
-                        'export': 'success',
-                        'other': 'secondary'
-                    };
-                    return `<span class="badge bg-secondary-subtle text-secondary rounded-pill">${category}</span>`;
+                    return `<span class="badge badge-subtle theme-secondary">${escapeHtml(category)}</span>`;
                 }
             },
+            // Item Class
             { 
                 data: null,
                 render: function(data, type, row) {
@@ -373,9 +346,10 @@ $(document).ready(function() {
                         'non_stock_item': langNonStockItem,
                         'description_only': langDescriptionOnly
                     };
-                    return typeLabels[row.type] || row.type;
+                    return escapeHtml(typeLabels[row.type] || row.type || '');
                 }
             },
+            // Selling price
             { 
                 data: null,
                 render: function(data, type, row) {
@@ -384,59 +358,60 @@ $(document).ready(function() {
                         maximumFractionDigits: 2
                     }).format(row.price || 0);
                 },
-                className: 'text-end'
+                className: 'erp-td--num'
             },
+            // Current stock quantity
             { 
                 data: null,
                 render: function(data, type, row) {
                     const qty = row.current_quantity || 0;
-                    let statusClass = 'text-success';
-                    let indicator = 'in-stock';
-                    let label = '';
+                    let textClass = 'text-success';
                     if (qty <= 0) {
-                        statusClass = 'text-danger';
-                        indicator = 'out';
-                        label = langOutOfStock;
+                        textClass = 'text-danger';
                     } else if (qty <= 10) {
-                        statusClass = 'text-warning';
-                        indicator = 'low';
-                        label = langLowStock;
-                    } else {
-                        label = langInStock;
+                        textClass = 'text-warning';
                     }
-                    return `<span class="${statusClass}" title="${label}"><span class="stock-indicator stock-indicator-${indicator}"></span>${qty}</span>`;
+                    // return `<span class="fw-semibold ${textClass}">${qty}</span>`;
+                    return `${qty}`;
                 },
                 className: 'text-center'
             },
+            // Stock status badge
             { 
                 data: null,
                 render: function(data, type, row) {
                     const qty = row.current_quantity || 0;
-                    let badgeClass = 'bg-success';
+                    let badgeTheme = 'theme-success';
                     let label = langInStock;
                     if (qty <= 0) {
-                        badgeClass = 'bg-danger';
+                        badgeTheme = 'theme-danger';
                         label = langOutOfStock;
                     } else if (qty <= 10) {
-                        badgeClass = 'bg-warning text-dark';
+                        badgeTheme = 'theme-warning';
                         label = langLowStock;
                     }
-                    return `<span class="badge ${badgeClass} rounded-pill px-3">${label}</span>`;
+                    return `<span class="badge badge-subtle ${badgeTheme}">${label}</span>`;
                 },
                 className: 'text-center'
             },
+            // Actions
             { 
                 data: null,
+                orderable: false,
                 render: function(data, type, row) {
+                    let actions = [];
+                    actions.push(`<li><a href="${routeShow}/${row.id}" class="dropdown-item"><i class="fas fa-eye me-2 text-muted"></i>${langView}</a></li>`);
+                    if (canEdit) {
+                        actions.push(`<li><hr class="dropdown-divider"></li><li><a href="${routeEdit}/${row.id}" class="dropdown-item"><i class="fas fa-pencil-alt me-2 text-muted"></i>${langEdit}</a></li>`);
+                    }
+                    if (canDelete) {
+                        actions.push(`<li><hr class="dropdown-divider"></li><li><button type="button" class="dropdown-item text-danger delete-item" data-id="${row.id}"><i class="fas fa-trash me-2"></i>${langDelete}</button></li>`);
+                    }
                     return `
                         <div class="dropdown text-end">
-                            <button class="btn btn-default btn-sm dropdown-toggle btn-3-dots" type="button" data-bs-toggle="dropdown"></button>
-                            <ul class="dropdown-menu dropdown-menu-end">
-                                <li><a href="${routeShow}/${row.id}" class="dropdown-item"><i class="fas fa-eye me-2"></i>${langView}</a></li>
-                                <li><hr class="dropdown-divider"></li>
-                                <li><a href="${routeEdit}/${row.id}" class="dropdown-item"><i class="fas fa-edit me-2"></i>${langEdit}</a></li>
-                                <li class="d-none"><hr class="dropdown-divider"></li>
-                                <li class="d-none"><button class="dropdown-item text-danger delete-item" data-id="${row.id}"><i class="fas fa-trash me-2"></i>${langDelete}</button></li>
+                            <button class="btn btn-default btn-sm dropdown-toggle btn-3-dots" type="button" data-bs-toggle="dropdown" aria-expanded="false"></button>
+                            <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                                ${actions.join('')}
                             </ul>
                         </div>
                     `;
@@ -446,8 +421,13 @@ $(document).ready(function() {
         ],
         layout: {
             topStart: {
-                search: {
-                    placeholder: '<?= lang('Items.search') ?>'
+                div: {
+                    html: '<div class="erp-bom-search">'
+                        + '<i class="fas fa-magnifying-glass" aria-hidden="true"></i>'
+                        + '<input type="text" id="items_grid_search" class="erp-bom-search__input" '
+                        + 'placeholder="<?= lang('Items.searchPlaceholder') ?>" autocomplete="off" '
+                        + 'aria-label="<?= lang('Items.search') ?>">'
+                        + '</div>'
                 }
             },
             topEnd: ['pageLength', 'buttons'],
@@ -457,7 +437,7 @@ $(document).ready(function() {
         buttons: [
             {
                 extend: 'excelHtml5',
-                text: '<i class="fa fa-file-excel"></i> <?= lang('Items.exportExcel') ?>',
+                text: '<i class="fa fa-file-excel"></i> <?= lang('Items.exportExcel') ?? 'Export to Excel' ?>',
                 title: 'Items_list_<?= date('YmdHis') ?>',
                 className: 'btn btn-success btn-sm me-1',
                 exportOptions: {
@@ -466,52 +446,99 @@ $(document).ready(function() {
             },
             {
                 extend: 'pdfHtml5',
-                text: '<i class="fa fa-file-pdf"></i> <?= lang('Items.exportPDF') ?>',
+                text: '<i class="fa fa-file-pdf"></i> <?= lang('Items.exportPDF') ?? 'Export to PDF' ?>',
                 title: 'Items_list_<?= date('YmdHis') ?>',
                 className: 'btn btn-danger btn-sm me-1',
                 exportOptions: {
                     columns: ':visible:not(:last-child)'
                 }
-            },
+            }
         ],
-        autoWidth: false,
-        responsive: false
-    });
-
-    // ========== FILTER HANDLING ==========
-    
-    // Apply filters
-    $('#applyFilters').on('click', function() {
-        itemsTable.ajax.reload();
-    });
-
-    // Clear filters
-    $('#clearFilters').on('click', function() {
-        $('#searchFilter').val('');
-        $('#categoryFilter').val('');
-        $('#itemClassFilter').val('');
-        $('#stockStatusFilter').val('');
-        itemsTable.search('').columns().search('').ajax.reload();
-    });
-
-    // Quick filters
-    $('.quick-filter').on('click', function() {
-        const filter = $(this).data('filter');
-        $('#searchFilter').val('');
-        $('#categoryFilter').val('');
-        $('#itemClassFilter').val('');
-        $('#stockStatusFilter').val(filter === 'all' ? '' : filter);
-        itemsTable.search('').columns().search('').ajax.reload();
-    });
-
-    // Enter key triggers search
-    $('#searchFilter').on('keypress', function(e) {
-        if (e.which === 13) {
-            $('#applyFilters').click();
+        language: {
+            search: "",
+            lengthMenu: "<?= lang('Items.show') ?? 'Show' ?> _MENU_ <?= lang('Items.entries') ?? 'entries' ?>",
+            info: "<?= lang('Items.showing') ?? 'Showing' ?> _START_ <?= lang('Items.to') ?? 'to' ?> _END_ <?= lang('Items.of') ?? 'of' ?> _TOTAL_ <?= lang('Items.entries') ?? 'entries' ?>",
+            emptyTable: "<?= lang('Items.noDataAvailable') ?? 'No data available' ?>",
+            zeroRecords: "<?= lang('Items.noMatchingRecords') ?? 'No matching records found' ?>"
         }
     });
 
-    // ========== DELETE CONFIRMATION ==========
+    // Update filter badge initially
+    updateFilterBadge();
+
+    // Selects change event
+    $(document).on('change', '.sr-filter', debouncedReload);
+
+    // Free-text search inside collapsible filter panel
+    var searchTimer = null;
+    $('#searchFilter').on('input', function() {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(debouncedReload, 400);
+    });
+
+    // Enter key triggers apply in searchFilter
+    $('#searchFilter').on('keypress', function(e) {
+        if (e.which === 13) {
+            debouncedReload();
+        }
+    });
+
+    // Toolbar search (client-side DataTables filtering)
+    let gridSearchTimer = null;
+    $(document).on('input', '#items_grid_search', function () {
+        clearTimeout(gridSearchTimer);
+        const value = this.value;
+        gridSearchTimer = setTimeout(function () {
+            window.itemsTable.search(value).draw();
+        }, 350);
+    });
+
+    // Apply button
+    $('#applyFilters').on('click', debouncedReload);
+
+    // Clear filters button
+    $('#clearFilters').on('click', function() {
+        $('#searchFilter').val('');
+        $('#itemClassFilter').val('');
+        $('#stockStatusFilter').val('');
+
+        if ($('#categoryFilter')[0]?.tomselect) {
+            $('#categoryFilter')[0].tomselect.clear();
+        } else {
+            $('#categoryFilter').val('');
+        }
+
+        $('.quick-filter').removeClass('active');
+        $('.quick-filter[data-filter="all"]').addClass('active');
+
+        $('#items_grid_search').val('');
+        window.itemsTable.search('').columns().search('');
+        debouncedReload();
+    });
+
+    // Quick filters click
+    $(document).on('click', '.quick-filter', function(e) {
+        e.preventDefault();
+        const filter = $(this).data('filter');
+        $('.quick-filter').removeClass('active');
+        $(this).addClass('active');
+
+        $('#stockStatusFilter').val(filter === 'all' ? '' : filter);
+        debouncedReload();
+    });
+
+    // Sync quick filters when stockStatusFilter dropdown changes
+    $('#stockStatusFilter').on('change', function() {
+        const val = $(this).val();
+        $('.quick-filter').removeClass('active');
+        if (!val) {
+            $('.quick-filter[data-filter="all"]').addClass('active');
+        } else {
+            $(`.quick-filter[data-filter="${val}"]`).addClass('active');
+        }
+    });
+
+    // Delete confirmation handler
     $(document).on('click', '.delete-item', function() {
         const id = $(this).data('id');
         
@@ -532,7 +559,7 @@ $(document).ready(function() {
                     data: {
                         '<?= csrf_token() ?>': '<?= csrf_hash() ?>'
                     },
-                    success: function(response) {
+                    success: function() {
                         Swal.fire({
                             icon: 'success',
                             title: langDeleted,
@@ -540,7 +567,7 @@ $(document).ready(function() {
                             timer: 2000,
                             showConfirmButton: false
                         });
-                        itemsTable.ajax.reload();
+                        window.itemsTable.ajax.reload();
                     },
                     error: function() {
                         Swal.fire({
@@ -554,15 +581,20 @@ $(document).ready(function() {
         });
     });
 
-    // ========== EXPORT HANDLER ==========
+    // Export button trigger helper if invoked externally
     $('#exportBtn').on('click', function() {
-        const button = itemsTable.button('.buttons-excel');
+        const button = window.itemsTable.button('.buttons-excel');
         if (button) {
             button.trigger();
         }
     });
 
-    // ========== TOOLTIP INITIALIZATION ==========
+    // Prevent dropdown from closing when clicking inside
+    $(document).on('click', '.dropdown-menu', function(e) {
+        e.stopPropagation();
+    });
+
+    // Tooltip initialization
     if (typeof bootstrap !== 'undefined' && bootstrap.Tooltip) {
         const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
         tooltipTriggerList.map(function(tooltipTriggerEl) {

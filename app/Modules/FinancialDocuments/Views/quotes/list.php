@@ -180,7 +180,7 @@ $today = $today ?? date('Y-m-d');
     </div>
 
     <div class="table-responsive">
-    <table id="quotesTable" class="erp-table nowrap" style="width:100%">
+    <table id="quotesTable" class="table erp-table erp-table--compact nowrap" style="width:100%">
         <thead>
             <tr>
                 <th scope="col"><?= lang('FinancialDocuments.labelQuoteReferenceNumber') ?></th>

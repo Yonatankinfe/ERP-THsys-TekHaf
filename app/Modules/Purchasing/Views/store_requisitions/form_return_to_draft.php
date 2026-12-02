@@ -11,9 +11,7 @@
 
 <form id="myForm" method="post" autocomplete="off" hx-include="closest .return_to_draft_form" hx-post="<?= $adminLink . 'returnToDraft' ?>" hx-target="#response-container" hx-swap="innerHTML">
 
-
 <?= csrf_field() ?> 
-
 
 <div class="modal-header border-0">
 <h5 class="modal-title"><?= lang('Purchasing.labelRequestReturnToDraft') ?> - <?= lang('Purchasing.labelRequisitionNumber') ?>: <?= $requisition->reference_number ?></h5>

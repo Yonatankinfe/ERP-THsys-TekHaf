@@ -181,7 +181,7 @@ foreach ($notFollowedList as $notFollowed) {
 <div class="col-12">
 <div class="table-responsive">
 <div class="erp-table-wrap border-0">
-<table id="unFollowedListDatatable" class="erp-table nowrap" style="width:100%">
+<table id="unFollowedListDatatable" class="table erp-table erp-table--compact nowrap" style="width:100%">
     <thead>
         <tr>
             <th scope="col"><?= lang('Clients.labelClientNameOrPerson') ?></th>
