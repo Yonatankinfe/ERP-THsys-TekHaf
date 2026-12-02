@@ -49,7 +49,7 @@ $leaderboard           = $leaderboard ?? [];
                     <?= view('App\Modules\Reports\Views\partials\_empty_state', [
                         'title'   => lang('Reports.noChartData'),
                         'message' => lang('Reports.noChartDataDescription'),
-                    ]) ?>
+                    ], ['saveData' => false]) ?>
                 <?php else: ?>
                     <div class="table-responsive">
                         <table class="table erp-table erp-table--compact table-hover align-middle mb-0">
@@ -108,7 +108,7 @@ $leaderboard           = $leaderboard ?? [];
                     <?= view('App\Modules\Reports\Views\partials\_empty_state', [
                         'title'   => lang('Reports.noChartData'),
                         'message' => lang('Reports.noChartDataDescription'),
-                    ]) ?>
+                    ], ['saveData' => false]) ?>
                 <?php else: ?>
                     <div class="table-responsive">
                         <table class="table erp-table erp-table--compact table-hover align-middle mb-0">
@@ -156,7 +156,7 @@ $leaderboard           = $leaderboard ?? [];
                     <?= view('App\Modules\Reports\Views\partials\_empty_state', [
                         'title'   => lang('Reports.noChartData'),
                         'message' => lang('Reports.noChartDataDescription'),
-                    ]) ?>
+                    ], ['saveData' => false]) ?>
                 <?php else: ?>
                     <div class="table-responsive">
                         <table class="table erp-table erp-table--compact table-hover align-middle mb-0">

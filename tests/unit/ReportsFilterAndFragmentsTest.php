@@ -175,4 +175,47 @@ final class ReportsFilterAndFragmentsTest extends CIUnitTestCase
         $this->assertSame($trickyRegion, $rows->item(0)->getAttribute('data-region'));
         $this->assertSame("activeRegion === \$el.dataset.region ? 'table-active' : ''", $rows->item(0)->getAttribute(':class'));
     }
+
+    public function testHeadlineStripDoesNotLeakDisplayTextAcrossKpiCards(): void
+    {
+        $html = view('App\Modules\Reports\Views\partials\_headline_strip', [
+            'filter'            => new ReportFilter('2026-01-01', '2026-12-02'),
+            'sales'             => ['total' => 1000000.0, 'docCount' => 10, 'changePct' => 12.5, 'previousTotal' => 888888.0],
+            'proforma'          => ['total' => 210800000.0, 'docCount' => 15, 'changePct' => null, 'previousTotal' => 0.0],
+            'cash'              => ['amount' => 720000.0, 'count' => 7, 'sharePct' => 72.0],
+            'credit'            => ['amount' => 280000.0, 'count' => 3, 'sharePct' => 28.0],
+            'sameDaysLastMonth' => null,
+            'currency'          => 'ETB',
+        ], ['saveData' => false]);
+
+        $dom = new \DOMDocument('1.0', 'UTF-8');
+        libxml_use_internal_errors(true);
+        $dom->loadHTML('<?xml encoding="utf-8" ?>' . $html);
+        libxml_clear_errors();
+
+        $xpath = new \DOMXPath($dom);
+        $cards = $xpath->query('//*[contains(concat(" ", normalize-space(@class), " "), " erp-kpi ")]');
+        $this->assertSame(4, $cards->length);
+
+        $cardTexts = [];
+        foreach ($cards as $card) {
+            $cardTexts[] = preg_replace('/\s+/', ' ', trim($card->textContent));
+        }
+
+        // Card 0: Sales total (ETB currency)
+        $this->assertStringContainsString('ETB', $cardTexts[0]);
+        $this->assertStringContainsString('1,000,000.00', $cardTexts[0]);
+        $this->assertStringNotContainsString('72% / 28%', $cardTexts[0]);
+
+        // Card 1: Cash vs Credit (percentages, no ETB prefix on main value)
+        $this->assertStringContainsString('72% / 28%', $cardTexts[1]);
+
+        // Card 2: Proformas total (ETB currency, must NOT leak 72% / 28% from Card 1)
+        $this->assertStringContainsString('ETB', $cardTexts[2]);
+        $this->assertStringContainsString('210,800,000.00', $cardTexts[2]);
+        $this->assertStringNotContainsString('72% / 28%', $cardTexts[2]);
+
+        // Card 3: Change vs previous (+12.5%)
+        $this->assertStringContainsString('+12.5%', $cardTexts[3]);
+    }
 }

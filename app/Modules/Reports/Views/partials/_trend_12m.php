@@ -57,7 +57,7 @@ if ($canExport) {
     'tableContent' => $trend12TableHtml,
     'actions'      => $exportAction,
     'isEmpty'      => empty($rows),
-]) ?>
+], ['saveData' => false]) ?>
 
 <script>
 (function () {

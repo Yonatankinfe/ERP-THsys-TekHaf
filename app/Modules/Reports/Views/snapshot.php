@@ -62,7 +62,7 @@
     'salesEngineers' => $salesEngineers ?? [],
     'canViewAll'     => $canViewAll ?? false,
     'adminLink'      => $adminLink,
-]) ?>
+], ['saveData' => false]) ?>
 
 <!-- 2. Headline KPI Strip -->
 <div id="headlineStripSection"
@@ -71,7 +71,7 @@
      hx-trigger="reports:reloadHeadline from:body"
      hx-include="#reportsFilterForm"
      hx-swap="innerHTML">
-    <?= view('App\Modules\Reports\Views\partials\_headline_strip', $headline) ?>
+    <?= view('App\Modules\Reports\Views\partials\_headline_strip', $headline, ['saveData' => false]) ?>
 </div>
 
 <!-- 3. Trend Chart (Proformas | Sales) next to 12-Month Trend -->
@@ -126,7 +126,7 @@
 
                 <div class="tab-content" id="reportTabsContent">
                     <div class="tab-pane fade show active" id="proforma" role="tabpanel" aria-labelledby="proforma-tab">
-                        <?= view('App\Views\components\skeletons\_kpi', ['count' => 4, 'columns' => 4]) ?>
+                        <?= view('App\Views\components\skeletons\_kpi', ['count' => 4, 'columns' => 4], ['saveData' => false]) ?>
                         <div class="mt-3">
                             <?= view('App\Views\components\skeletons\_chart', [
                                 'type'      => 'line',
@@ -134,12 +134,12 @@
                                 'hasHeader' => true,
                                 'hasLegend' => false,
                                 'label'     => lang('Reports.loading'),
-                            ]) ?>
+                            ], ['saveData' => false]) ?>
                         </div>
                     </div>
 
                     <div class="tab-pane fade" id="sales" role="tabpanel" aria-labelledby="sales-tab">
-                        <?= view('App\Views\components\skeletons\_kpi', ['count' => 4, 'columns' => 4]) ?>
+                        <?= view('App\Views\components\skeletons\_kpi', ['count' => 4, 'columns' => 4], ['saveData' => false]) ?>
                         <div class="mt-3">
                             <?= view('App\Views\components\skeletons\_chart', [
                                 'type'      => 'line',
@@ -147,7 +147,7 @@
                                 'hasHeader' => true,
                                 'hasLegend' => false,
                                 'label'     => lang('Reports.loading'),
-                            ]) ?>
+                            ], ['saveData' => false]) ?>
                         </div>
                     </div>
                 </div>
@@ -168,7 +168,7 @@
         'hasHeader' => true,
         'hasLegend' => true,
         'label'     => lang('Reports.loading'),
-    ]) ?>
+    ], ['saveData' => false]) ?>
 </div>
 
 
@@ -181,7 +181,7 @@
      hx-trigger="reports:reloadAttention from:body"
      hx-include="#reportsFilterForm"
      hx-swap="innerHTML">
-    <?= view('App\Modules\Reports\Views\partials\_attention_health', $attentionHealth) ?>
+    <?= view('App\Modules\Reports\Views\partials\_attention_health', $attentionHealth, ['saveData' => false]) ?>
 </div>
 
 <!-- 5. Sales Mix (Lazy-loaded: Category, Items by Region Matrix, Revenue by Region) -->
@@ -197,7 +197,7 @@
         'hasHeader' => true,
         'hasLegend' => false,
         'label'     => lang('Reports.loading'),
-    ]) ?>
+    ], ['saveData' => false]) ?>
 </div>
 
 <!-- 6. Top Performers (Lazy-loaded: Top Customers, Top Items, Engineer Leaderboard) -->
@@ -207,7 +207,7 @@
      hx-trigger="intersect once, reports:reloadTopPerformers from:body"
      hx-include="#reportsFilterForm"
      hx-swap="innerHTML">
-    <?= view('App\Views\components\skeletons\_kpi', ['count' => 3, 'columns' => 3]) ?>
+    <?= view('App\Views\components\skeletons\_kpi', ['count' => 3, 'columns' => 3], ['saveData' => false]) ?>
 </div>
 
 <!-- 7. Compact Leads Block (Lazy-loaded, links to full /admin/reports/leads) -->
@@ -217,7 +217,7 @@
      hx-trigger="intersect once, reports:reloadCompactLeads from:body"
      hx-include="#reportsFilterForm"
      hx-swap="innerHTML">
-    <?= view('App\Views\components\skeletons\_kpi', ['count' => 2, 'columns' => 2]) ?>
+    <?= view('App\Views\components\skeletons\_kpi', ['count' => 2, 'columns' => 2], ['saveData' => false]) ?>
 </div>
 
 </div>
@@ -226,6 +226,7 @@
 
 <?php $this->section('scripts'); ?>
 <script src="https://www.gstatic.com/charts/loader.js"></script>
+
 <?= load_module_js('Reports', 'reports') ?>
 
 <script>

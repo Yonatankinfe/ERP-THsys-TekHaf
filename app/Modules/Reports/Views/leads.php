@@ -35,7 +35,7 @@
         'salesEngineers' => $salesEngineers ?? [],
         'canViewAll'     => $canViewAll ?? false,
         'adminLink'      => $adminLink,
-    ]) ?>
+    ], ['saveData' => false]) ?>
 
     <div id="leadsReportSection">
         <?= view('App\Modules\Reports\Views\partials\_leads', [
@@ -48,7 +48,7 @@
             'customerInterests'                            => $customerInterests ?? [],
             'canViewClient'                                => $canViewClient ?? false,
             'isHtmxOob'                                    => false,
-        ]) ?>
+        ], ['saveData' => false]) ?>
     </div>
 </div>
 <?php $this->endSection(); ?>
