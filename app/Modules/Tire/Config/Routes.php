@@ -47,6 +47,7 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Tire\Controllers'], stat
     $routes->get('api/tires/inspections/preview-verdict', 'TireInspectionController::previewVerdict', ['as' => 'tire-inspection-preview-verdict']);
     $routes->get('api/tires/requests/(:num)/inspection-context', 'TireInspectionController::inspectionContext/$1', ['as' => 'tire-request-inspection-context']);
 
+    $routes->get('tires/list/data', 'TireMasterController::listData', ['as' => 'tire-master-data']);
     $routes->get('tires/list', 'TireMasterController::listing', ['as' => 'tire-master-list']);
     $routes->get('tires/new', 'TireMasterController::create', ['as' => 'tire-master-new']);
     $routes->get('tires', 'TireMasterController::listing');
@@ -61,6 +62,7 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Tire\Controllers'], stat
         'as' => 'tire-master-activity-comment',
         'filter' => 'csrf',
     ]);
+    $routes->get('tires/assignments/data', 'TireAssignmentController::listData', ['as' => 'tire-assignment-data']);
     $routes->get('tires/assignments', 'TireAssignmentController::listing', ['as' => 'tire-assignment-list']);
     $routes->get('tires/assignments/new', 'TireAssignmentController::assignModal', ['as' => 'tire-assignment-new']);
     $routes->post('tires/assignments', 'TireAssignmentController::store', ['as' => 'tire-assignment-store', 'filter' => 'csrf']);

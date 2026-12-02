@@ -37,12 +37,11 @@ class TireMasterController extends AdminController
         }
 
         $filters = $this->request->getGet();
-        $result  = $this->tireService->listTires($filters);
         $options = $this->tireService->listFilterOptions();
 
         $viewData = [
-            'records' => $result['records'],
-            'total' => $result['total'],
+            'records' => [],
+            'total' => 0,
             'filters' => $filters,
             'brands' => $options['brands'],
             'tireTypes' => $options['tireTypes'],
@@ -59,14 +58,53 @@ class TireMasterController extends AdminController
             'longStorageDays' => $this->tireService->longStorageDays(),
         ];
 
-        if ($this->request->isAJAX()) {
-            return $this->response
-                ->setContentType('text/html')
-                ->setHeader('Cache-Control', 'no-store')
-                ->setBody(view(TireViews::TIRE_MASTER_RESULTS, $viewData));
+        return $this->render(TireViews::TIRE_MASTER_LIST, $viewData);
+    }
+
+    /** Return the filtered Tire Master rows for the list DataTable. */
+    public function listData()
+    {
+        if (! $this->canView()) {
+            return $this->response->setJSON(['data' => [], 'total' => 0])->setStatusCode(403);
         }
 
-        return $this->render(TireViews::TIRE_MASTER_LIST, $viewData);
+        $result = $this->tireService->listTires($this->request->getGet());
+        $rows = array_map(static function (object $tire): array {
+            $condition = (string) ($tire->condition_status ?? '');
+            $conditionLabelKey = TireMasterValues::CONDITION_LABEL_KEYS[$condition] ?? null;
+            $hashId = (string) ($tire->hash_id ?? '');
+            $isDeleted = ($tire->deleted_at ?? null) !== null;
+
+            return [
+                'hashId' => $hashId,
+                'serialNo' => (string) ($tire->serial_no ?? ''),
+                'barcode' => (string) ($tire->barcode ?? ''),
+                'isDeleted' => $isDeleted,
+                'brandName' => (string) ($tire->brand_name ?? ''),
+                'tireSize' => (string) ($tire->tire_size ?? ''),
+                'plyRating' => (string) ($tire->ply_rating ?? ''),
+                'pattern' => (string) ($tire->pattern ?? ''),
+                'itemCode' => (string) ($tire->item_code ?? ''),
+                'itemTitle' => (string) ($tire->item_title ?? ''),
+                'conditionStatus' => $condition,
+                'conditionLabel' => $conditionLabelKey === null ? ucwords(strtolower(str_replace('_', ' ', $condition))) : lang('Tire.' . $conditionLabelKey),
+                'isActive' => (bool) ($tire->is_active ?? false),
+                'vehiclePlate' => $tire->current_vehicle_plate_number ?? null,
+                'positionCode' => $tire->current_position_position_code ?? null,
+                'totalLifeKm' => (float) ($tire->display_total_life_km ?? $tire->total_life_km ?? 0),
+                'warehouseName' => (string) ($tire->warehouse_name ?? ''),
+                'locationName' => (string) ($tire->warehouse_location_name ?? ''),
+                'receivedDate' => (string) ($tire->received_date ?? ''),
+                'longStorage' => (bool) ($tire->long_storage_flag ?? false),
+                'showUrl' => $isDeleted ? '#' : url_to('tire-master-show', $hashId),
+                'quickViewUrl' => $isDeleted ? null : url_to('tire-master-quick-view', $hashId),
+                'editUrl' => $isDeleted ? null : url_to('tire-master-edit', $hashId),
+            ];
+        }, $result['records']);
+
+        return $this->response
+            ->setHeader('Cache-Control', 'no-store')
+            ->setJSON(['data' => $rows, 'total' => (int) $result['total'], 'canEdit' => $this->canEdit()]);
     }
 
     public function create()

@@ -96,202 +96,32 @@ $filterPanelOpen = $activeFilterCount > 0;
 <?php $this->endSection() ?>
 
 <?php $this->section('scripts') ?>
-<script>
-(() => {
-    const form = document.getElementById('tire-master-filters');
-    const results = document.getElementById('tire-master-results-content');
-    const skeleton = document.getElementById('tire-master-table-skeleton');
-    const count = document.getElementById('tire-record-count');
-    const search = document.getElementById('tire-search');
-    const filterPanel = document.getElementById('tire-filter-panel');
-    const filterToggle = document.getElementById('tire-filter-toggle');
-    const filterBadge = document.getElementById('tire-active-filter-count');
-    const filterNames = <?= json_encode($filterKeys, JSON_THROW_ON_ERROR) ?>;
-    let dataTable = null;
-    let searchTimer = null;
-    let filterApplyTimer = null;
-    let requestController = null;
-
-    const activeFilterCount = () => filterNames.filter((name) => {
-        const field = form?.elements[name];
-        if (!field) return false;
-        return field.type === 'checkbox' ? field.checked : String(field.value || '').trim() !== '';
-    }).length;
-    const updateFilterBadge = () => {
-        const activeCount = activeFilterCount();
-        if (filterBadge) {
-            filterBadge.textContent = String(activeCount);
-            filterBadge.hidden = activeCount === 0;
-        }
-    };
-    filterToggle?.addEventListener('click', () => {
-        if (!filterPanel) return;
-        filterPanel.hidden = !filterPanel.hidden;
-        filterToggle.setAttribute('aria-expanded', String(!filterPanel.hidden));
-    });
-
-    const showSkeleton = () => {
-        if (skeleton) skeleton.hidden = false;
-        if (results) results.hidden = true;
-    };
-    const hideSkeleton = () => {
-        if (skeleton) skeleton.hidden = true;
-        if (results) results.hidden = false;
-    };
-
-    const initializeTable = () => {
-        const table = document.getElementById('tire-master-table');
-        if (!table || typeof $.fn.DataTable === 'undefined') {
-            dataTable = null;
-            return;
-        }
-
-        dataTable = $(table).DataTable({
-            paging: true,
-            searching: true,
-            info: true,
-            dom: 'lrtip',
-            order: [],
-            autoWidth: false,
-            pageLength: 25,
-            lengthMenu: [10, 25, 50, 100],
-            language: {
-                lengthMenu: <?= json_encode(lang('Tire.dataTableLengthMenu'), JSON_THROW_ON_ERROR) ?>,
-                info: <?= json_encode(lang('Tire.dataTableInfo'), JSON_THROW_ON_ERROR) ?>,
-                infoEmpty: <?= json_encode(lang('Tire.dataTableInfoEmpty'), JSON_THROW_ON_ERROR) ?>,
-                infoFiltered: <?= json_encode(lang('Tire.dataTableInfoFiltered'), JSON_THROW_ON_ERROR) ?>,
-                zeroRecords: <?= json_encode(lang('Tire.dataTableZeroRecords'), JSON_THROW_ON_ERROR) ?>,
-                emptyTable: <?= json_encode(lang('Tire.dataTableEmptyTable'), JSON_THROW_ON_ERROR) ?>,
-                processing: <?= json_encode(lang('Tire.dataTableProcessing'), JSON_THROW_ON_ERROR) ?>,
-                paginate: {
-                    previous: <?= json_encode(lang('Tire.dataTablePrevious'), JSON_THROW_ON_ERROR) ?>,
-                    next: <?= json_encode(lang('Tire.dataTableNext'), JSON_THROW_ON_ERROR) ?>,
-                },
-            },
-            columnDefs: [{ orderable: false, searchable: false, targets: [7] }],
-            drawCallback() {
-                if (window.htmx) htmx.process(this.api().table().body());
-                const info = this.api().page.info();
-                if (count) count.textContent = new Intl.NumberFormat().format(info.recordsDisplay);
-            },
-        });
-        if (search?.value) dataTable.search(search.value).draw();
-    };
-
-    if (search) {
-        $(search).off('input.tireMaster').on('input.tireMaster', function () {
-            const query = this.value;
-            showSkeleton();
-            window.clearTimeout(searchTimer);
-            searchTimer = window.setTimeout(() => {
-                dataTable?.search(query).draw();
-                hideSkeleton();
-                dataTable?.columns.adjust();
-            }, 140);
-        });
-    }
-
-    const makeFilterUrl = () => {
-        const params = new URLSearchParams();
-        if (form) {
-            new FormData(form).forEach((value, key) => {
-                const normalized = String(value).trim();
-                if (normalized !== '') params.append(key, normalized);
-            });
-        }
-        const query = params.toString();
-        return query ? `${form.action}?${query}` : form.action;
-    };
-
-    const loadFilteredResults = async (updateHistory = true, url = makeFilterUrl()) => {
-        if (!results) return;
-        window.clearTimeout(searchTimer);
-        window.clearTimeout(filterApplyTimer);
-        requestController?.abort();
-        requestController = new AbortController();
-        showSkeleton();
-
-        try {
-            const response = await fetch(url, {
-                method: 'GET',
-                headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'text/html' },
-                signal: requestController.signal,
-            });
-            if (!response.ok) throw new Error(`Tire list request failed (${response.status})`);
-            const html = await response.text();
-
-            if (dataTable) {
-                dataTable.destroy(false);
-                dataTable = null;
-            }
-            results.innerHTML = html;
-            results.hidden = false;
-            skeleton.hidden = true;
-            const fragment = results.querySelector('[data-tire-total]');
-            if (count && fragment) count.textContent = new Intl.NumberFormat().format(Number(fragment.dataset.tireTotal || 0));
-            if (updateHistory) history.pushState({ tireMasterFilters: true }, '', url);
-            if (window.htmx) htmx.process(results);
-            initializeTable();
-        } catch (error) {
-            if (error.name !== 'AbortError') {
-                hideSkeleton();
-                console.error(error);
-            }
-        }
-    };
-
-    const scheduleFilterUpdate = () => {
-        updateFilterBadge();
-        window.clearTimeout(filterApplyTimer);
-        filterApplyTimer = window.setTimeout(() => {
-            const url = makeFilterUrl();
-            history.replaceState({ tireMasterFilters: true }, '', url);
-            loadFilteredResults(false, url);
-        }, 220);
-    };
-    filterPanel?.querySelectorAll('select, input').forEach((field) => {
-        field.addEventListener('input', scheduleFilterUpdate);
-        field.addEventListener('change', scheduleFilterUpdate);
-    });
-
-    form?.addEventListener('submit', (event) => {
-        event.preventDefault();
-        loadFilteredResults();
-    });
-    document.querySelector('[data-tire-master-clear]')?.addEventListener('click', (event) => {
-        event.preventDefault();
-        window.clearTimeout(filterApplyTimer);
-        form?.querySelectorAll('input, select').forEach((element) => {
-            if (element.type === 'checkbox') element.checked = false;
-            else element.value = '';
-        });
-        updateFilterBadge();
-        if (filterPanel) filterPanel.hidden = true;
-        filterToggle?.setAttribute('aria-expanded', 'false');
-        dataTable?.search('').draw();
-        loadFilteredResults(true, form.action);
-    });
-
-    window.addEventListener('popstate', () => {
-        window.clearTimeout(filterApplyTimer);
-        const params = new URLSearchParams(window.location.search);
-        if (form) {
-            Array.from(form.elements).forEach((element) => {
-                if (!element.name) return;
-                if (element.type === 'checkbox') element.checked = params.get(element.name) === element.value;
-                else if (params.has(element.name)) element.value = params.get(element.name);
-                else element.value = '';
-            });
-        }
-        updateFilterBadge();
-        if (filterPanel) filterPanel.hidden = activeFilterCount() === 0;
-        filterToggle?.setAttribute('aria-expanded', String(activeFilterCount() > 0));
-        loadFilteredResults(false, window.location.pathname + window.location.search);
-    });
-
-    initializeTable();
-})();
-</script>
+<script type="application/json" id="tire-master-list-config"><?= json_encode([
+    'dataUrl' => url_to('tire-master-data'),
+    'labels' => [
+        'barcode' => lang('Tire.barcode'),
+        'noBarcode' => lang('Tire.noBarcode'),
+        'inactive' => lang('Tire.inactive'),
+        'sparePosition' => lang('Tire.sparePosition'),
+        'noLocation' => lang('Tire.noLocation'),
+        'longStored' => lang('Tire.longStored'),
+        'quickView' => lang('Tire.quickView'),
+        'show' => lang('Tire.show'),
+        'edit' => lang('Tire.edit'),
+        'actions' => lang('Tire.tireActions'),
+    ],
+    'language' => [
+        'lengthMenu' => lang('Tire.dataTableLengthMenu'),
+        'info' => lang('Tire.dataTableInfo'),
+        'infoEmpty' => lang('Tire.dataTableInfoEmpty'),
+        'infoFiltered' => lang('Tire.dataTableInfoFiltered'),
+        'zeroRecords' => lang('Tire.dataTableZeroRecords'),
+        'emptyTable' => lang('Tire.dataTableEmptyTable'),
+        'processing' => lang('Tire.dataTableProcessing'),
+        'paginate' => ['previous' => lang('Tire.dataTablePrevious'), 'next' => lang('Tire.dataTableNext')],
+    ],
+], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_THROW_ON_ERROR) ?></script>
+<script><?= file_get_contents(APPPATH . 'Modules/Tire/Views/assets/tire-master-list.js') ?></script>
 <script>
 document.body.addEventListener('htmx:afterSwap', (event) => {
     if (event.detail?.target?.id !== 'modals-container') return;

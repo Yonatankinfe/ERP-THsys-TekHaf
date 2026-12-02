@@ -75,201 +75,28 @@
 <script><?= file_get_contents(APPPATH . 'Modules/Tire/Views/assets/tire-assignment-selects.js') ?></script>
 <script><?= file_get_contents(APPPATH . 'Modules/Tire/Views/assets/tire-assignment-list-modals.js') ?></script>
 <script><?= file_get_contents(APPPATH . 'Modules/Tire/Views/assets/tire-assignment-list-feedback.js') ?></script>
-<script>
-(() => {
- const form = document.getElementById('assignment-filter-form');
- const search = document.getElementById('assignment-search');
- const results = document.getElementById('assignment-results-content');
- const skeleton = document.getElementById('assignment-table-skeleton');
- const filterPanel = document.getElementById('assignment-filter-panel');
- const filterToggle = document.getElementById('assignment-filter-toggle');
- const filterBadge = document.getElementById('assignment-active-filter-count');
- const filterNames = ['vehicle_id', 'position_id', 'status', 'asset_type', 'employee_id', 'installed_from', 'installed_to'];
- let dataTable = null;
- let requestController = null;
- let searchTimer = null;
- let filterApplyTimer = null;
-
- const activeFilters = () => filterNames.filter((name) => {
-  const field = form?.elements[name];
-  if (!field) return false;
-  return field.type === 'checkbox' ? field.checked : String(field.value || '').trim() !== '';
- });
- const updateFilterBadge = () => {
-  const count = activeFilters().length;
-  if (!filterBadge) return;
-  filterBadge.textContent = String(count);
-  filterBadge.hidden = count === 0;
- };
-
- const initializeTable = () => {
-  const table = document.getElementById('tire-assignment-table');
-  if (!table || !window.jQuery || typeof $.fn.DataTable === 'undefined') {
-   dataTable = null;
-   return;
-  }
-  dataTable = $(table).DataTable({
-   paging: true,
-   searching: true,
-   info: true,
-   dom: 'lrtip',
-   order: [],
-   autoWidth: false,
-   pageLength: 25,
-   lengthMenu: [10, 25, 50, 100],
-   columnDefs: [{orderable: false, searchable: false, targets: [-1]}],
-   drawCallback() {
-    if (window.htmx) htmx.process(this.api().table().body());
-    const info = this.api().page.info();
-    const count = document.getElementById('assignment-matching-count');
-    if (count) count.textContent = new Intl.NumberFormat().format(info.recordsDisplay);
-   },
-  });
-  if (search?.value) dataTable.search(search.value).draw();
- };
-
- const makeFilterUrl = () => {
-  const params = new URLSearchParams();
-  new FormData(form).forEach((value, key) => {
-   const normalized = String(value).trim();
-   if (normalized !== '') params.append(key, normalized);
-  });
-  const query = params.toString();
-  return query ? `${form.action}?${query}` : form.action;
- };
-
- const loadFilteredResults = async (updateHistory = true, url = makeFilterUrl()) => {
-  window.clearTimeout(searchTimer);
-  window.clearTimeout(filterApplyTimer);
-  requestController?.abort();
-  requestController = new AbortController();
-  skeleton.hidden = false;
-  results.hidden = true;
-  try {
-   const response = await fetch(url, {
-    method: 'GET',
-    headers: {'X-Requested-With': 'XMLHttpRequest', 'Accept': 'text/html'},
-    signal: requestController.signal,
-   });
-   if (!response.ok) throw new Error(`Assignment list request failed (${response.status})`);
-   const html = await response.text();
-   const csrfToken = response.headers.get('X-CSRF-TOKEN');
-   if (csrfToken) document.querySelectorAll('input[name="<?= csrf_token() ?>"]').forEach((input) => input.value = csrfToken);
-   if (dataTable) {
-    dataTable.destroy(false);
-    dataTable = null;
-   }
-   results.innerHTML = html;
-   results.hidden = false;
-   skeleton.hidden = true;
-   const fragment = results.querySelector('[data-assignment-total]');
-   if (fragment) {
-    const format = (value) => new Intl.NumberFormat().format(Number(value || 0));
-    document.getElementById('assignment-matching-count').textContent = format(fragment.dataset.assignmentTotal);
-    document.getElementById('assignment-total-count').textContent = format(fragment.dataset.assignmentTotal);
-    document.getElementById('assignment-active-count').textContent = format(fragment.dataset.activeCount);
-    document.getElementById('assignment-closed-count').textContent = format(fragment.dataset.closedCount);
-    document.getElementById('assignment-vehicle-count').textContent = format(fragment.dataset.activeVehicleCount);
-   }
-   if (updateHistory) history.pushState({tireAssignments: true}, '', url);
-   if (window.htmx) htmx.process(results);
-   initializeTable();
-  } catch (error) {
-   if (error.name !== 'AbortError') {
-    skeleton.hidden = true;
-    results.hidden = false;
-    console.error(error);
-   }
-  }
- };
-
- if (window.flatpickr) {
-  document.querySelectorAll('.ta-filter-date').forEach((input) => flatpickr(input, {dateFormat: 'Y-m-d', disableMobile: true, allowInput: true}));
- }
- if (window.TomSelect) {
-  ['assignment-filter-vehicle', 'assignment-filter-position', 'assignment-filter-employee'].forEach((id) => {
-   const select = document.getElementById(id);
-   if (select && !select.tomselect) new TomSelect(select, {
-    create: false,
-    allowEmptyOption: true,
-    searchField: ['text'],
-    dropdownParent: 'body',
-    dropdownClass: 'ts-dropdown ta-select-dropdown',
-   });
-  });
- }
- filterToggle?.addEventListener('click', () => {
-  if (!filterPanel) return;
-  filterPanel.hidden = !filterPanel.hidden;
-  filterToggle.setAttribute('aria-expanded', String(!filterPanel.hidden));
- });
- const scheduleFilterUpdate = () => {
-  updateFilterBadge();
-  window.clearTimeout(filterApplyTimer);
-  filterApplyTimer = window.setTimeout(() => {
-   const url = makeFilterUrl();
-   history.replaceState({tireAssignments: true}, '', url);
-   loadFilteredResults(false, url);
-  }, 220);
- };
- filterPanel?.querySelectorAll('select, input').forEach((input) => {
-  input.addEventListener('input', scheduleFilterUpdate);
-  input.addEventListener('change', scheduleFilterUpdate);
- });
- document.querySelector('[data-assignment-clear]')?.addEventListener('click', (event) => {
-  event.preventDefault();
-  window.clearTimeout(filterApplyTimer);
-  filterPanel?.querySelectorAll('input, select').forEach((element) => {
-   if (element.type === 'checkbox') element.checked = false;
-   else if (element._flatpickr) element._flatpickr.clear();
-   else if (element.tomselect) element.tomselect.clear();
-   else element.value = '';
-  });
-  if (search) search.value = '';
-  updateFilterBadge();
-  if (filterPanel) filterPanel.hidden = true;
-  filterToggle?.setAttribute('aria-expanded', 'false');
-  dataTable?.search('').draw();
-  loadFilteredResults(true, form.action);
- });
- form?.addEventListener('submit', (event) => {
-  event.preventDefault();
-  updateFilterBadge();
-  loadFilteredResults();
- });
- if (search && window.jQuery) {
-  $(search).off('input.tireAssignments').on('input.tireAssignments', function () {
-   const query = this.value;
-   skeleton.hidden = false;
-   results.hidden = true;
-   window.clearTimeout(searchTimer);
-   searchTimer = window.setTimeout(() => {
-    dataTable?.search(query).draw();
-    skeleton.hidden = true;
-    results.hidden = false;
-    dataTable?.columns.adjust();
-   }, 140);
-  });
- }
- window.addEventListener('popstate', () => {
-  window.clearTimeout(filterApplyTimer);
-  const params = new URLSearchParams(window.location.search);
-  Array.from(form.elements).forEach((element) => {
-   if (!element.name) return;
-    if (element.type === 'checkbox') element.checked = params.get(element.name) === element.value;
-   else {
-    const value = params.get(element.name) || '';
-    if (element._flatpickr) element._flatpickr.setDate(value, false);
-    else if (element.tomselect) element.tomselect.setValue(value, false);
-    else element.value = value;
-   }
-  });
-  updateFilterBadge();
-  if (filterPanel) filterPanel.hidden = activeFilters().length === 0;
-  filterToggle?.setAttribute('aria-expanded', String(activeFilters().length > 0));
-  loadFilteredResults(false, window.location.pathname + window.location.search);
- });
- updateFilterBadge();
- initializeTable();
-})();
-</script><?php $this->endSection() ?>
+<script type="application/json" id="tire-assignment-list-config"><?= json_encode([
+    'dataUrl' => url_to('tire-assignment-data'),
+    'labels' => [
+        'quickView' => lang('Tire.quickView'),
+        'actions' => lang('Tire.actions'),
+        'sparePosition' => lang('Tire.sparePosition'),
+        'notRecorded' => lang('Tire.notRecorded'),
+        'removedBy' => lang('Tire.removedBy'),
+        'active' => lang('Tire.active'),
+        'closed' => lang('Tire.closed'),
+        'viewVehicleCard' => lang('Tire.viewVehicleCard'),
+        'removeTire' => lang('Tire.removeTire'),
+    ],
+    'language' => [
+        'lengthMenu' => lang('Tire.dataTableLengthMenu'),
+        'info' => lang('Tire.assignmentDataTableInfo'),
+        'infoEmpty' => lang('Tire.assignmentDataTableInfoEmpty'),
+        'infoFiltered' => lang('Tire.assignmentDataTableInfoFiltered'),
+        'zeroRecords' => lang('Tire.assignmentDataTableZeroRecords'),
+        'emptyTable' => lang('Tire.assignmentDataTableEmptyTable'),
+        'processing' => lang('Tire.dataTableProcessing'),
+        'paginate' => ['previous' => lang('Tire.dataTablePrevious'), 'next' => lang('Tire.dataTableNext')],
+    ],
+], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_THROW_ON_ERROR) ?></script>
+<script><?= file_get_contents(APPPATH . 'Modules/Tire/Views/assets/tire-assignment-list.js') ?></script><?php $this->endSection() ?>

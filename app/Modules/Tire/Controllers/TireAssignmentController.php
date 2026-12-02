@@ -35,11 +35,10 @@ class TireAssignmentController extends AdminController
     {
         if (! $this->canViewAssignments()) return $this->forbidden();
         $filters = $this->request->getGet();
-        $result = $this->assignmentService->listAssignments($filters);
 
         $viewData = [
-            'records' => $result['records'],
-            'total' => $result['total'],
+            'records' => [],
+            'total' => 0,
             'filters' => $filters,
             'vehicles' => $this->assignmentService->vehicleOptions(),
             'positions' => $this->assignmentService->activePositionOptions(),
@@ -49,14 +48,65 @@ class TireAssignmentController extends AdminController
             'canViewVehicleCard' => auth()->user()?->can(TireAssignmentPermissions::VEHICLE_CARD_VIEW) ?? false,
         ];
 
-        if ($this->request->isAJAX()) {
-            return $this->response
-                ->setContentType('text/html')
-                ->setHeader('Cache-Control', 'no-store')
-                ->setBody(view(TireViews::TIRE_ASSIGNMENT_RESULTS, $viewData));
+        return $this->render(TireViews::TIRE_ASSIGNMENT_LIST, $viewData);
+    }
+
+    /** Return filtered Tire Assignment rows for the list DataTable. */
+    public function listData()
+    {
+        if (! $this->canViewAssignments()) {
+            return $this->response->setJSON(['data' => [], 'total' => 0])->setStatusCode(403);
         }
 
-        return $this->render(TireViews::TIRE_ASSIGNMENT_LIST, $viewData);
+        $result = $this->assignmentService->listAssignments($this->request->getGet());
+        $activeRecords = array_values(array_filter($result['records'], static fn (object $record): bool => $record->status === 'ACTIVE'));
+        $activeVehicleIds = array_unique(array_filter(array_map(static fn (object $record): int => (int) ($record->vehicle_id ?? 0), $activeRecords), static fn (int $vehicleId): bool => $vehicleId > 0));
+        $rows = array_map(static function (object $record): array {
+            $hashId = (string) ($record->hash_id ?? '');
+            $vehicleHashId = (string) ($record->vehicle_hash_id ?? '');
+
+            return [
+                'hashId' => $hashId,
+                'assignmentNumber' => (string) ($record->assignment_number ?: 'TA-' . $record->id),
+                'assetType' => (string) ($record->asset_type ?? ''),
+                'serialNo' => (string) ($record->serial_no ?? ''),
+                'brandName' => (string) ($record->brand_name ?? ''),
+                'tireSize' => (string) ($record->tire_size ?? ''),
+                'plyRating' => (string) ($record->ply_rating ?? ''),
+                'plateNumber' => (string) ($record->plate_number ?? ''),
+                'vehicleBrand' => (string) ($record->vehicle_brand ?? ''),
+                'vehicleModel' => (string) ($record->vehicle_model ?? ''),
+                'positionCode' => (string) ($record->position_code ?? ''),
+                'axleType' => (string) ($record->axle_type ?? ''),
+                'side' => (string) ($record->side ?? ''),
+                'employeeName' => (string) ($record->responsible_employee_name ?? ''),
+                'employeeCode' => (string) ($record->responsible_employee_code ?? ''),
+                'installedDate' => (string) ($record->installed_date ?? ''),
+                'installedOdometer' => $record->installed_odometer ?? null,
+                'removedDate' => (string) ($record->removed_date ?? ''),
+                'removedOdometer' => $record->removed_odometer ?? null,
+                'segmentKm' => $record->active_segment_km ?? $record->segment_km ?? null,
+                'assignedByName' => (string) ($record->assigned_by_name ?? ''),
+                'removedByName' => (string) ($record->removed_by_name ?? ''),
+                'status' => (string) ($record->status ?? ''),
+                'showUrl' => url_to('tire-assignment-show', $hashId),
+                'quickViewUrl' => url_to('tire-assignment-quick-view', $hashId),
+                'removeUrl' => url_to('tire-assignment-remove-modal', $hashId),
+                'vehicleCardUrl' => $vehicleHashId !== '' ? url_to('tire-vehicle-card-show', $vehicleHashId) : null,
+            ];
+        }, $result['records']);
+
+        return $this->response
+            ->setHeader('Cache-Control', 'no-store')
+            ->setJSON([
+                'data' => $rows,
+                'total' => (int) $result['total'],
+                'activeCount' => count($activeRecords),
+                'closedCount' => (int) $result['total'] - count($activeRecords),
+                'activeVehicleCount' => count($activeVehicleIds),
+                'canRemove' => $this->canRemove(),
+                'canViewVehicleCard' => auth()->user()?->can(TireAssignmentPermissions::VEHICLE_CARD_VIEW) ?? false,
+            ]);
     }
 
     public function assignModal()

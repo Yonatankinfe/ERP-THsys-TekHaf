@@ -58,6 +58,33 @@ class TireMasterService
             }
         }
 
+        $search = trim((string) ($filters['search'] ?? ''));
+        if ($search !== '') {
+            $searchColumns = [
+                'tires.serial_no', 'tires.barcode', 'tires.lifecycle_status', 'tires.condition_status',
+                'tires.received_date', 'items.code', 'items.title', 'tire_brands.brand_name',
+                'tire_specifications.tire_size', 'tire_specifications.ply_rating', 'tire_specifications.pattern',
+            ];
+            if ($this->db->tableExists('vehicles') && $this->db->fieldExists('current_vehicle_id', 'tires')) {
+                $searchColumns[] = 'current_vehicle.plate_number';
+            }
+            if ($this->db->tableExists('tire_positions') && $this->db->fieldExists('current_position_id', 'tires')) {
+                $searchColumns[] = 'current_position.position_code';
+            }
+            if ($this->db->tableExists('warehouse_locations')) {
+                $searchColumns[] = 'warehouse_locations.name';
+            }
+            if ($this->db->tableExists('warehouses') && $this->db->tableExists('warehouse_locations') && $this->db->fieldExists('warehouse_id', 'warehouse_locations')) {
+                $searchColumns[] = 'warehouses.name';
+            }
+
+            $builder->groupStart();
+            foreach ($searchColumns as $index => $column) {
+                $index === 0 ? $builder->like($column, $search) : $builder->orLike($column, $search);
+            }
+            $builder->groupEnd();
+        }
+
         $assignmentState = strtolower(trim((string) ($filters['assignment_state'] ?? '')));
         if ($assignmentState === 'assigned') {
             $builder->where('tires.current_vehicle_id IS NOT NULL', null, false)
