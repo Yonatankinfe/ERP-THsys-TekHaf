@@ -8,8 +8,10 @@ use CodeIgniter\Router\RouteCollection;
 $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Tire\Controllers'], static function ($routes): void {
     $routes->get('tires/dashboard', 'TireDashboardController::index', ['as' => 'tire-dashboard']);
     $routes->get('tires/dashboard/data', 'TireDashboardController::data', ['as' => 'tire-dashboard-data']);
+    $routes->get('tires/dashboard/chart', 'TireDashboardController::chart', ['as' => 'tire-dashboard-chart-data']);
     $routes->get('tires/dashboard/day', 'TireDashboardController::day', ['as' => 'tire-dashboard-day-data']);
     $routes->get('tires/dashboard/ledger', 'TireDashboardController::ledger', ['as' => 'tire-dashboard-ledger-data']);
+    $routes->get('tires/dashboard/leaders', 'TireDashboardController::leaders', ['as' => 'tire-dashboard-leaders-data']);
 
     // Inspector draft / submit workflow.
     $routes->get('tires/inspections', 'TireInspectionController::index', ['as' => 'tire-inspection-list']);

@@ -24,8 +24,10 @@ final class TireDashboardController extends AdminController
         $data['canViewTires'] = auth()->user()?->can('tiremaster.view') ?? false;
         $data['canViewActivity'] = auth()->user()?->can('tireactivity.view') ?? false;
         $data['dataUrl'] = url_to('tire-dashboard-data');
+        $data['chartUrl'] = url_to('tire-dashboard-chart-data');
         $data['dayUrl'] = url_to('tire-dashboard-day-data');
         $data['ledgerUrl'] = url_to('tire-dashboard-ledger-data');
+        $data['leadersUrl'] = url_to('tire-dashboard-leaders-data');
         $data['pageUrl'] = url_to('tire-dashboard');
         $data['tireShowBase'] = site_url(ADMIN_AREA . '/tires');
 
@@ -67,6 +69,24 @@ final class TireDashboardController extends AdminController
             ->setJSON($result);
     }
 
+    public function chart()
+    {
+        if (! TireDashboardPermissions::allows(auth()->user())) {
+            return $this->response->setStatusCode(403)->setJSON(['message' => 'You do not have the correct permissions.']);
+        }
+
+        $chart = strtolower(trim((string) $this->request->getGet('chart')));
+        if (! in_array($chart, ['service', 'monthly', 'lifecycle', 'condition', 'pipeline', 'brand', 'inspection'], true)) {
+            return $this->response->setStatusCode(400)->setJSON(['message' => 'Choose a valid tire report chart.']);
+        }
+
+        $result = (new TireDashboardService())->chartData($chart, $this->request->getGet() ?? []);
+
+        return $this->response
+            ->setHeader('Cache-Control', 'no-store')
+            ->setJSON($result);
+    }
+
     public function ledger()
     {
         if (! TireDashboardPermissions::allows(auth()->user())) {
@@ -74,6 +94,19 @@ final class TireDashboardController extends AdminController
         }
 
         $result = (new TireDashboardService())->ledgerPage($this->request->getGet() ?? []);
+
+        return $this->response
+            ->setHeader('Cache-Control', 'no-store')
+            ->setJSON($result);
+    }
+
+    public function leaders()
+    {
+        if (! TireDashboardPermissions::allows(auth()->user())) {
+            return $this->response->setStatusCode(403)->setJSON(['message' => 'You do not have the correct permissions.']);
+        }
+
+        $result = (new TireDashboardService())->leaderPage($this->request->getGet() ?? []);
 
         return $this->response
             ->setHeader('Cache-Control', 'no-store')
