@@ -548,6 +548,7 @@ class AuthGroups extends BonfireAuthGroups
         "reports.list" => "Can view list of reports",
         "reports.viewAll" =>
             "Can view reports across all sales engineers (otherwise restricted to own data)",
+        "reports.export" => "Can export reports to Excel",
         "reports.all_access" =>
             "Can view all reports across the entire system (Super View)",
         "reports.settings" => "Can manage reports settings in admin area",

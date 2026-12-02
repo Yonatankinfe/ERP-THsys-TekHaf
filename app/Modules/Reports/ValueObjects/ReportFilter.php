@@ -49,7 +49,7 @@ final readonly class ReportFilter
         $today = new DateTimeImmutable('today', $tz);
 
         $defaultTo   = $today;
-        $defaultFrom = $today->sub(new DateInterval('P' . (ReportConstants::DEFAULT_RANGE_DAYS - 1) . 'D'));
+        $defaultFrom = $today->modify('first day of this month');
 
         $rawFrom = $request->getGet('date_from');
         $rawTo   = $request->getGet('date_to');
@@ -128,19 +128,61 @@ final readonly class ReportFilter
     }
 
     /**
-     * Returns the default 90-day filter for a given user scope.
+     * Returns the default "This month" filter for a given user scope.
      */
     public static function default(bool $canViewAll = true, ?int $currentUserId = null): self
     {
         $tz    = new DateTimeZone(ReportConstants::TIMEZONE);
         $today = new DateTimeImmutable('today', $tz);
-        $from  = $today->sub(new DateInterval('P' . (ReportConstants::DEFAULT_RANGE_DAYS - 1) . 'D'));
+        $from  = $today->modify('first day of this month');
 
         $userIds = (!$canViewAll && $currentUserId !== null && $currentUserId > 0)
             ? [$currentUserId]
             : [];
 
         return new self($from->format('Y-m-d'), $today->format('Y-m-d'), $userIds);
+    }
+
+    /**
+     * Whether the filter exactly matches the "This month" preset (1st of current month through today).
+     */
+    public function isThisMonth(): bool
+    {
+        $tz    = new DateTimeZone(ReportConstants::TIMEZONE);
+        $today = new DateTimeImmutable('today', $tz);
+
+        return $this->dateFrom === $today->modify('first day of this month')->format('Y-m-d')
+            && $this->dateTo === $today->format('Y-m-d');
+    }
+
+    /**
+     * Returns the "same days last month" period when the active range is This month.
+     *
+     * @return array{from: string, to: string, exclusiveEnd: string}
+     */
+    public function sameDaysLastMonth(): array
+    {
+        $tz            = new DateTimeZone(ReportConstants::TIMEZONE);
+        $from          = DateTimeImmutable::createFromFormat('!Y-m-d', $this->dateFrom, $tz);
+        $to            = DateTimeImmutable::createFromFormat('!Y-m-d', $this->dateTo, $tz);
+        $lastMonthFirst = $from->modify('first day of last month');
+        $lastMonthLast  = $from->modify('last day of last month');
+
+        $dayOfMonth = (int) $to->format('j');
+        $maxDay     = (int) $lastMonthLast->format('j');
+        $targetDay  = min($dayOfMonth, $maxDay);
+
+        $lastMonthTo  = $lastMonthFirst->setDate(
+            (int) $lastMonthFirst->format('Y'),
+            (int) $lastMonthFirst->format('n'),
+            $targetDay
+        );
+
+        return [
+            'from'         => $lastMonthFirst->format('Y-m-d'),
+            'to'           => $lastMonthTo->format('Y-m-d'),
+            'exclusiveEnd' => $lastMonthTo->add(new DateInterval('P1D'))->format('Y-m-d'),
+        ];
     }
 
     /**
@@ -223,16 +265,35 @@ final readonly class ReportFilter
     }
 
     /**
-     * Builds a permission-isolated cache key for this filter.
+     * Builds a permission- and basis-isolated cache key for this filter.
+     *
+     * @param string|array<string> $docTypes
      */
-    public function cacheKey(string $prefix, bool $canViewAll, ?int $currentUserId): string
-    {
+    public function cacheKey(
+        string $widget,
+        bool $canViewAll,
+        ?int $currentUserId,
+        string|array $docTypes = '',
+        string $basis = '',
+    ): string {
         $scope = $canViewAll ? 'all' : 'u' . (int) $currentUserId;
         $users = $this->userIds;
         sort($users, SORT_NUMERIC);
-        $hash  = md5($this->dateFrom . '|' . $this->dateTo . '|' . implode(',', $users) . '|' . $scope);
 
-        return "reports_{$prefix}_{$scope}_{$hash}";
+        $typesArr = (array) $docTypes;
+        sort($typesArr);
+
+        $hash = md5(implode('|', [
+            $widget,
+            $this->dateFrom,
+            $this->dateTo,
+            implode(',', $users),
+            $scope,
+            implode(',', $typesArr),
+            $basis,
+        ]));
+
+        return "reports_{$widget}_{$scope}_{$hash}";
     }
 
     /**

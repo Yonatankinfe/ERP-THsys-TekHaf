@@ -109,6 +109,40 @@ class FinancialSummaryService
     }
 
     /**
+     * Computes "same days last month" comparison when the filter is This month.
+     *
+     * @param string|array<string> $types
+     * @return array{total: float, docCount: int, changePct: float|null, from: string, to: string}|null
+     */
+    public function getSameDaysLastMonthComparison(string|array $types, ReportFilter $filter, float $currentTotal): ?array
+    {
+        if (!$filter->isThisMonth()) {
+            return null;
+        }
+
+        $prev = $filter->sameDaysLastMonth();
+        $agg  = $this->financialDocumentModel->getPeriodAggregate(
+            $types,
+            $prev['from'],
+            $prev['exclusiveEnd'],
+            $filter->userIds
+        );
+
+        $prevTotal = $agg['total_amount'];
+        $changePct = ($agg['doc_count'] > 0 && $prevTotal > 0.0)
+            ? round((($currentTotal - $prevTotal) / $prevTotal) * 100, 1)
+            : null;
+
+        return [
+            'total'     => $prevTotal,
+            'docCount'  => $agg['doc_count'],
+            'changePct' => $changePct,
+            'from'      => $prev['from'],
+            'to'        => $prev['to'],
+        ];
+    }
+
+    /**
      * Generates a 2D array formatted for Google Charts with missing buckets zero-filled.
      *
      * @param array<string>|string $types

@@ -15,6 +15,11 @@ final class ReportConstants
     // Permissions
     public const PERMISSION_LIST     = 'reports.list';
     public const PERMISSION_VIEW_ALL = 'reports.viewAll';
+    public const PERMISSION_EXPORT   = 'reports.export';
+
+    // Revenue bases
+    public const REVENUE_BASIS_HEADLINE = 'grand_total'; // incl. VAT
+    public const REVENUE_BASIS_LINES    = 'line_total';  // quantity * unit_price, excl. VAT
 
     // Sales Engineer group in Bonfire/Shield
     public const GROUP_SALES_ENGINEER = 'salesrepresentative';
@@ -51,6 +56,7 @@ final class ReportConstants
     public const VIEW_PROFORMA                   = 'proforma';
     public const VIEW_SALES                      = 'sales';
     public const VIEW_LEADS                      = 'partials/_leads';
+    public const VIEW_LEADS_PAGE                 = 'leads';
     public const VIEW_TABLE                      = '_table';
     public const VIEW_WIDGET                     = 'widget';
     public const VIEW_CLIENTS_BY_REGION          = 'clients_by_region';

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Reports\Controllers;
 
 use App\Modules\Reports\Config\ReportConstants;
+use App\Modules\Reports\Services\ReportExportService;
 use App\Modules\Reports\Services\ReportService;
 use App\Modules\Reports\ValueObjects\ReportFilter;
 use Bonfire\Core\AdminController;
@@ -24,6 +25,7 @@ class ReportsController extends AdminController
 
     public function __construct(
         protected ?ReportService $reportService = null,
+        protected ?ReportExportService $reportExportService = null,
     ) {
     }
 
@@ -37,7 +39,8 @@ class ReportsController extends AdminController
     ): void {
         parent::initController($request, $response, $logger);
 
-        $this->reportService ??= new ReportService();
+        $this->reportService       ??= new ReportService();
+        $this->reportExportService ??= new ReportExportService($this->reportService);
     }
 
     /**
@@ -239,6 +242,303 @@ class ReportsController extends AdminController
                 ->to(ADMIN_AREA)
                 ->with('error', lang('Reports.loadFailed'));
         }
+    }
+
+    /**
+     * Dedicated CRM Leads report page hosting the full DataTable with filter support.
+     */
+    public function leadsPage(): ResponseInterface|string
+    {
+        if ($redirect = $this->authorize()) {
+            return $redirect;
+        }
+
+        try {
+            [$filter, $canViewAll, $currentUserId] = $this->resolveFilterScope();
+            $data           = $this->reportService->getLeadsData($filter, $canViewAll, $currentUserId, $this->isNoCache());
+            $salesEngineers = $this->reportService->getSalesEngineers();
+
+            $data['salesEngineers']     = $salesEngineers;
+            $data['canViewAll']         = $canViewAll;
+            $data['filterSummaryLabel'] = $this->reportService->buildFilterSummaryLabel(
+                $filter,
+                $salesEngineers,
+                $canViewAll,
+                $currentUserId
+            );
+
+            return $this->render($this->viewPrefix . ReportConstants::VIEW_LEADS_PAGE, $data);
+        } catch (Throwable $e) {
+            log_message('error', '[ReportsController::leadsPage] Failed: {message}', ['message' => $e->getMessage()]);
+
+            return redirect()->to(ADMIN_AREA)->with('error', lang('Reports.loadFailed'));
+        }
+    }
+
+    /**
+     * HTMX fragment: Headline KPI strip.
+     */
+    public function headlineStrip(): ResponseInterface|string
+    {
+        if ($redirect = $this->authorize()) {
+            return $redirect;
+        }
+
+        [$filter, $canViewAll, $currentUserId] = $this->resolveFilterScope();
+        $data = $this->reportService->getHeadlineStripData($filter, $canViewAll, $currentUserId, $this->isNoCache());
+
+        return $this->render($this->viewPrefix . 'partials/_headline_strip', $data);
+    }
+
+    /**
+     * HTMX fragment: 12-month (+ current month) trend widget.
+     */
+    public function trend12(): ResponseInterface|string
+    {
+        if ($redirect = $this->authorize()) {
+            return $redirect;
+        }
+
+        [$filter, $canViewAll, $currentUserId] = $this->resolveFilterScope();
+        $data = $this->reportService->get12MonthTrendData($filter, $canViewAll, $currentUserId, $this->isNoCache());
+        $data['adminLink'] = site_url(ADMIN_AREA . '/reports/');
+        $data['filter']    = $filter;
+        $data['canExport'] = (bool) auth()->user()?->can(ReportConstants::PERMISSION_EXPORT);
+
+        return $this->render($this->viewPrefix . 'partials/_trend_12m', $data);
+    }
+
+    /**
+     * HTMX fragment: Attention strip + Inventory health.
+     */
+    public function attentionHealth(): ResponseInterface|string
+    {
+        if ($redirect = $this->authorize()) {
+            return $redirect;
+        }
+
+        [$filter, $canViewAll, $currentUserId] = $this->resolveFilterScope();
+        $data = $this->reportService->getAttentionAndHealthData($filter, $canViewAll, $currentUserId, $this->isNoCache());
+
+        return $this->render($this->viewPrefix . 'partials/_attention_health', $data);
+    }
+
+    /**
+     * HTMX fragment: Sales mix (category, items by region matrix, revenue by region).
+     */
+    public function salesMix(): ResponseInterface|string
+    {
+        if ($redirect = $this->authorize()) {
+            return $redirect;
+        }
+
+        [$filter, $canViewAll, $currentUserId] = $this->resolveFilterScope();
+        $data = $this->reportService->getSalesMixData($filter, $canViewAll, $currentUserId, $this->isNoCache());
+
+        return $this->render($this->viewPrefix . 'partials/_sales_mix', $data);
+    }
+
+    /**
+     * HTMX fragment: Top 5 customers, Top 5 items, and Engineer leaderboard.
+     */
+    public function topPerformers(): ResponseInterface|string
+    {
+        if ($redirect = $this->authorize()) {
+            return $redirect;
+        }
+
+        [$filter, $canViewAll, $currentUserId] = $this->resolveFilterScope();
+        $data = $this->reportService->getTopPerformersData($filter, $canViewAll, $currentUserId, $this->isNoCache());
+
+        return $this->render($this->viewPrefix . 'partials/_top_performers', $data);
+    }
+
+    /**
+     * HTMX fragment: Compact leads summary.
+     */
+    public function compactLeads(): ResponseInterface|string
+    {
+        if ($redirect = $this->authorize()) {
+            return $redirect;
+        }
+
+        [$filter, $canViewAll, $currentUserId] = $this->resolveFilterScope();
+        $data = $this->reportService->getCompactLeadsData($filter, $canViewAll, $currentUserId, $this->isNoCache());
+
+        return $this->render($this->viewPrefix . 'partials/_compact_leads', $data);
+    }
+
+    /**
+     * Streams the full multi-sheet Excel snapshot workbook.
+     */
+    public function exportSnapshot(): ResponseInterface
+    {
+        if ($redirect = $this->authorizeExport()) {
+            return $redirect;
+        }
+
+        $filterQuery = $this->request->getUri()->getQuery();
+        try {
+            [$filter, $canViewAll, $currentUserId] = $this->resolveFilterScope();
+            $user        = auth()->user();
+            $generatedBy = trim(($user->first_name ?? '') . ' ' . ($user->last_name ?? '')) ?: ($user->username ?? 'User #' . $currentUserId);
+
+            log_message('info', '[ReportsController::exportSnapshot] Export by user={uid} filter={query}', [
+                'uid'   => $currentUserId,
+                'query' => $filter->queryString(),
+            ]);
+
+            return $this->buildAndDownloadExcel(
+                fn () => $this->reportExportService->buildSnapshotSpreadsheet(
+                    $filter,
+                    $canViewAll,
+                    $currentUserId,
+                    $generatedBy,
+                    $this->isNoCache()
+                ),
+                $this->reportExportService->buildFilename($filter)
+            );
+        } catch (Throwable $e) {
+            log_message('error', '[ReportsController::exportSnapshot] Export failed (filter={query}): {message}', [
+                'query'   => $filterQuery,
+                'message' => $e->getMessage(),
+            ]);
+
+            if ($this->request->isAJAX() || $this->request->hasHeader('HX-Request')) {
+                return $this->response->setStatusCode(500)->setJSON(['error' => lang('Reports.exportFailed')]);
+            }
+
+            return redirect()->back()->with('error', lang('Reports.exportFailed'));
+        }
+    }
+
+    /**
+     * Streams a single-widget Excel workbook.
+     */
+    public function exportWidget(string $widget): ResponseInterface
+    {
+        if ($redirect = $this->authorizeExport()) {
+            return $redirect;
+        }
+
+        $filterQuery = $this->request->getUri()->getQuery();
+        try {
+            [$filter, $canViewAll, $currentUserId] = $this->resolveFilterScope();
+
+            log_message('info', '[ReportsController::exportWidget] Export widget={widget} user={uid} filter={query}', [
+                'widget' => $widget,
+                'uid'    => $currentUserId,
+                'query'  => $filter->queryString(),
+            ]);
+
+            return $this->buildAndDownloadExcel(
+                fn () => $this->reportExportService->buildWidgetSpreadsheet(
+                    $widget,
+                    $filter,
+                    $canViewAll,
+                    $currentUserId,
+                    $this->isNoCache()
+                ),
+                $this->reportExportService->buildFilename($filter, $widget)
+            );
+        } catch (Throwable $e) {
+            log_message('error', '[ReportsController::exportWidget] Export failed (widget={widget}, filter={query}): {message}', [
+                'widget'  => $widget,
+                'query'   => $filterQuery,
+                'message' => $e->getMessage(),
+            ]);
+
+            if ($this->request->isAJAX() || $this->request->hasHeader('HX-Request')) {
+                return $this->response->setStatusCode(500)->setJSON(['error' => lang('Reports.exportFailed')]);
+            }
+
+            return redirect()->back()->with('error', lang('Reports.exportFailed'));
+        }
+    }
+
+    /**
+     * Builds a Spreadsheet into a temp file with clean buffers and display_errors disabled,
+     * then returns a DownloadResponse.
+     *
+     * @param callable(): \PhpOffice\PhpSpreadsheet\Spreadsheet $builder
+     */
+    protected function buildAndDownloadExcel(callable $builder, string $filename): ResponseInterface
+    {
+        if (ENVIRONMENT !== 'testing') {
+            while (ob_get_level() > 0) {
+                ob_end_clean();
+            }
+        }
+
+        $prevDisplayErrors = ini_set('display_errors', '0');
+        set_error_handler(static function (int $severity, string $message, string $file, int $line): bool {
+            log_message('warning', '[ReportsExcel] PHP notice/deprecation ({severity}): {msg} in {file}:{line}', [
+                'severity' => $severity,
+                'msg'      => $message,
+                'file'     => $file,
+                'line'     => $line,
+            ]);
+
+            return true;
+        });
+
+        $tmpPath = null;
+        try {
+            $spreadsheet = $builder();
+            $tmpPath     = $this->reportExportService->saveToTempFile($spreadsheet);
+        } catch (Throwable $e) {
+            if ($tmpPath !== null && is_file($tmpPath)) {
+                @unlink($tmpPath);
+            }
+            throw $e;
+        } finally {
+            restore_error_handler();
+            if ($prevDisplayErrors !== false) {
+                ini_set('display_errors', $prevDisplayErrors);
+            }
+        }
+
+        register_shutdown_function(static function () use ($tmpPath): void {
+            if (is_file($tmpPath)) {
+                @unlink($tmpPath);
+            }
+        });
+
+        $download = $this->response->download($tmpPath, null, true);
+        if ($download === null) {
+            throw new \RuntimeException('Failed to create DownloadResponse for Excel export.');
+        }
+
+        $download
+            ->setFileName($filename)
+            ->setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+            ->setHeader('Content-Length', (string) filesize($tmpPath))
+            ->setHeader('Cache-Control', 'max-age=0, no-cache')
+            ->removeHeader('Content-Encoding');
+
+        return $download;
+    }
+
+    /**
+     * Validates export authorization (reports.list + reports.export).
+     */
+    protected function authorizeExport(): ?ResponseInterface
+    {
+        if ($redirect = $this->authorize()) {
+            return $redirect;
+        }
+
+        if (!auth()->user()?->can(ReportConstants::PERMISSION_EXPORT)) {
+            if ($this->request->isAJAX() || $this->request->hasHeader('HX-Request')) {
+                return $this->response->setStatusCode(403)->setBody(esc(lang('Reports.exportNotAuthorized')));
+            }
+
+            return redirect()
+                ->to(ADMIN_AREA)
+                ->with('error', lang('Reports.exportNotAuthorized'));
+        }
+
+        return null;
     }
 
     /**

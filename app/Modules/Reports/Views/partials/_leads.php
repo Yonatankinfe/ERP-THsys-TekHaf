@@ -17,7 +17,7 @@ $isHtmxOob = $isHtmxOob ?? false;
 // Pre-render tables for the Chart/Table toggle components
 ob_start(); ?>
 <div class="table-responsive">
-    <table class="table erp-table table-hover align-middle mb-0">
+    <table class="table erp-table erp-table--compact table-hover align-middle mb-0">
         <thead>
             <tr>
                 <th><?= lang('Regions.regionTitle') ?></th>
@@ -38,7 +38,7 @@ ob_start(); ?>
 
 ob_start(); ?>
 <div class="table-responsive">
-    <table class="table erp-table table-hover align-middle mb-0">
+    <table class="table erp-table erp-table--compact table-hover align-middle mb-0">
         <thead>
             <tr>
                 <th><?= lang('Reports.sales_agent') ?></th>
@@ -59,7 +59,7 @@ ob_start(); ?>
 
 ob_start(); ?>
 <div class="table-responsive">
-    <table class="table erp-table table-hover align-middle mb-0">
+    <table class="table erp-table erp-table--compact table-hover align-middle mb-0">
         <thead>
             <tr>
                 <th><?= lang('Items.labelItemName') ?></th>
@@ -80,7 +80,7 @@ ob_start(); ?>
 
 ob_start(); ?>
 <div class="table-responsive">
-    <table class="table erp-table table-hover align-middle mb-0">
+    <table class="table erp-table erp-table--compact table-hover align-middle mb-0">
         <thead>
             <tr>
                 <th><?= lang('Items.labelItemName') ?></th>
@@ -113,7 +113,7 @@ if ($followUpRows !== []) {
 $monthNames = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 ?>
 <div class="table-responsive">
-    <table class="table erp-table table-hover align-middle mb-0">
+    <table class="table erp-table erp-table--compact table-hover align-middle mb-0">
         <thead>
             <tr>
                 <th><?= lang('Reports.date') ?></th>
@@ -366,7 +366,8 @@ $monthNames = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep'
     </div>
     <div class="erp-card__body">
         <div class="table-responsive">
-            <table id="customerInterestsDatatable" class="table erp-table erp-table--compact table-hover align-middle w-100">
+            <!-- Rule: keep erp-table--compact off interactive DataTables with action buttons/child rows so touch targets stay >= 32px -->
+            <table id="customerInterestsDatatable" class="table erp-table table-hover align-middle w-100">
                 <thead>
                     <tr>
                         <th><?= lang('Clients.labelClientNameOrPerson') ?></th>
