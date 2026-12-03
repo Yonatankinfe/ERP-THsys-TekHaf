@@ -321,7 +321,7 @@ $dashboardPayload = [
     </div>
 
     <div class="td-chart-tooltip" data-td-tooltip role="status"></div>
-    <script type="application/json" id="tire-dashboard-data"><?= json_encode($dashboardPayload, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?></script>
-    <script><?= file_get_contents(APPPATH . 'Modules/Tire/Views/assets/tire-dashboard.js') ?></script>
+    <?php include __DIR__ . '/_index_scripts.php'; ?>
+    <?php include __DIR__ . '/_index_scripts_2.php'; ?>
 </div>
 <?php $this->endSection() ?>

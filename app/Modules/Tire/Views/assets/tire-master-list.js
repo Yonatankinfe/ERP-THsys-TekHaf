@@ -24,6 +24,8 @@
         maximumFractionDigits: digits,
     }).format(Number(value || 0));
     const sub = (value) => value ? `<span class="tm-cell-sub">${escapeHtml(value)}</span>` : '';
+    const cardValue = (content) => `<div class="tm-card-value">${content}</div>`;
+    const columnLabels = Array.from(tableNode.tHead?.rows?.[0]?.cells || []).map((cell) => cell.textContent.trim());
     const conditionTone = (condition) => ({
         NEW: 'green', USED_USABLE: 'blue', REPAIRABLE: 'amber', SCRAP: 'red',
     })[condition] || 'gray';
@@ -67,7 +69,7 @@
         dataTable.ajax.reload(null, true);
     };
     const actions = (row) => {
-        if (row.isDeleted) return '<span class="text-muted">—</span>';
+        if (row.isDeleted) return cardValue('<span class="text-muted">—</span>');
         const serial = escapeHtml(row.serialNo);
         const items = [
             `<li><button class="dropdown-item" type="button" hx-get="${escapeHtml(row.quickViewUrl)}" hx-target="#modals-container" hx-swap="innerHTML">${escapeHtml(config.labels.quickView)}</button></li>`,
@@ -75,8 +77,22 @@
             `<li><a class="dropdown-item" href="${escapeHtml(row.showUrl)}">${escapeHtml(config.labels.show)}</a></li>`,
         ];
         if (canEdit && row.editUrl) items.push('<li><hr class="dropdown-divider mx-2"></li>', `<li><a class="dropdown-item" href="${escapeHtml(row.editUrl)}">${escapeHtml(config.labels.edit)}</a></li>`);
-        return `<div class="dropdown"><button type="button" class="btn btn-default btn-sm dropdown-toggle btn-3-dots" data-bs-toggle="dropdown" data-bs-strategy="fixed" data-bs-boundary="viewport" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" aria-haspopup="true" title="${escapeHtml(config.labels.actions)}" aria-label="${escapeHtml(config.labels.actions)}: ${serial}"></button><ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">${items.join('')}</ul></div>`;
+        return cardValue(`<div class="dropdown"><button type="button" class="btn btn-default btn-sm dropdown-toggle btn-3-dots" data-bs-toggle="dropdown" data-bs-strategy="fixed" data-bs-boundary="viewport" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" aria-haspopup="true" title="${escapeHtml(config.labels.actions)}" aria-label="${escapeHtml(config.labels.actions)}: ${serial}"></button><ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">${items.join('')}</ul></div>`);
     };
+
+    if (window.TomSelect) {
+        ['tire-filter-vehicle', 'tire-filter-supplier', 'tire-filter-brand', 'tire-filter-specification'].forEach((id) => {
+            const select = document.getElementById(id);
+            if (select && !select.tomselect) new TomSelect(select, {
+                create: false,
+                allowEmptyOption: true,
+                maxOptions: 500,
+                searchField: ['text'],
+                dropdownParent: 'body',
+                dropdownClass: 'ts-dropdown tm-filter-select-dropdown',
+            });
+        });
+    }
 
     $(tableNode).on('preXhr.dt', () => setLoading(true)).on('error.dt', () => setLoading(false));
     const dataTable = $(tableNode).DataTable({
@@ -103,17 +119,20 @@
             },
         },
         columns: [
-            { data: null, render: (_value, _type, row) => `${row.isDeleted ? escapeHtml(row.serialNo) : `<a href="${escapeHtml(row.showUrl)}" data-tire-link>${escapeHtml(row.serialNo)}</a>`}${sub(row.barcode ? `${config.labels.barcode} ${row.barcode}` : config.labels.noBarcode)}` },
-            { data: null, render: (_value, _type, row) => `${escapeHtml(row.brandName || '—')}${sub([row.tireSize, row.plyRating ? `${row.plyRating} PR` : '', row.pattern].filter(Boolean).join(' · '))}<span class="visually-hidden">${escapeHtml([row.itemCode, row.itemTitle].filter(Boolean).join(' · '))}</span>` },
-            { data: null, render: (_value, _type, row) => `<span class="tm-status-badge ${conditionTone(row.conditionStatus)}">${escapeHtml(row.conditionLabel || '—')}</span>${row.isActive ? '' : `<span class="tm-cell-sub"><span class="tm-status-badge gray" data-tire-inactive-indicator>${escapeHtml(config.labels.inactive)}</span></span>`}` },
-            { data: null, render: (_value, _type, row) => `${escapeHtml(row.vehiclePlate || (row.positionCode ? config.labels.sparePosition : '—'))}${sub(row.positionCode || '')}` },
-            { data: 'totalLifeKm', render: (value) => `${formatNumber(value, 2)} km` },
-            { data: null, render: (_value, _type, row) => escapeHtml([row.warehouseName, row.locationName].filter(Boolean).join(' · ') || config.labels.noLocation) },
-            { data: null, render: (_value, _type, row) => `${escapeHtml(row.receivedDate || '—')}${row.longStorage ? sub(config.labels.longStored) : ''}` },
+            { data: null, render: (_value, _type, row) => cardValue(`${row.isDeleted ? escapeHtml(row.serialNo) : `<a href="${escapeHtml(row.showUrl)}" data-tire-link>${escapeHtml(row.serialNo)}</a>`}${sub(row.barcode ? `${config.labels.barcode} ${row.barcode}` : config.labels.noBarcode)}`) },
+            { data: null, render: (_value, _type, row) => cardValue(`${escapeHtml(row.brandName || '—')}${sub([row.tireSize, row.plyRating ? `${row.plyRating} PR` : '', row.pattern].filter(Boolean).join(' · '))}<span class="visually-hidden">${escapeHtml([row.itemCode, row.itemTitle].filter(Boolean).join(' · '))}</span>`) },
+            { data: null, render: (_value, _type, row) => cardValue(`<span class="tm-status-badge ${conditionTone(row.conditionStatus)}">${escapeHtml(row.conditionLabel || '—')}</span>${row.isActive ? '' : `<span class="tm-cell-sub"><span class="tm-status-badge gray" data-tire-inactive-indicator>${escapeHtml(config.labels.inactive)}</span></span>`}`) },
+            { data: null, render: (_value, _type, row) => cardValue(`${escapeHtml(row.vehiclePlate || (row.positionCode ? config.labels.sparePosition : '—'))}${sub(row.positionCode || '')}`) },
+            { data: 'totalLifeKm', render: (value) => cardValue(`${formatNumber(value, 2)} km`) },
+            { data: null, render: (_value, _type, row) => cardValue(escapeHtml([row.warehouseName, row.locationName].filter(Boolean).join(' · ') || config.labels.noLocation)) },
+            { data: null, render: (_value, _type, row) => cardValue(`${escapeHtml(row.receivedDate || '—')}${row.longStorage ? sub(config.labels.longStored) : ''}`) },
             { data: null, render: (_value, _type, row) => actions(row), className: 'text-end text-nowrap align-middle' },
         ],
         language: config.language,
         columnDefs: [{ orderable: false, searchable: false, targets: [7] }],
+        createdRow(row) {
+            Array.from(row.cells).forEach((cell, index) => { cell.dataset.label = columnLabels[index] || ''; });
+        },
         drawCallback() {
             if (window.htmx) htmx.process(this.api().table().body());
             updateCount(this.api().page.info().recordsDisplay);
@@ -150,6 +169,7 @@
         event.preventDefault();
         form.querySelectorAll('input, select').forEach((field) => {
             if (field.type === 'checkbox') field.checked = false;
+            else if (field.tomselect) field.tomselect.clear();
             else field.value = '';
         });
         if (filterPanel) filterPanel.hidden = true;
@@ -162,6 +182,7 @@
         Array.from(form.elements).forEach((field) => {
             if (!field.name) return;
             if (field.type === 'checkbox') field.checked = params.get(field.name) === field.value;
+            else if (field.tomselect) field.tomselect.setValue(params.get(field.name) || '', false);
             else field.value = params.get(field.name) || '';
         });
         if (search) search.value = params.get('search') || '';

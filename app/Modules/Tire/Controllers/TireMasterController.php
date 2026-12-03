@@ -243,7 +243,7 @@ class TireMasterController extends AdminController
             return $this->response->setStatusCode(404)->setBody('Tire record not found.');
         }
 
-        $fragment = view('App\\Modules\\Tire\\Views\\tire_master\\_activity_log', [
+        $fragment = view(TireViews::TIRE_MASTER_ACTIVITY_LOG, [
             'activityHistory' => $this->tireService->activityHistory((int) $tire->id),
             'activityTireHashId' => $tire->hash_id,
             'canCommentActivity' => true,

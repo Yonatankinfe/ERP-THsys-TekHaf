@@ -29,117 +29,10 @@ class TireMasterService
     /** @return array{records: list<object>, total: int} */
     public function listTires(array $filters = []): array
     {
-        $builder = $this->tireListBuilder();
-
-        if ((string) ($filters['show_archived'] ?? '') !== '1') {
-            $builder->where('tires.is_active', 1)->where('tires.deleted_at', null);
-        }
-
-        $allowedValues = [
-            'lifecycle_status' => [...TireMasterValues::LIFECYCLE_STATUSES, ...TireMasterValues::LEGACY_LIFECYCLE_STATUSES],
-            'condition_status' => TireMasterValues::CONDITION_STATUSES,
-            'source_type' => TireMasterValues::SOURCE_TYPES,
-        ];
-        foreach ([
-            'brand_id'        => 'tires.tire_brand_id',
-            'tire_type_id'    => 'tires.tire_type_id',
-            'item_id'         => 'tires.item_id',
-            'lifecycle_status'=> 'tires.lifecycle_status',
-            'condition_status'=> 'tires.condition_status',
-            'source_type'     => 'tires.source_type',
-            'supplier_id'     => 'tires.supplier_id',
-            'warehouse_id'    => 'tires.warehouse_location_id',
-            'current_vehicle_id' => 'tires.current_vehicle_id',
-            'current_position_id' => 'tires.current_position_id',
-        ] as $key => $column) {
-            $value = trim((string) ($filters[$key] ?? ''));
-            if ($value !== '' && (ctype_digit($value) || in_array($value, $allowedValues[$key] ?? [], true))) {
-                $builder->where($column, $value);
-            }
-        }
-
-        $search = trim((string) ($filters['search'] ?? ''));
-        if ($search !== '') {
-            $searchColumns = [
-                'tires.serial_no', 'tires.barcode', 'tires.lifecycle_status', 'tires.condition_status',
-                'tires.received_date', 'items.code', 'items.title', 'tire_brands.brand_name',
-                'tire_specifications.tire_size', 'tire_specifications.ply_rating', 'tire_specifications.pattern',
-            ];
-            if ($this->db->tableExists('vehicles') && $this->db->fieldExists('current_vehicle_id', 'tires')) {
-                $searchColumns[] = 'current_vehicle.plate_number';
-            }
-            if ($this->db->tableExists('tire_positions') && $this->db->fieldExists('current_position_id', 'tires')) {
-                $searchColumns[] = 'current_position.position_code';
-            }
-            if ($this->db->tableExists('warehouse_locations')) {
-                $searchColumns[] = 'warehouse_locations.name';
-            }
-            if ($this->db->tableExists('warehouses') && $this->db->tableExists('warehouse_locations') && $this->db->fieldExists('warehouse_id', 'warehouse_locations')) {
-                $searchColumns[] = 'warehouses.name';
-            }
-
-            $builder->groupStart();
-            foreach ($searchColumns as $index => $column) {
-                $index === 0 ? $builder->like($column, $search) : $builder->orLike($column, $search);
-            }
-            $builder->groupEnd();
-        }
-
-        $assignmentState = strtolower(trim((string) ($filters['assignment_state'] ?? '')));
-        if ($assignmentState === 'assigned') {
-            $builder->where('tires.current_vehicle_id IS NOT NULL', null, false)
-                ->where('tires.current_position_id IS NOT NULL', null, false);
-        } elseif ($assignmentState === 'unassigned') {
-            $builder->groupStart()
-                ->where('tires.current_vehicle_id', null)
-                ->orWhere('tires.current_position_id', null)
-                ->groupEnd();
-        }
-
-        if ((string) ($filters['long_storage_only'] ?? '') === '1') {
-            $thresholdDate = date('Y-m-d', strtotime('-' . $this->longStorageDays() . ' days'));
-            $builder->groupStart()
-                ->groupStart()->where('tires.received_date <', $thresholdDate)->groupEnd()
-                ->orGroupStart()->where('tires.received_date', null)->groupStart()
-                    ->where('tires.purchase_date <', $thresholdDate)
-                    ->orGroupStart()->where('tires.purchase_date', null)->where('tires.manufacture_date <', $thresholdDate)->groupEnd()
-                ->groupEnd()->groupEnd()
-                ->groupEnd();
-        }
-        foreach ([
-            'received_from' => ['tires.received_date', '>=', ''],
-            'received_to' => ['tires.received_date', '<=', ''],
-            'manufacture_from' => ['tires.manufacture_date', '>=', ''],
-            'manufacture_to' => ['tires.manufacture_date', '<=', ''],
-            'purchase_from' => ['tires.purchase_date', '>=', ''],
-            'purchase_to' => ['tires.purchase_date', '<=', ''],
-            'created_from' => ['tires.created_at', '>=', ' 00:00:00'],
-            'created_to' => ['tires.created_at', '<=', ' 23:59:59'],
-        ] as $key => [$column, $operator, $timeSuffix]) {
-            $date = trim((string) ($filters[$key] ?? ''));
-            if ($date !== '' && $this->isValidDate($date)) {
-                $builder->where($column . ' ' . $operator, $date . $timeSuffix);
-            }
-        }
-        foreach ([
-            'purchase_cost_min' => ['tires.purchase_cost', '>='],
-            'purchase_cost_max' => ['tires.purchase_cost', '<='],
-            'tread_depth_min' => ['tires.latest_tread_depth', '>='],
-            'tread_depth_max' => ['tires.latest_tread_depth', '<='],
-        ] as $key => [$column, $operator]) {
-            $number = trim((string) ($filters[$key] ?? ''));
-            if ($number !== '' && is_numeric($number) && (float) $number >= 0) {
-                $builder->where($column . ' ' . $operator, (float) $number);
-            }
-        }
-
-        $countBuilder = clone $builder;
-        $total        = (int) $countBuilder->countAllResults();
-        $rows         = $builder->orderBy('tires.created_at', 'DESC')
-            ->get()
-            ->getResult();
-
         $longStorageDays = $this->longStorageDays();
+        $result = $this->tiresModel->listForMaster($filters, $longStorageDays);
+        $rows = $result['records'];
+        $total = $result['total'];
         foreach ($rows as $row) {
             $storedStorageDays = $row->storage_days === null ? null : (int) $row->storage_days;
             $storedLongStorage = (bool) ($row->long_storage_flag ?? false);
@@ -152,7 +45,7 @@ class TireMasterService
                 : 0.0;
             $row->display_total_life_km = (float) ($row->total_life_km ?? 0) + $activeSegmentKm;
             if ($storedStorageDays !== $row->storage_days || $storedLongStorage !== $row->long_storage_flag) {
-                $this->persistStorageCalculation((int) $row->id, $row->storage_days, $row->long_storage_flag);
+                $this->tiresModel->persistStorageCalculation((int) $row->id, $row->storage_days, $row->long_storage_flag);
             }
         }
 
@@ -162,12 +55,7 @@ class TireMasterService
     /** @return array{total: int, in_stock: int, installed: int, under_repair: int} */
     public function dashboardSummary(): array
     {
-        $summary = $this->db->table('tires')
-            ->select("COUNT(*) AS total, SUM(CASE WHEN lifecycle_status IN ('AVAILABLE', 'IN_STOCK', 'USABLE_STORE') THEN 1 ELSE 0 END) AS in_stock, SUM(CASE WHEN lifecycle_status IN ('IN_USE', 'INSTALLED', 'ISSUED') THEN 1 ELSE 0 END) AS installed, SUM(CASE WHEN lifecycle_status = 'UNDER_REPAIR' THEN 1 ELSE 0 END) AS under_repair", false)
-            ->where('deleted_at', null)
-            ->where('is_active', 1)
-            ->get()
-            ->getRowArray();
+        $summary = $this->tiresModel->dashboardSummary();
 
         return [
             'total' => (int) ($summary['total'] ?? 0),
@@ -183,11 +71,7 @@ class TireMasterService
             return null;
         }
 
-        $row = $this->tireListBuilder()
-            ->where('tires.hash_id', $hashId)
-            ->where('tires.deleted_at', null)
-            ->get()
-            ->getRow();
+        $row = $this->tiresModel->findMasterRecordByHashId($hashId);
 
         if ($row !== null) {
             $row->storage_days      = $this->calculateStorageDays($row);
@@ -203,35 +87,15 @@ class TireMasterService
 
     public function findTireById(int $id): ?object
     {
-        $record = $this->db->table('tires')->select('hash_id')->where('id', $id)->where('deleted_at', null)->get()->getRow();
+        $hashId = $this->tiresModel->findHashIdById($id);
 
-        return $record === null ? null : $this->findTireByHashId((string) $record->hash_id);
+        return $hashId === null ? null : $this->findTireByHashId($hashId);
     }
 
     /** @return list<object> Linked specifications with registration eligibility metadata. */
     public function tireTypesForSelect(): array
     {
-        $builder = $this->db->table('tire_specifications ts')
-            ->select([
-                'ts.id', 'ts.hash_id', 'ts.item_id', 'ts.description', 'ts.tire_size', 'ts.ply_rating',
-                'ts.pattern', 'ts.tube_type', 'ts.standard_pressure', 'ts.expected_distance_km',
-                'ts.suitable_axle_types', 'ts.minimum_truck_tread_mm', 'ts.minimum_trailer_tread_mm', 'ts.is_active AS type_is_active',
-                'tb.id AS tire_brand_id', 'tb.brand_name', 'tb.is_active AS brand_is_active', 'tb.deleted_at AS brand_deleted_at',
-                'tbc.category_name AS brand_category', 'items.code AS item_code', 'items.title AS item_title',
-                'items.is_in_active AS item_is_active', 'items.deleted_at AS item_deleted_at', 'items.category_type', 'items.category_id',
-                'ic.name AS item_category_name',
-            ])
-            ->join('tire_brands tb', 'tb.id = ts.brand_id', 'inner')
-            ->join('tire_brand_categories tbc', 'tbc.id = tb.category_id', 'left')
-            ->join('items', 'items.id = ts.item_id', 'left')
-            ->join('item_categories ic', 'ic.id = items.category_id', 'left')
-            ->where('ts.deleted_at', null)
-            ->where('ts.item_id >', 0);
-
-        $rows = $builder->orderBy('tb.brand_name', 'ASC')
-            ->orderBy('ts.tire_size', 'ASC')
-            ->orderBy('ts.ply_rating', 'ASC')
-            ->get()->getResult();
+        $rows = $this->tiresModel->getTypeOptionsForMaster();
         $pressureDefault = $this->specificationService->policyDefaults()['standard_tire_pressure'] ?? null;
         foreach ($rows as $row) {
             $row->effective_standard_pressure = $row->standard_pressure ?? $pressureDefault;
@@ -257,20 +121,21 @@ class TireMasterService
     /** @return array{brands: list<object>, tireTypes: list<object>, suppliers: list<object>, locations: list<object>} */
     public function formOptions(?object $tire = null): array
     {
-        $brands = $this->db->table('tire_brands')->select('id, brand_name')->where('is_active', 1)
-            ->where('deleted_at', null)->orderBy('brand_name', 'ASC')->get()->getResult();
-        $supplierFields = ['id', 'name'];
-        foreach (['supplier_code', 'code', 'contact_person', 'phone', 'primary_email', 'address', 'city', 'tin', 'is_active', 'status'] as $field) {
-            if ($this->db->fieldExists($field, 'suppliers')) {
-                $supplierFields[] = $field;
-            }
-        }
-        $suppliers = $this->db->table('suppliers')
-            ->select(implode(', ', $supplierFields))
-            ->orderBy('name', 'ASC')->get()->getResult();
-        $locations = $this->warehouseLocationOptions(true, (int) ($tire->warehouse_location_id ?? 0));
-        $vehicles = $this->vehicleOptions((int) ($tire->current_vehicle_id ?? 0));
-        $positions = $this->tirePositionOptions();
+        $brands = $this->tiresModel->getBrandOptions(true);
+        $suppliers = $this->tiresModel->getSupplierOptions(true);
+        $locations = $this->tiresModel->getWarehouseLocationOptions(true, (int) ($tire->warehouse_location_id ?? 0));
+        $vehicles = $this->tiresModel->getVehicleOptions((int) ($tire->current_vehicle_id ?? 0));
+        $positions = $this->tiresModel->getTirePositionOptions();
+        usort($positions, static function (object $left, object $right): int {
+            $assetOrder = strcmp((string) $left->asset_type, (string) $right->asset_type);
+            if ($assetOrder !== 0) return $assetOrder;
+            $leftNumber = preg_match('/^(\d+)-/', (string) $left->position_code, $leftMatch) ? (int) $leftMatch[1] : PHP_INT_MAX;
+            $rightNumber = preg_match('/^(\d+)-/', (string) $right->position_code, $rightMatch) ? (int) $rightMatch[1] : PHP_INT_MAX;
+
+            return $leftNumber === $rightNumber
+                ? strcmp((string) $left->position_code, (string) $right->position_code)
+                : $leftNumber <=> $rightNumber;
+        });
 
         return [
             'brands' => $brands,
@@ -285,14 +150,11 @@ class TireMasterService
     /** Includes inactive masters so archived records can still be filtered. */
     public function listFilterOptions(): array
     {
-        $brands = $this->db->table('tire_brands')->select('id, brand_name')->orderBy('brand_name', 'ASC')->get()->getResult();
-        $tireTypes = $this->db->table('tire_specifications ts')
-            ->select('ts.id, ts.tire_size, ts.ply_rating, ts.pattern, tb.brand_name')
-            ->join('tire_brands tb', 'tb.id = ts.brand_id', 'left')
-            ->orderBy('tb.brand_name', 'ASC')->orderBy('ts.tire_size', 'ASC')->get()->getResult();
-        $suppliers = $this->db->table('suppliers')->select('id, name')->orderBy('name', 'ASC')->get()->getResult();
-        $locations = $this->warehouseLocationOptions(false);
-        $vehicles = $this->vehicleOptions();
+        $brands = $this->tiresModel->getBrandOptions(false);
+        $tireTypes = $this->tiresModel->getSpecificationFilterOptions();
+        $suppliers = $this->tiresModel->getSupplierOptions();
+        $locations = $this->tiresModel->getWarehouseLocationOptions(false);
+        $vehicles = $this->tiresModel->getVehicleOptions();
 
         return compact('brands', 'tireTypes', 'suppliers', 'locations', 'vehicles');
     }
@@ -336,7 +198,7 @@ class TireMasterService
     {
         $serialNo = strtoupper(trim($serialNo));
 
-        return $serialNo !== '' && ! $this->valueExists('serial_no', $serialNo, $tireId);
+        return $serialNo !== '' && ! $this->tiresModel->hasValue('serial_no', $serialNo, $tireId);
     }
 
     /** True when a barcode is blank or available, excluding the current record on edit. */
@@ -344,12 +206,12 @@ class TireMasterService
     {
         $barcode = strtoupper(trim((string) $barcode));
 
-        return $barcode === '' || ! $this->valueExists('barcode', $barcode, $tireId);
+        return $barcode === '' || ! $this->tiresModel->hasValue('barcode', $barcode, $tireId);
     }
 
     public function getTireTypeDetails(string $hashId): ?object
     {
-        return $this->getTireTypeByHash($hashId);
+        return $this->tiresModel->findTypeDetailsByHashId($hashId);
     }
 
     public function deactivateTire(string $hashId, ?int $userId): bool
@@ -364,7 +226,7 @@ class TireMasterService
                 return false;
             }
             $oldValues = ['is_active' => (int) $tire->is_active];
-            $saved = $this->db->table('tires')->where('id', $tire->id)->update([
+            $saved = $this->tiresModel->updateTireFields((int) $tire->id, [
                 'is_active' => 0,
                 'updated_by' => $userId,
                 'updated_at' => date('Y-m-d H:i:s'),
@@ -393,7 +255,7 @@ class TireMasterService
             }
             $oldValues = ['is_active' => (int) $tire->is_active, 'deleted_at' => null];
             $now = date('Y-m-d H:i:s');
-            $saved = $this->db->table('tires')->where('id', $tire->id)->update([
+            $saved = $this->tiresModel->updateTireFields((int) $tire->id, [
                 'is_active' => 0,
                 'deleted_at' => $now,
                 'updated_by' => $userId,
@@ -412,44 +274,18 @@ class TireMasterService
     /** @return list<object> */
     public function isLocked(int $tireId): bool
     {
-        return $this->hasTransactions($tireId);
+        return $this->tiresModel->hasTransactions($tireId);
     }
 
     public function statusHistory(int $tireId): array
     {
-        $builder = $this->db->table('tire_status_history h')
-            ->select('h.*');
-        if ($this->db->tableExists('users') && $this->db->fieldExists('username', 'users')) {
-            $builder->select('users.username AS changed_by_name')
-                ->join('users', 'users.id = h.changed_by', 'left');
-        }
-
-        return $builder->where('h.tire_id', $tireId)->orderBy('h.changed_at', 'DESC')->get()->getResult();
+        return $this->historyModel->historyForTire($tireId);
     }
 
     /** @return list<object> */
     public function activityHistory(int $tireId): array
     {
-        if (! $this->db->tableExists('tire_activity_logs')) {
-            return [];
-        }
-
-        $builder = $this->db->table('tire_activity_logs a')->select('a.*');
-        if ($this->db->tableExists('users') && $this->db->fieldExists('username', 'users')) {
-            $hasCreatedBy = $this->db->fieldExists('created_by', 'tire_activity_logs');
-            $hasChangedBy = $this->db->fieldExists('changed_by', 'tire_activity_logs');
-            if ($hasCreatedBy || $hasChangedBy) {
-                $userRef = $hasCreatedBy && $hasChangedBy
-                    ? 'COALESCE(a.created_by, a.changed_by)'
-                    : ($hasCreatedBy ? 'a.created_by' : 'a.changed_by');
-                $builder->select('users.username AS changed_by_name')
-                    ->join('users', 'users.id = ' . $userRef, 'left', false);
-            }
-        }
-
-        $timestampField = $this->db->fieldExists('changed_at', 'tire_activity_logs') ? 'changed_at' : 'created_at';
-
-        return $builder->where('a.tire_id', $tireId)->orderBy('a.' . $timestampField, 'DESC')->orderBy('a.id', 'DESC')->get()->getResult();
+        return $this->tiresModel->getActivityHistory($tireId);
     }
 
     /** @return array{success: bool, message?: string} */
@@ -501,29 +337,14 @@ class TireMasterService
 
     public function longStorageDays(): int
     {
-        if (! $this->db->tableExists('tire_policy_parameters')) {
-            return TireMasterValues::DEFAULT_LONG_STORAGE_DAYS;
-        }
-
-        $row = $this->db->table('tire_policy_parameters')
-            ->select('value_number')
-            ->where('parameter_code', 'long_storage_days')
-            ->where('is_active', 1)
-            ->where('effective_date <=', date('Y-m-d'))
-            ->where('value_number IS NOT NULL', null, false)
-            ->orderBy('effective_date', 'DESC')
-            ->get()->getRow();
-
-        $value = $row === null ? 0 : (int) $row->value_number;
-
-        return $value > 0 ? $value : TireMasterValues::DEFAULT_LONG_STORAGE_DAYS;
+        return $this->tiresModel->longStorageDays();
     }
 
     private function saveTire(?object $existing, array $input, ?int $userId, bool $formSave = false, bool $allowSerialCorrection = false): array
     {
         $errors = [];
         $id = $existing === null ? null : (int) $existing->id;
-        $locked = $id !== null && $this->hasTransactions($id);
+        $locked = $id !== null && $this->tiresModel->hasTransactions($id);
         $serialNo = strtoupper(trim((string) ($input['serial_no'] ?? ($locked ? $existing->serial_no : ''))));
         $barcode = strtoupper(trim((string) ($input['barcode'] ?? ($existing->barcode ?? ''))));
         $tireTypeHashId = trim((string) ($input['tire_type_hash_id'] ?? ''));
@@ -629,7 +450,7 @@ class TireMasterService
         if ($isPurchaseSource && $supplierId === null) {
             $errors[] = 'Supplier is required when source is Purchase / Goods Receiving.';
         }
-        if ($supplierId !== null && $this->db->table('suppliers')->where('id', $supplierId)->countAllResults() === 0) {
+        if ($supplierId !== null && ! $this->tiresModel->supplierExists($supplierId)) {
             $errors[] = 'Choose a valid supplier.';
         }
 
@@ -659,10 +480,10 @@ class TireMasterService
             $locationId = null;
         }
         if ($locationId !== null) {
-            if (! $this->db->tableExists('warehouse_locations')) {
+            if (! $this->tiresModel->hasTable('warehouse_locations')) {
                 $errors[] = 'Warehouse locations are not configured.';
             } else {
-                $location = $this->db->table('warehouse_locations')->where('id', $locationId)->get()->getRow();
+                $location = $this->tiresModel->findWarehouseLocation($locationId);
                 $isInactive = $location !== null && isset($location->is_active) && ! (bool) $location->is_active;
                 if ($location === null || ($isInactive && (int) ($existing->warehouse_location_id ?? 0) !== $locationId)) {
                     $errors[] = 'Choose an active warehouse location.';
@@ -715,36 +536,22 @@ class TireMasterService
         $installedOdometer = $isInUse
             ? trim((string) ($input['installed_odometer'] ?? $input['installed_odometer_km'] ?? ($existing->installed_odometer_km ?? '')))
             : '';
-        $selectedPosition = $currentPositionId === null ? null : $this->db->table('tire_positions')->where('id', $currentPositionId)->where('deleted_at', null)->get()->getRow();
+        $selectedPosition = $currentPositionId === null ? null : $this->tiresModel->findPosition($currentPositionId, true);
         $positionIsSpare = $selectedPosition !== null && $selectedPosition->asset_type === 'spare';
         if ($isInUse && $currentAssignment === null && $responsibleEmployeeId === null) {
             $errors[] = 'Responsible employee is required.';
         }
         if ($isInUse && $currentVehicleId === null && ! $positionIsSpare) $errors[] = 'Choose a valid current vehicle or trailer.';
-        if ($isInUse && $currentVehicleId !== null && $this->db->tableExists('vehicles')) {
-            $vehicleBuilder = $this->db->table('vehicles')->where('id', $currentVehicleId);
-            if ($this->db->fieldExists('deleted_at', 'vehicles')) {
-                $vehicleBuilder->where('deleted_at', null);
-            }
-            if ($this->db->fieldExists('status', 'vehicles')) {
-                $vehicleBuilder->where('status', 'active');
-            }
-            if ($vehicleBuilder->countAllResults() === 0 && (int) ($existing->current_vehicle_id ?? 0) !== $currentVehicleId) {
+        if ($isInUse && $currentVehicleId !== null && $this->tiresModel->hasTable('vehicles')) {
+            if (! $this->tiresModel->isValidCurrentVehicle($currentVehicleId) && (int) ($existing->current_vehicle_id ?? 0) !== $currentVehicleId) {
                 $errors[] = 'Choose an active current vehicle or trailer.';
             }
         }
         if ($isInUse && $currentPositionId === null) {
             $errors[] = 'Choose a valid current tire position.';
         }
-        if ($isInUse && $currentPositionId !== null && $this->db->tableExists('tire_positions')) {
-            $positionBuilder = $this->db->table('tire_positions')->where('id', $currentPositionId);
-            if ($this->db->fieldExists('is_active', 'tire_positions')) {
-                $positionBuilder->where('is_active', 1);
-            }
-            if ($this->db->fieldExists('deleted_at', 'tire_positions')) {
-                $positionBuilder->where('deleted_at', null);
-            }
-            if ($positionBuilder->countAllResults() === 0 && (int) ($existing->current_position_id ?? 0) !== $currentPositionId) {
+        if ($isInUse && $currentPositionId !== null && $this->tiresModel->hasTable('tire_positions')) {
+            if (! $this->tiresModel->isValidCurrentPosition($currentPositionId) && (int) ($existing->current_position_id ?? 0) !== $currentPositionId) {
                 $errors[] = 'Choose an active current tire position.';
             }
         }
@@ -844,7 +651,7 @@ class TireMasterService
             'installed_date' => $installedDate,
             'installed_odometer_km' => $installedOdometer === '' ? null : (float) $installedOdometer,
         ] as $field => $value) {
-            if ($this->db->fieldExists($field, 'tires')) {
+            if ($this->tiresModel->hasColumn('tires', $field)) {
                 $data[$field] = $value;
             }
         }
@@ -988,247 +795,6 @@ class TireMasterService
         return ['success' => true, 'hash_id' => $existing === null ? (string) $data['hash_id'] : (string) $existing->hash_id];
     }
 
-    private function tireListBuilder()
-    {
-        $hasAssignments = $this->db->tableExists('tire_assignments');
-        $hasWarehouseLocations = $this->db->tableExists('warehouse_locations');
-        $hasWarehouseTable = $this->db->tableExists('warehouses');
-        $hasSuppliers = $this->db->tableExists('suppliers');
-        $canJoinWarehouses = $hasWarehouseLocations
-            && $hasWarehouseTable
-            && $this->db->fieldExists('warehouse_id', 'warehouse_locations');
-        $hasCurrentVehicle = $this->db->fieldExists('current_vehicle_id', 'tires') && $this->db->tableExists('vehicles');
-        $hasCurrentPosition = $this->db->fieldExists('current_position_id', 'tires') && $this->db->tableExists('tire_positions');
-        $select = [
-                'tires.*', 'items.code AS item_code', 'items.title AS item_title', 'items.category_type',
-                'ic.name AS item_category_name', 'tire_specifications.hash_id AS type_hash_id',
-                'tire_specifications.description AS tire_type_description', 'tire_specifications.tire_size',
-                'tire_specifications.ply_rating', 'tire_specifications.pattern', 'tire_specifications.tube_type',
-                'tire_specifications.standard_pressure', 'tire_specifications.expected_distance_km',
-                'tire_specifications.minimum_truck_tread_mm', 'tire_specifications.minimum_trailer_tread_mm',
-                'tire_brands.brand_name', 'tire_brand_categories.category_name AS brand_category',
-                $hasSuppliers ? 'suppliers.name AS supplier_name' : 'NULL AS supplier_name',
-                $hasWarehouseLocations ? 'warehouse_locations.name AS warehouse_location_name' : 'NULL AS warehouse_location_name',
-                $canJoinWarehouses ? 'warehouses.name AS warehouse_name' : 'NULL AS warehouse_name',
-            ];
-
-        if ($hasSuppliers) {
-            foreach ([
-                'contact_person' => 'supplier_contact_person',
-                'phone' => 'supplier_phone',
-                'primary_email' => 'supplier_email',
-                'tin' => 'supplier_tin',
-                'address' => 'supplier_address',
-                'city' => 'supplier_city',
-                'is_active' => 'supplier_is_active',
-                'status' => 'supplier_status',
-            ] as $field => $alias) {
-                if ($this->db->fieldExists($field, 'suppliers')) {
-                    $select[] = 'suppliers.' . $field . ' AS ' . $alias;
-                }
-            }
-            $supplierCodeField = $this->db->fieldExists('supplier_code', 'suppliers')
-                ? 'supplier_code'
-                : ($this->db->fieldExists('code', 'suppliers') ? 'code' : null);
-            $select[] = $supplierCodeField === null
-                ? 'suppliers.id AS supplier_code'
-                : 'suppliers.' . $supplierCodeField . ' AS supplier_code';
-        }
-
-        if ($hasWarehouseLocations) {
-            foreach ([
-                'zone_identifier' => 'location_zone_identifier',
-                'location_type' => 'location_type',
-                'capacity' => 'location_capacity',
-                'current_occupancy' => 'location_current_occupancy',
-                'is_active' => 'location_is_active',
-            ] as $field => $alias) {
-                if ($this->db->fieldExists($field, 'warehouse_locations')) {
-                    $select[] = 'warehouse_locations.' . $field . ' AS ' . $alias;
-                }
-            }
-        }
-
-        if ($hasCurrentVehicle) {
-            foreach (['plate_number', 'brand', 'model', 'vehicle_type'] as $field) {
-                if ($this->db->fieldExists($field, 'vehicles')) {
-                    $select[] = 'current_vehicle.' . $field . ' AS current_vehicle_' . $field;
-                }
-            }
-        }
-        if ($hasCurrentPosition) {
-            foreach (['asset_type', 'position_code', 'axle_type', 'side'] as $field) {
-                if ($this->db->fieldExists($field, 'tire_positions')) {
-                    $select[] = 'current_position.' . $field . ' AS current_position_' . $field;
-                }
-            }
-        }
-        if ($hasAssignments) {
-            $select[] = 'active_assignment.installed_odometer AS active_installed_odometer';
-            $select[] = 'active_assignment.vehicle_id AS active_vehicle_id';
-            $select[] = 'active_assignment.hash_id AS active_assignment_hash_id';
-            $select[] = 'active_assignment.assignment_number AS active_assignment_number';
-            if ($this->db->tableExists('vehicles') && $this->db->fieldExists('current_odometer', 'vehicles')) {
-                $select[] = 'active_vehicle.current_odometer AS active_vehicle_odometer';
-            }
-        }
-
-        $builder = $this->db->table('tires')
-            ->select($select, false)
-            ->join('items', 'items.id = tires.item_id', 'left')
-            ->join('item_categories ic', 'ic.id = items.category_id', 'left')
-            ->join('tire_specifications', 'tire_specifications.id = tires.tire_type_id', 'left')
-            ->join('tire_brands', 'tire_brands.id = tires.tire_brand_id', 'left')
-            ->join('tire_brand_categories', 'tire_brand_categories.id = tire_brands.category_id', 'left');
-
-        if ($hasSuppliers) {
-            $builder->join('suppliers', 'suppliers.id = tires.supplier_id', 'left');
-        }
-
-        if ($hasWarehouseLocations) {
-            $builder->join('warehouse_locations', 'warehouse_locations.id = tires.warehouse_location_id', 'left');
-        }
-        if ($canJoinWarehouses) {
-            $builder->join('warehouses', 'warehouses.id = warehouse_locations.warehouse_id', 'left');
-        }
-        if ($hasCurrentVehicle) {
-            $builder->join('vehicles current_vehicle', 'current_vehicle.id = tires.current_vehicle_id', 'left');
-        }
-        if ($hasCurrentPosition) {
-            $builder->join('tire_positions current_position', 'current_position.id = tires.current_position_id', 'left');
-        }
-        if ($hasAssignments) {
-            $builder->join('tire_assignments active_assignment', "active_assignment.tire_id = tires.id AND active_assignment.status = 'ACTIVE' AND active_assignment.deleted_at IS NULL", 'left', false);
-            if ($this->db->tableExists('vehicles') && $this->db->fieldExists('current_odometer', 'vehicles')) {
-                $builder->join('vehicles active_vehicle', 'active_vehicle.id = active_assignment.vehicle_id', 'left');
-            }
-        }
-
-        return $builder;
-    }
-
-    /** @return list<object> */
-    private function warehouseLocationOptions(bool $activeOnly, int $includeId = 0): array
-    {
-        if (! $this->db->tableExists('warehouse_locations')) {
-            return [];
-        }
-
-        $canJoinWarehouses = $this->db->tableExists('warehouses')
-            && $this->db->fieldExists('warehouse_id', 'warehouse_locations');
-        $builder = $this->db->table('warehouse_locations wl')
-            ->select('wl.id, wl.name', false);
-
-        foreach (['warehouse_id', 'zone_identifier', 'location_type', 'capacity', 'current_occupancy', 'is_active'] as $field) {
-            if ($this->db->fieldExists($field, 'warehouse_locations')) {
-                $builder->select('wl.' . $field, false);
-            }
-        }
-
-        if ($canJoinWarehouses) {
-            $builder->select('w.name AS warehouse_name', false)
-                ->join('warehouses w', 'w.id = wl.warehouse_id', 'left')
-                ->orderBy('w.name', 'ASC');
-        } else {
-            $builder->select('NULL AS warehouse_name', false);
-        }
-
-        if ($activeOnly && $this->db->fieldExists('is_active', 'warehouse_locations')) {
-            $builder->groupStart()->where('wl.is_active', 1);
-            if ($includeId > 0) {
-                $builder->orWhere('wl.id', $includeId);
-            }
-            $builder->groupEnd();
-        }
-        if ($this->db->fieldExists('deleted_at', 'warehouse_locations')) {
-            $builder->groupStart()->where('wl.deleted_at', null);
-            if ($includeId > 0) {
-                $builder->orWhere('wl.id', $includeId);
-            }
-            $builder->groupEnd();
-        }
-
-        return $builder->orderBy('wl.name', 'ASC')->get()->getResult();
-    }
-
-    /** @return list<object> */
-    private function vehicleOptions(int $includeId = 0): array
-    {
-        if (! $this->db->tableExists('vehicles') || ! $this->db->fieldExists('plate_number', 'vehicles')) {
-            return [];
-        }
-
-        $builder = $this->db->table('vehicles')->select('id, plate_number');
-        foreach (['brand', 'model', 'vehicle_type', 'status', 'deleted_at', 'current_odometer'] as $field) {
-            if ($this->db->fieldExists($field, 'vehicles')) {
-                $builder->select($field);
-            }
-        }
-        if ($this->db->fieldExists('status', 'vehicles')) {
-            $builder->groupStart()->where('status', 'active');
-            if ($includeId > 0) {
-                $builder->orWhere('id', $includeId);
-            }
-            $builder->groupEnd();
-        }
-        if ($this->db->fieldExists('deleted_at', 'vehicles')) {
-            $builder->groupStart()->where('deleted_at', null);
-            if ($includeId > 0) {
-                $builder->orWhere('id', $includeId);
-            }
-            $builder->groupEnd();
-        }
-
-        return $builder->orderBy('plate_number', 'ASC')->get()->getResult();
-    }
-
-    /** @return list<object> */
-    private function tirePositionOptions(): array
-    {
-        if (! $this->db->tableExists('tire_positions')) {
-            return [];
-        }
-
-        $builder = $this->db->table('tire_positions')
-            ->select('id, asset_type, position_code, axle_type, side, is_active')
-            ->where('is_active', 1);
-        if ($this->db->fieldExists('deleted_at', 'tire_positions')) {
-            $builder->where('deleted_at', null);
-        }
-
-        $positions = $builder->orderBy('asset_type', 'ASC')->orderBy('position_code', 'ASC')->get()->getResult();
-        usort($positions, static function (object $left, object $right): int {
-            $assetOrder = strcmp((string) $left->asset_type, (string) $right->asset_type);
-            if ($assetOrder !== 0) return $assetOrder;
-            $leftNumber = preg_match('/^(\d+)-/', (string) $left->position_code, $leftMatch) ? (int) $leftMatch[1] : PHP_INT_MAX;
-            $rightNumber = preg_match('/^(\d+)-/', (string) $right->position_code, $rightMatch) ? (int) $rightMatch[1] : PHP_INT_MAX;
-
-            return $leftNumber === $rightNumber
-                ? strcmp((string) $left->position_code, (string) $right->position_code)
-                : $leftNumber <=> $rightNumber;
-        });
-
-        return $positions;
-    }
-
-    private function getTireTypeByHash(string $hashId): ?object
-    {
-        return $this->db->table('tire_specifications ts')
-            ->select([
-                'ts.id', 'ts.hash_id', 'ts.item_id', 'ts.description', 'ts.tire_size', 'ts.ply_rating', 'ts.pattern',
-                'ts.tube_type', 'ts.standard_pressure', 'ts.expected_distance_km', 'ts.is_active AS type_is_active',
-                'tb.id AS tire_brand_id', 'tb.is_active AS brand_is_active', 'tb.deleted_at AS brand_deleted_at',
-                'items.is_in_active AS item_is_active', 'items.deleted_at AS item_deleted_at',
-                'items.category_type', 'ic.name AS item_category_name',
-            ])
-            ->join('tire_brands tb', 'tb.id = ts.brand_id', 'inner')
-            ->join('items', 'items.id = ts.item_id', 'left')
-            ->join('item_categories ic', 'ic.id = items.category_id', 'left')
-            ->where('ts.hash_id', $hashId)
-            ->where('ts.deleted_at', null)
-            ->get()->getRow();
-    }
-
     private function defaultStatus(string $condition, ?int $locationId = null, ?string $receivedDate = null): string
     {
         return match ($condition) {
@@ -1268,39 +834,8 @@ class TireMasterService
             || in_array(strtolower(trim((string) $categoryType)), TireMasterValues::TIRE_CATEGORY_TYPES, true);
     }
 
-    private function valueExists(string $field, string $value, ?int $exceptId): bool
-    {
-        $builder = $this->db->table('tires')->select('id')->where($field, $value);
-        if ($exceptId !== null) {
-            $builder->where('id !=', $exceptId);
-        }
-
-        return $builder->get()->getRow() !== null;
-    }
-
-    private function hasTransactions(int $tireId): bool
-    {
-        foreach ([
-            'tire_stock_movements', 'tire_movements', 'tire_assignments',
-            'tire_inspections', 'tire_replacements', 'tire_transactions',
-        ] as $table) {
-            if (! $this->db->tableExists($table) || ! $this->db->fieldExists('tire_id', $table)) {
-                continue;
-            }
-            if ($this->db->table($table)->where('tire_id', $tireId)->countAllResults() > 0) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
     private function writeAudit(int $tireId, string $action, ?array $oldValues, ?array $newValues, ?int $userId): bool
     {
-        if (! $this->db->tableExists('audit_logs')) {
-            return true;
-        }
-
         $data = [
             'entity_type' => 'Tire',
             'entity_id' => $tireId,
@@ -1312,13 +847,7 @@ class TireMasterService
             'created_at' => date('Y-m-d H:i:s'),
         ];
 
-        try {
-            return $this->db->table('audit_logs')->insert($data);
-        } catch (Throwable $exception) {
-            log_message('error', 'Tire audit log insert failed: {message}', ['message' => $exception->getMessage()]);
-
-            return false;
-        }
+        return $this->tiresModel->insertAuditLog($data);
     }
 
     /** @return list<array{action_type: string, field_changed: string, old_value: ?string, new_value: ?string, comment: ?string}> */
@@ -1400,21 +929,19 @@ class TireMasterService
 
         if ($reference !== null && ctype_digit($valueText)) {
             [$table, $candidateFields] = $reference;
-            if ($this->db->tableExists($table)) {
-                $row = $this->db->table($table)->where('id', (int) $valueText)->get()->getRowArray();
-                if ($row !== null) {
-                    $parts = [];
-                    foreach ($candidateFields as $candidateField) {
-                        if (isset($row[$candidateField]) && trim((string) $row[$candidateField]) !== '') {
-                            $parts[] = trim((string) $row[$candidateField]);
-                            if ($table !== 'items') {
-                                break;
-                            }
+            $row = $this->tiresModel->findReferenceRow($table, (int) $valueText);
+            if ($row !== null) {
+                $parts = [];
+                foreach ($candidateFields as $candidateField) {
+                    if (isset($row[$candidateField]) && trim((string) $row[$candidateField]) !== '') {
+                        $parts[] = trim((string) $row[$candidateField]);
+                        if ($table !== 'items') {
+                            break;
                         }
                     }
-                    if ($parts !== []) {
-                        return implode(' · ', $parts);
-                    }
+                }
+                if ($parts !== []) {
+                    return implode(' · ', $parts);
                 }
             }
         }
@@ -1435,32 +962,16 @@ class TireMasterService
         ?string $comment,
         ?int $userId
     ): bool {
-        if (! $this->db->tableExists('tire_activity_logs')) {
-            return true;
-        }
+        $data = [
+            'tire_id' => $tireId,
+            'action_type' => strtoupper($actionType),
+            'field_changed' => $fieldChanged,
+            'old_value' => $this->activityValue($oldValue),
+            'new_value' => $this->activityValue($newValue),
+            'comment' => $comment === '' ? null : $comment,
+        ];
 
-        try {
-            $data = [
-                'tire_id' => $tireId,
-                'action_type' => strtoupper($actionType),
-                'field_changed' => $fieldChanged,
-                'old_value' => $this->activityValue($oldValue),
-                'new_value' => $this->activityValue($newValue),
-                'comment' => $comment === '' ? null : $comment,
-            ];
-            foreach (['changed_by', 'created_by'] as $field) {
-                if ($this->db->fieldExists($field, 'tire_activity_logs')) $data[$field] = $userId;
-            }
-            foreach (['changed_at', 'created_at'] as $field) {
-                if ($this->db->fieldExists($field, 'tire_activity_logs')) $data[$field] = date('Y-m-d H:i:s');
-            }
-
-            return $this->db->table('tire_activity_logs')->insert($data);
-        } catch (Throwable $exception) {
-            log_message('error', 'Tire activity log insert failed: {message}', ['message' => $exception->getMessage()]);
-
-            return false;
-        }
+        return $this->tiresModel->insertActivityLog($data, $userId);
     }
 
     private function auditValues(object $tire): array
@@ -1504,14 +1015,6 @@ class TireMasterService
 
             return false;
         }
-    }
-
-    private function persistStorageCalculation(int $id, ?int $storageDays, bool $longStorage): void
-    {
-        $this->db->table('tires')->where('id', $id)->update([
-            'storage_days' => $storageDays,
-            'long_storage_flag' => $longStorage ? 1 : 0,
-        ]);
     }
 
     private function nullableString(mixed $value): ?string

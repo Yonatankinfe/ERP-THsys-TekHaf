@@ -123,22 +123,18 @@ final class TireFinalWorkflowController extends AdminController
     {
         if (! $this->allowed(P::FINAL_APPROVAL) && ! $this->allowed(P::EXECUTE)) return $this->denied();
         $assetType = strtolower(trim((string) $this->request->getGet('asset_type')));
-        $vehicle = db_connect()->table('vehicles')->select('vehicle_type')->where('id', $vehicleId)->where('deleted_at', null)->get(1)->getRow();
+        $vehicle = $this->approvals->vehicleType($vehicleId);
         if ($vehicle === null) return $this->response->setJSON(['success' => false, 'positions' => []])->setStatusCode(404);
         $expectedAsset = match ((string) $vehicle->vehicle_type) { 'trailer' => 'trailer', 'power', 'longbase_truck' => 'truck', default => '' };
         if ($assetType !== '' && $assetType !== $expectedAsset) return $this->response->setJSON(['success' => false, 'positions' => []])->setStatusCode(422);
-        $positions = db_connect()->table('tire_positions p')
-            ->select('p.id, p.position_code, p.axle_type, p.side')
-            ->where('p.asset_type', $expectedAsset)->where('p.is_active', 1)->where('p.deleted_at', null)
-            ->where('NOT EXISTS (SELECT 1 FROM tire_assignments ta WHERE ta.vehicle_id = ' . (int) $vehicleId . ' AND ta.position_id = p.id AND ta.status = \'ACTIVE\' AND ta.deleted_at IS NULL)', null, false)
-            ->orderBy('p.position_code', 'ASC')->get()->getResult();
+        $positions = $this->approvals->freePositions($vehicleId, $expectedAsset);
         return $this->response->setJSON(['success' => true, 'positions' => $positions]);
     }
 
     public function executionContext(int $requestId)
     {
         if (! $this->allowed(P::FINAL_APPROVAL) && ! $this->allowed(P::EXECUTE)) return $this->denied();
-        $row = db_connect()->table('tire_requests')->select('hash_id')->where('id', $requestId)->where('deleted_at', null)->get(1)->getRow();
+        $row = $this->approvals->requestHashById($requestId);
         if ($row === null) return $this->response->setJSON(['success' => false, 'errors' => ['Request not found.']])->setStatusCode(404);
         $context = $this->execution->context((string) $row->hash_id);
         return $this->response->setJSON(['success' => true, 'request' => $context]);

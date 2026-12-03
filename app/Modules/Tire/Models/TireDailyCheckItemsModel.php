@@ -5,10 +5,9 @@ declare(strict_types=1);
 namespace App\Modules\Tire\Models;
 
 use App\Modules\Tire\Entities\TireDailyCheckItem;
-use CodeIgniter\Model;
 
 /** Data access for daily check position lines. */
-class TireDailyCheckItemsModel extends Model
+class TireDailyCheckItemsModel extends TireDataModel
 {
     protected $table          = 'tire_daily_check_items';
     protected $primaryKey     = 'id';

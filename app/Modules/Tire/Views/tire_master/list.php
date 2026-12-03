@@ -1,8 +1,9 @@
 <?php $this->extend('master') ?>
+<?php $tireMasterAssetsPath = APPPATH . \App\Modules\Tire\Constants\TireViews::ASSET_DIRECTORY; ?>
 
 <?php $this->section('styles') ?>
-<style><?= file_get_contents(APPPATH . 'Modules/Tire/Views/assets/tire-master.css') ?></style>
-<style><?= file_get_contents(APPPATH . 'Modules/Tire/Views/assets/tire-assignment.css') ?></style>
+<style><?= file_get_contents($tireMasterAssetsPath . 'tire-master.css') ?></style>
+<style><?= file_get_contents($tireMasterAssetsPath . 'tire-assignment.css') ?></style>
 <?php $this->endSection() ?>
 
 <?php $this->section('main') ?>
@@ -70,11 +71,11 @@ $filterPanelOpen = $activeFilterCount > 0;
                         <label class="tm-filter-label"><?= esc(lang('Tire.lifecycleStatus')) ?><select class="form-select" name="lifecycle_status"><option value=""><?= esc(lang('Tire.allStatuses')) ?></option><?php foreach ($statuses as $status): ?><option value="<?= esc($status) ?>" <?= ($filters['lifecycle_status'] ?? '') === $status ? 'selected' : '' ?>><?= esc($statusLabel($status)) ?></option><?php endforeach; ?></select></label>
                         <label class="tm-filter-label"><?= esc(lang('Tire.tireCondition')) ?><select class="form-select" name="condition_status"><option value=""><?= esc(lang('Tire.allConditions')) ?></option><?php foreach ($conditions as $condition): ?><option value="<?= esc($condition) ?>" <?= ($filters['condition_status'] ?? '') === $condition ? 'selected' : '' ?>><?= esc($conditionLabel($condition)) ?></option><?php endforeach; ?></select></label>
                         <label class="tm-filter-label"><?= esc(lang('Tire.sourceType')) ?><select class="form-select" name="source_type"><option value=""><?= esc(lang('Tire.allSources')) ?></option><?php foreach ($sourceTypes as $source): ?><option value="<?= esc($source) ?>" <?= ($filters['source_type'] ?? '') === $source ? 'selected' : '' ?>><?= esc($sourceLabel($source)) ?></option><?php endforeach; ?></select></label>
-                        <label class="tm-filter-label"><?= esc(lang('Tire.brand')) ?><select class="form-select" name="brand_id"><option value=""><?= esc(lang('Tire.allBrands')) ?></option><?php foreach ($brands as $brand): ?><option value="<?= (int) $brand->id ?>" <?= (string) ($filters['brand_id'] ?? '') === (string) $brand->id ? 'selected' : '' ?>><?= esc($brand->brand_name) ?></option><?php endforeach; ?></select></label>
-                        <label class="tm-filter-label"><?= esc(lang('Tire.specification')) ?><select class="form-select" name="tire_type_id"><option value=""><?= esc(lang('Tire.allSpecifications')) ?></option><?php foreach ($tireTypes as $type): ?><option value="<?= (int) $type->id ?>" <?= (string) ($filters['tire_type_id'] ?? '') === (string) $type->id ? 'selected' : '' ?>><?= esc($type->brand_name . ' · ' . $type->tire_size . ' · ' . $type->ply_rating . ' PR') ?></option><?php endforeach; ?></select></label>
+                        <label class="tm-filter-label"><?= esc(lang('Tire.brand')) ?><select class="form-select" id="tire-filter-brand" name="brand_id"><option value=""><?= esc(lang('Tire.allBrands')) ?></option><?php foreach ($brands as $brand): ?><option value="<?= (int) $brand->id ?>" <?= (string) ($filters['brand_id'] ?? '') === (string) $brand->id ? 'selected' : '' ?>><?= esc($brand->brand_name) ?></option><?php endforeach; ?></select></label>
+                        <label class="tm-filter-label"><?= esc(lang('Tire.specification')) ?><select class="form-select" id="tire-filter-specification" name="tire_type_id"><option value=""><?= esc(lang('Tire.allSpecifications')) ?></option><?php foreach ($tireTypes as $type): ?><option value="<?= (int) $type->id ?>" <?= (string) ($filters['tire_type_id'] ?? '') === (string) $type->id ? 'selected' : '' ?>><?= esc($type->brand_name . ' · ' . $type->tire_size . ' · ' . $type->ply_rating . ' PR') ?></option><?php endforeach; ?></select></label>
                         <label class="tm-filter-label"><?= esc(lang('Tire.storeLocation')) ?><select class="form-select" name="warehouse_id"><option value=""><?= esc(lang('Tire.allLocations')) ?></option><?php foreach ($locations as $location): ?><option value="<?= (int) $location->id ?>" <?= (string) ($filters['warehouse_id'] ?? '') === (string) $location->id ? 'selected' : '' ?>><?= esc(trim(($location->warehouse_name ?? '') . ' · ' . $location->name, ' ·')) ?></option><?php endforeach; ?></select></label>
-                        <label class="tm-filter-label"><?= esc(lang('Tire.supplier')) ?><select class="form-select" name="supplier_id"><option value=""><?= esc(lang('Tire.allSuppliers')) ?></option><?php foreach ($suppliers as $supplier): ?><option value="<?= (int) $supplier->id ?>" <?= (string) ($filters['supplier_id'] ?? '') === (string) $supplier->id ? 'selected' : '' ?>><?= esc($supplier->name) ?></option><?php endforeach; ?></select></label>
-                        <label class="tm-filter-label"><?= esc(lang('Tire.vehicle')) ?><select class="form-select" name="current_vehicle_id"><option value=""><?= esc(lang('Tire.allVehicles')) ?></option><?php foreach ($vehicles as $vehicle): ?><option value="<?= (int) $vehicle->id ?>" <?= (string) ($filters['current_vehicle_id'] ?? '') === (string) $vehicle->id ? 'selected' : '' ?>><?= esc($vehicle->plate_number . ' · ' . ucfirst($vehicle->vehicle_type ?? '')) ?></option><?php endforeach; ?></select></label>
+                        <label class="tm-filter-label"><?= esc(lang('Tire.supplier')) ?><select class="form-select" id="tire-filter-supplier" name="supplier_id"><option value=""><?= esc(lang('Tire.allSuppliers')) ?></option><?php foreach ($suppliers as $supplier): ?><option value="<?= (int) $supplier->id ?>" <?= (string) ($filters['supplier_id'] ?? '') === (string) $supplier->id ? 'selected' : '' ?>><?= esc($supplier->name) ?></option><?php endforeach; ?></select></label>
+                        <label class="tm-filter-label"><?= esc(lang('Tire.vehicle')) ?><select class="form-select" id="tire-filter-vehicle" name="current_vehicle_id"><option value=""><?= esc(lang('Tire.allVehicles')) ?></option><?php foreach ($vehicles as $vehicle): ?><option value="<?= (int) $vehicle->id ?>" <?= (string) ($filters['current_vehicle_id'] ?? '') === (string) $vehicle->id ? 'selected' : '' ?>><?= esc($vehicle->plate_number . ' · ' . ucfirst($vehicle->vehicle_type ?? '')) ?></option><?php endforeach; ?></select></label>
                         <label class="tm-filter-label"><?= esc(lang('Tire.assignmentState')) ?><select class="form-select" name="assignment_state"><option value=""><?= esc(lang('Tire.anyAssignment')) ?></option><option value="assigned" <?= ($filters['assignment_state'] ?? '') === 'assigned' ? 'selected' : '' ?>><?= esc(lang('Tire.assignedToVehicle')) ?></option><option value="unassigned" <?= ($filters['assignment_state'] ?? '') === 'unassigned' ? 'selected' : '' ?>><?= esc(lang('Tire.notAssigned')) ?></option></select></label>
                         <label class="tm-filter-label"><?= esc(lang('Tire.storageAge')) ?><select class="form-select" name="long_storage_only"><option value=""><?= esc(lang('Tire.anyDuration')) ?></option><option value="1" <?= ($filters['long_storage_only'] ?? '') === '1' ? 'selected' : '' ?>><?= esc(lang('Tire.longStoredOnly')) ?></option></select></label>
                     </div>
@@ -96,40 +97,8 @@ $filterPanelOpen = $activeFilterCount > 0;
 <?php $this->endSection() ?>
 
 <?php $this->section('scripts') ?>
-<script type="application/json" id="tire-master-list-config"><?= json_encode([
-    'dataUrl' => url_to('tire-master-data'),
-    'labels' => [
-        'barcode' => lang('Tire.barcode'),
-        'noBarcode' => lang('Tire.noBarcode'),
-        'inactive' => lang('Tire.inactive'),
-        'sparePosition' => lang('Tire.sparePosition'),
-        'noLocation' => lang('Tire.noLocation'),
-        'longStored' => lang('Tire.longStored'),
-        'quickView' => lang('Tire.quickView'),
-        'show' => lang('Tire.show'),
-        'edit' => lang('Tire.edit'),
-        'actions' => lang('Tire.tireActions'),
-    ],
-    'language' => [
-        'lengthMenu' => lang('Tire.dataTableLengthMenu'),
-        'info' => lang('Tire.dataTableInfo'),
-        'infoEmpty' => lang('Tire.dataTableInfoEmpty'),
-        'infoFiltered' => lang('Tire.dataTableInfoFiltered'),
-        'zeroRecords' => lang('Tire.dataTableZeroRecords'),
-        'emptyTable' => lang('Tire.dataTableEmptyTable'),
-        'processing' => lang('Tire.dataTableProcessing'),
-        'paginate' => ['previous' => lang('Tire.dataTablePrevious'), 'next' => lang('Tire.dataTableNext')],
-    ],
-], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_THROW_ON_ERROR) ?></script>
-<script><?= file_get_contents(APPPATH . 'Modules/Tire/Views/assets/tire-master-list.js') ?></script>
-<script>
-document.body.addEventListener('htmx:afterSwap', (event) => {
-    if (event.detail?.target?.id !== 'modals-container') return;
-    const modal = document.querySelector('#modals-container #modal');
-    if (!modal) return;
-    requestAnimationFrame(() => { modal.classList.add('show'); modal.setAttribute('aria-hidden', 'false'); document.querySelector('#modal-backdrop')?.classList.add('show'); });
-});
-function closeTireAssignmentModal() { document.querySelector('#modals-container #modal')?.classList.remove('show'); document.querySelector('#modal-backdrop')?.classList.remove('show'); setTimeout(() => { const target = document.getElementById('modals-container'); if (target) target.innerHTML = ''; }, 150); }
-</script>
-<div id="modals-container"></div>
+<?php include __DIR__ . '/_list_scripts.php'; ?>
+<?php include __DIR__ . '/_list_scripts_2.php'; ?>
+<?php include __DIR__ . '/_list_scripts_3.php'; ?>
+<div id="modals-container" class="tm-master-modals"></div>
 <?php $this->endSection() ?>

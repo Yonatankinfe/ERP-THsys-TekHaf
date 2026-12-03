@@ -67,6 +67,25 @@ final class TireMasterValues
 
     public const SOURCE_TYPES = ['OPENING', 'PURCHASE', 'RETURN', 'TRANSFER', 'CANNIBALIZATION', 'EXISTING_VEHICLE', 'OTHER'];
 
+    /** Activity action keys mapped to their Tire Master feed filter categories. */
+    public const ACTIVITY_CATEGORY_BY_ACTION = [
+        'STATUS_CHANGED' => 'status',
+        'TIRE_DEACTIVATED' => 'status',
+        'CONDITION_CHANGED' => 'condition',
+        'STORE_LOCATION_CHANGED' => 'location',
+        'TIRE_ASSIGNED' => 'vehicle',
+        'TIRE_REMOVED' => 'vehicle',
+        'ASSIGNMENT_UPDATED' => 'vehicle',
+        'TIRE_ASSIGNED_TO_VEHICLE' => 'vehicle',
+        'TIRE_REMOVED_FROM_VEHICLE' => 'vehicle',
+        'TIRE_VEHICLE_CHANGED' => 'vehicle',
+        'COMMENT_ADDED' => 'comment',
+        'COMMENT_UPDATED' => 'comment',
+        'COMMENT_REMOVED' => 'comment',
+    ];
+
+    public const DEFAULT_ACTIVITY_CATEGORY = 'update';
+
     /** Tire.Language keys used to translate source values consistently. */
     public const SOURCE_LABEL_KEYS = [
         'OPENING' => 'sourceOpening',

@@ -6,6 +6,7 @@ namespace App\Modules\Tire\Services;
 
 use App\Modules\Tire\Config\TireAccess as TireAccessConfig;
 use App\Modules\Tire\Constants\TireRequestPermissions as P;
+use App\Modules\Tire\Models\TireAccessModel;
 use CodeIgniter\Database\BaseConnection;
 use Closure;
 
@@ -14,6 +15,7 @@ final class TireAccessService
 {
     private BaseConnection $db;
     private ?Closure $permissionChecker;
+    private TireAccessModel $model;
 
     /** @var array<int, int|null> */
     private array $employeeIds = [];
@@ -22,6 +24,8 @@ final class TireAccessService
     {
         $this->db = $db ?? db_connect();
         $this->permissionChecker = $permissionChecker === null ? null : Closure::fromCallable($permissionChecker);
+        $this->model = model(TireAccessModel::class);
+        $this->model->useConnection($this->db);
     }
 
     public function canAccessTireModule(int $userId): bool
@@ -40,7 +44,7 @@ final class TireAccessService
             return false;
         }
 
-        $user = $this->db->table('users')->select('is_employee, active')->where('id', $userId)->get(1)->getRow();
+        $user = $this->model->findUserFlags($userId);
         if ($user === null || (int) $user->active !== 1) {
             return false;
         }
@@ -64,12 +68,8 @@ final class TireAccessService
             return false;
         }
 
-        $hasVehicleAssignment = $this->db->tableExists('vehicle_assignments') && $this->db->table('vehicle_assignments')
-            ->where('employee_id', (int) $employee->id)
-            ->where('status', 'Active')
-            ->where('return_date', null)
-            ->where('deleted_at', null)
-            ->countAllResults() > 0;
+        $hasVehicleAssignment = $this->db->tableExists('vehicle_assignments')
+            && $this->model->hasActiveVehicleAssignment((int) $employee->id);
 
         return $hasVehicleAssignment;
     }
@@ -124,20 +124,11 @@ final class TireAccessService
         // the vehicles where those tires are installed, even if their account
         // also has view-all rights or another active vehicle assignment.
         if ($tireVehicleIds !== []) {
-            return $this->db->table('vehicles')
-                ->whereIn('id', $tireVehicleIds)
-                ->where('deleted_at', null)
-                ->whereIn('status', ['active', 'under_maintenance'])
-                ->orderBy('plate_number', 'ASC')
-                ->get()->getResult();
+            return $this->model->getVehicles($tireVehicleIds, false, ['active', 'under_maintenance']);
         }
 
         if ($this->canViewAll($userId)) {
-            return $this->db->table('vehicles')
-                ->where('status', 'active')
-                ->where('deleted_at', null)
-                ->orderBy('plate_number', 'ASC')
-                ->get()->getResult();
+            return $this->model->getVehicles([], true, ['active']);
         }
 
         if ($employeeId === null) return [];
@@ -145,12 +136,7 @@ final class TireAccessService
         $vehicleIds = $this->assignedVehicleIdsForEmployee($employeeId);
         if ($vehicleIds === []) return [];
 
-        return $this->db->table('vehicles')
-            ->whereIn('id', $vehicleIds)
-            ->where('deleted_at', null)
-            ->whereIn('status', ['active', 'under_maintenance'])
-            ->orderBy('plate_number', 'ASC')
-            ->get()->getResult();
+        return $this->model->getVehicles($vehicleIds, false, ['active', 'under_maintenance']);
     }
 
     /** @return list<object> */
@@ -160,12 +146,7 @@ final class TireAccessService
             return [];
         }
 
-        return $this->db->table('vehicles')
-            ->where('vehicle_type', 'trailer')
-            ->where('status', 'active')
-            ->where('deleted_at', null)
-            ->orderBy('plate_number', 'ASC')
-            ->get()->getResult();
+        return $this->model->getVehicles([], true, ['active'], true);
     }
 
     /** Returns only active trailers linked to the current employee's assignments. @return list<object> */
@@ -180,14 +161,7 @@ final class TireAccessService
 
         $vehicleIds = [];
         if ($this->db->tableExists('vehicle_assignments')) {
-            $rows = $this->db->table('vehicle_assignments')
-                ->select('vehicle_id')
-                ->where('employee_id', $employeeId)
-                ->where('status', 'Active')
-                ->where('return_date', null)
-                ->where('deleted_at', null)
-                ->get()->getResultArray();
-            $vehicleIds = array_map(static fn (array $row): int => (int) $row['vehicle_id'], $rows);
+            $vehicleIds = $this->model->getVehicleAssignmentIds($employeeId);
         }
 
         $vehicleIds = array_values(array_unique(array_filter(
@@ -196,13 +170,7 @@ final class TireAccessService
         )));
         if ($vehicleIds === []) return $this->canViewAll($userId) ? $this->getActiveTrailers() : [];
 
-        return $this->db->table('vehicles')
-            ->whereIn('id', $vehicleIds)
-            ->where('vehicle_type', 'trailer')
-            ->where('status', 'active')
-            ->where('deleted_at', null)
-            ->orderBy('plate_number', 'ASC')
-            ->get()->getResult();
+        return $this->model->getVehicles($vehicleIds, false, ['active'], true);
     }
 
     public function canSelectTrailer(int $userId, int $trailerId): bool
@@ -236,47 +204,35 @@ final class TireAccessService
             return $query;
         }
 
-        $hasOwnerColumn = $this->db->fieldExists('requested_by_user_id', 'tire_requests');
-        $hasLegacyOwner = $this->db->fieldExists('requested_by', 'tire_requests');
-        $hasEmployeeColumn = $this->db->fieldExists('driver_employee_id', 'tire_requests');
-        if (! $hasOwnerColumn && ! $hasLegacyOwner && ! $hasEmployeeColumn) return $query->where('1', '0');
-
-        $query->groupStart();
-        $hasCondition = false;
-        if ($hasOwnerColumn) { $query->where($alias . '.requested_by_user_id', $userId); $hasCondition = true; }
-        if ($hasLegacyOwner) {
-            if ($hasCondition) $query->orWhere($alias . '.requested_by', $userId);
-            else $query->where($alias . '.requested_by', $userId);
-            $hasCondition = true;
-        }
         $employeeId = $this->employeeIdForUser($userId);
-        if ($employeeId !== null && $hasEmployeeColumn) {
-            if ($hasCondition) $query->orWhere($alias . '.driver_employee_id', $employeeId);
-            else $query->where($alias . '.driver_employee_id', $employeeId);
-        }
-        $query->groupEnd();
+        $unrestricted = $this->canViewAll($userId) || $this->canInspectRequests($userId);
 
-        return $query;
+        return $this->model->scopeRequests($query, $userId, $alias, $unrestricted, $employeeId);
+    }
+
+    /** @return array{user_id: int, unrestricted: bool, employee_id: ?int} */
+    public function requestScopeData(int $userId): array
+    {
+        return $this->model->getRequestScope(
+            $userId,
+            $this->canViewAll($userId) || $this->canInspectRequests($userId),
+            $this->employeeIdForUser($userId)
+        );
     }
 
     public function openRequestCount(int $userId): int
     {
-        $builder = $this->db->table('tire_requests tr')
-            ->whereIn('tr.status', \App\Modules\Tire\Constants\TireRequestStatus::OPEN)
-            ->where('tr.deleted_at', null);
-        $this->scopeRequests($builder, $userId);
+        $employeeId = $this->employeeIdForUser($userId);
+        $unrestricted = $this->canViewAll($userId) || $this->canInspectRequests($userId);
 
-        return (int) $builder->countAllResults();
+        return $this->model->countOpenRequests($userId, $unrestricted, $employeeId);
     }
 
     public function pendingInspectionCount(): int
     {
         if (! $this->db->tableExists('tire_requests')) return 0;
 
-        return (int) $this->db->table('tire_requests')
-            ->whereIn('status', [\App\Modules\Tire\Constants\TireRequestStatus::PENDING, \App\Modules\Tire\Constants\TireRequestStatus::SUBMITTED, 'REQUESTED'])
-            ->where('deleted_at', null)
-            ->countAllResults();
+        return $this->model->countPendingInspectionRequests();
     }
 
     private function employeeForUser(int $userId): ?object
@@ -285,12 +241,7 @@ final class TireAccessService
             return null;
         }
 
-        return $this->db->table('employees')
-            ->select('id, department_id, employment_status')
-            ->where('user_id', $userId)
-            ->where('deleted_at', null)
-            ->orderBy('id', 'DESC')
-            ->get(1)->getRow();
+        return $this->model->findEmployeeForUser($userId);
     }
 
     private function hasActiveTireAssignmentForEmployee(int $employeeId): bool
@@ -305,14 +256,7 @@ final class TireAccessService
 
         $vehicleIds = [];
         if ($this->db->tableExists('vehicle_assignments')) {
-            $rows = $this->db->table('vehicle_assignments')
-                ->select('vehicle_id')
-                ->where('employee_id', $employeeId)
-                ->where('status', 'Active')
-                ->where('return_date', null)
-                ->where('deleted_at', null)
-                ->get()->getResultArray();
-            $vehicleIds = array_merge($vehicleIds, array_map(static fn (array $row): int => (int) $row['vehicle_id'], $rows));
+            $vehicleIds = array_merge($vehicleIds, $this->model->getVehicleAssignmentIds($employeeId));
         }
 
         return array_values(array_unique(array_filter($vehicleIds, static fn (int $id): bool => $id > 0)));
@@ -329,17 +273,6 @@ final class TireAccessService
             return [];
         }
 
-        $rows = $this->db->table('tire_assignments')
-            ->select('vehicle_id')
-            ->where('employee_id', $employeeId)
-            ->where('vehicle_id >', 0)
-            ->where('status', 'ACTIVE')
-            ->where('deleted_at', null)
-            ->get()->getResultArray();
-
-        return array_values(array_unique(array_filter(
-            array_map(static fn (array $row): int => (int) $row['vehicle_id'], $rows),
-            static fn (int $id): bool => $id > 0
-        )));
+        return $this->model->getActiveTireVehicleIds($employeeId);
     }
 }

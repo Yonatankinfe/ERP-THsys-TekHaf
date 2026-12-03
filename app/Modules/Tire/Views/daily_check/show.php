@@ -532,27 +532,5 @@ $checkNumber = trim((string) ($header->check_number ?? '')) !== '' ? (string) $h
 </div>
 <?php $this->endSection() ?>
 <?php $this->section('scripts') ?>
-<script>
-(function () {
-    'use strict';
-
-    var override = document.getElementById('tdcd-override-duplicate');
-    var wrap = document.getElementById('tdcd-override-wrap');
-    var reason = document.getElementById('tdcd-override-reason');
-
-    if (!override || !wrap) {
-        return;
-    }
-
-    function sync() {
-        wrap.hidden = !override.checked;
-        if (reason) {
-            reason.required = override.checked;
-        }
-    }
-
-    override.addEventListener('change', sync);
-    sync();
-})();
-</script>
+<?php include __DIR__ . '/_show_scripts.php'; ?>
 <?php $this->endSection() ?>

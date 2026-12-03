@@ -770,25 +770,7 @@ if ($canApprove) {
 
 <?php if ($canApprove): ?>
 <?= view('App\\Modules\\Tire\\Views\\inspection\\_inspection_approve_modal') ?>
-<script>
-(() => {
-    const source = document.getElementById('authorized-source');
-    const target = document.getElementById('rotation-target');
-    const vehicle = document.getElementById('target-vehicle');
-    const position = document.getElementById('target-position');
-    const note = document.getElementById('transport-head-note');
-    if (!source) return;
-    const sync = () => {
-        const rotate = source.value === 'ROTATE';
-        target.hidden = !rotate;
-        vehicle.required = rotate;
-        position.required = rotate;
-        note.hidden = source.value !== 'CANNIBALIZE';
-    };
-    source.addEventListener('change', sync);
-    sync();
-})();
-</script>
+<?php include __DIR__ . '/_detail_scripts.php'; ?>
 <?php endif ?>
 <?php if ($canReject): ?>
 <?= view('App\\Modules\\Tire\\Views\\inspection\\_inspection_reject_modal') ?>
@@ -810,12 +792,6 @@ if ($canApprove) {
 <?php endif ?>
 <?php if ($canSubmitForApproval): ?>
 <?= view('App\\Modules\\Tire\\Views\\inspection\\_submit_for_approval_modal') ?>
-<script>
-document.addEventListener('click', (event) => {
-    const button = event.target.closest('[data-submit-approval-url]');
-    const form = document.getElementById('submit-inspection-approval-form');
-    if (button && form) form.action = button.dataset.submitApprovalUrl || '';
-});
-</script>
+<?php include __DIR__ . '/_detail_scripts_2.php'; ?>
 <?php endif ?>
 <?php $this->endSection() ?>

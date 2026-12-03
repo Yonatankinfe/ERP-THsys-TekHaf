@@ -8,6 +8,7 @@ use App\Modules\Tire\Constants\TireInspectionStatus as InspectionStatus;
 use App\Modules\Tire\Constants\InspectionRequestPermissions as ReviewPermissions;
 use App\Modules\Tire\Constants\TireMasterValues;
 use App\Modules\Tire\Constants\TireRequestStatus as RequestStatus;
+use App\Modules\Tire\Models\TireInspectionsModel;
 use CodeIgniter\Database\BaseConnection;
 use DateTimeImmutable;
 use RuntimeException;
@@ -18,15 +19,35 @@ final class TireInspectionService
 {
     private BaseConnection $db;
     private TirePolicyEngine $engine;
+    private TireInspectionsModel $model;
 
     private const FINDINGS = ['SAFE_TO_RUN', 'MONITOR', 'REPAIR_REQUIRED', 'REPLACEMENT_REQUIRED', 'NO_FAULT_FOUND'];
     private const SOURCES = ['NEW', 'RETREAD', 'INVENTORY', 'ROTATE', 'CANNIBALIZE', 'REPAIR', 'PURCHASE'];
     private const MEASURED_AT = ['inner', 'centre', 'outer', 'lowest'];
 
-    public function __construct(?BaseConnection $db = null, ?TirePolicyEngine $engine = null)
+    public function __construct(?BaseConnection $db = null, ?TirePolicyEngine $engine = null, ?TireInspectionsModel $model = null)
     {
         $this->db = $db ?? db_connect();
         $this->engine = $engine ?? new TirePolicyEngine();
+        $this->model = $model ?? model(TireInspectionsModel::class);
+        $this->model->useConnection($this->db);
+    }
+
+    /** @return list<object> */
+    public function vehicleOptions(): array
+    {
+        return $this->model->getVehicleOptions();
+    }
+
+    /** @return list<object> */
+    public function submittedInspectorOptions(): array
+    {
+        return $this->model->getSubmittedInspectorOptions();
+    }
+
+    public function findPhoto(int $photoId): ?object
+    {
+        return $this->model->findPhotoById($photoId);
     }
 
     public function assertCanView(int $userId): void
@@ -50,13 +71,10 @@ final class TireInspectionService
         if ($requestId < 1 || $userId < 1) throw new RuntimeException('A valid request and inspector are required.');
         $this->db->transBegin();
         try {
-            $request = $this->db->query('SELECT * FROM tire_requests WHERE id = ? AND deleted_at IS NULL FOR UPDATE', [$requestId])->getRow();
+            $request = $this->model->findLockedRequest($requestId);
             if ($request === null) throw new RuntimeException('Tire request was not found.');
 
-            $open = $this->db->query(
-                'SELECT ti.*, u.first_name, u.last_name, u.username FROM tire_inspections ti LEFT JOIN users u ON u.id = ti.inspector_user_id WHERE ti.request_id = ? AND ti.deleted_at IS NULL AND ti.status IN (?, ?, ?, ?) ORDER BY ti.id DESC LIMIT 1 FOR UPDATE',
-                [$requestId, InspectionStatus::DRAFT, InspectionStatus::SUBMITTED, InspectionStatus::VERIFIED, InspectionStatus::RETURNED]
-            )->getRow();
+            $open = $this->model->findOpenInspectionForUpdate($requestId, [InspectionStatus::DRAFT, InspectionStatus::SUBMITTED, InspectionStatus::VERIFIED, InspectionStatus::RETURNED]);
             if ($open !== null) {
                 if (in_array((string) $open->status, [InspectionStatus::DRAFT, InspectionStatus::RETURNED], true) && (int) $open->inspector_user_id === $userId) {
                     $this->db->transCommit();
@@ -72,7 +90,7 @@ final class TireInspectionService
             }
             if (empty($request->position_id)) throw new RuntimeException('The tire request has no tire position.');
 
-            $position = $this->db->table('tire_positions')->where('id', (int) $request->position_id)->where('deleted_at', null)->get(1)->getRow();
+            $position = $this->model->findOne('tire_positions', ['id' => (int) $request->position_id, 'deleted_at' => null]);
             if ($position === null) throw new RuntimeException('The requested tire position is not available.');
             $assetType = strtolower((string) $position->asset_type);
             $tire = ! empty($request->tire_id) ? $this->tireById((int) $request->tire_id) : null;
@@ -83,7 +101,7 @@ final class TireInspectionService
                 throw new RuntimeException('This tyre is scrapped and cannot be inspected.');
             }
             $assignment = $tire === null ? null : $this->activeAssignment((int) $tire->id, (int) ($request->assignment_id ?? 0));
-            $employee = $this->db->table('employees')->select('id')->where('user_id', $userId)->where('employment_status', 'active')->get(1)->getRow();
+            $employee = $this->model->findOne('employees', ['user_id' => $userId, 'employment_status' => 'active'], 'id');
             $number = $this->nextInspectionNumber();
             $now = date('Y-m-d H:i:s');
             $data = [
@@ -105,8 +123,7 @@ final class TireInspectionService
                 'created_at' => $now,
                 'updated_at' => $now,
             ];
-            $this->db->table('tire_inspections')->insert($data);
-            $inspectionId = (int) $this->db->insertID();
+            $inspectionId = $this->model->insertRecord('tire_inspections', $data);
             $this->writeActivity($tire === null ? null : (int) $tire->id, (int) ($assignment->id ?? 0), 'INSPECTION_STARTED', null, null, $number, 'Draft inspection started.', $userId);
             $this->db->transCommit();
             $this->writeAudit($inspectionId, 'created', [], $data, $userId);
@@ -162,7 +179,7 @@ final class TireInspectionService
                 'updated_at' => date('Y-m-d H:i:s'),
             ]);
             unset($update['driver_negligence_candidate']);
-            $this->db->table('tire_inspections')->where('id', (int) $locked->id)->update($update);
+            $this->model->updateMatching('tire_inspections', ['id' => (int) $locked->id], $update);
             $this->insertPhotos((int) $locked->id, $photos, $userId);
             $this->writeActivity($locked->tire_id === null ? null : (int) $locked->tire_id, (int) ($locked->assignment_id ?? 0), 'MEASUREMENT_RECORDED', null, null, 'Draft preview', 'Draft measurement values saved.', $userId);
             $this->db->transCommit();
@@ -183,7 +200,7 @@ final class TireInspectionService
         $photos = $this->normalizePhotoInputs($data['_uploaded_photos'] ?? []);
         $this->db->transBegin();
         try {
-            $request = $this->db->query('SELECT * FROM tire_requests WHERE id = ? AND deleted_at IS NULL FOR UPDATE', [(int) $initial->request_id])->getRow();
+            $request = $this->model->findLockedRequest((int) $initial->request_id);
             if ($request === null) throw new RuntimeException('Tire request was not found.');
             $inspection = $this->lockInspection((int) $initial->id);
             if (! in_array((string) $inspection->status, [InspectionStatus::DRAFT, InspectionStatus::RETURNED], true)) {
@@ -191,7 +208,7 @@ final class TireInspectionService
             }
             if ((int) $inspection->inspector_user_id !== $userId && ! $this->userCanApprove($userId)) throw new RuntimeException('Only your own draft inspections can be submitted.');
 
-            $others = $this->db->table('tire_inspections')->where('request_id', (int) $request->id)->where('id !=', (int) $inspection->id)->whereIn('status', InspectionStatus::OPEN)->where('deleted_at', null)->countAllResults();
+            $others = $this->model->countMatching('tire_inspections', ['request_id' => (int) $request->id, 'id !=' => (int) $inspection->id, 'deleted_at' => null], ['where_in' => ['status' => InspectionStatus::OPEN]]);
             if ($others > 0) throw new RuntimeException('An inspection is already in progress for this request by another inspector.');
             if (! in_array(strtoupper((string) $request->status), [RequestStatus::PENDING, RequestStatus::SUBMITTED, 'REQUESTED'], true)) {
                 throw new RuntimeException('The tire request is no longer pending inspection.');
@@ -234,9 +251,9 @@ final class TireInspectionService
                 'updated_at' => $now,
             ]);
             unset($update['driver_negligence_candidate']);
-            $this->db->table('tire_inspections')->where('id', (int) $inspection->id)->update($update);
+            $this->model->updateMatching('tire_inspections', ['id' => (int) $inspection->id], $update);
             $this->insertPhotos((int) $inspection->id, $photos, $userId);
-            $this->db->table('tire_requests')->where('id', (int) $request->id)->update([
+            $this->model->updateMatching('tire_requests', ['id' => (int) $request->id], [
                 'status' => RequestStatus::INSPECTED,
                 'inspected_by' => $userId,
                 'inspected_at' => $now,
@@ -259,7 +276,7 @@ final class TireInspectionService
                 'updated_at' => $now,
             ]);
             if ($values['tire_id'] !== null) {
-                $this->db->table('tires')->where('id', (int) $values['tire_id'])->update([
+                $this->model->updateMatching('tires', ['id' => (int) $values['tire_id']], [
                     'latest_tread_depth' => $values['tread_depth_mm'],
                     'latest_pressure_bar' => $values['pressure_bar'],
                     'latest_measurement_date' => $values['inspection_date'],
@@ -268,7 +285,7 @@ final class TireInspectionService
                 ]);
             }
             if ($values['odometer'] !== null) {
-                $this->db->query('UPDATE vehicles SET current_odometer = CASE WHEN current_odometer IS NULL OR current_odometer < ? THEN ? ELSE current_odometer END WHERE id = ?', [(float) $values['odometer'], (float) $values['odometer'], (int) $inspection->vehicle_id]);
+                $this->model->updateVehicleOdometerMaximum((int) $inspection->vehicle_id, (float) $values['odometer']);
             }
 
             $this->writeActivity($inspection->tire_id === null ? null : (int) $inspection->tire_id, (int) ($inspection->assignment_id ?? 0), 'INSPECTION_SUBMITTED', null, (string) $inspection->status, InspectionStatus::SUBMITTED, $verdict['recommendation_reason'], $userId);
@@ -324,9 +341,9 @@ final class TireInspectionService
     {
         if (trim($note) === '') return $this->failure('A rework note is required.');
         return $this->advanceStatus($hashId, $userId, InspectionStatus::SUBMITTED, InspectionStatus::RETURNED, 'INSPECTION_RETURNED', function (object $inspection, object $request, string $now) use ($userId, $note): void {
-            $this->db->table('tire_inspections')->where('id', (int) $inspection->id)->update(['status' => InspectionStatus::RETURNED, 'rework_note' => trim($note), 'updated_by' => $userId, 'updated_at' => $now]);
+            $this->model->updateMatching('tire_inspections', ['id' => (int) $inspection->id], ['status' => InspectionStatus::RETURNED, 'rework_note' => trim($note), 'updated_by' => $userId, 'updated_at' => $now]);
             // Clear the request's display cache so the decision panel stays hidden while it is pending again.
-            $this->db->table('tire_requests')->where('id', (int) $request->id)->update([
+            $this->model->updateMatching('tire_requests', ['id' => (int) $request->id], [
                 'status' => RequestStatus::PENDING,
                 'inspected_by' => null,
                 'inspected_at' => null,
@@ -351,7 +368,7 @@ final class TireInspectionService
 
         return $this->advanceStatus($hashId, $userId, InspectionStatus::SUBMITTED, InspectionStatus::VERIFIED, 'FORWARDED_TO_FINAL', function (object $inspection, object $request, string $now) use ($userId, $data): void {
               if ((int) $inspection->inspector_user_id === $userId) throw new RuntimeException('The Garage Head who forwards an inspection must be different from the inspector.');
-            $this->db->table('tire_inspections')->where('id', (int) $inspection->id)->update([
+            $this->model->updateMatching('tire_inspections', ['id' => (int) $inspection->id], [
                 'status' => InspectionStatus::VERIFIED,
                 'verified_by' => $userId,
                 'verified_at' => $now,
@@ -363,7 +380,7 @@ final class TireInspectionService
                 'updated_by' => $userId,
                 'updated_at' => $now,
             ]);
-            $this->db->table('tire_requests')->where('id', (int) $request->id)->update([
+            $this->model->updateMatching('tire_requests', ['id' => (int) $request->id], [
                 'status' => RequestStatus::PENDING_FINAL_APPROVAL,
                 'forwarded_by' => $userId,
                 'forwarded_at' => $now,
@@ -395,7 +412,7 @@ final class TireInspectionService
     public function buildPolicySnapshot(string $assetType, string $brandCategory, string $date): array
     {
         $codes = ['standard_tire_pressure', 'low_pressure_warning_percent', 'low_pressure_value', 'minimum_truck_tread_depth', 'minimum_trailer_tread_depth', 'premium_brand_truck_limit', 'premium_brand_total_life', 'china_brand_truck_limit', 'china_brand_total_life', 'long_storage_days', 'default_truck_limit_km', 'default_total_life_km'];
-        $rows = $this->db->table('tire_policy_parameters')->whereIn('parameter_code', $codes)->where('is_active', 1)->where('deleted_at', null)->where('effective_date <=', $date)->orderBy('effective_date', 'DESC')->get()->getResult();
+        $rows = $this->model->getPolicySnapshotRows($codes, $date);
         $parameters = [];
         foreach ($rows as $row) {
             if (! isset($parameters[$row->parameter_code])) $parameters[$row->parameter_code] = $row;
@@ -403,7 +420,7 @@ final class TireInspectionService
         $value = static fn (array $map, string $code): ?float => isset($map[$code]) && $map[$code]->value_number !== null ? (float) $map[$code]->value_number : null;
 
         $basis = strtolower(trim($brandCategory));
-        $category = $this->db->table('tire_brand_categories')->groupStart()->where('category_name', $brandCategory)->orWhere('policy_basis', $basis)->groupEnd()->where('is_active', 1)->where('deleted_at', null)->get(1)->getRow();
+        $category = $this->model->findPolicyCategory($brandCategory, $basis);
         if ($category !== null) $basis = strtolower((string) $category->policy_basis);
         if (str_contains(strtolower($brandCategory), 'premium')) $basis = 'premium';
         if (str_contains(strtolower($brandCategory), 'china')) $basis = 'china';
@@ -469,13 +486,12 @@ final class TireInspectionService
         $tire = $this->tireById($tireId);
         if ($tire === null) return $empty;
         $assignment = $this->activeAssignment($tireId, $assignmentId ?? 0);
-        $brand = $this->db->table('tire_brands b')->select('b.brand_name, c.category_name, c.policy_basis, b.truck_limit_km, b.total_life_km')
-            ->join('tire_brand_categories c', 'c.id = b.category_id', 'left')->where('b.id', (int) $tire->tire_brand_id)->get(1)->getRow();
-        $spec = $this->db->table('tire_specifications')->where('id', (int) $tire->tire_type_id)->get(1)->getRow();
+        $brand = $this->model->findBrandSnapshot((int) $tire->tire_brand_id);
+        $spec = $this->model->findOne('tire_specifications', ['id' => (int) $tire->tire_type_id]);
         $vehicleId = $vehicleId > 0 ? $vehicleId : (int) ($assignment->vehicle_id ?? 0);
         $installedKm = $assignment === null || $assignment->installed_odometer === null ? null : (float) $assignment->installed_odometer;
         $segment = $odometer === null || $installedKm === null ? null : max(0.0, $odometer - $installedKm);
-        $closed = $this->db->table('tire_assignments')->selectSum('segment_km', 'closed_km')->where('tire_id', $tireId)->where('status !=', 'ACTIVE')->where('removed_date IS NOT NULL', null, false)->where('deleted_at', null)->get()->getRow();
+        $closed = $this->model->findClosedAssignmentDistance($tireId);
         $closedKm = (float) ($closed->closed_km ?? 0.0);
         $installedDate = $assignment === null ? null : (string) $assignment->installed_date;
         $date = $inspectionDate ?: date('Y-m-d');
@@ -501,12 +517,7 @@ final class TireInspectionService
     public function computeRepairCost(int $vehicleId, int $tireId): ?float
     {
         if ($vehicleId < 1 || ! $this->db->tableExists('maintenance_activities') || ! $this->db->tableExists('maintenance_requests')) return null;
-        $optionalDeletedFilter = $this->db->fieldExists('deleted_at', 'maintenance_activities') ? ' AND ma.deleted_at IS NULL' : '';
-        $optionalRequestDeletedFilter = $this->db->fieldExists('deleted_at', 'maintenance_requests') ? ' AND mr.deleted_at IS NULL' : '';
-        $row = $this->db->query(
-            "SELECT COUNT(COALESCE(ma.total_amount, ma.quantity * ma.unit_cost)) AS priced_rows, SUM(COALESCE(ma.total_amount, ma.quantity * ma.unit_cost)) AS total_cost FROM maintenance_activities ma JOIN maintenance_requests mr ON mr.id = ma.maintenance_request_id WHERE mr.vehicle_id = ?{$optionalDeletedFilter}{$optionalRequestDeletedFilter} AND (LOWER(COALESCE(ma.activity_type,'')) LIKE '%tire%' OR LOWER(COALESCE(ma.activity_type,'')) LIKE '%tyre%' OR LOWER(COALESCE(ma.description,'')) LIKE '%tire%' OR LOWER(COALESCE(ma.description,'')) LIKE '%tyre%' OR COALESCE(ma.description,'') LIKE '%ጎማ%')",
-            [$vehicleId]
-        )->getRow();
+        $row = $this->model->getTireMaintenanceCostSummary($vehicleId);
         if ($row === null || (int) $row->priced_rows < 1 || $row->total_cost === null) return null;
         return (float) $row->total_cost;
     }
@@ -515,20 +526,14 @@ final class TireInspectionService
     public function checkSameAxle(int $vehicleId, int $positionId, ?int $tireId): array
     {
         $result = ['axle_mismatch' => false, 'severity' => 'LOW', 'note' => null];
-        $position = $this->db->table('tire_positions')->where('id', $positionId)->get(1)->getRow();
+        $position = $this->model->findOne('tire_positions', ['id' => $positionId]);
         if ($position === null || ! preg_match('/^(\d+)-/', (string) $position->position_code, $match)) return $result;
         $axle = (int) $match[1];
         $candidate = $tireId === null ? null : $this->tireById($tireId);
         if ($candidate === null) return $result;
-        $candidateSpec = $this->db->table('tire_specifications')->where('id', (int) $candidate->tire_type_id)->get(1)->getRow();
-        $candidateBrand = $this->db->table('tire_brands')->where('id', (int) $candidate->tire_brand_id)->get(1)->getRow();
-        $others = $this->db->table('tire_assignments ta')->select('tp.position_code, t.serial_no, ts.tire_size, ts.ply_rating, ts.pattern, tb.brand_name')
-            ->join('tire_positions tp', 'tp.id = ta.position_id', 'inner')
-            ->join('tires t', 't.id = ta.tire_id', 'inner')
-            ->join('tire_specifications ts', 'ts.id = t.tire_type_id', 'left')
-            ->join('tire_brands tb', 'tb.id = t.tire_brand_id', 'left')
-            ->where('ta.vehicle_id', $vehicleId)->where('ta.status', 'ACTIVE')->where('ta.deleted_at', null)
-            ->where('ta.tire_id !=', $tireId)->get()->getResult();
+        $candidateSpec = $this->model->findOne('tire_specifications', ['id' => (int) $candidate->tire_type_id]);
+        $candidateBrand = $this->model->findOne('tire_brands', ['id' => (int) $candidate->tire_brand_id]);
+        $others = $this->model->getAxleNeighborTires($vehicleId, (int) $tireId);
         $notes = [];
         $severity = 'LOW';
         $hardMismatch = false;
@@ -569,100 +574,66 @@ final class TireInspectionService
     public function resolveResponsibleDriver(?int $assignmentId, int $vehicleId): ?int
     {
         if ($assignmentId !== null && $assignmentId > 0) {
-            $assignment = $this->db->table('tire_assignments')->select('employee_id')->where('id', $assignmentId)->where('status', 'ACTIVE')->where('deleted_at', null)->get(1)->getRow();
+            $assignment = $this->model->findOne('tire_assignments', ['id' => $assignmentId, 'status' => 'ACTIVE', 'deleted_at' => null], 'employee_id');
             if ($assignment !== null && $assignment->employee_id !== null) return (int) $assignment->employee_id;
         }
         if (! $this->db->tableExists('vehicle_assignments')) return null;
-        $assignment = $this->db->table('vehicle_assignments')->select('employee_id')->where('vehicle_id', $vehicleId)->where('status', 'Active')->where('return_date', null)->where('deleted_at', null)->orderBy('assigned_date', 'DESC')->get(1)->getRow();
+        $assignment = $this->model->findOne('vehicle_assignments', ['vehicle_id' => $vehicleId, 'status' => 'Active', 'return_date' => null, 'deleted_at' => null], 'employee_id', ['order_by' => [['assigned_date', 'DESC']]]);
         return $assignment === null ? null : (int) $assignment->employee_id;
     }
 
     /** Queue data for the inspection screens. */
     public function queue(array $filters = [], ?int $inspectorUserId = null): array
     {
-        $builder = $this->requestDetailsBuilder()->whereIn('tr.status', [RequestStatus::PENDING, RequestStatus::SUBMITTED, 'REQUESTED', RequestStatus::INSPECTED, RequestStatus::VERIFIED, RequestStatus::PENDING_APPROVAL, RequestStatus::APPROVED, RequestStatus::REJECTED, RequestStatus::COMPLETED])->where('tr.deleted_at', null);
-        if (! empty($filters['status']) && strtoupper((string) $filters['status']) !== 'ALL') {
-            $status = strtoupper((string) $filters['status']);
-            if (in_array($status, InspectionStatus::OPEN, true) || $status === InspectionStatus::APPROVED || $status === InspectionStatus::REJECTED) $builder->where('ti.status', $status);
-            else $builder->where('tr.status', $status);
-        }
-        if (! empty($filters['vehicle_id']) && ctype_digit((string) $filters['vehicle_id'])) $builder->where('tr.vehicle_id', (int) $filters['vehicle_id']);
-        if (! empty($filters['priority']) && in_array(strtoupper((string) $filters['priority']), ['LOW', 'MEDIUM', 'HIGH', 'EMERGENCY'], true)) $builder->where('tr.priority', strtoupper((string) $filters['priority']));
-        $from = $this->validDate((string) ($filters['date_from'] ?? ''));
-        $to = $this->validDate((string) ($filters['date_to'] ?? ''));
-        if ($from !== null) $builder->where('tr.request_date >=', $from);
-        if ($to !== null) $builder->where('tr.request_date <=', $to);
-        if (! empty($filters['safety_fail'])) $builder->where('ti.safety_fail', 1);
-        $inspectionJoin = 'ti.request_id = tr.id AND ti.deleted_at IS NULL';
-        if ($inspectorUserId !== null && $inspectorUserId > 0) $inspectionJoin .= ' AND ti.inspector_user_id = ' . $inspectorUserId;
-        $builder->join('tire_inspections ti', $inspectionJoin, 'left')
-            ->join('users inspector_user', 'inspector_user.id = ti.inspector_user_id', 'left');
-        $builder->select("TRIM(CONCAT(COALESCE(inspector_user.first_name, ''), ' ', COALESCE(inspector_user.last_name, ''))) AS inspector_name", false);
-        return $builder->select('ti.hash_id AS inspection_hash, ti.status AS inspection_status, ti.inspector_user_id, ti.safety_fail, ti.system_recommendation, ti.inspection_number')->orderBy('tr.request_date', 'DESC')->orderBy('tr.id', 'DESC')->get(500)->getResult();
+        return $this->model->getInspectionQueue(
+            $filters,
+            $inspectorUserId,
+            [RequestStatus::PENDING, RequestStatus::SUBMITTED, 'REQUESTED', RequestStatus::INSPECTED, RequestStatus::VERIFIED, RequestStatus::PENDING_APPROVAL, RequestStatus::APPROVED, RequestStatus::REJECTED, RequestStatus::COMPLETED],
+            InspectionStatus::OPEN,
+            [InspectionStatus::APPROVED, InspectionStatus::REJECTED]
+        );
     }
 
     /** Garage Head review queue. Drafts are intentionally excluded from the result. */
     public function reviewQueue(array $filters = []): array
     {
-        $builder = $this->db->table('tire_inspections ti')
-            ->select("ti.*, tr.request_number, tr.priority, v.plate_number AS vehicle_plate, trailer.plate_number AS trailer_plate, tp.position_code, t.serial_no, TRIM(CONCAT(COALESCE(iu.first_name,''),' ',COALESCE(iu.last_name,''))) AS inspector_name, iu.username AS inspector_username", false)
-            ->join('tire_requests tr', 'tr.id = ti.request_id', 'inner')
-            ->join('vehicles v', 'v.id = ti.vehicle_id', 'left')
-            ->join('vehicles trailer', 'trailer.id = ti.trailer_id', 'left')
-            ->join('tire_positions tp', 'tp.id = ti.position_id', 'left')
-            ->join('tires t', 't.id = ti.tire_id', 'left')
-            ->join('users iu', 'iu.id = ti.inspector_user_id', 'left')
-            ->whereIn('ti.status', [InspectionStatus::SUBMITTED, InspectionStatus::VERIFIED, InspectionStatus::APPROVED, InspectionStatus::REJECTED, InspectionStatus::RETURNED])
-            ->where('ti.deleted_at', null)
-            ->where('tr.deleted_at', null);
-
-        $status = strtoupper((string) ($filters['status'] ?? InspectionStatus::SUBMITTED));
-        if ($status !== 'ALL' && in_array($status, [InspectionStatus::SUBMITTED, InspectionStatus::VERIFIED, InspectionStatus::APPROVED, InspectionStatus::REJECTED, InspectionStatus::RETURNED], true)) {
-            $builder->where('ti.status', $status);
-        }
-        if (! empty($filters['vehicle_id']) && ctype_digit((string) $filters['vehicle_id'])) $builder->where('ti.vehicle_id', (int) $filters['vehicle_id']);
-        if (! empty($filters['safety_fail'])) $builder->where('ti.safety_fail', 1);
-        $from = $this->validDate((string) ($filters['date_from'] ?? ''));
-        $to = $this->validDate((string) ($filters['date_to'] ?? ''));
-        if ($from !== null) $builder->where('ti.submitted_at >=', $from . ' 00:00:00');
-        if ($to !== null) $builder->where('ti.submitted_at <=', $to . ' 23:59:59');
-        if (! empty($filters['inspector_id']) && ctype_digit((string) $filters['inspector_id'])) $builder->where('ti.inspector_user_id', (int) $filters['inspector_id']);
-        if (trim((string) ($filters['search'] ?? '')) !== '') {
-            $term = trim((string) $filters['search']);
-            $builder->groupStart()->like('ti.inspection_number', $term)->orLike('tr.request_number', $term)->orLike('v.plate_number', $term)->orLike('tp.position_code', $term)->orLike('t.serial_no', $term)->groupEnd();
-        }
-
-        return $builder->orderBy('ti.safety_fail', 'DESC')->orderBy('ti.submitted_at', 'ASC')->orderBy('ti.id', 'ASC')->get(500)->getResult();
+        return $this->model->getReviewQueue(
+            $filters,
+            [InspectionStatus::SUBMITTED, InspectionStatus::VERIFIED, InspectionStatus::APPROVED, InspectionStatus::REJECTED, InspectionStatus::RETURNED]
+        );
     }
 
     public function findByHash(string $hashId): ?object
     {
         if ($hashId === '') return null;
-        $inspection = $this->db->table('tire_inspections')->where('hash_id', $hashId)->where('deleted_at', null)->get(1)->getRow();
+        $inspection = $this->model->findOne('tire_inspections', ['hash_id' => $hashId, 'deleted_at' => null]);
         return $inspection === null ? null : $this->attachContext($inspection);
     }
 
     public function findById(int $id): ?object
     {
-        $inspection = $this->db->table('tire_inspections')->where('id', $id)->where('deleted_at', null)->get(1)->getRow();
+        $inspection = $this->model->findOne('tire_inspections', ['id' => $id, 'deleted_at' => null]);
         return $inspection === null ? null : $this->attachContext($inspection);
     }
 
     public function findForRequest(int $requestId): ?object
     {
-        $row = $this->db->table('tire_inspections')->where('request_id', $requestId)->where('deleted_at', null)->whereNotIn('status', [InspectionStatus::DRAFT, InspectionStatus::RETURNED])->orderBy('id', 'DESC')->get(1)->getRow();
+        $row = $this->model->findOne('tire_inspections', ['request_id' => $requestId, 'deleted_at' => null], '*', [
+            'where_not_in' => ['status' => [InspectionStatus::DRAFT, InspectionStatus::RETURNED]],
+            'order_by' => [['id', 'DESC']],
+        ]);
         return $row === null ? null : $this->attachContext($row);
     }
 
     public function findLatestForRequest(int $requestId): ?object
     {
-        $row = $this->db->table('tire_inspections')->where('request_id', $requestId)->where('deleted_at', null)->orderBy('id', 'DESC')->get(1)->getRow();
+        $row = $this->model->findOne('tire_inspections', ['request_id' => $requestId, 'deleted_at' => null], '*', ['order_by' => [['id', 'DESC']]]);
         return $row === null ? null : $this->attachContext($row);
     }
 
     public function findRequestByHash(string $hashId): ?object
     {
-        return $this->requestDetailsBuilder()->where('tr.hash_id', $hashId)->where('tr.deleted_at', null)->get(1)->getRow();
+        return $this->model->findRequestDetailsByHash($hashId);
     }
 
     public function requestContext(int $requestId): array
@@ -681,14 +652,14 @@ final class TireInspectionService
 
     public function rotationTargetOptions(): array
     {
-        $trailers = $this->db->table('vehicles')->select('id, plate_number, current_odometer')->where('vehicle_type', 'trailer')->where('status', 'active')->where('deleted_at', null)->orderBy('plate_number', 'ASC')->get()->getResult();
-        $positions = $this->db->table('tire_positions')->select('id, position_code')->where('asset_type', 'trailer')->where('is_active', 1)->where('deleted_at', null)->orderBy('position_code', 'ASC')->get()->getResult();
+        $trailers = $this->model->getRotationTargetTrailers();
+        $positions = $this->model->getRotationTargetPositions();
         return ['trailers' => $trailers, 'trailer_positions' => $positions];
     }
 
     public function photos(int $inspectionId): array
     {
-        return $this->db->table('tire_inspection_photos')->where('inspection_id', $inspectionId)->orderBy('id', 'ASC')->get()->getResult();
+        return $this->model->getPhotosForInspection($inspectionId);
     }
 
     public function preview(string $hashId, array $inputs): array
@@ -714,7 +685,7 @@ final class TireInspectionService
         if ($initial === null) return $this->failure('Inspection was not found.');
         $this->db->transBegin();
         try {
-            $request = $this->db->query('SELECT * FROM tire_requests WHERE id = ? FOR UPDATE', [(int) $initial->request_id])->getRow();
+            $request = $this->model->findLockedRequest((int) $initial->request_id, false);
             $inspection = $this->lockInspection((int) $initial->id);
             if ($request === null || (string) $inspection->status !== $from) throw new RuntimeException('This inspection cannot move to the requested stage.');
             $now = date('Y-m-d H:i:s');
@@ -738,7 +709,7 @@ final class TireInspectionService
         }
         if ($values['pressure_bar'] !== null && ($values['pressure_bar'] < 0 || $values['pressure_bar'] > 20)) throw new RuntimeException('Pressure must be between 0 and 20 bar.');
         if ($values['tread_depth_mm'] !== null && ($values['tread_depth_mm'] < 0 || $values['tread_depth_mm'] > 40)) throw new RuntimeException('Tread depth must be between 0 and 40 mm.');
-        $vehicle = $this->db->table('vehicles')->select('current_odometer')->where('id', (int) $inspection->vehicle_id)->get(1)->getRow();
+        $vehicle = $this->model->findOne('vehicles', ['id' => (int) $inspection->vehicle_id], 'current_odometer');
         if ($vehicle !== null && $vehicle->current_odometer !== null && $values['odometer'] !== null && $values['odometer'] < (float) $vehicle->current_odometer) {
             throw new RuntimeException(sprintf("Odometer cannot be less than the vehicle's current odometer (%.2f km).", (float) $vehicle->current_odometer));
         }
@@ -835,7 +806,7 @@ final class TireInspectionService
 
     private function inspectionContext(int $inspectionId): array
     {
-        $inspection = $this->db->table('tire_inspections')->where('id', $inspectionId)->get(1)->getRow();
+        $inspection = $this->model->findOne('tire_inspections', ['id' => $inspectionId]);
         if ($inspection === null) return ['request' => null, 'tire' => null, 'assignment' => null, 'position' => null, 'history' => [], 'policy' => []];
         $request = $this->findRequestById((int) $inspection->request_id);
         $tire = $inspection->tire_id === null ? null : $this->tireById((int) $inspection->tire_id);
@@ -907,36 +878,21 @@ final class TireInspectionService
 
     private function findRequestById(int $id): ?object
     {
-        return $this->requestDetailsBuilder()->where('tr.id', $id)->where('tr.deleted_at', null)->get(1)->getRow();
-    }
-
-    private function requestDetailsBuilder(): object
-    {
-        return $this->db->table('tire_requests tr')
-            ->select('tr.*, v.plate_number AS vehicle_plate, v.vehicle_type, v.current_odometer, trailer.plate_number AS trailer_plate, tp.position_code, tp.asset_type, tp.axle_type, tp.side, t.serial_no, t.condition_status, t.lifecycle_status, t.total_life_km, t.tire_type_id, t.tire_brand_id, t.received_date, t.purchase_date, t.manufacture_date, ts.tire_size, ts.ply_rating, ts.pattern, tb.brand_name, cat.category_name AS brand_category, driver.employee_code, u.first_name AS driver_first_name, u.last_name AS driver_last_name, u.username AS driver_username', false)
-            ->join('vehicles v', 'v.id = tr.vehicle_id', 'left')
-            ->join('vehicles trailer', 'trailer.id = tr.trailer_id', 'left')
-            ->join('tire_positions tp', 'tp.id = tr.position_id', 'left')
-            ->join('tires t', 't.id = tr.tire_id', 'left')
-            ->join('tire_specifications ts', 'ts.id = t.tire_type_id', 'left')
-            ->join('tire_brands tb', 'tb.id = t.tire_brand_id', 'left')
-            ->join('tire_brand_categories cat', 'cat.id = tb.category_id', 'left')
-            ->join('employees driver', 'driver.id = tr.driver_employee_id', 'left')
-            ->join('users u', 'u.id = driver.user_id', 'left');
+        return $this->model->findRequestDetailsById($id);
     }
 
     private function tireById(int $id): ?object
     {
-        return $this->db->table('tires')->where('id', $id)->where('deleted_at', null)->get(1)->getRow();
+        return $this->model->findOne('tires', ['id' => $id, 'deleted_at' => null]);
     }
 
     private function activeAssignment(int $tireId, int $preferredId = 0): ?object
     {
         if ($preferredId > 0) {
-            $preferred = $this->db->table('tire_assignments')->where('id', $preferredId)->where('tire_id', $tireId)->where('status', 'ACTIVE')->where('deleted_at', null)->get(1)->getRow();
+            $preferred = $this->model->findOne('tire_assignments', ['id' => $preferredId, 'tire_id' => $tireId, 'status' => 'ACTIVE', 'deleted_at' => null]);
             if ($preferred !== null) return $preferred;
         }
-        return $this->db->table('tire_assignments')->where('tire_id', $tireId)->where('status', 'ACTIVE')->where('deleted_at', null)->orderBy('installed_date', 'DESC')->get(1)->getRow();
+        return $this->model->findOne('tire_assignments', ['tire_id' => $tireId, 'status' => 'ACTIVE', 'deleted_at' => null], '*', ['order_by' => [['installed_date', 'DESC']]]);
     }
 
     private function enginePolicy(array $snapshot): array
@@ -970,7 +926,7 @@ final class TireInspectionService
 
     private function activePolicyNumber(string $code): ?float
     {
-        $row = $this->db->table('tire_policy_parameters')->select('value_number')->where('parameter_code', $code)->where('is_active', 1)->where('deleted_at', null)->where('effective_date <=', date('Y-m-d'))->orderBy('effective_date', 'DESC')->get(1)->getRow();
+        $row = $this->model->findActivePolicyNumber($code, date('Y-m-d'));
         return $row === null || $row->value_number === null ? null : (float) $row->value_number;
     }
 
@@ -1021,49 +977,40 @@ final class TireInspectionService
         $targetVehicleId = (int) ($data['target_vehicle_id'] ?? 0);
         $targetPositionId = (int) ($data['target_position_id'] ?? 0);
         if ($targetVehicleId < 1 || $targetPositionId < 1) throw new RuntimeException('Select a trailer vehicle and position for rotation.');
-        $position = $this->db->table('tire_positions')->where('id', $targetPositionId)->where('asset_type', 'trailer')->where('deleted_at', null)->get(1)->getRow();
-        $vehicle = $this->db->table('vehicles')->where('id', $targetVehicleId)->where('vehicle_type', 'trailer')->where('status', 'active')->where('deleted_at', null)->get(1)->getRow();
+        $position = $this->model->findOne('tire_positions', ['id' => $targetPositionId, 'asset_type' => 'trailer', 'deleted_at' => null]);
+        $vehicle = $this->model->findOne('vehicles', ['id' => $targetVehicleId, 'vehicle_type' => 'trailer', 'status' => 'active', 'deleted_at' => null]);
         if ($position === null || (int) $position->is_active !== 1 || $vehicle === null) throw new RuntimeException('Rotation target must be a valid active trailer position.');
     }
 
     private function availableTire(int $tireId, string $source = 'INVENTORY'): ?object
     {
-        $builder = $this->db->table('tires')->where('id', $tireId)->where('is_active', 1)->where('deleted_at', null)->whereIn('lifecycle_status', TireMasterValues::ASSIGNABLE_STATUSES)->whereNotIn('condition_status', ['SCRAP', 'SCRAPPED']);
-        if (strtoupper($source) === 'NEW') $builder->where('condition_status', 'NEW');
-        $tire = $builder->get(1)->getRow();
+        $conditions = ['id' => $tireId, 'is_active' => 1, 'deleted_at' => null];
+        if (strtoupper($source) === 'NEW') $conditions['condition_status'] = 'NEW';
+        $tire = $this->model->findOne('tires', $conditions, '*', [
+            'where_in' => ['lifecycle_status' => TireMasterValues::ASSIGNABLE_STATUSES],
+            'where_not_in' => ['condition_status' => ['SCRAP', 'SCRAPPED']],
+        ]);
         if ($tire === null) return null;
-        $assigned = $this->db->table('tire_assignments')->where('tire_id', $tireId)->where('status', 'ACTIVE')->where('deleted_at', null)->countAllResults();
+        $assigned = $this->model->countMatching('tire_assignments', ['tire_id' => $tireId, 'status' => 'ACTIVE', 'deleted_at' => null]);
         return $assigned > 0 ? null : $tire;
     }
 
     private function lockInspection(int $id): object
     {
-        $inspection = $this->db->query('SELECT * FROM tire_inspections WHERE id = ? AND deleted_at IS NULL FOR UPDATE', [$id])->getRow();
+        $inspection = $this->model->findLockedInspection($id);
         if ($inspection === null) throw new RuntimeException('Inspection was not found.');
         return $inspection;
     }
 
     private function nextInspectionNumber(): string
     {
-        $year = (int) date('Y');
-        $row = $this->db->query('SELECT id, last_number FROM inventory_number_tracker WHERE type = ? AND year = ? ORDER BY id ASC FOR UPDATE', ['tire_inspections', $year])->getRow();
-        if ($row === null) {
-            $this->db->query('INSERT IGNORE INTO inventory_number_tracker (type, year, last_number) VALUES (?, ?, 0)', ['tire_inspections', $year]);
-            $row = $this->db->query('SELECT id, last_number FROM inventory_number_tracker WHERE type = ? AND year = ? ORDER BY id ASC FOR UPDATE', ['tire_inspections', $year])->getRow();
-        }
-        if ($row === null) throw new RuntimeException('Inspection number tracker is unavailable.');
-        $next = (int) $row->last_number + 1;
-        $this->db->table('inventory_number_tracker')->where('id', (int) $row->id)->update(['last_number' => $next]);
-        $number = sprintf('TI-%d-%05d', $year, $next);
-        while ($this->db->table('tire_inspections')->where('inspection_number', $number)->countAllResults() > 0) $number = sprintf('TI-%d-%05d', $year, ++$next);
-        if ($next !== (int) $row->last_number + 1) $this->db->table('inventory_number_tracker')->where('id', (int) $row->id)->update(['last_number' => $next]);
-        return $number;
+        return $this->model->nextInspectionNumber((int) date('Y'));
     }
 
     private function writeActivity(?int $tireId, int $assignmentId, string $action, ?string $field, ?string $old, ?string $new, ?string $comment, int $userId): void
     {
         if ($tireId === null || $tireId < 1) return; // Empty-position inspections have no tire_id FK target.
-        $this->db->table('tire_activity_logs')->insert([
+        $this->model->insertRecord('tire_activity_logs', [
             'tire_id' => $tireId,
             'assignment_id' => $assignmentId > 0 ? $assignmentId : null,
             'action_type' => $action,
@@ -1083,7 +1030,7 @@ final class TireInspectionService
         try {
             if (! $this->db->tableExists('audit_logs')) return;
             $request = service('request');
-            $this->db->table('audit_logs')->insert([
+            $this->model->insertRecord('audit_logs', [
                 'entity_type' => 'TireInspection',
                 'entity_id' => $inspectionId,
                 'action' => $action,
@@ -1101,7 +1048,7 @@ final class TireInspectionService
     private function insertPhotos(int $inspectionId, array $photos, int $userId): void
     {
         foreach ($photos as $photo) {
-            $this->db->table('tire_inspection_photos')->insert([
+            $this->model->insertRecord('tire_inspection_photos', [
                 'inspection_id' => $inspectionId,
                 'file_path' => $photo['path'],
                 'caption' => $photo['caption'] ?? null,
@@ -1132,19 +1079,17 @@ final class TireInspectionService
     private function inspectionTimeline(object $inspection): array
     {
         if ($inspection->tire_id === null) return [];
-        return $this->db->table('tire_activity_logs l')->select('l.action_type, l.field_changed, l.old_value, l.new_value, l.comment, l.changed_at, u.username, u.first_name, u.last_name')
-            ->join('users u', 'u.id = l.changed_by', 'left')->where('l.tire_id', (int) $inspection->tire_id)
-            ->where('l.changed_at >=', $inspection->created_at)->orderBy('l.id', 'ASC')->get()->getResult();
+        return $this->model->getInspectionTimeline((int) $inspection->tire_id, (string) $inspection->created_at);
     }
 
     private function falseReportCount(int $driverEmployeeId): int
     {
         if ($driverEmployeeId < 1) return 0;
-        return (int) $this->db->table('tire_inspections ti')->join('tire_requests tr', 'tr.id = ti.request_id', 'inner')
-            ->where('tr.driver_employee_id', $driverEmployeeId)->where('ti.inspector_finding', 'NO_FAULT_FOUND')
-            ->whereIn('ti.status', [InspectionStatus::SUBMITTED, InspectionStatus::VERIFIED, InspectionStatus::APPROVED, InspectionStatus::REJECTED])
-            ->where('ti.inspected_at >=', date('Y-m-d H:i:s', strtotime('-90 days')))->where('ti.deleted_at', null)
-            ->countAllResults();
+        return $this->model->countFalseReports(
+            $driverEmployeeId,
+            [InspectionStatus::SUBMITTED, InspectionStatus::VERIFIED, InspectionStatus::APPROVED, InspectionStatus::REJECTED],
+            date('Y-m-d H:i:s', strtotime('-90 days'))
+        );
     }
 
     private function higherSeverity(string $left, string $right): string

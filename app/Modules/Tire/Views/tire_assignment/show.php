@@ -158,9 +158,4 @@ $segmentKm = $active ? $assignment->active_segment_km : $assignment->segment_km;
  <?php if ($canViewTire): ?><a class="btn btn-outline-primary rounded-pill w-100 mt-3" href="<?= url_to('tire-master-show', $assignment->tire_hash_id) ?>"><?= esc(lang('Tire.viewTire')) ?> <i class="fas fa-arrow-right ms-1"></i></a><?php endif; ?><?php if ($canViewVehicleCard && ! empty($assignment->vehicle_hash_id)): ?><a class="btn btn-light rounded-pill w-100 mt-2" href="<?= url_to('tire-vehicle-card-show', $assignment->vehicle_hash_id) ?>"><?= esc(lang('Tire.vehicleTireCard')) ?></a><?php endif; ?></section></div></div>
 </div><div id="modals-container"></div>
 <?php $this->endSection() ?>
-<?php $this->section('scripts') ?><script><?= file_get_contents(APPPATH . 'Modules/Tire/Views/assets/tire-assignment-selects.js') ?></script><script>
-document.body.addEventListener('htmx:afterSwap',(event)=>{if(event.detail?.target?.id==='modals-container'){const modal=document.querySelector('#modals-container #modal');if(modal){requestAnimationFrame(()=>{modal.classList.add('show');document.querySelector('#modal-backdrop')?.classList.add('show');});}}});
-document.body.addEventListener('htmx:beforeSwap',(event)=>{if(event.detail.xhr.status===422&&event.detail.target?.id==='modal-response')event.detail.shouldSwap=true;});
-document.body.addEventListener('htmx:afterRequest',(event)=>{const token=event.detail?.xhr?.getResponseHeader('X-CSRF-TOKEN');if(token)document.querySelectorAll('input[name="<?= csrf_token() ?>"]').forEach((input)=>input.value=token);});
-function closeTireAssignmentModal(){document.querySelector('#modals-container #modal')?.classList.remove('show');document.querySelector('#modal-backdrop')?.classList.remove('show');setTimeout(()=>{document.getElementById('modals-container').innerHTML='';},150);}
-</script><?php $this->endSection() ?>
+<?php $this->section('scripts') ?><?php include __DIR__ . '/_show_scripts.php'; ?><?php include __DIR__ . '/_show_scripts_2.php'; ?><?php $this->endSection() ?>

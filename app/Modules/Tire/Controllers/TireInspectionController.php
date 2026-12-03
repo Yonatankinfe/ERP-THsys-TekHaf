@@ -43,7 +43,7 @@ final class TireInspectionController extends AdminController
         return $this->render('App\\Modules\\Tire\\Views\\inspection\\queue', [
             'requests' => $this->inspections->queue($filters, $canViewAllInspections ? null : $this->userId()),
             'filters' => $filters,
-            'vehicles' => db_connect()->table('vehicles')->select('id, plate_number')->where('deleted_at', null)->orderBy('plate_number', 'ASC')->get()->getResult(),
+            'vehicles' => $this->inspections->vehicleOptions(),
             'statuses' => ['PENDING', 'INSPECTED', 'SUBMITTED', 'VERIFIED', 'PENDING_APPROVAL', 'PENDING_FINAL_APPROVAL', 'RETURNED_FOR_REWORK', 'APPROVED', 'AWAITING_PROCUREMENT', 'REJECTED', 'COMPLETED', 'ALL'],
             'canSubmitForApproval' => $this->allowed(FinalP::GARAGE_FORWARD),
             'canRejectInspected' => false,
@@ -94,14 +94,12 @@ final class TireInspectionController extends AdminController
         $filters = $this->request->getGet() ?? [];
         $filters['status'] = $filters['status'] ?? S::SUBMITTED;
         $inspections = $this->inspections->reviewQueue($filters);
-        $inspectors = db_connect()->table('tire_inspections ti')->distinct()->select('ti.inspector_user_id AS id, u.first_name, u.last_name, u.username')
-            ->join('users u', 'u.id = ti.inspector_user_id', 'left')->where('ti.submitted_at IS NOT NULL', null, false)->where('ti.deleted_at', null)
-            ->orderBy('u.first_name', 'ASC')->get()->getResult();
+        $inspectors = $this->inspections->submittedInspectorOptions();
         return $this->render('App\\Modules\\Tire\\Views\\inspection\\review-queue', [
             'inspections' => $inspections,
             'filters' => $filters,
             'inspectors' => $inspectors,
-            'vehicles' => db_connect()->table('vehicles')->select('id, plate_number')->where('deleted_at', null)->orderBy('plate_number', 'ASC')->get()->getResult(),
+            'vehicles' => $this->inspections->vehicleOptions(),
             'canSubmitForApproval' => $this->allowed(FinalP::GARAGE_FORWARD),
             'canRejectInspected' => false,
             'canViewDashboard' => TireDashboardPermissions::allows(auth()->user()),
@@ -321,7 +319,7 @@ final class TireInspectionController extends AdminController
     public function photo(int $photoId)
     {
         if (! $this->allowed(P::VIEW)) return $this->denied();
-        $photo = db_connect()->table('tire_inspection_photos')->where('id', $photoId)->get(1)->getRow();
+        $photo = $this->inspections->findPhoto($photoId);
         if ($photo === null) return $this->notFound();
         $photoInspection = $this->inspections->findById((int) $photo->inspection_id);
         if ($photoInspection === null) return $this->notFound();

@@ -1,0 +1,25 @@
+<script type="application/json" id="tire-master-list-config"><?= json_encode([
+    'dataUrl' => url_to('tire-master-data'),
+    'labels' => [
+        'barcode' => lang('Tire.barcode'),
+        'noBarcode' => lang('Tire.noBarcode'),
+        'inactive' => lang('Tire.inactive'),
+        'sparePosition' => lang('Tire.sparePosition'),
+        'noLocation' => lang('Tire.noLocation'),
+        'longStored' => lang('Tire.longStored'),
+        'quickView' => lang('Tire.quickView'),
+        'show' => lang('Tire.show'),
+        'edit' => lang('Tire.edit'),
+        'actions' => lang('Tire.tireActions'),
+    ],
+    'language' => [
+        'lengthMenu' => lang('Tire.dataTableLengthMenu'),
+        'info' => lang('Tire.dataTableInfo'),
+        'infoEmpty' => lang('Tire.dataTableInfoEmpty'),
+        'infoFiltered' => lang('Tire.dataTableInfoFiltered'),
+        'zeroRecords' => lang('Tire.dataTableZeroRecords'),
+        'emptyTable' => lang('Tire.dataTableEmptyTable'),
+        'processing' => lang('Tire.dataTableProcessing'),
+        'paginate' => ['previous' => lang('Tire.dataTablePrevious'), 'next' => lang('Tire.dataTableNext')],
+    ],
+], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_THROW_ON_ERROR) ?></script>

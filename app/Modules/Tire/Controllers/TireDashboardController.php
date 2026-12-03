@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Tire\Controllers;
 
 use App\Modules\Tire\Constants\TireDashboardPermissions;
+use App\Modules\Tire\Constants\TireMasterPermissions;
 use App\Modules\Tire\Services\TireDashboardService;
 use Bonfire\Core\AdminController;
 
@@ -21,7 +22,7 @@ final class TireDashboardController extends AdminController
 
         helper('form');
         $data = (new TireDashboardService())->dashboard($this->request->getGet() ?? []);
-        $data['canViewTires'] = auth()->user()?->can('tiremaster.view') ?? false;
+        $data['canViewTires'] = auth()->user()?->can(TireMasterPermissions::VIEW) ?? false;
         $data['canViewActivity'] = auth()->user()?->can('tireactivity.view') ?? false;
         $data['dataUrl'] = url_to('tire-dashboard-data');
         $data['chartUrl'] = url_to('tire-dashboard-chart-data');
@@ -41,7 +42,7 @@ final class TireDashboardController extends AdminController
         }
 
         $data = (new TireDashboardService())->dashboard($this->request->getGet() ?? []);
-        $data['canViewTires'] = auth()->user()?->can('tiremaster.view') ?? false;
+        $data['canViewTires'] = auth()->user()?->can(TireMasterPermissions::VIEW) ?? false;
 
         return $this->response
             ->setHeader('Cache-Control', 'no-store')

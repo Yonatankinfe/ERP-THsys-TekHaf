@@ -545,22 +545,7 @@ $inspectionBoardStatus = $isCancelled ? 'Cancelled' : ($isRejected ? 'Rejected' 
 <?= view('App\\Modules\\Tire\\Views\\driver_requests\\_submit_request_modal') ?>
 <?php endif ?>
 <?php if ($canSubmit || $canSubmitForApproval): ?>
-<script>
-<?php if ($canSubmit): ?>
-document.addEventListener('click', (event) => {
-    const button = event.target.closest('[data-submit-request-url]');
-    const form = document.getElementById('submit-tire-request-form');
-    if (button && form) form.action = button.dataset.submitRequestUrl || '';
-});
-<?php endif ?>
-<?php if ($canSubmitForApproval): ?>
-document.addEventListener('click', (event) => {
-    const button = event.target.closest('[data-submit-approval-url]');
-    const form = document.getElementById('submit-inspection-approval-form');
-    if (button && form) form.action = button.dataset.submitApprovalUrl || '';
-});
-<?php endif ?>
-</script>
+<?php include __DIR__ . '/_show_scripts.php'; ?>
 <?php endif ?>
 <?php if ($canSubmitForApproval): ?>
 <?= view('App\\Modules\\Tire\\Views\\inspection\\_submit_for_approval_modal') ?>
@@ -578,17 +563,6 @@ document.addEventListener('click', (event) => {
 ]) ?>
 <?php endif ?>
 <?php if ($successMessage): ?>
-<script>
-document.addEventListener('DOMContentLoaded', () => {
-    const toast = document.getElementById('successToast');
-    const toastMessage = document.getElementById('toastMessage');
-    const message = <?= json_encode($successMessage, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;
-    if (!toast || !toastMessage || !window.bootstrap?.Toast) return;
-    toast.classList.remove('bg-danger');
-    toast.classList.add('bg-success');
-    toastMessage.textContent = message;
-    window.bootstrap.Toast.getOrCreateInstance(toast).show();
-});
-</script>
+<?php include __DIR__ . '/_show_scripts_2.php'; ?>
 <?php endif ?>
 <?php $this->endSection() ?>

@@ -152,7 +152,12 @@ $canSeeTirePolicy    = $canSee(
     'tirebrandcategory.view', 'tirebrandcategory.edit', 'tirebrandcategory.delete',
     'tirespecification.view', 'tirespecification.edit', 'tirespecification.delete'
 );
-$canSeeTireMaster    = $canSee('tiremaster.view', 'tiremaster.create', 'tiremaster.edit', 'tiremaster.delete');
+$canSeeTireMaster    = $canSee(
+    \App\Modules\Tire\Constants\TireMasterPermissions::VIEW,
+    \App\Modules\Tire\Constants\TireMasterPermissions::CREATE,
+    \App\Modules\Tire\Constants\TireMasterPermissions::EDIT,
+    \App\Modules\Tire\Constants\TireMasterPermissions::DELETE
+);
 $canSeeTireAssignments = $canSee(
     'tireassignment.view', 'tireassignment.create', 'tireassignment.remove', 'tireassignment.reassign'
 );

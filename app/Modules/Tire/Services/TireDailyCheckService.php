@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Tire\Services;
 
 use App\Modules\Tire\Constants\TireDailyCheckValues as V;
+use App\Modules\Tire\Models\TireDailyChecksModel;
+use App\Modules\Tire\Models\TireDailyCheckItemsModel;
 use CodeIgniter\Database\BaseConnection;
 use DateTimeImmutable;
 use Throwable;
@@ -25,6 +27,8 @@ class TireDailyCheckService
     private BaseConnection $db;
 
     private TireAssignmentService $assignmentService;
+    private TireDailyChecksModel $model;
+    private TireDailyCheckItemsModel $itemsModel;
 
     /** @var array<string, float>|null */
     private ?array $policyCache = null;
@@ -32,10 +36,14 @@ class TireDailyCheckService
     /** @var list<array<string, mixed>> */
     private array $pendingAudits = [];
 
-    public function __construct(?TireAssignmentService $assignmentService = null)
+    public function __construct(?TireAssignmentService $assignmentService = null, ?BaseConnection $db = null, ?TireDailyChecksModel $model = null, ?TireDailyCheckItemsModel $itemsModel = null)
     {
-        $this->db = db_connect();
+        $this->db = $db ?? db_connect();
         $this->assignmentService = $assignmentService ?? service('tireAssignmentService');
+        $this->model = $model ?? model(TireDailyChecksModel::class);
+        $this->itemsModel = $itemsModel ?? model(TireDailyCheckItemsModel::class);
+        $this->model->useConnection($this->db);
+        $this->itemsModel->useConnection($this->db);
     }
 
     // ---------------------------------------------------------------------
@@ -51,12 +59,7 @@ class TireDailyCheckService
 
         $values = V::POLICY_DEFAULTS;
         if ($this->db->tableExists('tire_policy_parameters')) {
-            $rows = $this->db->table('tire_policy_parameters')
-                ->select('parameter_code, value_number')
-                ->whereIn('parameter_code', array_keys(V::POLICY_DEFAULTS))
-                ->where('is_active', 1)
-                ->where('deleted_at', null)
-                ->get()->getResultArray();
+            $rows = $this->model->getPolicyValues(array_keys(V::POLICY_DEFAULTS));
 
             foreach ($rows as $row) {
                 if ($row['value_number'] !== null) {
@@ -86,14 +89,7 @@ class TireDailyCheckService
     /** @return list<object> */
     public function driverOptions(): array
     {
-        return $this->db->table('employees e')
-            ->select('e.id, e.employee_number, e.employee_code, e.job_title, e.user_id, u.first_name, u.last_name, u.username')
-            ->join('users u', 'u.id = e.user_id', 'left')
-            ->where('e.deleted_at', null)
-            ->whereIn('e.employment_status', ['active', 'probation'])
-            ->orderBy('u.first_name', 'ASC')
-            ->orderBy('e.employee_number', 'ASC')
-            ->get()->getResult();
+        return $this->model->getDriverOptions();
     }
 
     public function driverName(object $driver): string
@@ -122,16 +118,7 @@ class TireDailyCheckService
             return null;
         }
 
-        $row = $this->db->table('vehicle_assignments va')
-            ->select('va.employee_id, va.assigned_date, e.user_id, e.employee_number, e.job_title, u.first_name, u.last_name, u.username')
-            ->join('employees e', 'e.id = va.employee_id', 'left')
-            ->join('users u', 'u.id = e.user_id', 'left')
-            ->where('va.vehicle_id', $vehicleId)
-            ->where('va.status', 'Active')
-            ->where('va.deleted_at', null)
-            ->orderBy('va.assigned_date', 'DESC')
-            ->orderBy('va.id', 'DESC')
-            ->get(1)->getRow();
+        $row = $this->model->findDriverForVehicle($vehicleId);
 
         if ($row === null) {
             return null;
@@ -150,7 +137,7 @@ class TireDailyCheckService
             return null;
         }
 
-        return $this->db->table('vehicles')->where('id', $vehicleId)->where('deleted_at', null)->get()->getRow();
+        return $this->model->findVehicle($vehicleId);
     }
 
     /**
@@ -286,53 +273,7 @@ class TireDailyCheckService
     /** @return array{records: list<object>, total: int} */
     public function listChecks(array $filters = []): array
     {
-        $builder = $this->db->table('tire_daily_checks c')
-            ->select(
-                'c.*, v.plate_number, v.brand AS vehicle_brand, v.model AS vehicle_model, v.vehicle_type, v.hash_id AS vehicle_hash_id, '
-                . 'e.employee_number, e.job_title, '
-                . "COALESCE(NULLIF(TRIM(CONCAT_WS(' ', u.first_name, u.last_name)), ''), e.employee_number, CONCAT('Employee #', e.id)) AS driver_name",
-                false
-            )
-            ->join('vehicles v', 'v.id = c.vehicle_id', 'left')
-            ->join('employees e', 'e.id = c.driver_employee_id', 'left')
-            ->join('users u', 'u.id = COALESCE(c.driver_user_id, e.user_id)', 'left')
-            ->where('c.deleted_at', null);
-
-        $search = trim((string) ($filters['search'] ?? ''));
-        if ($search !== '') {
-            $builder->groupStart()
-                ->like('c.check_number', $search)
-                ->orLike('v.plate_number', $search)
-                ->orLike('u.first_name', $search)
-                ->orLike('u.last_name', $search)
-                ->orLike('e.employee_number', $search)
-                ->groupEnd();
-        }
-
-        foreach ([
-            'vehicle_id'          => 'c.vehicle_id',
-            'driver_employee_id'  => 'c.driver_employee_id',
-            'overall_status'      => 'c.overall_status',
-            'status'              => 'c.status',
-        ] as $key => $column) {
-            $value = trim((string) ($filters[$key] ?? ''));
-            if ($value !== '') {
-                $builder->where($column, $value);
-            }
-        }
-
-        if (($filters['date_from'] ?? '') !== '') {
-            $builder->where('c.check_date >=', $filters['date_from']);
-        }
-        if (($filters['date_to'] ?? '') !== '') {
-            $builder->where('c.check_date <=', $filters['date_to']);
-        }
-
-        $count = clone $builder;
-        $total = (int) $count->countAllResults(false);
-        $records = $builder->orderBy('c.check_date', 'DESC')->orderBy('c.id', 'DESC')->get()->getResult();
-
-        return ['records' => $records, 'total' => $total];
+        return $this->model->getCheckList($filters);
     }
 
     public function findByHashId(string $hashId): ?object
@@ -341,61 +282,25 @@ class TireDailyCheckService
             return null;
         }
 
-        return $this->db->table('tire_daily_checks c')
-            ->select(
-                'c.*, v.plate_number, v.brand AS vehicle_brand, v.model AS vehicle_model, v.vehicle_type, v.hash_id AS vehicle_hash_id, '
-                . 'v.current_odometer AS vehicle_current_odometer, '
-                . 'e.employee_number, e.job_title, '
-                . "COALESCE(NULLIF(TRIM(CONCAT_WS(' ', u.first_name, u.last_name)), ''), e.employee_number, CONCAT('Employee #', e.id)) AS driver_name",
-                false
-            )
-            ->join('vehicles v', 'v.id = c.vehicle_id', 'left')
-            ->join('employees e', 'e.id = c.driver_employee_id', 'left')
-            ->join('users u', 'u.id = COALESCE(c.driver_user_id, e.user_id)', 'left')
-            ->where('c.hash_id', $hashId)
-            ->where('c.deleted_at', null)
-            ->get()->getRow();
+        return $this->model->findCheckWithDriverAndVehicle($hashId);
     }
 
     /** @return list<object> */
     public function itemsForCheck(int $checkId): array
     {
-        return $this->db->table('tire_daily_check_items i')
-            ->select('i.*, p.position_code, p.side, t.hash_id AS tire_hash_id, t.serial_no AS tire_serial_no')
-            ->join('tire_positions p', 'p.id = i.position_id', 'left')
-            ->join('tires t', 't.id = i.tire_id', 'left')
-            ->where('i.daily_check_id', $checkId)
-            ->orderBy('i.position_id', 'ASC')
-            ->get()->getResult();
+        return $this->model->getItemsWithPositionAndTire($checkId);
     }
 
     /** @return list<object> */
     public function requestsForCheck(int $checkId): array
     {
-        return $this->db->table('tire_requests r')
-            ->select('r.*, p.position_code, t.serial_no')
-            ->join('tire_positions p', 'p.id = r.position_id', 'left')
-            ->join('tires t', 't.id = r.tire_id', 'left')
-            ->where('r.daily_check_id', $checkId)
-            ->where('r.deleted_at', null)
-            ->orderBy('r.id', 'ASC')
-            ->get()->getResult();
+        return $this->model->getRequestsForCheck($checkId);
     }
 
     /** @return list<object> */
     public function auditTrail(int $checkId): array
     {
-        if (! $this->db->tableExists('audit_logs')) {
-            return [];
-        }
-
-        return $this->db->table('audit_logs')
-            ->select('audit_logs.*, u.username, u.first_name, u.last_name')
-            ->join('users u', 'u.id = audit_logs.user_id', 'left')
-            ->where('audit_logs.entity_type', 'TireDailyCheck')
-            ->where('audit_logs.entity_id', $checkId)
-            ->orderBy('audit_logs.id', 'ASC')
-            ->get()->getResult();
+        return $this->model->getAuditTrail($checkId);
     }
 
     // ---------------------------------------------------------------------
@@ -573,7 +478,7 @@ class TireDailyCheckService
         try {
             $existing = null;
             if ($hashId !== null) {
-                $existing = $this->db->query('SELECT * FROM `tire_daily_checks` WHERE `hash_id` = ? AND `deleted_at` IS NULL FOR UPDATE', [$hashId])->getRow();
+                $existing = $this->model->findLockedCheckByHashId($hashId);
                 if ($existing === null) {
                     $this->db->transRollback();
 
@@ -586,7 +491,7 @@ class TireDailyCheckService
                 }
             }
 
-            $vehicle = $this->db->query('SELECT * FROM `vehicles` WHERE `id` = ? AND `deleted_at` IS NULL FOR UPDATE', [(int) $data['vehicle_id']])->getRow();
+            $vehicle = $this->model->findLockedVehicle((int) $data['vehicle_id']);
             if ($vehicle === null) {
                 $this->db->transRollback();
 
@@ -616,10 +521,7 @@ class TireDailyCheckService
             }
 
             if ($submit) {
-                $duplicate = $this->db->query(
-                    'SELECT id FROM `tire_daily_checks` WHERE `vehicle_id` = ? AND `check_date` = ? AND `status` = ? AND `deleted_at` IS NULL AND `id` <> ? FOR UPDATE',
-                    [(int) $data['vehicle_id'], $data['check_date'], V::STATUS_SUBMITTED, $existing === null ? 0 : (int) $existing->id]
-                )->getRow();
+                $duplicate = $this->model->findSubmittedDuplicate((int) $data['vehicle_id'], (string) $data['check_date'], V::STATUS_SUBMITTED, $existing === null ? 0 : (int) $existing->id);
 
                 if ($duplicate !== null) {
                     $override = ! empty($input['override_duplicate']);
@@ -639,7 +541,7 @@ class TireDailyCheckService
 
             // Resolve the driver's user id from employees (never trust the client).
             if ($data['driver_employee_id'] !== null) {
-                $employee = $this->db->table('employees')->where('id', $data['driver_employee_id'])->get()->getRow();
+                $employee = $this->model->findEmployee((int) $data['driver_employee_id']);
                 if ($employee === null) {
                     $this->db->transRollback();
 
@@ -697,7 +599,7 @@ class TireDailyCheckService
 
             if ($existing !== null) {
                 $header['updated_at'] = $now;
-                $this->db->table('tire_daily_checks')->where('id', $existing->id)->update($header);
+                $this->model->updateMatching('tire_daily_checks', ['id' => $existing->id], $header);
                 $checkId = (int) $existing->id;
                 $hashOut = (string) $existing->hash_id;
             } else {
@@ -707,8 +609,7 @@ class TireDailyCheckService
                 $header['request_created'] = 0;
                 $header['created_by']   = $userId;
                 $header['created_at']   = $now;
-                $this->db->table('tire_daily_checks')->insert($header);
-                $checkId = (int) $this->db->insertID();
+                $checkId = $this->model->insertRecord('tire_daily_checks', $header);
             }
 
             if ($checkId <= 0) {
@@ -717,7 +618,7 @@ class TireDailyCheckService
                 return ['success' => false, 'errors' => ['The daily check could not be saved.']];
             }
 
-            $this->db->table('tire_daily_check_items')->where('daily_check_id', $checkId)->delete();
+            $this->itemsModel->deleteMatching('tire_daily_check_items', ['daily_check_id' => $checkId]);
 
             $rows = [];
             foreach ($lines as $line) {
@@ -727,7 +628,7 @@ class TireDailyCheckService
                 $rows[] = $line;
             }
             if ($rows !== []) {
-                $this->db->table('tire_daily_check_items')->insertBatch($rows);
+                $this->itemsModel->insertBatchRecords('tire_daily_check_items', $rows);
             }
 
             if (! $this->db->transStatus()) {
@@ -749,14 +650,11 @@ class TireDailyCheckService
                     if ($line['tread_depth_mm'] !== null) {
                         $tireUpdate['latest_tread_depth'] = $line['tread_depth_mm'];
                     }
-                    $this->db->table('tires')->where('id', $line['tire_id'])->update($tireUpdate);
+                    $this->model->updateMatching('tires', ['id' => $line['tire_id']], $tireUpdate);
                 }
 
                 if ($data['odometer'] !== null) {
-                    $this->db->query(
-                        'UPDATE `vehicles` SET `current_odometer` = GREATEST(COALESCE(`current_odometer`, 0), ?) WHERE `id` = ?',
-                        [(float) $data['odometer'], (int) $data['vehicle_id']]
-                    );
+                    $this->model->updateVehicleOdometerAtLeast((int) $data['vehicle_id'], (float) $data['odometer']);
                 }
             }
 
@@ -987,7 +885,7 @@ class TireDailyCheckService
         $this->db->transBegin();
 
         try {
-            $header = $this->db->query('SELECT * FROM `tire_daily_checks` WHERE `hash_id` = ? AND `deleted_at` IS NULL FOR UPDATE', [$hashId])->getRow();
+            $header = $this->model->findLockedCheckByHashId($hashId);
             if ($header === null) {
                 $this->db->transRollback();
 
@@ -1001,18 +899,14 @@ class TireDailyCheckService
 
             // Serialize daily-check and self-service submissions for this vehicle so
             // both paths enforce the same one-open-request-per-position rule.
-            $this->db->query('SELECT `id` FROM `vehicles` WHERE `id` = ? FOR UPDATE', [(int) $header->vehicle_id])->getRow();
+            $this->model->lockVehicle((int) $header->vehicle_id);
 
-            $query = $this->db->table('tire_daily_check_items')->where('daily_check_id', $header->id);
-            if (! $all) {
-                if ($lineIds === []) {
-                    $this->db->transRollback();
+            if (! $all && $lineIds === []) {
+                $this->db->transRollback();
 
-                    return ['success' => false, 'errors' => ['Select at least one flagged position.']];
-                }
-                $query->whereIn('id', array_map('intval', $lineIds));
+                return ['success' => false, 'errors' => ['Select at least one flagged position.']];
             }
-            $items = $query->orderBy('id', 'ASC')->get()->getResult();
+            $items = $this->model->getRequestSourceItems((int) $header->id, $all, $lineIds);
 
             $created = 0;
             $errors  = [];
@@ -1030,12 +924,7 @@ class TireDailyCheckService
                 $requestType = $this->requestTypeFor($item);
                 $priority    = (string) $item->flag_status === V::OVERALL_SAFETY_FAIL ? V::PRIORITY_HIGH : V::PRIORITY_MEDIUM;
 
-                $openRequest = $this->db->table('tire_requests')
-                    ->where('vehicle_id', (int) $header->vehicle_id)
-                    ->where('position_id', (int) $item->position_id)
-                    ->whereIn('status', ['DRAFT', 'SUBMITTED', 'INSPECTED', 'VERIFIED', 'PENDING_APPROVAL', 'PENDING_FINAL_APPROVAL', 'APPROVED', 'AWAITING_PROCUREMENT', 'IN_PROGRESS', 'REQUESTED'])
-                    ->where('deleted_at', null)
-                    ->get(1)->getRow();
+                $openRequest = $this->model->findOpenRequestForPosition((int) $header->vehicle_id, (int) $item->position_id);
                 if ($openRequest !== null) {
                     $errors[] = 'This position already has a tire request.';
                     continue;
@@ -1049,7 +938,7 @@ class TireDailyCheckService
                 ) ?? [];
                 $now = date('Y-m-d H:i:s');
 
-                $this->db->table('tire_requests')->insert(array_merge([
+                $requestId = $this->model->insertRecord('tire_requests', array_merge([
                     'hash_id'             => bin2hex(random_bytes(10)),
                     'request_number'      => $requestNumber,
                     'request_date'        => $header->check_date,
@@ -1072,16 +961,14 @@ class TireDailyCheckService
                     'created_at'          => $now,
                     'updated_at'          => $now,
                 ], $snapshot));
-                $requestId = (int) $this->db->insertID();
-
-                $this->db->table('tire_request_activity')->insertBatch([
+                $this->model->insertBatchRecords('tire_request_activity', [
                     ['request_id' => $requestId, 'action_type' => 'REQUEST_CREATED', 'field_changed' => null, 'old_value' => null, 'new_value' => null, 'comment' => 'Created from a submitted driver tire check.', 'created_by' => $userId, 'created_at' => $now],
                     ['request_id' => $requestId, 'action_type' => 'REQUEST_SUBMITTED', 'field_changed' => 'status', 'old_value' => 'DRAFT', 'new_value' => 'REQUESTED', 'comment' => null, 'created_by' => $userId, 'created_at' => $now],
                 ]);
                 $this->pendingAudits[] = ['entity_type' => 'TireRequest', 'entity_id' => $requestId, 'action' => 'CREATE', 'old' => null, 'new' => ['request_number' => $requestNumber, 'status' => V::REQUEST_STATUS_REQUESTED], 'user_id' => $userId];
                 $this->pendingAudits[] = ['entity_type' => 'TireRequest', 'entity_id' => $requestId, 'action' => 'STATUS_CHANGE', 'old' => ['status' => 'DRAFT'], 'new' => ['status' => V::REQUEST_STATUS_REQUESTED], 'user_id' => $userId];
 
-                $this->db->table('tire_daily_check_items')->where('id', $item->id)->update([
+                $this->itemsModel->updateMatching('tire_daily_check_items', ['id' => $item->id], [
                     'request_needed'  => 1,
                     'tire_request_id' => $requestId,
                     'updated_at'      => $now,
@@ -1090,7 +977,7 @@ class TireDailyCheckService
             }
 
             if ($created > 0) {
-                $this->db->table('tire_daily_checks')->where('id', $header->id)->update([
+                $this->model->updateMatching('tire_daily_checks', ['id' => $header->id], [
                     'request_created' => 1,
                     'updated_at'      => $now,
                 ]);
@@ -1145,32 +1032,10 @@ class TireDailyCheckService
     // Numbering / audit
     // ---------------------------------------------------------------------
 
-    /** SELECT ... FOR UPDATE on inventory_number_tracker(type, year). */
+    /** Allocate the next daily-check number through the model's locked tracker query. */
     private function nextNumber(string $type, string $prefix): string
     {
-        $year = (int) date('Y');
-        $row  = $this->db->query(
-            'SELECT id, last_number FROM `inventory_number_tracker` WHERE `type` = ? AND `year` = ? FOR UPDATE',
-            [$type, $year]
-        )->getRow();
-
-        if ($row === null) {
-            // INSERT IGNORE keeps two concurrent first-of-year requests safe:
-            // the (type, year) unique key decides the winner, then both lock it.
-            $this->db->query(
-                'INSERT IGNORE INTO `inventory_number_tracker` (`type`, `year`, `last_number`) VALUES (?, ?, 0)',
-                [$type, $year]
-            );
-            $row = $this->db->query(
-                'SELECT id, last_number FROM `inventory_number_tracker` WHERE `type` = ? AND `year` = ? FOR UPDATE',
-                [$type, $year]
-            )->getRow();
-        }
-
-        $next = (int) ($row->last_number ?? 0) + 1;
-        $this->db->table('inventory_number_tracker')->where('id', $row->id)->update(['last_number' => $next]);
-
-        return sprintf('%s-%d-%05d', $prefix, $year, $next);
+        return $this->model->nextNumber($type, $prefix, (int) date('Y'));
     }
 
     private function flushAudits(): void
@@ -1183,7 +1048,7 @@ class TireDailyCheckService
 
         foreach ($rows as $row) {
             try {
-                $this->db->table('audit_logs')->insert([
+                $this->model->insertRecord('audit_logs', [
                     'entity_type' => $row['entity_type'],
                     'entity_id'   => $row['entity_id'],
                     'action'      => $row['action'],

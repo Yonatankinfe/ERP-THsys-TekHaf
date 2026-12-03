@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Tire\Controllers;
 
 use App\Modules\Tire\Constants\TireAssignmentPermissions;
+use App\Modules\Tire\Constants\TireMasterPermissions;
 use App\Modules\Tire\Constants\TireViews;
 use App\Modules\Tire\Constants\TireRequestPermissions;
 use App\Modules\Tire\Services\TireAccessService;
@@ -161,7 +162,7 @@ class TireAssignmentController extends AdminController
             'canRemove' => $this->canRemove() && $assignment->status === 'ACTIVE',
             'canReassign' => $this->canReassign() && $assignment->status === 'ACTIVE',
             'canChangeDriver' => $this->canChangeDriver() && $assignment->status === 'ACTIVE',
-            'canViewTire' => auth()->user()?->can('tiremaster.view') ?? false,
+            'canViewTire' => auth()->user()?->can(TireMasterPermissions::VIEW) ?? false,
             'canViewVehicleCard' => auth()->user()?->can(TireAssignmentPermissions::VEHICLE_CARD_VIEW) ?? false,
         ]);
     }
@@ -175,7 +176,7 @@ class TireAssignmentController extends AdminController
         return $this->render(TireViews::TIRE_ASSIGNMENT_QUICK_VIEW, [
             'assignment' => $assignment,
             'canViewAssignment' => $this->canViewAssignments(),
-            'canViewTire' => auth()->user()?->can('tiremaster.view') ?? false,
+            'canViewTire' => auth()->user()?->can(TireMasterPermissions::VIEW) ?? false,
             'canViewVehicleCard' => auth()->user()?->can(TireAssignmentPermissions::VEHICLE_CARD_VIEW) ?? false,
         ]);
     }
@@ -256,7 +257,7 @@ class TireAssignmentController extends AdminController
             'canRemove' => $this->canRemove(),
             'canReassign' => $this->canReassign(),
             'canUpdateOdometer' => $this->canAssign() || $this->canRemove(),
-            'canViewTires' => $portalAccess || (auth()->user()?->can('tiremaster.view') ?? false),
+            'canViewTires' => $portalAccess || (auth()->user()?->can(TireMasterPermissions::VIEW) ?? false),
             'canViewAssignments' => $this->canViewAssignments(),
         ]);
     }
@@ -278,7 +279,7 @@ class TireAssignmentController extends AdminController
             'canAssign' => false,
             'canRemove' => false,
             'canReassign' => false,
-            'canViewTires' => $portalAccess || (auth()->user()?->can('tiremaster.view') ?? false),
+            'canViewTires' => $portalAccess || (auth()->user()?->can(TireMasterPermissions::VIEW) ?? false),
             'canViewAssignments' => $this->canViewAssignments(),
         ]);
     }
