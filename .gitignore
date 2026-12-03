@@ -128,6 +128,10 @@ nb-configuration.xml
 # Visual Studio Code
 .vscode/
 
+# AI agent working files
+/.ai/
+
+
 /results/
 /phpunit*.xml
 
