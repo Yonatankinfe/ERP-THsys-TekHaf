@@ -151,7 +151,7 @@ $leaderboard           = $leaderboard ?? [];
                     </a>
                 <?php endif; ?>
             </div>
-            <div class="erp-card__body">
+            <div class="erp-card__body" style="max-height: 400px; overflow-y: auto; scrollbar-gutter: stable;">
                 <?php if (empty($leaderboard)): ?>
                     <?= view('App\Modules\Reports\Views\partials\_empty_state', [
                         'title'   => lang('Reports.noChartData'),

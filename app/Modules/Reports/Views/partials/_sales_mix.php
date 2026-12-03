@@ -234,7 +234,7 @@ $regItemsExportUrl = site_url(ADMIN_AREA . '/reports/export/widget/region_items'
                                 <?= lang('Reports.allRegions') ?>
                             </button>
                         </div>
-                        <div class="table-responsive">
+                        <div class="table-responsive table-responsive table-responsive--scroll-y">
                             <table class="table erp-table erp-table--compact table-hover align-middle mb-0">
                                 <thead>
                                     <tr>
