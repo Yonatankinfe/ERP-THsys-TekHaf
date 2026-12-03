@@ -183,23 +183,19 @@ class ItemController extends AdminController
                 ->with('error', 'Item not found.');
         }
 
-        $specStructure = null;
-        if (!empty($item->category_id)) {
-            $specStructure = $this->itemService->getCategorySpecStructure($item->category_id);
-        }
-        // Handle the case when $specStructure is null        
-        
-        // Get specifications with structure
-        //$specStructure = $this->itemService->getCategorySpecStructure($item->category_id);
-        $specs = $this->itemService->getItemSpecifications($itemId);
+        $specsData = $this->itemService->getItemSpecsViewData($itemId) ?? [
+            'groups' => [],
+            'generalParameters' => [],
+            'parametersByGroup' => [],
+            'valuesByParameterId' => [],
+        ];
+        unset($specsData['item'], $specsData['category']);
         
         return $this->render(
             $this->viewPrefix . 'show',
             array_merge($this->commonData, [
                 'item' => $item,
                 'category' => $details['category'],
-                'specs' => $specs,
-                'specStructure' => $specStructure,
                 'itemCategories' => $this->itemModel->itemCategories,
                 'itemCategoryTypes' => $this->itemModel->itemCategoryTypes,
                 'itemStockingUnitMeasurements' => $this->itemModel->itemStockingUnitMeasurements,
@@ -207,7 +203,7 @@ class ItemController extends AdminController
                 'taxRates' => $this->itemModel->taxRates,
                 'canEdit' => $this->permissionService->canEdit($userId, $item),
                 'canDelete' => $this->permissionService->canDelete($userId),
-            ])
+            ], $specsData)
         );
     }
     
@@ -469,24 +465,28 @@ public function clearImportProgress(): ResponseInterface
             return $this->response->setStatusCode(403);
         }
         
-        $item = $this->itemService->getItemById($itemId);
-        if (!$item) {
+        $data = $this->itemService->getItemSpecsViewData($itemId, true);
+        if ($data === null || empty($data['category'])) {
             return $this->response->setStatusCode(404);
         }
+
+        $categoryId = (int) $data['category']->id;
+        $copyItems = $this->itemService->getSimilarItems($categoryId, $itemId);
+        $copyResult = $this->itemService->resolveSpecsCopySource(
+            $categoryId,
+            $copyItems,
+            (string) ($this->request->getGet('copy_from') ?? '')
+        );
+
+        if ($copyResult['valuesByParameterId'] !== null) {
+            $data['valuesByParameterId'] = $copyResult['valuesByParameterId'];
+        }
+
+        $data['copyItems'] = $copyItems;
+        $data['copiedFromId'] = $copyResult['copiedFromId'];
+        $data['adminLink'] = $this->adminLink;
         
-        $specStructure = $this->itemService->getCategorySpecStructure($item->category_id);
-        $specs = $this->itemService->getItemSpecifications($itemId);
-        $similarItems = $this->itemService->getSimilarItems($item->category_id, $itemId);
-        
-        return view($this->viewPrefix . '_item_specs_modal_body', [
-            'item' => $item,
-            'category' => $specStructure['category'],
-            'groups' => $specStructure['groups'],
-            'parameters' => $specStructure['parameters'],
-            'specs' => $specs,
-            'similarItems' => $similarItems,
-            'adminLink' => $this->adminLink,
-        ]);
+        return view($this->viewPrefix . '_item_specs_modal_body', $data);
     }
     
     /**
@@ -524,23 +524,12 @@ public function clearImportProgress(): ResponseInterface
             return $this->response->setStatusCode(403);
         }
         
-        $details = $this->itemService->getItemDetails($itemId);
-        $item = $details['item'];
-        
-        if (!$item) {
+        $data = $this->itemService->getItemSpecsViewData($itemId, true);
+        if ($data === null) {
             return $this->response->setStatusCode(404);
         }
         
-        $specStructure = $this->itemService->getCategorySpecStructure($item->category_id);
-        $specs = $this->itemService->getItemSpecifications($itemId);
-        
-        return view($this->viewPrefix . '_item_specs_view_body', [
-            'item' => $item,
-            'category' => $specStructure['category'],
-            'groups' => $specStructure['groups'],
-            'parameters' => $specStructure['parameters'],
-            'specs' => $specs,
-        ]);
+        return view($this->viewPrefix . '_item_specs_view_body', $data);
     }
     
     /**
@@ -554,25 +543,14 @@ public function clearImportProgress(): ResponseInterface
                 ->with('error', lang('Bonfire.notAuthorized'));
         }
         
-        $details = $this->itemService->getItemDetails($itemId);
-        $item = $details['item'];
-        
-        if (!$item) {
+        $data = $this->itemService->getItemSpecsViewData($itemId, true);
+        if ($data === null) {
             return redirect()
                 ->back()
                 ->with('error', 'Item not found.');
         }
         
-        $specStructure = $this->itemService->getCategorySpecStructure($item->category_id);
-        $specs = $this->itemService->getItemSpecifications($itemId);
-        
-        return view($this->viewPrefix . 'item_specs_print', [
-            'item' => $item,
-            'category' => $specStructure['category'],
-            'groups' => $specStructure['groups'],
-            'parameters' => $specStructure['parameters'],
-            'specs' => $specs,
-        ]);
+        return view($this->viewPrefix . 'item_specs_print', $data);
     }
     
     /**

@@ -13,7 +13,7 @@
  */
 use App\Modules\Items\Models\ItemModel;
 
-$itemModel = new ItemModel();
+$itemModel = null;
 
 $doc   = $financialDocument;
 $items = is_iterable($items ?? null) ? $items : [];
@@ -61,8 +61,13 @@ $totals = [
 ];
 $totals = array_filter($totals, static fn ($row) => $row['value'] !== null && $row['value'] !== '' && (float) $row['value'] !== 0.0);
 
-/* The ONE line to match the existing specs-modal trigger (see _item_specs_modal). */
-$specsTrigger = static fn ($row): string => 'data-item-specs="' . (int) ($row->item_id ?? $row->id ?? 0) . '"';
+$specsTrigger = static function (int $itemId): string {
+    return 'class="qt-icon-btn js-item-specs-link"'
+        . ' data-item-id="' . $itemId . '"'
+        . ' hx-get="' . esc(site_url(ADMIN_AREA . '/items/' . $itemId . '/specs/view')) . '"'
+        . ' hx-target="#itemSpecsBody"'
+        . ' hx-swap="innerHTML"';
+};
 ?>
 
 <?php if ($items === [] || (is_countable($items) && count($items) === 0)): ?>
@@ -91,10 +96,12 @@ $specsTrigger = static fn ($row): string => 'data-item-specs="' . (int) ($row->i
                     if ($total === null && is_numeric($qty) && is_numeric($price)) {
                         $total = (float) $qty * (float) $price;
                     }
+                    $itemId = (int) ($field($row, 'id') ?? 0);
                     $name = (string) ($field($row, 'name') ?? '');
                     $code = (string) ($field($row, 'code') ?? '');
-                    if ($code === '' && $field($row, 'id') !== null) {
-                        $code = (string) ($itemModel->getCodeById($field($row, 'id')) ?? '');
+                    if ($code === '' && $itemId > 0) {
+                        $itemModel ??= model(ItemModel::class);
+                        $code = (string) ($itemModel->getCodeById($itemId) ?? '');
                     }
                     $note = (string) ($field($row, 'note') ?? '');
                     ?>
@@ -110,15 +117,14 @@ $specsTrigger = static fn ($row): string => 'data-item-specs="' . (int) ($row->i
                         <td class="erp-td--num"><?= $money($price) ?></td>
                         <td class="erp-td--num"><?= $money($total) ?></td>
                         <td class="erp-td--act">
-                            <button type="button"
-                                    class="qt-icon-btn"
-                                    <?= $specsTrigger($row) ?>
-                                    data-bs-toggle="modal"
-                                    data-bs-target="#item-specs-modal"
-                                    title="View specifications"
-                                    aria-label="View specifications for <?= esc($name) ?>">
-                                <i class="fas fa-circle-info" aria-hidden="true"></i>
-                            </button>
+                            <?php if ($itemId > 0): ?>
+                                <button type="button"
+                                        <?= $specsTrigger($itemId) ?>
+                                        title="View specifications"
+                                        aria-label="View specifications for <?= esc($name) ?>">
+                                    <i class="fas fa-circle-info" aria-hidden="true"></i>
+                                </button>
+                            <?php endif ?>
                         </td>
                     </tr>
                 <?php endforeach ?>
