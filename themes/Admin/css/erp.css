@@ -3968,3 +3968,51 @@ Uses design tokens: --erp-surface-variant, --erp-border, --erp-radius-*.
     }
 }
 
+
+/* ==========================================================================
+TABLE RESPONSIVE SCROLL
+========================================================================== */
+
+.table-responsive--scroll-y {
+    max-height: 65vh;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+    
+    /* 1. Firefox Support (WebKit styles are ignored in Firefox) */
+    scrollbar-width: thin;
+    scrollbar-color: var(--erp-border, #adb5bd) transparent;
+    
+    /* 2. OPTIONAL: If you meant the actual container border is missing, uncomment below */
+    /* border: 1px solid var(--erp-border); */
+    /* border-radius: 0.375rem; */
+}
+
+/* WebKit Browsers (Chrome, Edge, Safari, Opera) */
+.table-responsive--scroll-y::-webkit-scrollbar {
+    width: 10px; /* Increased from 6px for better visibility */
+    height: 10px;
+}
+
+.table-responsive--scroll-y::-webkit-scrollbar-track {
+    background: transparent;
+    /* Optional: Add a subtle track background if you want the "lane" to be visible */
+    /* background: rgba(0, 0, 0, 0.03); */ 
+}
+
+.table-responsive--scroll-y::-webkit-scrollbar-thumb {
+    /* Added a fallback color in case --erp-border is undefined or too light */
+    background-color: var(--erp-border, #adb5bd); 
+    border-radius: var(--erp-radius-pill, 999px);
+    
+    /* 3. THE "BORDER" TRICK: 
+       This adds a transparent border to the thumb and clips the background, 
+       creating a visible "gap/border" around the scrollbar so it pops out. */
+    border: 2px solid transparent;
+    background-clip: content-box;
+}
+
+/* Optional: Make it slightly darker on hover for better UX */
+.table-responsive--scroll-y::-webkit-scrollbar-thumb:hover {
+    background-color: var(--erp-border-hover, #6c757d);
+    background-clip: content-box;
+}
