@@ -72,6 +72,7 @@ $user_links = [
 
 $report_links = [
     'Reports snapshot'                      => 'reports/snapshot',
+    'Leads reports'                         => 'reports/leads',
     'Status reports'                        => 'reports/status',
     'Proformas reports'                     => 'reports/proformas',
     'Sales reports'                         => 'reports/sales',

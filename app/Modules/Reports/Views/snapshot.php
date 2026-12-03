@@ -155,7 +155,7 @@
         </div>
     </div>
 
-
+    <!-- 12-month trend -->
     <div class="col-12 col-xl-12"
      id="trend12Section"
      hx-get="<?= esc($adminLink) . 'trend12' ?>"
