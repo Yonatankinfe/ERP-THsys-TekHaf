@@ -273,14 +273,15 @@ class ItemService
         $this->itemSpecModel->where("item_id", $itemId)->delete();
 
         foreach ($specs as $paramId => $value) {
-            if (empty($value)) {
+            $trimmedValue = trim((string) $value);
+            if ($trimmedValue === '') {
                 continue;
             }
 
             $this->itemSpecModel->insert([
                 "item_id" => $itemId,
-                "specification_parameter_id" => $paramId,
-                "specification_value" => $value
+                "specification_parameter_id" => (int) $paramId,
+                "specification_value" => $trimmedValue
             ]);
         }
 
@@ -382,17 +383,141 @@ class ItemService
         $groups = $this->groupModel
             ->where("item_category_id", $categoryId)
             ->orderBy("display_order", "ASC")
+            ->orderBy("group_name", "ASC")
             ->findAll();
 
         $parameters = $this->parameterModel
             ->where("item_category_id", $categoryId)
             ->orderBy("display_order", "ASC")
+            ->orderBy("parameter_name", "ASC")
             ->findAll();
 
         return [
             "category" => $category,
             "groups" => $groups,
             "parameters" => $parameters
+        ];
+    }
+
+    /**
+     * Get specification entities for an item keyed by parameter ID.
+     *
+     * @return array<int, object>
+     */
+    public function getItemSpecEntitiesByParameterId(int $itemId): array
+    {
+        $itemSpecs = $this->itemSpecModel->where("item_id", $itemId)->findAll();
+        $valuesByParameterId = [];
+
+        foreach ($itemSpecs as $spec) {
+            $valuesByParameterId[(int) $spec->specification_parameter_id] = $spec;
+        }
+
+        return $valuesByParameterId;
+    }
+
+    /**
+     * Build structured specification view data expected by item show/modal/print views.
+     */
+    public function getItemSpecsViewData(int $itemId, bool $includeDeleted = false): ?array
+    {
+        $item = $includeDeleted
+            ? $this->itemModel->withDeleted()->find($itemId)
+            : $this->itemModel->find($itemId);
+
+        if ($item === null) {
+            return null;
+        }
+
+        $categoryId = (int) ($item->category_id ?? 0);
+        if ($categoryId <= 0) {
+            return [
+                "item" => $item,
+                "category" => null,
+                "groups" => [],
+                "generalParameters" => [],
+                "parametersByGroup" => [],
+                "valuesByParameterId" => [],
+            ];
+        }
+
+        $structure = $this->getCategorySpecStructure($categoryId);
+        if ($structure["category"] === null) {
+            return [
+                "item" => $item,
+                "category" => null,
+                "groups" => [],
+                "generalParameters" => [],
+                "parametersByGroup" => [],
+                "valuesByParameterId" => [],
+            ];
+        }
+
+        $generalParameters = [];
+        $parametersByGroup = [];
+
+        foreach ($structure["parameters"] as $parameter) {
+            $groupId = (int) ($parameter->specification_group_id ?? 0);
+
+            if ($groupId === 0) {
+                $generalParameters[] = $parameter;
+                continue;
+            }
+
+            $parametersByGroup[$groupId][] = $parameter;
+        }
+
+        return [
+            "item" => $item,
+            "category" => $structure["category"],
+            "groups" => $structure["groups"],
+            "generalParameters" => $generalParameters,
+            "parametersByGroup" => $parametersByGroup,
+            "valuesByParameterId" => $this->getItemSpecEntitiesByParameterId($itemId),
+        ];
+    }
+
+    /**
+     * Resolve copy-from item ID and prefilled specification values for the specs modal.
+     *
+     * @param array<int, object> $copyItems
+     * @return array{copiedFromId: int|null, valuesByParameterId: array<int, object>|null}
+     */
+    public function resolveSpecsCopySource(int $categoryId, array $copyItems, string $rawCopyFrom): array
+    {
+        $rawCopyFrom = trim($rawCopyFrom);
+        if ($rawCopyFrom === '') {
+            return ["copiedFromId" => null, "valuesByParameterId" => null];
+        }
+
+        $copiedFromId = null;
+        if (ctype_digit($rawCopyFrom)) {
+            $copiedFromId = (int) $rawCopyFrom;
+        } else {
+            foreach ($copyItems as $copyItem) {
+                $display = trim(($copyItem->code ?? '') . ' - ' . ($copyItem->title ?? ''));
+                if ($display === $rawCopyFrom) {
+                    $copiedFromId = (int) ($copyItem->id ?? 0);
+                    break;
+                }
+            }
+        }
+
+        if ($copiedFromId === null || $copiedFromId <= 0) {
+            return ["copiedFromId" => null, "valuesByParameterId" => null];
+        }
+
+        $sourceItem = $this->itemModel
+            ->where("category_id", $categoryId)
+            ->find($copiedFromId);
+
+        if ($sourceItem === null) {
+            return ["copiedFromId" => null, "valuesByParameterId" => null];
+        }
+
+        return [
+            "copiedFromId" => $copiedFromId,
+            "valuesByParameterId" => $this->getItemSpecEntitiesByParameterId($copiedFromId),
         ];
     }
 
@@ -405,6 +530,7 @@ class ItemService
             ->where("category_id", $categoryId)
             ->where("id !=", $excludeItemId)
             ->orderBy("code", "ASC")
+            ->orderBy("title", "ASC")
             ->findAll();
     }
    // ==================== IMPORT METHODS ====================

@@ -243,8 +243,12 @@
                 return;
             }
 
+            var body = document.getElementById('itemSpecsBody');
+            if (body) {
+                body.innerHTML = '<p class="text-muted mb-0"><?= esc(lang('Items.loadingSpecifications'), 'js') ?></p>';
+            }
 
-            var modal = new bootstrap.Modal(specsModal);
+            var modal = bootstrap.Modal.getOrCreateInstance(specsModal);
             modal.show();
         });
 
