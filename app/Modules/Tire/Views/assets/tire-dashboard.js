@@ -1267,12 +1267,24 @@
     }
 
     function syncDashboardDateRange() {
-        var input = document.querySelector('[data-td-dashboard-range]');
-        if (!input || !filterForm) return;
+        var fromPickerInput = document.querySelector('[data-td-dashboard-from]');
+        var toPickerInput = document.querySelector('[data-td-dashboard-to]');
+        if (!fromPickerInput || !toPickerInput || !filterForm) return;
         var from = filterForm.elements.namedItem('date_from').value || '';
         var to = filterForm.elements.namedItem('date_to').value || '';
-        if (input._flatpickr) input._flatpickr.setDate(from && to ? [from, to] : [], false, 'Y-m-d');
-        else input.value = from && to ? from + ' to ' + to : '';
+        if (fromPickerInput._flatpickr) {
+            if (from) fromPickerInput._flatpickr.setDate(from, false, 'Y-m-d');
+            else fromPickerInput._flatpickr.clear(false);
+        } else {
+            fromPickerInput.value = from;
+        }
+        if (toPickerInput._flatpickr) {
+            toPickerInput._flatpickr.set('minDate', from || null);
+            if (to) toPickerInput._flatpickr.setDate(to, false, 'Y-m-d');
+            else toPickerInput._flatpickr.clear(false);
+        } else {
+            toPickerInput.value = to;
+        }
     }
 
     function initDashboardVehicleSelect() {
@@ -1289,18 +1301,18 @@
     }
 
     function initDashboardDateRange() {
-        var input = document.querySelector('[data-td-dashboard-range]');
-        if (!input || !filterForm) return;
+        var fromPickerInput = document.querySelector('[data-td-dashboard-from]');
+        var toPickerInput = document.querySelector('[data-td-dashboard-to]');
+        if (!fromPickerInput || !toPickerInput || !filterForm) return;
         var fromInput = filterForm.elements.namedItem('date_from');
         var toInput = filterForm.elements.namedItem('date_to');
         var from = fromInput.value || '';
-        var to = toInput.value || '';
         var picker = window.flatpickr;
         if (typeof picker === 'function') {
             var language = (document.documentElement.lang || 'en').split('-')[0].toLowerCase();
             var locale = picker.l10ns && picker.l10ns[language] ? language : 'default';
-            picker(input, {
-                mode: 'range',
+            var toPicker = null;
+            picker(fromPickerInput, {
                 dateFormat: 'Y-m-d',
                 altInput: true,
                 altInputClass: 'form-control td-dashboard-range',
@@ -1308,24 +1320,53 @@
                 maxDate: 'today',
                 disableMobile: true,
                 allowInput: false,
-                conjunction: ' to ',
                 locale: locale,
-                defaultDate: from && to ? [from, to] : [],
-                onClose: function (selectedDates) {
-                    if (selectedDates.length !== 2) return;
-                    fromInput.value = localKey(selectedDates[0]);
-                    toInput.value = localKey(selectedDates[1]);
+                defaultDate: from || null,
+                onChange: function (selectedDates) {
+                    var selectedFrom = selectedDates.length ? localKey(selectedDates[0]) : '';
+                    fromInput.value = selectedFrom;
+                    if (toPicker) {
+                        toPicker.set('minDate', selectedFrom || null);
+                        if (selectedFrom && toPicker.selectedDates[0] && toPicker.selectedDates[0] < selectedDates[0]) {
+                            toPicker.clear();
+                            toInput.value = '';
+                        }
+                    }
                     updateFilterCount();
                 }
             });
+            toPicker = picker(toPickerInput, {
+                dateFormat: 'Y-m-d',
+                altInput: true,
+                altInputClass: 'form-control td-dashboard-range',
+                altFormat: 'M j, Y',
+                minDate: from || null,
+                maxDate: 'today',
+                disableMobile: true,
+                allowInput: false,
+                locale: locale,
+                defaultDate: toInput.value || null,
+                onChange: function (selectedDates) {
+                    toInput.value = selectedDates.length ? localKey(selectedDates[0]) : '';
+                    updateFilterCount();
+                }
+            });
+            syncDashboardDateRange();
         } else {
-            input.removeAttribute('readonly');
-            input.value = from && to ? from + ' to ' + to : '';
-            input.addEventListener('change', function () {
-                var dates = input.value.split(/\s+to\s+/i);
-                if (dates.length !== 2) return;
-                fromInput.value = dates[0].trim();
-                toInput.value = dates[1].trim();
+            fromPickerInput.removeAttribute('readonly');
+            toPickerInput.removeAttribute('readonly');
+            fromPickerInput.value = from;
+            toPickerInput.value = toInput.value || '';
+            fromPickerInput.addEventListener('change', function () {
+                fromInput.value = fromPickerInput.value.trim();
+                if (toPickerInput.value && fromInput.value && toPickerInput.value < fromInput.value) {
+                    toPickerInput.value = '';
+                    toInput.value = '';
+                }
+                updateFilterCount();
+            });
+            toPickerInput.addEventListener('change', function () {
+                toInput.value = toPickerInput.value.trim();
                 updateFilterCount();
             });
         }

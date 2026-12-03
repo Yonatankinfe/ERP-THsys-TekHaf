@@ -69,11 +69,10 @@
         </section>
     </div>
 </div>
-<div id="modals-container" data-csrf-token-name="<?= esc(csrf_token()) ?>" data-success-message="<?= esc((string) (session()->getFlashdata('message') ?? '')) ?>"></div>
+<div id="modals-container" data-csrf-token-name="<?= esc(csrf_token()) ?>"></div>
 <?php $this->endSection() ?>
 <?php $this->section('scripts') ?>
 <?php include __DIR__ . '/_list_scripts.php'; ?>
 <?php include __DIR__ . '/_list_scripts_2.php'; ?>
-<?php include __DIR__ . '/_list_scripts_3.php'; ?>
 <?php include __DIR__ . '/_list_scripts_4.php'; ?>
 <?php include __DIR__ . '/_list_scripts_5.php'; ?><?php $this->endSection() ?>

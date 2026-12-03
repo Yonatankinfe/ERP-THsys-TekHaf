@@ -122,7 +122,7 @@ class TireAssignmentController extends AdminController
             'selectedTireId' => (string) $this->request->getGet('tire_id'),
             'selectedVehicleId' => (string) $selectedVehicleId,
             'selectedPositionId' => (string) $this->request->getGet('position_id'),
-            'positions' => $this->assignmentService->positionsForVehicle($selectedVehicleId),
+            'positions' => $this->assignmentService->assignmentPositionOptions($selectedVehicleId),
             'driverResolution' => $driverResolution,
             'employees' => $this->assignmentService->searchAssignableEmployees('', 'transport'),
             'canOverrideDriver' => auth()->user()?->can(TireAssignmentPermissions::OVERRIDE_DRIVER) ?? false,
@@ -145,10 +145,13 @@ class TireAssignmentController extends AdminController
 
         $redirectUrl = (string) ($input['return_url'] ?? url_to('tire-assignment-list'));
         if (! $this->isSafeLocalUrl($redirectUrl)) $redirectUrl = url_to('tire-assignment-list');
-        session()->setFlashdata('message', lang('Tire.assignmentSaved'));
-        if ($this->isHtmxRequest()) return $this->response->setHeader('HX-Redirect', $redirectUrl)->setBody('');
+        $message = lang('Tire.assignmentSaved');
+        if ($this->isHtmxRequest()) {
+            session()->setFlashdata('message', $message);
+            return $this->response->setHeader('HX-Redirect', $redirectUrl)->setBody('');
+        }
 
-        return redirect()->to($redirectUrl)->with('message', lang('Tire.assignmentSaved'));
+        return redirect()->to($redirectUrl)->with('message', $message);
     }
 
     public function show(string $hashId)
@@ -323,6 +326,23 @@ class TireAssignmentController extends AdminController
             'occupied' => (bool) $position->is_occupied,
             'serial' => $position->tire_serial_no,
         ], $this->assignmentService->positionsForVehicle($vehicleId));
+
+        return $this->response->setJSON(['positions' => $positions]);
+    }
+
+    public function assignmentPositions(int $vehicleId)
+    {
+        if (! $this->canAssign()) return $this->jsonForbidden();
+        $positions = array_map(static fn (object $position): array => [
+            'id' => (int) $position->id,
+            'code' => (string) $position->position_code,
+            'asset' => (string) $position->asset_type,
+            'axle' => (string) $position->axle_type,
+            'occupied' => (bool) $position->is_occupied,
+            'serial' => $position->tire_serial_no,
+            'compatible' => (bool) $position->is_compatible,
+            'active' => (bool) $position->is_active,
+        ], $this->assignmentService->assignmentPositionOptions($vehicleId));
 
         return $this->response->setJSON(['positions' => $positions]);
     }

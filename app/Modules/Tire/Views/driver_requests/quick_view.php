@@ -3,11 +3,13 @@ $status = strtoupper((string) ($request->status ?? 'DRAFT'));
 $hash = rawurlencode((string) $request->hash_id);
 $baseUrl = site_url(ADMIN_AREA . '/tires/my-requests/' . $hash);
 $priority = strtoupper((string) ($request->priority ?? 'MEDIUM'));
+$tirePositionSummary = (($request->serial_no ?? '') ?: 'New tire request') . ' · ' . (($request->position_code ?? '') ?: '—');
 $requestType = ucwords(strtolower(str_replace('_', ' ', (string) ($request->request_type ?? 'Tire request'))));
 $inspectionResult = trim((string) ($request->inspection_result ?? ''));
 $symptoms = trim((string) ($request->reported_symptoms ?? ''));
 $description = trim((string) (($request->problem_description ?? '') ?: ($request->reason ?? '')));
 $hasIssueDetails = $symptoms !== '' || $description !== '' || ! empty($request->photo_path);
+$hasQuickViewActions = ! empty($canEdit) || ! empty($canDelete) || ! empty($canSubmit) || ! empty($canInspect);
 ?>
 <div class="modal-backdrop fade show tr-request-modal-backdrop" id="modal-backdrop" aria-hidden="true" onclick="closeTireRequestModal()"></div>
 <div class="modal fade show d-block tr-request-modal" id="modal" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="tireRequestQuickViewTitle">
@@ -56,13 +58,28 @@ $hasIssueDetails = $symptoms !== '' || $description !== '' || ! empty($request->
                 </section>
             </div>
 
-            <footer class="tr-quick-view-footer">
+            <footer class="erp-modal__foot tr-quick-view-footer">
                 <div class="tr-quick-view-footer-actions">
-                    <?php if ($canEdit): ?><a class="erp-btn erp-btn--ghost" href="<?= esc($baseUrl . '/edit') ?>">Edit draft</a><?php endif; ?>
-                    <?php if ($canDelete): ?><form method="post" action="<?= esc($baseUrl . '/delete') ?>" onsubmit="return confirm('Delete this draft? It will no longer appear in your requests.')"><?= csrf_field() ?><button class="erp-btn erp-btn--danger" type="submit">Delete draft</button></form><?php endif; ?>
-                    <?php if ($canSubmit): ?><button class="erp-btn erp-btn--primary" type="button" data-bs-toggle="modal" data-bs-target="#submit-tire-request-modal" data-submit-request-url="<?= esc($baseUrl . '/submit') ?>"><i class="fas fa-paper-plane" aria-hidden="true"></i> Submit request</button><?php endif; ?>
-                    <?php if ($canInspect): ?><a class="erp-btn erp-btn--primary" href="<?= esc($baseUrl) ?>">Inspect request</a><?php endif; ?>
-                    <a class="erp-btn erp-btn--ghost tr-quick-view-show" href="<?= esc($baseUrl) ?>">Show</a>
+                    <a class="erp-modal__btn erp-modal__btn--ghost tr-quick-view-show" href="<?= esc($baseUrl) ?>">Show</a>
+                    <?php if ($hasQuickViewActions): ?>
+                        <div class="dropup tr-quick-view-dropdown">
+                            <button type="button" class="erp-modal__btn erp-modal__btn--primary dropdown-toggle" data-bs-toggle="dropdown" data-bs-strategy="fixed" data-bs-boundary="viewport" aria-expanded="false">
+                                <i class="fas fa-sliders-h" aria-hidden="true"></i>Action
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                                <?php if (! empty($canEdit)): ?><li><a class="dropdown-item" href="<?= esc($baseUrl . '/edit') ?>"><i class="fas fa-pen" aria-hidden="true"></i>Edit draft</a></li><?php endif; ?>
+                                <?php if (! empty($canSubmit)): ?><li><button class="dropdown-item" type="button" data-bs-toggle="modal" data-bs-target="#submit-tire-request-modal" data-submit-request-url="<?= esc($baseUrl . '/submit') ?>" data-submit-request-number="<?= esc($request->request_number ?: 'Draft request') ?>" data-submit-vehicle="<?= esc(($request->plate_number ?? '') ?: 'Vehicle not recorded') ?>" data-submit-tire-position="<?= esc($tirePositionSummary) ?>" data-submit-priority="<?= esc(ucfirst(strtolower($priority))) ?>"><i class="fas fa-paper-plane" aria-hidden="true"></i>Submit request</button></li><?php endif; ?>
+                                <?php if (! empty($canInspect)): ?><li><a class="dropdown-item" href="<?= esc($baseUrl) ?>"><i class="fas fa-clipboard-check" aria-hidden="true"></i>Inspect request</a></li><?php endif; ?>
+                                <?php if (! empty($canDelete)): ?>
+                                    <?php if (! empty($canEdit) || ! empty($canSubmit) || ! empty($canInspect)): ?><li><hr class="dropdown-divider mx-2 my-1"></li><?php endif; ?>
+                                    <li><form method="post" action="<?= esc($baseUrl . '/delete') ?>" onsubmit="return confirm('Delete this draft? It will no longer appear in your requests.')"><?= csrf_field() ?><button class="dropdown-item text-danger" type="submit"><i class="fas fa-trash-alt" aria-hidden="true"></i>Delete draft</button></form></li>
+                                <?php endif; ?>
+                            </ul>
+                        </div>
+                    <?php else: ?>
+                        <button type="button" class="erp-modal__btn erp-modal__btn--ghost opacity-50" disabled title="No actions available for this request"><i class="fas fa-sliders-h" aria-hidden="true"></i>Action</button>
+                    <?php endif; ?>
+                    <button type="button" class="erp-modal__btn erp-modal__btn--ghost" onclick="closeTireRequestModal()">Cancel</button>
                 </div>
             </footer>
         </div>

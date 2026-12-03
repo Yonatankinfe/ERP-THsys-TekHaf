@@ -126,6 +126,7 @@ $requestUrl = url_to('tire-my-requests');
                             };
                             $requestTypeLabel = $requestTypes[strtoupper((string) $item->request_type)] ?? ucwords(strtolower(str_replace('_', ' ', (string) $item->request_type)));
                             $requestNumber = $item->request_number ?: 'Draft';
+                            $tirePositionSummary = (($item->serial_no ?? '') ?: 'New tire request') . ' · ' . (($item->position_code ?? '') ?: '—');
                             $detailUrl = site_url(ADMIN_AREA . '/tires/my-requests/' . $hash);
                             ?>
                             <tr>
@@ -136,16 +137,17 @@ $requestUrl = url_to('tire-my-requests');
                                 <td><span class="tm-status-badge <?= $statusTone ?>"><?= esc(ucwords(strtolower(str_replace('_', ' ', \App\Modules\Tire\Constants\TireRequestStatus::label($status))))) ?></span></td>
                                 <td><?= esc($item->updated_at ?? $item->created_at ?? '—') ?></td>
                                 <td class="text-end text-nowrap align-middle">
-                                    <div class="dropdown">
+                                    <div class="dropdown tr-action-menu">
                                         <button type="button" class="btn btn-default btn-sm dropdown-toggle btn-3-dots" data-bs-toggle="dropdown" data-bs-strategy="fixed" data-bs-boundary="viewport" data-bs-popper-config='{"strategy":"fixed"}' aria-haspopup="true" aria-expanded="false" title="Request actions" aria-label="Actions for <?= esc($requestNumber) ?>"></button>
                                         <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">
-                                            <li><button class="dropdown-item" type="button" hx-get="<?= esc(site_url(ADMIN_AREA . '/tires/my-requests/' . $hash . '/quick-view')) ?>" hx-target="#modals-container" hx-swap="innerHTML">Quick view</button></li>
+                                            <li><button class="dropdown-item" type="button" hx-get="<?= esc(site_url(ADMIN_AREA . '/tires/my-requests/' . $hash . '/quick-view')) ?>" hx-target="#modals-container" hx-swap="innerHTML"><i class="fas fa-eye" aria-hidden="true"></i>Quick view</button></li>
                                             <li><hr class="dropdown-divider mx-2"></li>
-                                            <li><a class="dropdown-item" href="<?= esc($detailUrl) ?>">Show</a></li>
+                                            <li><a class="dropdown-item" href="<?= esc($detailUrl) ?>"><i class="fas fa-external-link-alt" aria-hidden="true"></i>Show</a></li>
                                             <?php if ($status === 'DRAFT' && ! empty($canCreateRequest)): ?>
                                                 <li><hr class="dropdown-divider mx-2"></li>
                                                 <li><a class="dropdown-item" href="<?= esc($detailUrl . '/edit') ?>"><i class="fas fa-pen" aria-hidden="true"></i> Edit draft</a></li>
-                                                <li><button class="dropdown-item" type="button" data-bs-toggle="modal" data-bs-target="#submit-tire-request-modal" data-submit-request-url="<?= esc($detailUrl . '/submit') ?>"><i class="fas fa-paper-plane" aria-hidden="true"></i> Submit request</button></li>
+                                                <li><hr class="dropdown-divider mx-2"></li>
+                                                <li><button class="dropdown-item" type="button" data-bs-toggle="modal" data-bs-target="#submit-tire-request-modal" data-submit-request-url="<?= esc($detailUrl . '/submit') ?>" data-submit-request-number="<?= esc($requestNumber) ?>" data-submit-vehicle="<?= esc(($item->plate_number ?? '') ?: 'Vehicle not recorded') ?>" data-submit-tire-position="<?= esc($tirePositionSummary) ?>" data-submit-priority="<?= esc(ucfirst(strtolower($priority))) ?>"><i class="fas fa-paper-plane" aria-hidden="true"></i> Submit request</button></li>
                                                 <li><hr class="dropdown-divider mx-2"></li>
                                                 <li><form method="post" action="<?= esc($detailUrl . '/delete') ?>" onsubmit="return confirm('Delete this draft? It will no longer appear in your requests.')"><?= csrf_field() ?><button class="dropdown-item text-danger" type="submit"><i class="fas fa-trash-alt" aria-hidden="true"></i> Delete draft</button></form></li>
                                             <?php endif; ?>

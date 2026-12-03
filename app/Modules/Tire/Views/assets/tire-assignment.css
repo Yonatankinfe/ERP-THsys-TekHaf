@@ -76,6 +76,7 @@
 .ta-status-badge.is-warning{border-color:#f1d49b;color:#8c5a00;background:#fff7e6}
 .ta-status-badge.is-danger{border-color:#f0c3c0;color:#a62c27;background:#fdf0ef}
 .ta-status-badge.is-neutral{border-color:#dce2e8;color:#5e6b78;background:#f1f3f5}
+.tm-master.tm-list-page.ta-page #assignment-results{overflow:visible}
 .ta-surface .dataTables_wrapper .dataTables_length,.ta-surface .dataTables_wrapper .dataTables_filter{padding:12px 2px;color:#6d8092;font-size:.78rem}
 .ta-surface .dataTables_wrapper .dataTables_info,.ta-surface .dataTables_wrapper .dataTables_paginate{padding-top:13px;color:#718397;font-size:.77rem}
 .ta-surface .dataTables_wrapper .dataTables_paginate .paginate_button{border-radius:7px!important}
@@ -90,6 +91,9 @@
 .ta-modal .modal-header p{margin:0;color:var(--ta-muted);font-size:.82rem}
 .ta-modal .modal-body{padding:20px 24px}
 .ta-modal .modal-footer{padding:13px 24px 20px;border-top:1px solid #edf1f5}
+.ta-modal .modal-footer.erp-modal__foot{gap:.625rem;padding:1rem 1.5rem 1.25rem;border-top:1px solid var(--erp-border);background:var(--erp-surface-variant)}
+.ta-quick-view-dropdown{display:inline-flex;position:relative}
+.ta-quick-view-dropdown .dropdown-menu{z-index:1070;margin-bottom:.5rem}
 .ta-modal .ta-field .form-select{min-height:38px;padding:8px 34px 8px 11px;border-color:#d8e0e8;border-radius:8px;box-shadow:none;font-size:.84rem}
 .ta-modal .ta-field .form-select:focus{border-color:#86b7fe;box-shadow:0 0 0 3px rgba(13,110,253,.12)}
 .ta-modal .ts-wrapper{width:100%;min-width:0}
@@ -246,6 +250,29 @@
 @media(max-width:1100px){.ta-position-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){.ta-page-head{align-items:flex-start;flex-direction:column}.ta-page-actions{width:100%;justify-content:flex-start}.ta-toolbar-main{align-items:stretch;flex-wrap:wrap}.ta-search{min-width:0;flex:1 1 100%}.ta-filter-toggle{margin-left:auto}.ta-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ta-detail-hero,.ta-vehicle-hero{align-items:flex-start;flex-direction:column}.ta-vehicle-picker{padding:15px}.ta-vehicle-picker-form{align-items:stretch;flex-direction:column}.ta-show-card-button{width:100%}.ta-vehicle-counts{width:100%;justify-content:space-between;gap:10px}.ta-odometer-form{width:100%;flex:1 1 auto}.ta-modal .modal-body{padding:17px}.ta-modal .modal-header,.ta-modal .modal-footer{padding-left:17px;padding-right:17px}}
 @media(max-width:480px){.ta-form-grid,.ta-detail-grid{grid-template-columns:1fr}.ta-field-wide,.ta-detail-wide{grid-column:auto}.ta-position-grid,.ta-filter-grid{grid-template-columns:1fr}.ta-filter-actions .btn{flex:1}.ta-reassign-heading{align-items:flex-start;flex-direction:column}}
+/* Match Tire Master’s labeled card rows on narrow screens. */
+@media(max-width:767.98px){
+    .tm-master.tm-list-page.ta-page #assignment-results{overflow:visible}
+    .tm-master.tm-list-page.ta-page #tire-assignment-table{display:block!important;width:100%!important;min-width:0!important;border-collapse:separate;border-spacing:0}
+    .tm-master.tm-list-page.ta-page #tire-assignment-table thead{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+    .tm-master.tm-list-page.ta-page #tire-assignment-table tbody{display:grid;grid-template-columns:minmax(0,1fr);width:100%;gap:.75rem;padding:0 .75rem .75rem}
+    .tm-master.tm-list-page.ta-page #tire-assignment-table tbody tr{display:block;width:100%!important;padding:.3rem .9rem;border:1px solid var(--tm-line);border-radius:14px;background:#fff!important;box-shadow:0 2px 9px rgba(22,62,92,.055)}
+    .tm-master.tm-list-page.ta-page #tire-assignment-table tbody td{display:flex;width:100%!important;min-height:38px;align-items:center;justify-content:space-between;gap:.7rem;padding:.58rem 0!important;border:0;border-bottom:1px solid #edf3f7;text-align:right!important;white-space:normal!important;background:transparent}
+    .tm-master.tm-list-page.ta-page #tire-assignment-table tbody tr:hover td{background:transparent}
+    .tm-master.tm-list-page.ta-page #tire-assignment-table tbody td:last-child{border-bottom:0}
+    .tm-master.tm-list-page.ta-page #tire-assignment-table tbody td.dt-empty,
+    .tm-master.tm-list-page.ta-page #tire-assignment-table tbody td.dataTables_empty{justify-content:center;text-align:center!important}
+    .tm-master.tm-list-page.ta-page #tire-assignment-table tbody td.dt-empty::before,
+    .tm-master.tm-list-page.ta-page #tire-assignment-table tbody td.dataTables_empty::before{display:none}
+    .tm-master.tm-list-page.ta-page #tire-assignment-table tbody td::before{content:attr(data-label);flex:0 0 35%;color:#678195;font-size:10px;font-weight:700;letter-spacing:.045em;line-height:1.35;text-align:left;text-transform:uppercase}
+    .tm-master.tm-list-page.ta-page #tire-assignment-table .tm-card-value{display:flex;min-width:0;max-width:calc(65% - .7rem);flex-direction:column;align-items:flex-end;text-align:right;overflow-wrap:anywhere}
+    .tm-master.tm-list-page.ta-page #tire-assignment-table .tm-card-value>*{max-width:100%}
+    .tm-master.tm-list-page.ta-page #tire-assignment-table .tm-card-value small{white-space:normal}
+    .tm-master.tm-list-page.ta-page #tire-assignment-table .tm-card-value .dropdown{margin-left:auto}
+    .tm-master.tm-list-page.ta-page #tire-assignment-table .ta-cell-primary{white-space:normal}
+    .tm-master.tm-list-page.ta-page #assignment-results .ta-table-skeleton{min-width:0}
+    .tm-master.tm-list-page.ta-page #assignment-results .ta-skeleton-row{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
 @media(max-width:767.98px){.ta-fitment-grid,.ta-metric-grid,.ta-removal-grid{grid-template-columns:minmax(0,1fr)}.ta-driver-card{flex-wrap:wrap}.ta-driver-source{margin-left:54px}}
 @media(max-width:480px){.ta-assignment-details{padding:15px}.ta-assignment-details-head{align-items:flex-start;flex-direction:column}.ta-fitment-grid,.ta-metric-grid,.ta-removal-grid{grid-template-columns:minmax(0,1fr)}.ta-driver-source{margin-left:0}}
 /* --- Vehicle tire card: axle grouping, flags, live validation ------------------ */

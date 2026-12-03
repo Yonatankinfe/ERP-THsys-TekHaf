@@ -12,11 +12,7 @@ use Closure;
 use DateTimeImmutable;
 use Throwable;
 
-/**
- * Single source of truth for tire assignment: assign, remove, reassign,
- * fleet card, odometer and history. Both the Tire Assignment screens and the
- * Tire Master form call this class — assignment rules live nowhere else.
- */
+/** Tire assignment data access and operations shared by assignment and master workflows. */
 class TireAssignmentsModel extends TireDataModel
 {
     /** Optional auth delegates keep the service testable without changing its Shield-backed default. */
@@ -623,6 +619,37 @@ class TireAssignmentsModel extends TireDataModel
         }
 
         return $positions;
+    }
+
+    /** All non-deleted position rows for the assignment picker, including incompatible and inactive rows. */
+    public function assignmentPositionOptions(int $vehicleId): array
+    {
+        $vehicle = $vehicleId > 0 ? $this->vehicleById($vehicleId) : null;
+        if ($vehicleId > 0 && ($vehicle === null || ! isset(self::VEHICLE_ASSET_TYPES[$vehicle->vehicle_type]))) return [];
+
+        $assetType = $vehicle === null ? 'spare' : self::VEHICLE_ASSET_TYPES[$vehicle->vehicle_type];
+        $positions = $this->db->table('tire_positions')
+            ->select('id, asset_type, position_code, axle_type, is_active, deleted_at')
+            ->where('deleted_at', null)
+            ->orderBy('asset_type', 'ASC')->orderBy('position_code', 'ASC')
+            ->get()->getResult();
+        $assignments = $this->db->table('tire_assignments ta')
+            ->select('ta.position_id, ta.tire_id, t.serial_no')
+            ->join('tires t', 't.id = ta.tire_id', 'left')
+            ->where('ta.status', 'ACTIVE')->where('ta.deleted_at', null)
+            ->where('ta.vehicle_id', $vehicleId > 0 ? $vehicleId : null)
+            ->get()->getResult();
+        $occupied = [];
+        foreach ($assignments as $assignment) $occupied[(int) $assignment->position_id] = $assignment;
+
+        foreach ($positions as $position) {
+            $occupant = $occupied[(int) $position->id] ?? null;
+            $position->is_occupied = $occupant !== null;
+            $position->tire_serial_no = $occupant->serial_no ?? null;
+            $position->is_compatible = (string) $position->asset_type === $assetType;
+        }
+
+        return $this->sortPositions($positions);
     }
 
     public function currentAssignment(int $tireId): ?object

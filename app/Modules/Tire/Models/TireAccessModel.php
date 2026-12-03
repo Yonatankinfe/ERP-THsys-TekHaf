@@ -82,6 +82,12 @@ class TireAccessModel extends TireDataModel
         )));
     }
 
+    /** @return array{user_id: int, unrestricted: bool, employee_id: ?int} */
+    public function getRequestScope(int $userId, bool $unrestricted, ?int $employeeId): array
+    {
+        return ['user_id' => $userId, 'unrestricted' => $unrestricted, 'employee_id' => $employeeId];
+    }
+
     /** Applies the driver's owner scope to an existing request query. */
     public function scopeRequests(object $query, int $userId, string $alias, bool $unrestricted, ?int $employeeId): object
     {

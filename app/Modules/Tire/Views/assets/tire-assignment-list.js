@@ -11,6 +11,7 @@
     const filterPanel = document.getElementById('assignment-filter-panel');
     const filterToggle = document.getElementById('assignment-filter-toggle');
     const filterBadge = document.getElementById('assignment-active-filter-count');
+    const columnLabels = Array.from(tableNode.tHead?.rows?.[0]?.cells || []).map((cell) => cell.textContent.trim());
     let searchTimer;
     let filterTimer;
 
@@ -22,6 +23,7 @@
         maximumFractionDigits: digits,
     }).format(Number(value || 0));
     const sub = (value) => value ? `<small>${escapeHtml(value)}</small>` : '';
+    const cardValue = (content) => `<div class="tm-card-value">${content}</div>`;
     const setCount = (id, value) => {
         const node = document.getElementById(id);
         if (node) node.textContent = formatNumber(value);
@@ -103,20 +105,23 @@
             },
         },
         columns: [
-            { data: null, render: (_value, _type, row) => `<a class="ta-number" href="${escapeHtml(row.showUrl)}">${escapeHtml(row.assignmentNumber)}</a>${sub(row.assetType ? row.assetType.charAt(0).toUpperCase() + row.assetType.slice(1) : '')}` },
-            { data: null, render: (_value, _type, row) => `<strong class="ta-cell-primary">${escapeHtml(row.serialNo)}</strong>${sub([row.brandName, row.tireSize, row.plyRating ? `${row.plyRating} PR` : ''].filter(Boolean).join(' · '))}` },
-            { data: null, render: (_value, _type, row) => `<strong class="ta-cell-primary">${escapeHtml(row.plateNumber || config.labels.sparePosition)}</strong>${sub([row.vehicleBrand, row.vehicleModel].filter(Boolean).join(' '))}` },
-            { data: null, render: (_value, _type, row) => `<strong class="ta-cell-primary">${escapeHtml(row.positionCode || '—')}</strong>${sub([row.axleType, row.side].filter(Boolean).join(' · '))}` },
-            { data: null, render: (_value, _type, row) => `<strong class="ta-cell-primary">${escapeHtml(row.employeeName || config.labels.notRecorded)}</strong>${sub(row.employeeCode || config.labels.notRecorded)}` },
-            { data: null, render: (_value, _type, row) => `<strong class="ta-cell-primary">${escapeHtml(row.installedDate)}</strong>${sub(row.installedOdometer === null ? '—' : `${formatNumber(row.installedOdometer, 2)} km`)}` },
-            { data: null, render: (_value, _type, row) => `<strong class="ta-cell-primary">${escapeHtml(row.removedDate || '—')}</strong>${sub(row.removedOdometer === null ? '—' : `${formatNumber(row.removedOdometer, 2)} km`)}` },
-            { data: 'segmentKm', render: (value) => `<strong class="ta-cell-primary">${value === null ? '—' : `${formatNumber(value, 2)} km`}</strong>` },
-            { data: null, render: (_value, _type, row) => `<strong class="ta-cell-primary">${escapeHtml(row.assignedByName || '—')}</strong>${row.removedByName ? sub(`${config.labels.removedBy}: ${row.removedByName}`) : ''}` },
-            { data: 'status', render: (value) => `<span class="ta-status-badge ${value === 'ACTIVE' ? 'is-active' : 'is-closed'}">${escapeHtml(value === 'ACTIVE' ? config.labels.active : config.labels.closed)}</span>` },
-            { data: null, render: (_value, _type, row) => renderActions(row, permissions), className: 'text-end text-nowrap align-middle' },
+            { data: null, render: (_value, _type, row) => cardValue(`<a class="ta-number" href="${escapeHtml(row.showUrl)}">${escapeHtml(row.assignmentNumber)}</a>${sub(row.assetType ? row.assetType.charAt(0).toUpperCase() + row.assetType.slice(1) : '')}`) },
+            { data: null, render: (_value, _type, row) => cardValue(`<strong class="ta-cell-primary">${escapeHtml(row.serialNo)}</strong>${sub([row.brandName, row.tireSize, row.plyRating ? `${row.plyRating} PR` : ''].filter(Boolean).join(' · '))}`) },
+            { data: null, render: (_value, _type, row) => cardValue(`<strong class="ta-cell-primary">${escapeHtml(row.plateNumber || config.labels.sparePosition)}</strong>${sub([row.vehicleBrand, row.vehicleModel].filter(Boolean).join(' '))}`) },
+            { data: null, render: (_value, _type, row) => cardValue(`<strong class="ta-cell-primary">${escapeHtml(row.positionCode || '—')}</strong>${sub([row.axleType, row.side].filter(Boolean).join(' · '))}`) },
+            { data: null, render: (_value, _type, row) => cardValue(`<strong class="ta-cell-primary">${escapeHtml(row.employeeName || config.labels.notRecorded)}</strong>${sub(row.employeeCode || config.labels.notRecorded)}`) },
+            { data: null, render: (_value, _type, row) => cardValue(`<strong class="ta-cell-primary">${escapeHtml(row.installedDate)}</strong>${sub(row.installedOdometer === null ? '—' : `${formatNumber(row.installedOdometer, 2)} km`)}`) },
+            { data: null, render: (_value, _type, row) => cardValue(`<strong class="ta-cell-primary">${escapeHtml(row.removedDate || '—')}</strong>${sub(row.removedOdometer === null ? '—' : `${formatNumber(row.removedOdometer, 2)} km`)}`) },
+            { data: 'segmentKm', render: (value) => cardValue(`<strong class="ta-cell-primary">${value === null ? '—' : `${formatNumber(value, 2)} km`}</strong>`) },
+            { data: null, render: (_value, _type, row) => cardValue(`<strong class="ta-cell-primary">${escapeHtml(row.assignedByName || '—')}</strong>${row.removedByName ? sub(`${config.labels.removedBy}: ${row.removedByName}`) : ''}`) },
+            { data: 'status', render: (value) => cardValue(`<span class="ta-status-badge ${value === 'ACTIVE' ? 'is-active' : 'is-closed'}">${escapeHtml(value === 'ACTIVE' ? config.labels.active : config.labels.closed)}</span>`) },
+            { data: null, render: (_value, _type, row) => cardValue(renderActions(row, permissions)), className: 'text-end text-nowrap align-middle' },
         ],
         language: config.language,
         columnDefs: [{ orderable: false, searchable: false, targets: [-1] }],
+        createdRow(row) {
+            Array.from(row.cells).forEach((cell, index) => { cell.dataset.label = columnLabels[index] || ''; });
+        },
         drawCallback() {
             if (window.htmx) htmx.process(this.api().table().body());
             setCount('assignment-matching-count', this.api().page.info().recordsDisplay);

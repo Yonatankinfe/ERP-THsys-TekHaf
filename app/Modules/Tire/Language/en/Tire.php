@@ -548,7 +548,7 @@ return [
     'availableTiresOnlyHint' => 'Only active tires without an active assignment are listed.',
     'spareWithoutVehicle' => 'Spare / no vehicle',
     'chooseVehicleFirst' => 'Choose a vehicle or spare position',
-    'positionFiltersByVehicle' => 'Positions are filtered by the selected vehicle type.',
+    'positionFiltersByVehicle' => 'All positions are listed. Inactive, occupied, or incompatible positions are disabled.',
     'pressureAtInstallation' => 'Pressure at installation',
     'treadAtInstallation' => 'Tread at installation',
     'assignmentReason' => 'Assignment reason',

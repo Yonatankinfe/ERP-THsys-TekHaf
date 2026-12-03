@@ -122,9 +122,14 @@ $dashboardPayload = [
                         <?php endforeach; ?>
                     </select>
                 </label>
-                <label>Date range
-                    <input class="form-control" type="text" data-td-dashboard-range placeholder="Select a date range" autocomplete="off" readonly>
-                </label>
+                <div class="td-filter-date-range" role="group" aria-label="Date range">
+                    <label>From
+                        <input class="form-control" type="text" data-td-dashboard-from placeholder="From date" autocomplete="off" readonly>
+                    </label>
+                    <label>To
+                        <input class="form-control" type="text" data-td-dashboard-to placeholder="To date" autocomplete="off" readonly>
+                    </label>
+                </div>
                 <input type="hidden" name="date_from" value="<?= esc($filters['date_from'] ?? '') ?>">
                 <input type="hidden" name="date_to" value="<?= esc($filters['date_to'] ?? '') ?>">
                 <input type="hidden" name="calendar_year" value="<?= (int) ($filters['calendar_year'] ?? date('Y')) ?>">

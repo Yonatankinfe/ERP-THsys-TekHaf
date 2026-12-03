@@ -64,8 +64,8 @@
  const setOptions = (rows, selected = '') => {
    const options = rows.map((row) => ({
      value: String(row.id),
-      text: row.code + ' · ' + row.axle + (row.occupied ? ' — ' + row.serial : ''),
-     disabled: Boolean(row.occupied),
+     text: row.code + ' · ' + row.asset + ' · ' + row.axle + (row.occupied ? ' — ' + row.serial : (!row.active ? ' — inactive' : '')),
+     disabled: Boolean(row.occupied) || !Boolean(row.compatible) || !Boolean(row.active),
      asset: row.asset,
    }));
    if (position.tomselect) {

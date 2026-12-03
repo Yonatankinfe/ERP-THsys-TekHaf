@@ -109,11 +109,12 @@ $showLabel = (string) ($showLabel ?? 'Show');
                 <?php endif; ?>
             </div>
 
-            <?php if ($showUrl !== null): ?>
-                <footer class="ti-inspection-qv-footer">
-                    <a class="ti-inspection-qv-show" href="<?= esc($showUrl) ?>"><?= esc($showLabel) ?></a>
-                </footer>
-            <?php endif; ?>
+            <footer class="erp-modal__foot ti-inspection-qv-footer">
+                <?php if ($showUrl !== null): ?>
+                    <a class="erp-modal__btn erp-modal__btn--ghost ti-inspection-qv-show" href="<?= esc($showUrl) ?>"><?= esc($showLabel) ?></a>
+                <?php endif; ?>
+                <button type="button" class="erp-modal__btn erp-modal__btn--ghost" data-ti-inspection-qv-close><?= esc(lang('Tire.cancel')) ?></button>
+            </footer>
         </div>
     </div>
 </div>

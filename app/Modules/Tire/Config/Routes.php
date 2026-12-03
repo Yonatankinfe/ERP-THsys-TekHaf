@@ -79,6 +79,7 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Tire\Controllers'], stat
     $routes->get('vehicles/(:segment)/tire-card', 'TireAssignmentController::vehicleCardByHash/$1', ['as' => 'tire-vehicle-card-show']);
     $routes->post('vehicles/(:segment)/tire-card/odometer', 'TireAssignmentController::updateOdometer/$1', ['as' => 'tire-vehicle-card-odometer', 'filter' => 'csrf']);
     $routes->get('tires/activity', 'TireAssignmentController::activity', ['as' => 'tire-activity-list']);
+    $routes->get('tires/api/assignments/vehicles/(:num)/positions', 'TireAssignmentController::assignmentPositions/$1', ['as' => 'tire-assignment-positions']);
     $routes->get('tires/api/vehicles/(:num)/positions', 'TireAssignmentController::vehiclePositions/$1', ['as' => 'tire-vehicle-positions']);
     $routes->get('api/vehicles/(:num)/assigned-driver', 'TireAssignmentController::assignedDriver/$1', ['as' => 'tire-assigned-driver']);
     $routes->get('api/employees/search', 'TireAssignmentController::employeeSearch', ['as' => 'tire-employee-search']);

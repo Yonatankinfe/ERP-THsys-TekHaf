@@ -1,8 +1,8 @@
 <?php
 $status = strtoupper((string) ($request->status ?? 'DRAFT'));
-$successMessage = session()->getFlashdata('message');
 $pageError = session()->getFlashdata('error');
 $hash = rawurlencode((string) $request->hash_id);
+$tirePositionSummary = (($request->serial_no ?? '') ?: 'New tire request') . ' · ' . (($request->position_code ?? '') ?: '—');
 $inspectionResultLabel = $inspectionResults[$request->inspection_result ?? ''] ?? null;
 $backLabel = ! empty($isFinalReviewer)
     ? 'Back to final approval queue'
@@ -139,7 +139,7 @@ $inspectionBoardStatus = $isCancelled ? 'Cancelled' : ($isRejected ? 'Rejected' 
                         <button class="btn btn-success btn-sm rounded-pill tr-approve-inspection-btn" type="button" data-bs-toggle="modal" data-bs-target="#submit-inspection-approval-modal" data-submit-approval-url="<?= esc(site_url(ADMIN_AREA . '/tires/inspection-requests/' . rawurlencode((string) $inspection->hash_id) . '/submit-for-approval')) ?>">Approve inspection</button>
                     <?php endif ?>
                     <?php if ($canSubmit): ?>
-                        <button class="btn btn-primary btn-sm" type="button" data-bs-toggle="modal" data-bs-target="#submit-tire-request-modal" data-submit-request-url="<?= esc(site_url(ADMIN_AREA . '/tires/my-requests/' . $hash . '/submit')) ?>"><i class="fas fa-paper-plane me-1"></i> Submit Request</button>
+                        <button class="btn btn-primary btn-sm" type="button" data-bs-toggle="modal" data-bs-target="#submit-tire-request-modal" data-submit-request-url="<?= esc(site_url(ADMIN_AREA . '/tires/my-requests/' . $hash . '/submit')) ?>" data-submit-request-number="<?= esc($request->request_number ?: 'Draft request') ?>" data-submit-vehicle="<?= esc(($request->plate_number ?? '') ?: 'Vehicle not recorded') ?>" data-submit-tire-position="<?= esc($tirePositionSummary) ?>" data-submit-priority="<?= esc(ucfirst(strtolower((string) ($request->priority ?? 'MEDIUM')))) ?>"><i class="fas fa-paper-plane me-1"></i> Submit Request</button>
                     <?php elseif ($canEdit): ?>
                         <a class="btn btn-primary btn-sm" href="<?= esc(site_url(ADMIN_AREA . '/tires/my-requests/' . $hash . '/edit')) ?>"><i class="fas fa-pen me-1"></i> Edit Draft</a>
                     <?php endif ?>
@@ -561,8 +561,5 @@ $inspectionBoardStatus = $isCancelled ? 'Cancelled' : ($isRejected ? 'Rejected' 
     'approvalOptions' => $finalApprovalOptions,
     'autoOpen' => ! empty($pageError),
 ]) ?>
-<?php endif ?>
-<?php if ($successMessage): ?>
-<?php include __DIR__ . '/_show_scripts_2.php'; ?>
 <?php endif ?>
 <?php $this->endSection() ?>

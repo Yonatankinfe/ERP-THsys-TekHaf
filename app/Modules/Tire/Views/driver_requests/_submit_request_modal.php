@@ -12,6 +12,12 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body pt-3">
+                    <div class="tr-request-submit-summary" role="group" aria-label="Request summary">
+                        <div><span>Request</span><strong data-submit-request-detail="requestNumber">—</strong></div>
+                        <div><span>Vehicle</span><strong data-submit-request-detail="vehicle">—</strong></div>
+                        <div><span>Tire / position</span><strong data-submit-request-detail="tirePosition">—</strong></div>
+                        <div><span>Priority</span><strong data-submit-request-detail="priority">—</strong></div>
+                    </div>
                     <p class="mb-0">Submit this tire request for inspection?</p>
                     <small class="text-muted d-block mt-2">The request will be sent to the tire inspection team.</small>
                 </div>

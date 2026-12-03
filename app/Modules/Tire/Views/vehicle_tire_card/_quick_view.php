@@ -37,9 +37,9 @@ $vehicleCardUrl = url_to('tire-vehicle-card') . '?vehicle=' . rawurlencode($vehi
                     'canViewAssignments' => $canViewAssignments,
                 ]) ?>
             </div>
-            <footer class="modal-footer d-flex justify-content-end gap-2">
-                <button type="button" class="btn btn-light rounded-pill" onclick="closeTireAssignmentModal()"><?= esc(lang('Tire.close')) ?></button>
-                <a class="btn btn-primary rounded-pill" href="<?= $vehicleCardUrl ?>"><?= esc(lang('Tire.vehicleTireCard')) ?></a>
+            <footer class="modal-footer erp-modal__foot">
+                <a class="erp-modal__btn erp-modal__btn--ghost" href="<?= $vehicleCardUrl ?>"><?= esc(lang('Tire.vehicleTireCard')) ?></a>
+                <button type="button" class="erp-modal__btn erp-modal__btn--ghost" onclick="closeTireAssignmentModal()"><?= esc(lang('Tire.cancel')) ?></button>
             </footer>
         </div>
     </div>

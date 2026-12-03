@@ -12,6 +12,9 @@
     --tdcw-primary-hover: var(--erp-primary-hover, #0a4bb5);
     --tdcw-primary-soft: var(--erp-primary-tint, #eef5ff);
     --tdcw-radius: 16px;
+    font-family: inherit;
+    font-size: 0.875rem;
+    line-height: 1.5;
     color: var(--tdcw-ink);
     padding-bottom: 8px;
     -webkit-font-smoothing: antialiased;
@@ -81,7 +84,7 @@
     padding: 2px 10px;
     border: 1px solid transparent;
     border-radius: 999px;
-    font-size: 0.68rem;
+    font-size: 0.6875rem;
     font-weight: 700;
     letter-spacing: 0.045em;
     text-transform: uppercase;
@@ -277,7 +280,7 @@
     border-radius: 999px;
     color: #64748b;
     background: #f8fafc;
-    font-size: 0.68rem;
+    font-size: 0.6875rem;
     font-weight: 650;
     white-space: nowrap;
 }
@@ -392,7 +395,7 @@
     gap: 5px;
     margin: 0;
     color: #94a3b8;
-    font-size: 0.68rem;
+    font-size: 0.6875rem;
     line-height: 1.4;
 }
 
@@ -545,7 +548,7 @@
 
 .tdcw-pos-side {
     color: #94a3b8;
-    font-size: 0.64rem;
+    font-size: 0.6875rem;
     font-weight: 650;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -575,7 +578,7 @@
 .tdcw-pos-serial i {
     flex: 0 0 auto;
     color: #b0bcc9;
-    font-size: 0.6rem;
+    font-size: 0.6875rem;
 }
 
 .tdcw-pos-serial span {
@@ -603,7 +606,7 @@
 
 .tdcw-measure-label {
     color: #64748b;
-    font-size: 0.68rem;
+    font-size: 0.6875rem;
     font-weight: 600;
 }
 
@@ -632,12 +635,12 @@
 
 .tdcw-input .tdcw-unit {
     right: 10px;
-    font-size: 0.66rem;
+    font-size: 0.6875rem;
 }
 
 .tdcw-measure-hint {
     color: #a3b0be;
-    font-size: 0.62rem;
+    font-size: 0.6875rem;
     line-height: 1.35;
 }
 
@@ -648,7 +651,7 @@
 
 .tdcw-defects-label {
     color: #94a3b8;
-    font-size: 0.62rem;
+    font-size: 0.6875rem;
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -670,7 +673,7 @@
     border-radius: 999px;
     color: #64748b;
     background: #fff;
-    font-size: 0.66rem;
+    font-size: 0.6875rem;
     font-weight: 550;
     line-height: 1.2;
     cursor: pointer;
@@ -694,7 +697,7 @@
     border-radius: 50%;
     color: #94a3b8;
     background: #f1f5f9;
-    font-size: 0.56rem;
+    font-size: 0.6875rem;
     transition: color 0.15s ease, background-color 0.15s ease;
 }
 
@@ -735,7 +738,7 @@
     border-radius: 9px;
     color: #64748b;
     background: #fbfcfd;
-    font-size: 0.68rem;
+    font-size: 0.6875rem;
     font-weight: 550;
     cursor: pointer;
     transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
@@ -751,7 +754,7 @@
 .tdcw-missing i {
     margin-right: 4px;
     color: #b0bcc9;
-    font-size: 0.66rem;
+    font-size: 0.6875rem;
 }
 
 .tdcw-missing:hover {
@@ -788,7 +791,7 @@
     margin: 0;
     padding: 0 13px 11px;
     color: #94a3b8;
-    font-size: 0.66rem;
+    font-size: 0.6875rem;
     line-height: 1.45;
 }
 
@@ -819,7 +822,7 @@
     padding-top: 12px;
     border-top: 1px dashed #e2e8f0;
     color: #94a3b8;
-    font-size: 0.68rem;
+    font-size: 0.6875rem;
 }
 
 .tdcw-grid-legend strong {
@@ -920,7 +923,7 @@
 
 .tdcw-action-note small {
     color: #a3b0be;
-    font-size: 0.65rem;
+    font-size: 0.6875rem;
 }
 
 .tdcw-actions {
@@ -1025,7 +1028,7 @@
 .tdcw-eyebrow {
     display: block;
     color: #8a99aa;
-    font-size: 0.62rem;
+    font-size: 0.6875rem;
     font-weight: 700;
     letter-spacing: 0.085em;
     text-transform: uppercase;
@@ -1036,7 +1039,7 @@
     align-items: center;
     gap: 6px;
     color: #94a3b8;
-    font-size: 0.64rem;
+    font-size: 0.6875rem;
     font-weight: 600;
 }
 
@@ -1100,7 +1103,7 @@
     gap: 10px;
     margin-top: 6px;
     color: #a3b0be;
-    font-size: 0.64rem;
+    font-size: 0.6875rem;
 }
 
 .tdcw-counts {
@@ -1122,7 +1125,7 @@
     display: block;
     overflow: hidden;
     color: #94a3b8;
-    font-size: 0.6rem;
+    font-size: 0.6875rem;
     font-weight: 600;
     letter-spacing: 0.02em;
     text-overflow: ellipsis;
@@ -1187,7 +1190,7 @@
 .tdcw-policy-note {
     margin: 12px 0 0;
     color: #94a3b8;
-    font-size: 0.68rem;
+    font-size: 0.6875rem;
     line-height: 1.5;
 }
 
@@ -1214,7 +1217,7 @@
     border-radius: 50%;
     color: #1d5fa9;
     background: #eaf2fb;
-    font-size: 0.64rem;
+    font-size: 0.6875rem;
     font-weight: 700;
 }
 
@@ -1232,7 +1235,7 @@
 
 .tdcw-guide small {
     color: #94a3b8;
-    font-size: 0.68rem;
+    font-size: 0.6875rem;
     line-height: 1.45;
 }
 
@@ -1367,3 +1370,16 @@
         animation-duration: 0.01ms !important;
     }
 }
+
+/* Shared ERP text scale for the daily-check workspace. */
+.tdcw-page .tdcw-back,
+.tdcw-page .tdcw-subline,
+.tdcw-page .tdcw-card-head p,
+.tdcw-page .tdcw-label { font-size: 0.875rem; }
+.tdcw-page .tdcw-title { font-size: 1.5rem; font-weight: 500; line-height: 1.2; }
+.tdcw-page .tdcw-card-head h2 { font-size: 1rem; font-weight: 500; }
+.tdcw-page .tdcw-label { font-weight: 500; }
+.tdcw-page .tdcw-input-wrap :is(.form-control, .form-select),
+.tdcw-page .tdcw-field .ts-wrapper :is(.ts-control, .ts-control > input, .ts-dropdown) { font-size: 0.875rem; font-weight: 400; }
+.tdcw-page .tdcw-hint,
+.tdcw-page .tdcw-unit { font-size: 0.75rem; }

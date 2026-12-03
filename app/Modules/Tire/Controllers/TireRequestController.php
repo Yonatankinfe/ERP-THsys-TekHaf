@@ -94,8 +94,8 @@ final class TireRequestController extends AdminController
             return redirect()->back()->withInput()->with('error', implode(' ', $result['errors'] ?? ['The request could not be saved.']));
         }
 
-        $message = 'Tire draft saved. You can edit it or submit it for inspection when ready.';
-        return redirect()->to(site_url(ADMIN_AREA . '/tires/my-requests/' . $result['hash_id']))->with('message', $message);
+        return redirect()->to(site_url(ADMIN_AREA . '/tires/my-requests/' . $result['hash_id']))
+            ->with('message', lang('Bonfire.resourceSaved', ['Tire request']));
     }
 
     public function update(string $hashId)

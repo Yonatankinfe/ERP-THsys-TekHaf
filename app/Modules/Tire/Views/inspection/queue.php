@@ -33,9 +33,7 @@
     .ti-inspection-qv-empty-reading,.ti-inspection-qv-not-started p,.ti-inspection-qv-complaint p { margin: 7px 0 0; color: #566579; font-size: .82rem; line-height: 1.55; overflow-wrap: anywhere; }
     .ti-inspection-qv-not-started { border-color: #e7ebef; }
     .ti-inspection-qv-complaint h3 { margin: 2px 0 0; color: #26384b; font-size: .9rem; }
-    .ti-inspection-qv-footer { display: flex; flex: 0 0 auto; justify-content: flex-end; padding: 14px 22px; border-top: 1px solid #e8edf2; background: #fff; }
-    .ti-inspection-qv-show { display: inline-flex; align-items: center; justify-content: center; min-height: 38px; padding: 7px 18px; border: 1px solid #cbd5e1; border-radius: 999px; color: #31506f; background: #fff; font-size: .82rem; text-decoration: none; }
-    .ti-inspection-qv-show:hover { border-color: #9fb2c7; color: #1d4166; background: #f7faff; }
+    .ti-inspection-qv-footer { display: flex; flex: 0 0 auto; justify-content: flex-end; gap: .625rem; padding: 1rem 1.5rem 1.25rem; border-top: 1px solid var(--erp-border); background: var(--erp-surface-variant); }
     @media (max-width: 767.98px) {
         .ti-inspection-header { align-items: flex-start; }
         .ti-inspection-header p { max-width: 38rem; }
