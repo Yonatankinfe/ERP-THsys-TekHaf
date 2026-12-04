@@ -405,6 +405,11 @@ class QuoteService
      */
     public function saveQuote(array $data, ?int $quoteId = null): array
     {
+        
+        if (empty($data['items']) || !is_array($data['items'])) {
+            return ['success' => false, 'message' => 'At least one item is required.'];
+        }
+
         $db = \Config\Database::connect();
         $db->transStart();
 
@@ -447,20 +452,28 @@ class QuoteService
                 $newHashId = $existing->hash_id ?? null;
             }
 
+         
+
             // Save items
             if (isset($data['items']) && is_array($data['items'])) {
                 $this->saveQuoteItems($documentId, $data['items']);
             }
 
             if ($db->transStatus() === false) {
+                $err = $db->error();
+                $sql = (string) $db->getLastQuery();
                 $db->transRollback();
+                log_message('error', 'saveQuote DB failure: ' . json_encode($err) . ' | ' . $sql);
                 return [
                     'success' => false,
-                    'message' => 'Database transaction failed',
+                    'message' => 'Database transaction failed: ' . ($err['message'] ?? 'no db error') . ' | ' . $sql,
                 ];
             }
 
             $db->transComplete();
+            if ($db->transStatus() === false) {
+                return ['success' => false, 'message' => 'Database transaction failed'];
+            }
 
             return [
                 'success' => true,
@@ -815,11 +828,14 @@ class QuoteService
             ]);
         }
 
-        $db->transComplete();
+            $db->transComplete();
 
-        if ($db->transStatus() === false) {
-            throw new \RuntimeException('Failed to generate reference number');
-        }
+            if ($db->transStatus() === false) {
+                $err = $db->error();
+                $sql = (string) $db->getLastQuery();
+                log_message('error', 'RefNo failed: ' . json_encode($err) . ' | SQL: ' . $sql);
+                throw new \RuntimeException('Failed to generate reference number: ' . ($err['message'] ?? 'unknown') . ' | ' . $sql);
+            }
 
         $prefix = $type === 'quote' ? 'PI' : 'SI';
         return sprintf('%s-%d-%04d', $prefix, $currentYear, $newNumber);

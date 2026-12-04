@@ -23,7 +23,7 @@
     "require-dev": {
         "fakerphp/faker": "^1.9",
         "mikey179/vfsstream": "^1.6",
-        "phpunit/phpunit": "^10.5.16"
+        "phpunit/phpunit": "^10.5"
     },
     "autoload": {
         "psr-4": {
@@ -52,7 +52,8 @@
 
     },
     "scripts": {
-        "test": "phpunit"
+        "test": "phpunit --no-coverage",
+        "test:coverage": "phpunit --configuration phpunit.coverage.xml"
     },
     "minimum-stability": "dev",
     "prefer-stable": true
