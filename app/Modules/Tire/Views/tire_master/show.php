@@ -1,9 +1,10 @@
 <?php $this->extend('master') ?>
+<?php $tireMasterAssetsPath = APPPATH . \App\Modules\Tire\Constants\TireViews::ASSET_DIRECTORY; ?>
 
 <?php $this->section('styles') ?>
-<style><?= file_get_contents(APPPATH . 'Modules/Tire/Views/assets/tire-master.css') ?></style>
-<style><?= file_get_contents(APPPATH . 'Modules/Tire/Views/assets/tire-assignment.css') ?></style>
-<style><?= file_get_contents(APPPATH . 'Modules/Tire/Views/assets/tire-show-refresh.css') ?></style>
+<style><?= file_get_contents($tireMasterAssetsPath . 'tire-master.css') ?></style>
+<style><?= file_get_contents($tireMasterAssetsPath . 'tire-assignment.css') ?></style>
+<style><?= file_get_contents($tireMasterAssetsPath . 'tire-show-refresh.css') ?></style>
 <?php $this->endSection() ?>
 <?php $this->section('main') ?>
 <?php
@@ -16,6 +17,7 @@ $t = static function (string $key, string $default): string {
     $line = lang('Tire.' . $key);
     return $line !== 'Tire.' . $key ? $line : $default;
 };
+$tireMasterActivityLogView = \App\Modules\Tire\Constants\TireViews::TIRE_MASTER_ACTIVITY_LOG;
 
 $formatValue = static fn (mixed $value, string $suffix = ''): string => $value === null || $value === '' ? '—' : esc((string) $value . $suffix);
 $statusLabel = static fn (?string $status): string => $status === null || $status === '' ? '—' : ucwords(str_replace('_', ' ', $status));
@@ -231,7 +233,9 @@ if ($currentAssignment !== null && (float) ($tire->expected_distance_km ?? 0) > 
 
 /* Tab navigation: id => [icon, label]. Assignment and activity tabs are permission-gated below. */
 $navTab = static function (string $id, string $icon, string $label, bool $active = false) use ($tabId): string {
-    return '<li class="nav-item" role="presentation"><button class="nav-link' . ($active ? ' active' : '') . '" id="' . esc($tabId($id)) . '-tab" data-bs-toggle="tab" data-bs-target="#' . esc($tabId($id)) . '" type="button" role="tab"><i class="fas ' . $icon . '" aria-hidden="true"></i>' . esc($label) . '</button></li>';
+    $paneId = $tabId($id);
+
+    return '<li class="nav-item" role="presentation"><button class="nav-link' . ($active ? ' active' : '') . '" id="' . esc($paneId) . '-tab" aria-controls="' . esc($paneId) . '" aria-selected="' . ($active ? 'true' : 'false') . '" tabindex="' . ($active ? '0' : '-1') . '" data-bs-toggle="tab" data-bs-target="#' . esc($paneId) . '" type="button" role="tab"><i class="fas ' . $icon . '" aria-hidden="true"></i>' . esc($label) . '</button></li>';
 };
 ?>
 
@@ -262,8 +266,6 @@ $navTab = static function (string $id, string $icon, string $label, bool $active
         </div>
     </header>
 
-    <?php if ($message = session()->getFlashdata('message')): ?><div class="tm-flash" role="status">
-        <i class="fas fa-check-circle me-2" aria-hidden="true"></i><?= esc($message) ?></div><?php endif; ?>
     <?php if ($tire->long_storage_flag): ?><div class="tm-alert warn mb-3"><i class="fas fa-exclamation-triangle me-2" aria-hidden="true"></i><?= esc(lang('Tire.longStorageWarning')) ?> <?= esc($t('currentThresholdIs', 'Current threshold is')) ?> <?= number_format($longStorageDays) ?> <?= esc($t('daysUnit', 'days')) ?>.</div><?php endif; ?>
 
     <div class="tmd-layout">
@@ -493,7 +495,7 @@ $navTab = static function (string $id, string $icon, string $label, bool $active
                                 <i class="fas fa-truck-moving" aria-hidden="true"></i>
                                 <strong><?= esc($labels['notOnVehicle']) ?></strong>
                                 <p><?= esc($t('notCurrentlyAssigned', 'This tire is not currently assigned to a vehicle position.')) ?></p>
-                                <?php if (! empty($canAssignTire)): ?><button class="btn btn-primary rounded-pill px-4" type="button" hx-get="<?= url_to('tire-assignment-new') ?>?return=<?= rawurlencode(current_url()) ?>" hx-target="#modals-container" hx-swap="innerHTML"><?= esc(lang('Tire.assignTire')) ?></button><?php endif; ?>
+                                <?php if (! empty($canAssignTire)): ?><button class="btn btn-primary rounded-pill px-4" type="button" hx-get="<?= url_to('tire-assignment-new') ?>?tire_id=<?= (int) $tire->id ?>&return=<?= rawurlencode(current_url()) ?>" hx-target="#modals-container" hx-swap="innerHTML"><?= esc(lang('Tire.assignTire')) ?></button><?php endif; ?>
                             </div></div>
                         <?php else: ?>
                             <div class="trs-sheet">
@@ -547,8 +549,8 @@ $navTab = static function (string $id, string $icon, string $label, bool $active
                                 <section class="trs-section">
                                     <div class="trs-h trs-h--solo"><i class="fas fa-clock-rotate-left" aria-hidden="true"></i><h3><?= esc($labels['tabAssignmentHistory']) ?></h3><span class="trs-h-aside trs-count"><?= esc($assignmentCountLabel) ?></span></div>
                                 </section>
-                                <div class="table-responsive"><table class="table align-middle"><thead><tr><th><?= esc(lang('Tire.assignmentNumber')) ?></th><th><?= esc(lang('Tire.vehicle')) ?></th><th><?= esc(lang('Tire.position')) ?></th><th><?= esc(lang('Tire.installedDate')) ?></th><th><?= esc(lang('Tire.removedDate')) ?></th><th><?= esc(lang('Tire.segmentKm')) ?></th><th><?= esc(lang('Tire.status')) ?></th></tr></thead><tbody>
-                        <?php foreach ($assignmentHistory as $history): ?><tr><td><a href="<?= url_to('tire-assignment-show', $history->hash_id) ?>"><?= esc($history->assignment_number ?: 'TA-' . $history->id) ?></a></td><td><?= esc($history->plate_number ?? lang('Tire.sparePosition')) ?></td><td><?= esc($history->position_code) ?></td><td><?= esc($history->installed_date) ?></td><td><?= esc($history->removed_date ?: '—') ?></td><td><?= $history->segment_km === null ? '—' : esc(number_format((float) $history->segment_km, 2) . ' km') ?></td><td><span class="tm-status-badge <?= $history->status === 'ACTIVE' ? 'green' : 'gray' ?>"><?= esc($history->status) ?></span></td></tr><?php endforeach; ?>
+                                <div class="table-responsive"><table class="table align-middle"><thead><tr><th><?= esc(lang('Tire.assignmentNumber')) ?></th><th><?= esc(lang('Tire.vehicle')) ?></th><th><?= esc(lang('Tire.position')) ?></th><th>Driver</th><th><?= esc(lang('Tire.installedDate')) ?></th><th><?= esc(lang('Tire.removedDate')) ?></th><th><?= esc(lang('Tire.segmentKm')) ?></th><th><?= esc(lang('Tire.status')) ?></th></tr></thead><tbody>
+                        <?php foreach ($assignmentHistory as $history): ?><tr><td><a href="<?= url_to('tire-assignment-show', $history->hash_id) ?>"><?= esc($history->assignment_number ?: 'TA-' . $history->id) ?></a></td><td><?= esc($history->plate_number ?? lang('Tire.sparePosition')) ?></td><td><?= esc($history->position_code) ?></td><td><?= esc($history->employee_id === null ? 'Not recorded' : (trim(($history->responsible_employee_code ?? '') . ' — ' . ($history->responsible_employee_name ?? ''), ' —') ?: 'Not recorded')) ?></td><td><?= esc($history->installed_date) ?></td><td><?= esc($history->removed_date ?: '—') ?></td><td><?= $history->segment_km === null ? '—' : esc(number_format((float) $history->segment_km, 2) . ' km') ?></td><td><span class="tm-status-badge <?= $history->status === 'ACTIVE' ? 'green' : 'gray' ?>"><?= esc($history->status) ?></span></td></tr><?php endforeach; ?>
                         </tbody></table></div>
                             <?php endif; ?>
                         </div>
@@ -593,7 +595,7 @@ $navTab = static function (string $id, string $icon, string $label, bool $active
 
                     <?php /* ----- Tire activity log ----------------------------- */ ?>
                     <?php if ($canViewTireActivity): ?><div class="tab-pane fade" id="<?= esc($tabId('activity')) ?>" role="tabpanel">
-                        <div class="trs-sheet"><?= view('App\\Modules\\Tire\\Views\\tire_master\\_activity_log', [
+                        <div class="trs-sheet"><?= view($tireMasterActivityLogView, [
                             'activityHistory' => $activityHistory,
                             'activityTireHashId' => $activityTireHashId,
                             'canCommentActivity' => $canCommentActivity,
@@ -681,149 +683,11 @@ $navTab = static function (string $id, string $icon, string $label, bool $active
             </section><?php endif; ?>
         </aside>
     </div>
-    <div id="modals-container"></div>
+    <div id="modals-container" class="tm-master-modals"></div>
 </main>
 
 <?php $this->section('scripts') ?>
-<script><?= file_get_contents(APPPATH . 'Modules/Tire/Views/assets/tire-assignment-selects.js') ?></script>
-<script>
-(() => {
-    'use strict';
-
-    /* Copy-to-clipboard chips ------------------------------------------ */
-    document.querySelectorAll('.tmd-copy').forEach((button) => {
-        button.addEventListener('click', async () => {
-            const value = button.dataset.copy || '';
-            let copied = false;
-            try {
-                await window.navigator.clipboard.writeText(value);
-                copied = true;
-            } catch (error) {
-                const helper = document.createElement('textarea');
-                helper.value = value;
-                helper.setAttribute('readonly', '');
-                helper.classList.add('visually-hidden');
-                document.body.appendChild(helper);
-                helper.select();
-                copied = document.execCommand('copy');
-                helper.remove();
-            }
-            if (!copied) return;
-            const icon = button.querySelector('i');
-            const original = icon ? icon.className : '';
-            const tooltip = window.bootstrap?.Tooltip?.getInstance?.(button) ?? null;
-            button.classList.add('is-copied');
-            if (icon) icon.className = 'fas fa-check';
-            tooltip?.setContent?.({ '.tooltip-inner': <?= json_encode($labels['copied']) ?> });
-            window.setTimeout(() => {
-                button.classList.remove('is-copied');
-                if (icon && original) icon.className = original;
-                tooltip?.setContent?.({ '.tooltip-inner': button.dataset.bsTitle ?? <?= json_encode($labels['copy']) ?> });
-            }, 1600);
-        });
-    });
-
-    /* Tooltips ----------------------------------------------------------- */
-    if (window.bootstrap?.Tooltip) {
-        document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach((el) => {
-            new window.bootstrap.Tooltip(el, { trigger: 'hover focus', container: 'body', customClass: 'tmf-tooltip' });
-        });
-    }
-
-    /* Deep-linkable detail tabs. */
-    const tablist = document.getElementById('tire-detail-tabs');
-    if (tablist && window.bootstrap?.Tab) {
-        const showFromHash = () => {
-            const hash = window.location.hash.replace('#', '');
-            if (!hash) return;
-            const trigger = tablist.querySelector(`[data-bs-target="#${CSS.escape(hash)}"]`);
-            if (trigger) window.bootstrap.Tab.getOrCreateInstance(trigger).show();
-        };
-        tablist.querySelectorAll('[data-bs-toggle="tab"]').forEach((trigger) => {
-            trigger.addEventListener('shown.bs.tab', () => {
-                const paneId = trigger.dataset.bsTarget.replace('#', '');
-                history.replaceState(null, '', `#${paneId}`);
-                /* Keep the active tab visible when the bar scrolls on small screens. */
-                trigger.scrollIntoView({ block: 'nearest', inline: 'center' });
-            });
-        });
-        window.addEventListener('hashchange', showFromHash);
-        showFromHash();
-    }
-
-    /* Interactive aside rows: any [data-target-tab] opens a tab through the
-       real tablist trigger (Bootstrap's Tab API needs it inside the nav). */
-    const openTargetTab = (targetSel) => {
-        const target = tablist?.querySelector(`[data-bs-target="${targetSel}"]`);
-        if (target && window.bootstrap?.Tab) {
-            window.bootstrap.Tab.getOrCreateInstance(target).show();
-            document.querySelector('.tmd-tabs-surface')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-    };
-    document.querySelectorAll('[data-target-tab]').forEach((el) => {
-        if (el.dataset.tmdLinkBound === '1') return;
-        el.dataset.tmdLinkBound = '1';
-        el.addEventListener('click', () => openTargetTab(el.dataset.targetTab));
-        el.addEventListener('keydown', (event) => {
-            if (event.key === 'Enter' || event.key === ' ') {
-                event.preventDefault();
-                openTargetTab(el.dataset.targetTab);
-            }
-        });
-    });
-
-    document.body.addEventListener('htmx:afterSwap', (event) => {
-        if (event.detail?.target?.id !== 'modals-container') return;
-        const modal = document.querySelector('#modals-container #modal');
-        if (!modal) return;
-        requestAnimationFrame(() => {
-            modal.classList.add('show');
-            modal.setAttribute('aria-hidden', 'false');
-            document.querySelector('#modal-backdrop')?.classList.add('show');
-        });
-    });
-    document.body.addEventListener('htmx:beforeSwap', (event) => {
-        if (event.detail.xhr.status === 422 && event.detail.target?.id === 'modal-response') event.detail.shouldSwap = true;
-    });
-    document.body.addEventListener('htmx:afterRequest', (event) => {
-        const token = event.detail?.xhr?.getResponseHeader('X-CSRF-TOKEN');
-        if (token) document.querySelectorAll('input[name="<?= csrf_token() ?>"]').forEach((input) => { input.value = token; });
-    });
-
-    /* Scroll-reveal for the hero, tab surface and aside cards, plus the aside meter fill.
-       Reduced-motion safe. The tab sheets themselves are not animated. */
-    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!prefersReduced && window.IntersectionObserver) {
-        document.documentElement.classList.add('tmd-fx');
-        const revealables = document.querySelectorAll('.tmd-hero, .tmd-tabs-surface, .tmd-aside .tm-spec-card');
-        const meterObserver = new IntersectionObserver((meterEntries) => {
-            meterEntries.forEach((meterEntry) => {
-                if (!meterEntry.isIntersecting) return;
-                meterObserver.unobserve(meterEntry.target);
-                const fill = meterEntry.target.querySelector('.tmd-meter-fill');
-                if (!fill || fill.dataset.live === '1') return;
-                fill.dataset.live = '1';
-                const width = fill.style.width;
-                fill.style.transition = 'none';
-                fill.style.width = '0%';
-                void fill.offsetWidth;
-                fill.style.transition = '';
-                window.requestAnimationFrame(() => { fill.style.width = width; });
-            });
-        }, { threshold: .4 });
-        const revealObserver = new IntersectionObserver((entries) => {
-            entries.forEach((entry, i) => {
-                if (!entry.isIntersecting) return;
-                revealObserver.unobserve(entry.target);
-                entry.target.style.transitionDelay = `${Math.min(i * 55, 220)}ms`;
-                entry.target.classList.add('is-inview');
-            });
-        }, { threshold: .08 });
-        revealables.forEach((el) => revealObserver.observe(el));
-        document.querySelectorAll('.tmd-meter').forEach((meter) => meterObserver.observe(meter));
-    }
-})();
-function closeTireAssignmentModal(){document.querySelector('#modals-container #modal')?.classList.remove('show');document.querySelector('#modal-backdrop')?.classList.remove('show');setTimeout(()=>{document.getElementById('modals-container').innerHTML='';},150);}
-</script>
+<?php include __DIR__ . '/_show_scripts.php'; ?>
+<?php include __DIR__ . '/_show_scripts_2.php'; ?>
 <?php $this->endSection() ?>
 <?php $this->endSection() ?>

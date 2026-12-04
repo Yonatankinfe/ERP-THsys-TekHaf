@@ -39,14 +39,18 @@ $activityFieldLabelForLog = static fn (?string $field): string => match ($field)
     default => $field === null || $field === '' ? '—' : ucwords(str_replace('_', ' ', $field)),
 };
 
-$activityCategoryForLog = static fn (string $action): string => match (strtoupper($action)) {
-    'STATUS_CHANGED', 'TIRE_DEACTIVATED' => 'status',
-    'CONDITION_CHANGED' => 'condition',
-    'STORE_LOCATION_CHANGED' => 'location',
-    'TIRE_ASSIGNED', 'TIRE_REMOVED', 'ASSIGNMENT_UPDATED', 'TIRE_ASSIGNED_TO_VEHICLE', 'TIRE_REMOVED_FROM_VEHICLE', 'TIRE_VEHICLE_CHANGED' => 'vehicle',
-    'COMMENT_ADDED', 'COMMENT_UPDATED', 'COMMENT_REMOVED' => 'comment',
-    default => 'update',
+$activityValueForLog = static function ($value, ?string $field): string {
+    $value = (string) $value;
+    $field = strtolower(trim((string) $field));
+
+    return in_array($field, ['status', 'lifecycle_status', 'condition_status', 'source_type'], true)
+        ? ucfirst(strtolower(str_replace('_', ' ', $value)))
+        : $value;
 };
+
+$activityCategoryByAction = \App\Modules\Tire\Constants\TireMasterValues::ACTIVITY_CATEGORY_BY_ACTION;
+$defaultActivityCategory = \App\Modules\Tire\Constants\TireMasterValues::DEFAULT_ACTIVITY_CATEGORY;
+$activityCategoryForLog = static fn (string $action): string => $activityCategoryByAction[strtoupper($action)] ?? $defaultActivityCategory;
 
 $activityToneForLog = static fn (string $action): string => match (strtoupper($action)) {
     'TIRE_CREATED' => 'success',
@@ -168,11 +172,14 @@ $hasEntries = $activityCount > 0;
                         $action = (string) $activity->action_type;
                         $dayKey = date('Y-m-d', strtotime((string) $activity->changed_at));
                         $fieldLabel = $activityFieldLabelForLog($activity->field_changed ?? null);
+                        $fieldChanged = (string) ($activity->field_changed ?? '');
+                        $oldValue = $activity->old_value === null ? '' : $activityValueForLog($activity->old_value, $fieldChanged);
+                        $newValue = $activity->new_value === null ? '' : $activityValueForLog($activity->new_value, $fieldChanged);
                         $changedBy = ($activity->changed_by_name ?? '') !== ''
                             ? (string) $activity->changed_by_name
                             : (($activity->changed_by ?? null) !== null ? 'User #' . (int) $activity->changed_by : lang('Tire.systemLabel'));
-                        $showOld = $activity->old_value !== null && $activity->old_value !== '';
-                        $showNew = $activity->new_value !== null && $activity->new_value !== '';
+                        $showOld = $oldValue !== '';
+                        $showNew = $newValue !== '';
                         ?>
                         <?php if ($dayKey !== $currentDay): $currentDay = $dayKey; ?>
                             <div class="tma-day" data-activity-day>
@@ -187,16 +194,16 @@ $hasEntries = $activityCount > 0;
                             <div class="tma-content">
                                 <div class="tma-row">
                                     <strong class="tma-actor"><?= esc($changedBy) ?></strong>
-                                    <span class="tma-action"><?= esc(ucwords(str_replace('_', ' ', $action))) ?></span>
+                                    <span class="tma-action"><?= esc(ucfirst(strtolower(str_replace('_', ' ', $action)))) ?></span>
                                     <?php if ($fieldLabel !== '—'): ?><span class="tma-field"><i class="fas fa-pen-to-square" aria-hidden="true"></i><?= esc($fieldLabel) ?></span><?php endif; ?>
                                     <time class="tma-time" datetime="<?= esc(date(DATE_ATOM, strtotime((string) $activity->changed_at))) ?>" title="<?= esc($activity->changed_at) ?>"><?= esc($relTimeForLog((string) $activity->changed_at)) ?></time>
                                 </div>
                                 <?php if ($showOld || $showNew): ?>
                                     <div class="tma-detail">
                                         <div class="tma-entry-change">
-                                            <?php if ($showOld): ?><span class="tma-val tma-val--old"><?= esc($activity->old_value) ?></span><?php endif; ?>
+                                            <?php if ($showOld): ?><span class="tma-val tma-val--old"><?= esc($oldValue) ?></span><?php endif; ?>
                                             <?php if ($showOld && $showNew): ?><i class="fas fa-arrow-right-long" aria-hidden="true"></i><?php endif; ?>
-                                            <?php if ($showNew): ?><span class="tma-val tma-val--new"><?= esc($activity->new_value) ?></span><?php endif; ?>
+                                            <?php if ($showNew): ?><span class="tma-val tma-val--new"><?= esc($newValue) ?></span><?php endif; ?>
                                         </div>
                                     </div>
                                 <?php endif; ?>
@@ -227,77 +234,4 @@ $hasEntries = $activityCount > 0;
         <?php endif; ?>
     </section>
 </div>
-<script>
-(() => {
-    'use strict';
-
-    const root = document.getElementById('tire-activity-feed');
-    if (!root || root.dataset.tmaBound === '1') return;
-    root.dataset.tmaBound = '1';
-
-    if (!document.body.dataset.tmaResponseBound) {
-        document.body.dataset.tmaResponseBound = '1';
-        document.body.addEventListener('htmx:beforeSwap', (event) => {
-            if (event.detail.xhr.status === 422 && event.detail.target?.id === 'tire-activity-feed') {
-                event.detail.shouldSwap = true;
-            }
-        });
-    }
-
-    const chips = Array.from(root.querySelectorAll('.tma-chip'));
-    const entries = Array.from(root.querySelectorAll('[data-activity-entry]'));
-    const days = Array.from(root.querySelectorAll('[data-activity-day]'));
-    const moreButton = root.querySelector('[data-activity-more]');
-    const moreLabel = moreButton?.querySelector('[data-activity-more-label]');
-    const moreIcon = moreButton?.querySelector('i');
-    const labelShowAll = <?= json_encode($t('activityShowAll', 'Show all')) ?>;
-    const labelShowLess = <?= json_encode($t('activityShowLess', 'Show less')) ?>;
-    const entryCount = <?= json_encode($activityCount) ?>;
-
-    const currentFilter = () => root.dataset.filter || 'all';
-    const isExpanded = () => root.dataset.expanded === '1';
-
-    const apply = () => {
-        const filter = currentFilter();
-        const expanded = isExpanded();
-        entries.forEach((entry) => {
-            const matches = filter === 'all' || entry.dataset.category === filter;
-            const overflow = entry.classList.contains('tma-entry--extra');
-            entry.hidden = !(matches && (expanded || filter !== 'all' || !overflow));
-        });
-        days.forEach((day) => {
-            let sibling = day.nextElementSibling;
-            let visible = false;
-            while (sibling && !sibling.hasAttribute('data-activity-day')) {
-                if (!sibling.hidden) visible = true;
-                sibling = sibling.nextElementSibling;
-            }
-            day.hidden = !visible;
-        });
-        if (moreButton) {
-            moreButton.hidden = filter !== 'all';
-            if (moreLabel) moreLabel.textContent = expanded ? `${labelShowLess}` : `${labelShowAll} ${entryCount}`;
-            moreIcon?.classList.toggle('is-open', expanded);
-        }
-    };
-
-    chips.forEach((chip) => {
-        chip.addEventListener('click', () => {
-            root.classList.add('tma-armed');
-            root.dataset.filter = chip.classList.contains('is-active') ? 'all' : chip.dataset.category;
-            chips.forEach((item) => {
-                item.classList.toggle('is-active', item.dataset.category === root.dataset.filter);
-            });
-            apply();
-        });
-    });
-
-    moreButton?.addEventListener('click', () => {
-        root.classList.add('tma-armed');
-        root.dataset.expanded = isExpanded() ? '0' : '1';
-        apply();
-    });
-
-    apply();
-})();
-</script>
+<?php include __DIR__ . '/_activity_log_scripts.php'; ?>

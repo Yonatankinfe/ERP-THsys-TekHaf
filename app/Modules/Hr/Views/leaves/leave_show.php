@@ -337,16 +337,53 @@ $leaveCalendarStartMonth = date('Y-m-01', $currentLeaveStartTimestamp === false 
                         <div class="text-muted" style="font-size:.72rem;"><?= lang('Hr.employee') ?><?= ! empty($employeeCode) ? ' · ' . esc($employeeCode) : '' ?></div>
                     </div>
                 </div>
-                <hr class="text-opacity-10 my-2">
-                <div class="d-flex align-items-center gap-3 py-2">
-                    <span class="lv-avatar lv-avatar-sm lv-avatar-approver rounded-circle d-flex align-items-center justify-content-center flex-shrink-0">
-                        <i data-lucide="shield-check" style="width:16px;height:16px;"></i>
-                    </span>
-                    <div class="min-w-0">
-                        <div class="fw-semibold text-dark small text-truncate"><?= esc($approver ?: '—') ?></div>
-                        <div class="text-muted" style="font-size:.72rem;"><?= lang('Hr.approver') ?></div>
+                <?php if (! empty($departmentHeadName)): ?>
+                    <hr class="text-opacity-10 my-2">
+                    <div class="d-flex align-items-center gap-3 py-2">
+                        <span class="lv-avatar lv-avatar-sm lv-avatar-approver rounded-circle d-flex align-items-center justify-content-center flex-shrink-0">
+                            <i data-lucide="building-2" style="width:16px;height:16px;"></i>
+                        </span>
+                        <div class="min-w-0">
+                            <div class="fw-semibold text-dark small text-truncate"><?= esc($departmentHeadName) ?></div>
+                            <div class="text-muted" style="font-size:.72rem;"><?= lang('Hr.departmentHead') ?></div>
+                        </div>
                     </div>
-                </div>
+                <?php endif; ?>
+                <?php if (! empty($supervisorName)): ?>
+                    <hr class="text-opacity-10 my-2">
+                    <div class="d-flex align-items-center gap-3 py-2">
+                        <span class="lv-avatar lv-avatar-sm lv-avatar-approver rounded-circle d-flex align-items-center justify-content-center flex-shrink-0">
+                            <i data-lucide="user-check" style="width:16px;height:16px;"></i>
+                        </span>
+                        <div class="min-w-0">
+                            <div class="fw-semibold text-dark small text-truncate"><?= esc($supervisorName) ?></div>
+                            <div class="text-muted" style="font-size:.72rem;"><?= lang('Hr.Supervisor') ?></div>
+                        </div>
+                    </div>
+                <?php endif; ?>
+                <?php if (! empty($approver) && $approver !== ($departmentHeadName ?? '') && $approver !== ($supervisorName ?? '')): ?>
+                    <hr class="text-opacity-10 my-2">
+                    <div class="d-flex align-items-center gap-3 py-2">
+                        <span class="lv-avatar lv-avatar-sm lv-avatar-approver rounded-circle d-flex align-items-center justify-content-center flex-shrink-0">
+                            <i data-lucide="shield-check" style="width:16px;height:16px;"></i>
+                        </span>
+                        <div class="min-w-0">
+                            <div class="fw-semibold text-dark small text-truncate"><?= esc($approver) ?></div>
+                            <div class="text-muted" style="font-size:.72rem;"><?= lang('Hr.approver') ?></div>
+                        </div>
+                    </div>
+                <?php elseif (empty($departmentHeadName) && empty($supervisorName)): ?>
+                    <hr class="text-opacity-10 my-2">
+                    <div class="d-flex align-items-center gap-3 py-2">
+                        <span class="lv-avatar lv-avatar-sm lv-avatar-approver rounded-circle d-flex align-items-center justify-content-center flex-shrink-0">
+                            <i data-lucide="shield-check" style="width:16px;height:16px;"></i>
+                        </span>
+                        <div class="min-w-0">
+                            <div class="fw-semibold text-dark small text-truncate"><?= esc($approver ?: '—') ?></div>
+                            <div class="text-muted" style="font-size:.72rem;"><?= lang('Hr.approver') ?></div>
+                        </div>
+                    </div>
+                <?php endif; ?>
             </div>
         </div>
 

@@ -14,6 +14,7 @@ $card = $card ?? null;
    $right = array_values(array_filter($axlePositions, static fn ($p): bool => ($p->side ?? '') === 'right'));
    $axleType = ucfirst((string) ($axlePositions[0]->axle_type ?? ''));
    $axleFilled = count(array_filter($axlePositions, static fn ($p): bool => (bool) $p->is_occupied));
+   if ($axleFilled === 0) { continue; }
    ?>
    <section class="ta-axle-group" aria-label="<?= esc(lang('Tire.axleLabel') . ' ' . $axleNumber) ?>">
     <header class="ta-axle-head"><span class="ta-axle-no"><?= $axleNumber > 0 ? esc(lang('Tire.axleLabel') . ' ' . $axleNumber) : esc(lang('Tire.otherPositions')) ?></span><small><?= esc($axleType) ?></small><span class="ta-axle-fill"><?= $axleFilled ?> / <?= count($axlePositions) ?></span></header>

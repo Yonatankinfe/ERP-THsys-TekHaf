@@ -85,6 +85,7 @@ class LeaveService
         try {
             if (! $this->leavesModel->update((int) $leave->id, [
                 'status' => LeaveConstants::STATUS_APPROVED,
+                'approver_id' => $userId,
                 'approved_at' => $now,
                 'updated_at' => $now,
             ])) {
@@ -143,6 +144,8 @@ class LeaveService
 
         $updated = $this->leavesModel->update((int) $leave->id, [
             'status' => LeaveConstants::STATUS_REJECTED,
+            'approver_id' => $userId,
+            'rejected_at' => date('Y-m-d H:i:s'),
             'updated_at' => date('Y-m-d'),
         ]);
 

@@ -62,6 +62,36 @@ class TireSpecificationsModel extends Model
         return $hashId;
     }
 
+    /** @return list<object> */
+    public function getTireInventoryItemOptions(array $categoryNames, array $categoryTypes): array
+    {
+        return $this->db->table('items')
+            ->select('items.id, items.code, items.title, items.is_in_active')
+            ->join('item_categories ic', 'ic.id = items.category_id', 'left')
+            ->where('items.deleted_at', null)
+            ->groupStart()
+                ->whereIn('ic.name', $categoryNames)
+                ->orWhereIn('items.category_type', $categoryTypes)
+            ->groupEnd()
+            ->orderBy('items.title', 'ASC')
+            ->get()->getResult();
+    }
+
+    public function findActiveTireInventoryItem(int $itemId, array $categoryNames, array $categoryTypes): ?object
+    {
+        return $this->db->table('items')
+            ->select('items.id')
+            ->join('item_categories ic', 'ic.id = items.category_id', 'left')
+            ->where('items.id', $itemId)
+            ->where('items.is_in_active', 1)
+            ->where('items.deleted_at', null)
+            ->groupStart()
+                ->whereIn('ic.name', $categoryNames)
+                ->orWhereIn('items.category_type', $categoryTypes)
+            ->groupEnd()
+            ->get()->getRow();
+    }
+
     /** @return list<TireSpecification> */
     public function getAllOrdered(): array
     {

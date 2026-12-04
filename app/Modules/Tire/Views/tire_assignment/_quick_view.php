@@ -16,24 +16,8 @@ $conditionTone = match ($condition) {
     'SCRAP' => 'is-danger',
     default => 'is-neutral',
 };
-$lifecycleLabels = [
-    'DRAFT' => lang('Tire.statusDraft'),
-    'AVAILABLE' => lang('Tire.statusAvailable'),
-    'IN_USE' => lang('Tire.statusInUse'),
-    'IN_STOCK' => lang('Tire.statusInStock'),
-    'ISSUED' => lang('Tire.statusIssued'),
-    'INSTALLED' => lang('Tire.statusInstalled'),
-    'UNDER_REPAIR' => lang('Tire.statusUnderRepair'),
-    'USABLE_STORE' => lang('Tire.statusUsableStore'),
-    'SCRAP' => lang('Tire.statusScrap'),
-    'LOST' => lang('Tire.statusLost'),
-];
-$conditionLabels = [
-    'NEW' => lang('Tire.conditionNew'),
-    'USED_USABLE' => lang('Tire.conditionUsed'),
-    'REPAIRABLE' => lang('Tire.conditionRepairable'),
-    'SCRAP' => lang('Tire.conditionScrap'),
-];
+$lifecycleLabels = array_map(static fn (string $key): string => lang('Tire.' . $key), \App\Modules\Tire\Constants\TireMasterValues::LIFECYCLE_STATUS_LABEL_KEYS);
+$conditionLabels = array_map(static fn (string $key): string => lang('Tire.' . $key), \App\Modules\Tire\Constants\TireMasterValues::CONDITION_LABEL_KEYS);
 $specification = trim(implode(' · ', array_filter([
     $assignment->brand_name ?? null,
     $assignment->tire_size ?? null,
@@ -41,6 +25,10 @@ $specification = trim(implode(' · ', array_filter([
     $assignment->pattern ?? null,
 ])));
 $value = static fn ($item): string => $item === null || $item === '' ? '—' : (string) $item;
+$driverCode = (string) ($assignment->responsible_employee_code ?? '');
+$driverName = (string) ($assignment->responsible_employee_name ?? '');
+$driverLabel = $assignment->employee_id === null ? 'Not recorded' : (($driverCode === '' || $driverCode === 'Not recorded') ? ($driverName !== '' ? $driverName : 'Not recorded') : ($driverName === '' || $driverName === 'Not recorded' ? $driverCode : $driverCode . ' — ' . $driverName));
+$hasQuickViewActions = $canViewTire || ($canViewVehicleCard && $assignment->vehicle_id !== null && ! empty($assignment->vehicle_hash_id));
 ?>
 <div class="modal-backdrop fade show" id="modal-backdrop" aria-hidden="true" onclick="closeTireAssignmentModal()"></div>
 <div class="modal fade show d-block" id="modal" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="assignmentQuickViewTitle">
@@ -73,14 +61,34 @@ $value = static fn ($item): string => $item === null || $item === '' ? '—' : (
                     <div><small><?= esc(lang('Tire.assignmentReason')) ?></small><strong><?= esc($value($assignment->assignment_reason ?? null)) ?></strong></div>
                     <div><small><?= esc(lang('Tire.assignedBy')) ?></small><strong><?= esc($value($assignment->assigned_by_name ?? null)) ?></strong></div>
                     <div><small><?= esc(lang('Tire.removedBy')) ?></small><strong><?= esc($value($assignment->removed_by_name ?? null)) ?></strong></div>
+                    <div><small>Responsible employee</small><strong><?= esc($driverLabel) ?></strong></div>
+                    <div><small>Driver source</small><strong><?= esc($assignment->employee_source ?: 'Not recorded') ?><?= ! empty($assignment->employee_override_reason) ? ' · ' . esc($assignment->employee_override_reason) : '' ?></strong></div>
                     <?php if (! empty($assignment->removal_reason)): ?><div class="ta-detail-wide"><small><?= esc(lang('Tire.removalReason')) ?></small><strong><?= nl2br(esc($assignment->removal_reason)) ?></strong></div><?php endif; ?>
                 </div>
             </div>
-            <footer class="modal-footer d-flex flex-wrap justify-content-end gap-2">
-                <button type="button" class="btn btn-light rounded-pill" onclick="closeTireAssignmentModal()"><?= esc(lang('Tire.close')) ?></button>
-                <?php if ($canViewTire): ?><a class="btn btn-outline-primary rounded-pill" href="<?= url_to('tire-master-show', $assignment->tire_hash_id) ?>"><?= esc(lang('Tire.viewTire')) ?></a><?php endif; ?>
-                <?php if ($canViewVehicleCard && $assignment->vehicle_id !== null && ! empty($assignment->vehicle_hash_id)): ?><a class="btn btn-outline-primary rounded-pill" href="<?= url_to('tire-vehicle-card-show', $assignment->vehicle_hash_id) ?>"><?= esc(lang('Tire.vehicleTireCard')) ?></a><?php endif; ?>
-                <?php if ($canViewAssignment): ?><a class="btn btn-primary rounded-pill" href="<?= url_to('tire-assignment-show', $assignment->hash_id) ?>"><?= esc(lang('Tire.view')) ?></a><?php endif; ?>
+            <footer class="modal-footer erp-modal__foot">
+                <?php if ($canViewAssignment): ?><a class="erp-modal__btn erp-modal__btn--ghost" href="<?= url_to('tire-assignment-show', $assignment->hash_id) ?>"><i class="fas fa-external-link-alt" aria-hidden="true"></i><?= esc(lang('Tire.show')) ?></a><?php endif; ?>
+                <?php if ($hasQuickViewActions): ?>
+                    <div class="dropup ta-quick-view-dropdown">
+                        <button type="button" class="erp-modal__btn erp-modal__btn--primary dropdown-toggle" data-bs-toggle="dropdown" data-bs-strategy="fixed" data-bs-boundary="viewport" aria-expanded="false">
+                            <i class="fas fa-sliders-h" aria-hidden="true"></i>Action
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                            <?php if ($canViewTire): ?>
+                                <li><a class="dropdown-item d-flex align-items-center gap-2" href="<?= url_to('tire-master-show', $assignment->tire_hash_id) ?>"><i class="fas fa-eye" aria-hidden="true"></i><?= esc(lang('Tire.viewTire')) ?></a></li>
+                            <?php endif; ?>
+                            <?php if ($canViewVehicleCard && $assignment->vehicle_id !== null && ! empty($assignment->vehicle_hash_id)): ?>
+                                <?php if ($canViewTire): ?><li><hr class="dropdown-divider mx-2 my-1"></li><?php endif; ?>
+                                <li><a class="dropdown-item d-flex align-items-center gap-2" href="<?= url_to('tire-vehicle-card-show', $assignment->vehicle_hash_id) ?>"><i class="fas fa-truck" aria-hidden="true"></i><?= esc(lang('Tire.vehicleTireCard')) ?></a></li>
+                            <?php endif; ?>
+                        </ul>
+                    </div>
+                <?php else: ?>
+                    <button type="button" class="erp-modal__btn erp-modal__btn--ghost opacity-50" disabled title="No actions available for this record">
+                        <i class="fas fa-sliders-h" aria-hidden="true"></i>Action
+                    </button>
+                <?php endif; ?>
+                <button type="button" class="erp-modal__btn erp-modal__btn--ghost" onclick="closeTireAssignmentModal()"><?= esc(lang('Tire.cancel')) ?></button>
             </footer>
         </div>
     </div>

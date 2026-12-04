@@ -13,24 +13,8 @@ $conditionTone = match ((string) ($tire->condition_status ?? '')) {
     'SCRAP' => 'red',
     default => 'gray',
 };
-$statusLabels = [
-    'DRAFT' => lang('Tire.statusDraft'),
-    'AVAILABLE' => lang('Tire.statusAvailable'),
-    'IN_USE' => lang('Tire.statusInUse'),
-    'IN_STOCK' => lang('Tire.statusInStock'),
-    'ISSUED' => lang('Tire.statusIssued'),
-    'INSTALLED' => lang('Tire.statusInstalled'),
-    'UNDER_REPAIR' => lang('Tire.statusUnderRepair'),
-    'USABLE_STORE' => lang('Tire.statusUsableStore'),
-    'SCRAP' => lang('Tire.statusScrap'),
-    'LOST' => lang('Tire.statusLost'),
-];
-$conditionLabels = [
-    'NEW' => lang('Tire.conditionNew'),
-    'USED_USABLE' => lang('Tire.conditionUsed'),
-    'REPAIRABLE' => lang('Tire.conditionRepairable'),
-    'SCRAP' => lang('Tire.conditionScrap'),
-];
+$statusLabels = array_map(static fn (string $key): string => lang('Tire.' . $key), \App\Modules\Tire\Constants\TireMasterValues::LIFECYCLE_STATUS_LABEL_KEYS);
+$conditionLabels = array_map(static fn (string $key): string => lang('Tire.' . $key), \App\Modules\Tire\Constants\TireMasterValues::CONDITION_LABEL_KEYS);
 $specification = trim(implode(' · ', array_filter([
     $tire->tire_size ?? null,
     isset($tire->ply_rating) && $tire->ply_rating !== '' ? $tire->ply_rating . ' PR' : null,
@@ -78,18 +62,18 @@ $totalLife = $tire->total_life_km ?? null;
                     <div><small><?= esc(lang('Tire.recordStatus')) ?></small><strong><?= esc(! empty($tire->is_active) ? lang('Tire.active') : lang('Tire.inactive')) ?></strong></div>
                 </div>
             </div>
-            <footer class="modal-footer d-flex justify-content-end gap-2">
-                <button type="button" class="btn btn-light rounded-pill" onclick="closeTireAssignmentModal()">
-                    <?= esc(lang('Tire.close')) ?>
-                </button>
-                <a class="btn btn-outline-primary rounded-pill" href="<?= url_to('tire-master-show', $tire->hash_id) ?>">
+            <footer class="modal-footer erp-modal__foot">
+                <a class="erp-modal__btn erp-modal__btn--ghost" href="<?= url_to('tire-master-show', $tire->hash_id) ?>">
                     <?= esc(lang('Tire.show')) ?>
                 </a>
                 <?php if ($canEdit): ?>
-                    <a class="btn btn-primary rounded-pill" href="<?= url_to('tire-master-edit', $tire->hash_id) ?>">
+                    <a class="erp-modal__btn erp-modal__btn--primary" href="<?= url_to('tire-master-edit', $tire->hash_id) ?>">
                         <?= esc(lang('Tire.edit')) ?>
                     </a>
                 <?php endif; ?>
+                <button type="button" class="erp-modal__btn erp-modal__btn--ghost" onclick="closeTireAssignmentModal()">
+                    <?= esc(lang('Tire.cancel')) ?>
+                </button>
             </footer>
         </div>
     </div>

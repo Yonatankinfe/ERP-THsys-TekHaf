@@ -10,6 +10,8 @@
             ['#assign-tire', 'searchTires'],
             ['#assign-vehicle', 'searchVehicles'],
             ['#assign-position', 'searchPositions'],
+            ['#assign-employee', 'searchEmployees'],
+            ['#change-driver-employee', 'searchEmployees'],
         ];
 
         selects.forEach(function ([selector]) {
@@ -17,12 +19,34 @@
             if (!select || select.tomselect) return;
 
             try {
+                const employeeSelect = selector === '#assign-employee' || selector === '#change-driver-employee';
                 new TomSelect(select, {
                     create: false,
                     maxItems: 1,
                     allowEmptyOption: true,
                     placeholder: select.dataset.tomSelectPlaceholder || '',
                     dropdownClass: 'ts-dropdown ta-select-dropdown',
+                    valueField: 'value',
+                    labelField: 'text',
+                    searchField: ['text'],
+                    ...(employeeSelect ? {load: function (query, callback) {
+                        const showAll = selector === '#change-driver-employee'
+                            ? select.dataset.searchDepartment === 'all'
+                            : document.getElementById('assign-show-all-employees')?.checked === true;
+                        const url = new URL(select.dataset.searchUrl, window.location.origin);
+                        url.searchParams.set('q', query || '');
+                        url.searchParams.set('department', showAll ? 'all' : 'transport');
+                        if (selector === '#change-driver-employee' && select.dataset.vehicleId) {
+                            url.searchParams.set('vehicle_id', select.dataset.vehicleId);
+                        }
+                        fetch(url.toString(), {headers: {'Accept': 'application/json'}})
+                            .then((response) => response.ok ? response.json() : {employees: []})
+                            .then((data) => callback((data.employees || []).map((employee) => ({
+                                value: String(employee.id),
+                                text: employee.label || `${employee.employee_code || ''} — ${employee.employee_name || employee.username || 'Not recorded'}`,
+                            }))))
+                            .catch(() => callback());
+                    }} : {}),
                 });
             } catch (error) {
                 // Keep the original native select available if initialization fails.

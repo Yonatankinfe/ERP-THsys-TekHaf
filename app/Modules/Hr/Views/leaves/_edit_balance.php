@@ -64,16 +64,16 @@
                             <div id="yearly-breakdown-container">
                                 <?php if (!empty($yearlyBreakdown)): ?>
                                     <?php foreach ($yearlyBreakdown as $index => $entry): ?>
-                                    <div class="row g-2 mb-2 align-items-center yearly-row" id="row-existing-<?= $index ?>">
-                                        <div class="col-md-5">
+                                    <div class="row g-2 mb-2 align-items-center yearly-row flex-nowrap" id="row-existing-<?= $index ?>">
+                                        <div class="col-5">
                                             <input type="number" name="breakdown_year[]" value="<?= esc($entry->year) ?>" 
                                                    class="form-control form-control-sm" placeholder="YYYY" min="2000" max="2100" required>
                                         </div>
-                                        <div class="col-md-5">
+                                        <div class="col-5">
                                             <input type="number" name="breakdown_amount[]" value="<?= esc($entry->balance) ?>" 
                                                    class="form-control form-control-sm yearly-amount-input" step="0.5" min="0" oninput="handleYearlyInputChange()" required>
                                         </div>
-                                        <div class="col-md-2 text-end">
+                                        <div class="col-2 text-end">
                                             <button type="button" class="btn btn-outline-danger btn-sm rounded-circle remove-breakdown-row" onclick="removeYearRow('row-existing-<?= $index ?>')" title="Remove">
                                                 <i class="bi bi-trash3-fill"></i>
                                             </button>
@@ -108,14 +108,14 @@ function addYearRow() {
     const rowId = 'row-' + Date.now();
     
     const rowHtml = `
-        <div class="row g-2 mb-2 align-items-center yearly-row" id="${rowId}" style="opacity: 0; transition: opacity 0.2s ease-in;">
-            <div class="col-md-5">
+        <div class="row g-2 mb-2 align-items-center yearly-row flex-nowrap" id="${rowId}" style="opacity: 0; transition: opacity 0.2s ease-in;">
+            <div class="col-5">
                 <input type="number" class="form-control form-control-sm" name="breakdown_year[]" placeholder="Year (e.g. ${currentYear})" min="2000" max="2100" required>
             </div>
-            <div class="col-md-5">
+            <div class="col-5">
                 <input type="number" class="form-control form-control-sm yearly-amount-input" name="breakdown_amount[]" placeholder="0.00" step="0.5" min="0" oninput="handleYearlyInputChange()" required>
             </div>
-            <div class="col-md-2 text-end">
+            <div class="col-2 text-end">
                 <button type="button" class="btn btn-outline-danger btn-sm rounded-circle" onclick="removeYearRow('${rowId}')" title="Remove">
                     <i class="bi bi-trash3-fill"></i>
                 </button>

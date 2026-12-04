@@ -275,6 +275,47 @@ class LeavesController extends AdminController
         return $this->adminLink;
     }
 
+    /** @var array<int>|null Memoized department IDs headed by current viewer */
+    private ?array $viewerHeadedDeptIds = null;
+
+    /**
+     * Get IDs of departments headed by the current viewer (as employee or user ID).
+     *
+     * @return array<int>
+     */
+    private function getViewerHeadedDepartmentIds(int $employeeId, int $userId): array
+    {
+        if ($this->viewerHeadedDeptIds !== null) {
+            return $this->viewerHeadedDeptIds;
+        }
+
+        $ids = [];
+        if ($employeeId > 0 || $userId > 0) {
+            $builder = $this->departmentsModel
+                ->select('id')
+                ->where('deleted_at', null)
+                ->groupStart();
+
+            if ($employeeId > 0) {
+                $builder->where('employee_id', $employeeId);
+            }
+            if ($userId > 0) {
+                if ($employeeId > 0) {
+                    $builder->orWhere('employee_id', $userId);
+                } else {
+                    $builder->where('employee_id', $userId);
+                }
+            }
+
+            $builder->groupEnd();
+            $rows = $builder->findAll();
+            $ids = array_map('intval', array_column($rows, 'id'));
+        }
+
+        $this->viewerHeadedDeptIds = $ids;
+        return $this->viewerHeadedDeptIds;
+    }
+
     /**
      * Resolve actions available to the current viewer for a leave request.
      * Keep the list, quick view and full page on the same permission rules.
@@ -289,7 +330,8 @@ class LeavesController extends AdminController
         $currentEmployeeId = (int) ($viewerEmployee->id ?? 0);
         $status = strtolower((string) ($leave->status ?? LeaveConstants::STATUS_DRAFT));
 
-        $isOwn = (int) ($leave->employee_id ?? 0) === $currentEmployeeId;
+        $leaveEmployeeId = (int) ($leave->employee_id ?? 0);
+        $isOwn = $leaveEmployeeId > 0 && $leaveEmployeeId === $currentEmployeeId;
         $isDesignatedApprover = $currentUserId > 0
             && (int) ($leave->approver_id ?? 0) === $currentUserId;
 
@@ -301,24 +343,59 @@ class LeavesController extends AdminController
         $hasAllAccess = $viewerUser && $viewerUser->can(LeaveConstants::PERMISSION_ALL_ACCESS);
         $fullControlGroup = $isSuperAdmin || $isAdmin || $isCeo || $isHrManager || $isGeneralManager;
 
-        $ownDepartment = $currentEmployeeId > 0
-            ? $this->departmentsModel->getEmployeeDepartment($currentEmployeeId)
+        // Resolve leave employee's department_id and supervisor_id
+        $empDepartmentId = isset($leave->department_id) && $leave->department_id !== '' && $leave->department_id !== null
+            ? (int) $leave->department_id
             : null;
-        $isDepartmentHead = ! empty($ownDepartment);
+        $empSupervisorId = isset($leave->supervisor_id) && $leave->supervisor_id !== '' && $leave->supervisor_id !== null
+            ? (int) $leave->supervisor_id
+            : null;
 
-        $isLevelA = ! $isOwn && ($fullControlGroup || $isDepartmentHead);
-        $isLevelB = ! $isOwn && $hasAllAccess && $isDesignatedApprover;
-        $isLevelC = ! $isOwn && ! $fullControlGroup && ! $isDepartmentHead
-            && ! $hasAllAccess && $isDesignatedApprover;
+        if (($empDepartmentId === null || $empSupervisorId === null) && $leaveEmployeeId > 0 && ! $isOwn) {
+            $leaveEmp = $this->employeesModel->find($leaveEmployeeId);
+            if ($leaveEmp) {
+                if ($empDepartmentId === null) {
+                    $empDepartmentId = ! empty($leaveEmp->department_id) ? (int) $leaveEmp->department_id : 0;
+                }
+                if ($empSupervisorId === null) {
+                    $empSupervisorId = ! empty($leaveEmp->supervisor_id) ? (int) $leaveEmp->supervisor_id : 0;
+                }
+            }
+        }
+
+        // Is current viewer the employee's supervisor?
+        $isEmployeeSupervisor = false;
+        if (! $isOwn && $empSupervisorId !== null && $empSupervisorId > 0) {
+            $isEmployeeSupervisor = ($currentUserId > 0 && $empSupervisorId === $currentUserId)
+                || ($currentEmployeeId > 0 && $empSupervisorId === $currentEmployeeId);
+        }
+
+        // Is current viewer the employee's department head?
+        $isEmployeeDepartmentHead = false;
+        if (! $isOwn && $empDepartmentId !== null && $empDepartmentId > 0) {
+            $headedDepts = $this->getViewerHeadedDepartmentIds($currentEmployeeId, $currentUserId);
+            $isEmployeeDepartmentHead = in_array($empDepartmentId, $headedDepts, true);
+        }
+
+        $canActorApproveReject = ! $isOwn && (
+            $fullControlGroup
+            || $hasAllAccess
+            || $isEmployeeDepartmentHead
+            || $isEmployeeSupervisor
+            || $isDesignatedApprover
+        );
 
         return [
             'status' => $status,
             'isOwn' => $isOwn,
             'isApprover' => $isDesignatedApprover,
-            'canApproveReject' => $status === LeaveConstants::STATUS_PENDING && ($isLevelA || $isLevelB || $isLevelC),
-            'canBackToDraft' => $status === LeaveConstants::STATUS_PENDING && ($isLevelA || $isLevelB),
-            'canRequest' => $isOwn && $status === LeaveConstants::STATUS_DRAFT,
-            'canEdit' => $isOwn && $status === LeaveConstants::STATUS_DRAFT,
+            'isDepartmentHead' => $isEmployeeDepartmentHead,
+            'isSupervisor' => $isEmployeeSupervisor,
+            'canApproveReject' => $status === LeaveConstants::STATUS_PENDING && $canActorApproveReject,
+            'canBackToDraft' => ($status === LeaveConstants::STATUS_PENDING && $canActorApproveReject)
+                || (in_array($status, [LeaveConstants::STATUS_APPROVED, LeaveConstants::STATUS_REJECTED], true) && $isSuperAdmin),
+            'canRequest' => ($isOwn || $fullControlGroup) && $status === LeaveConstants::STATUS_DRAFT,
+            'canEdit' => ($isOwn || $fullControlGroup) && $status === LeaveConstants::STATUS_DRAFT,
         ];
     }
 
@@ -413,10 +490,14 @@ class LeavesController extends AdminController
                 $leaveTypeNames[$ltId] = (string) $lt->name;
             }
         }
-        if (
-            $user->inGroup(LeaveConstants::GROUP_GENERAL_MANAGER)
-            || $user->can(LeaveConstants::PERMISSION_ALL_ACCESS)
-        ) {
+        $isFullControl = $user->inGroup(LeaveConstants::GROUP_SUPERADMIN)
+            || $user->inGroup(LeaveConstants::GROUP_ADMIN)
+            || $user->inGroup(LeaveConstants::GROUP_CEO)
+            || $user->inGroup(LeaveConstants::GROUP_HR_MANAGER)
+            || $user->inGroup(LeaveConstants::GROUP_GENERAL_MANAGER);
+        $hasAllAccess = $user->can(LeaveConstants::PERMISSION_ALL_ACCESS);
+
+        if ($isFullControl || $hasAllAccess) {
             $requestName = $this->leavesModel->getAllLeavesForPrivilegedUser($employee->id);
         } else {
             $requestName = $this->leavesModel->getPendingRequestsWithDetails($user->id, $employee->id);
@@ -469,27 +550,14 @@ class LeavesController extends AdminController
             }
         }
 
-        $isFullControl = $user->inGroup(LeaveConstants::GROUP_SUPERADMIN)
-            || $user->inGroup(LeaveConstants::GROUP_ADMIN)
-            || $user->inGroup(LeaveConstants::GROUP_CEO)
-            || $user->inGroup(LeaveConstants::GROUP_HR_MANAGER)
-            || $user->inGroup(LeaveConstants::GROUP_GENERAL_MANAGER);
-        $hasAllAccess = $user->can(LeaveConstants::PERMISSION_ALL_ACCESS);
-        $isDepartmentHead = ! empty($this->departmentsModel->getEmployeeDepartment($employee->id));
         $rows = [];
 
         foreach ($allRows as $leaveItem) {
-            $status = strtolower((string) ($leaveItem->status ?? LeaveConstants::STATUS_DRAFT));
-            $isOwn = (bool) $leaveItem->_is_own;
-            $isDesignatedApprover = isset($leaveItem->approver_id)
-                && (int) $leaveItem->approver_id === (int) $user->id;
-            $isLevelA = ! $isOwn && ($isFullControl || $isDepartmentHead);
-            $isLevelB = ! $isOwn && $hasAllAccess && $isDesignatedApprover;
-            $isLevelC = ! $isOwn && ! $isFullControl && ! $isDepartmentHead
-                && ! $hasAllAccess && $isDesignatedApprover;
-            $canApproveReject = $status === LeaveConstants::STATUS_PENDING && ($isLevelA || $isLevelB || $isLevelC);
-            $canBackToDraft = $status === LeaveConstants::STATUS_PENDING && ($isLevelA || $isLevelB);
-            $canEditDraft = $isOwn && $status === LeaveConstants::STATUS_DRAFT;
+            $ctx = $this->getLeaveViewerContext($leaveItem);
+            $status = $ctx['status'];
+            $canEditDraft = $ctx['canEdit'];
+            $canApproveReject = $ctx['canApproveReject'];
+            $canBackToDraft = $ctx['canBackToDraft'];
             $hash = (string) $leaveItem->hash_id;
 
             $typeId = (int) ($leaveItem->leave_type_id ?? $leaveItem->leave_type ?? 0);
@@ -1611,6 +1679,28 @@ class LeavesController extends AdminController
         $approver = $this->userModel->getUserFullName($leave->approver_id);
         $viewerContext = $this->getLeaveViewerContext($leave);
 
+        $departmentHeadName = null;
+        if ($employee && ! empty($employee->department_id)) {
+            $deptRecord = $this->departmentsModel->getDepartmentById($employee->department_id);
+            if ($deptRecord && ! empty($deptRecord->employee_id)) {
+                $headEmp = $this->employeesModel->getEmployeeById($deptRecord->employee_id);
+                if ($headEmp && ! empty($headEmp->user_id)) {
+                    $headUser = $this->userModel->find($headEmp->user_id);
+                    if ($headUser) {
+                        $departmentHeadName = trim(($headUser->first_name ?? '') . ' ' . ($headUser->last_name ?? ''));
+                    }
+                }
+            }
+        }
+
+        $supervisorName = null;
+        if ($employee && ! empty($employee->supervisor_id)) {
+            $supUser = $this->userModel->find($employee->supervisor_id);
+            if ($supUser) {
+                $supervisorName = trim(($supUser->first_name ?? '') . ' ' . ($supUser->last_name ?? ''));
+            }
+        }
+
         $activities = $this->leaveActivitiesModel->getForLeave((int) $leave->id);
 
         helper('form');
@@ -1622,6 +1712,8 @@ class LeavesController extends AdminController
             'leaveType' => $leaveType,
             'employee' => $employee,
             'employeeName' => $employeeName,
+            'departmentHeadName' => $departmentHeadName,
+            'supervisorName' => $supervisorName,
             'approver' => $approver,
             'activities' => $activities,
             'adminLink' => $this->adminLink,
@@ -1667,6 +1759,28 @@ class LeavesController extends AdminController
             $leave->leave_type_id
         );
 
+        $departmentHeadName = null;
+        if (! empty($employee->department_id)) {
+            $deptRecord = $this->departmentsModel->getDepartmentById($employee->department_id);
+            if ($deptRecord && ! empty($deptRecord->employee_id)) {
+                $headEmp = $this->employeesModel->getEmployeeById($deptRecord->employee_id);
+                if ($headEmp && ! empty($headEmp->user_id)) {
+                    $headUser = $this->userModel->find($headEmp->user_id);
+                    if ($headUser) {
+                        $departmentHeadName = trim(($headUser->first_name ?? '') . ' ' . ($headUser->last_name ?? ''));
+                    }
+                }
+            }
+        }
+
+        $supervisorName = null;
+        if (! empty($employee->supervisor_id)) {
+            $supUser = $this->userModel->find($employee->supervisor_id);
+            if ($supUser) {
+                $supervisorName = trim(($supUser->first_name ?? '') . ' ' . ($supUser->last_name ?? ''));
+            }
+        }
+
         $viewerContext = $this->getLeaveViewerContext($leave);
 
         // Activity audit trail
@@ -1687,6 +1801,8 @@ class LeavesController extends AdminController
             'employee'       => $employee,
             'employeeName'   => $employeeName,
             'department'     => $department,
+            'departmentHeadName' => $departmentHeadName,
+            'supervisorName' => $supervisorName,
             'approver'       => $approver,
             'leaveBalance'   => $leaveBalance,
             'activities'     => $activities,
@@ -1709,14 +1825,19 @@ class LeavesController extends AdminController
      */
     public function approvalForm($hash_id)
     {
-        if (! auth()->user()->can(LeaveConstants::PERMISSION_CREATE)) {
-            return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
-        }
-
         $leave = $this->leavesModel->getLeaveByHashId($hash_id);
 
         if (! $leave) {
             return redirect()->to($this->adminLink)->with('error', lang('Hr.leaveNotFound'));
+        }
+
+        $viewerContext = $this->getLeaveViewerContext($leave);
+        if (! $viewerContext['canApproveReject']) {
+            if ($this->request->hasHeader('HX-Request')) {
+                echo alert('danger', lang('Bonfire.notAuthorized'));
+                exit();
+            }
+            return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
         }
 
         helper('form');
@@ -1748,6 +1869,15 @@ class LeavesController extends AdminController
 
         if (! $leave) {
             return redirect()->to($this->adminLink)->with('error', lang('Hr.leaveNotFound'));
+        }
+
+        $viewerContext = $this->getLeaveViewerContext($leave);
+        if (! $viewerContext['canBackToDraft']) {
+            if ($this->request->hasHeader('HX-Request')) {
+                echo alert('danger', lang('Bonfire.notAuthorized'));
+                exit();
+            }
+            return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
         }
 
         helper('form');
@@ -1920,14 +2050,19 @@ class LeavesController extends AdminController
      */
     public function rejectedForm($hash_id)
     {
-        if (! auth()->user()->can(LeaveConstants::PERMISSION_CREATE)) {
-            return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
-        }
-
         $leave = $this->leavesModel->getLeaveByHashId($hash_id);
 
         if (! $leave) {
             return redirect()->to($this->adminLink)->with('error', lang('Hr.leaveNotFound'));
+        }
+
+        $viewerContext = $this->getLeaveViewerContext($leave);
+        if (! $viewerContext['canApproveReject']) {
+            if ($this->request->hasHeader('HX-Request')) {
+                echo alert('danger', lang('Bonfire.notAuthorized'));
+                exit();
+            }
+            return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
         }
 
         helper('form');
@@ -2987,6 +3122,15 @@ class LeavesController extends AdminController
             return redirect()->to($this->adminLink)->with('error', 'Leave not found.');
         }
 
+        $viewerContext = $this->getLeaveViewerContext($leave);
+        if (! $viewerContext['canApproveReject']) {
+            if ($isHtmx) {
+                echo alert('danger', lang('Bonfire.notAuthorized'));
+                exit();
+            }
+            return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
+        }
+
         $result = $this->leaveService->approve($leave, (int) auth()->user()->id);
 
         if ($result['success']) {
@@ -3035,6 +3179,15 @@ class LeavesController extends AdminController
             return redirect()->to($this->adminLink)->with('error', 'Leave not found.');
         }
 
+        $viewerContext = $this->getLeaveViewerContext($leave);
+        if (! $viewerContext['canApproveReject']) {
+            if ($isHtmx) {
+                echo alert('danger', lang('Bonfire.notAuthorized'));
+                exit();
+            }
+            return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
+        }
+
         if ($this->leaveService->reject($leave, (int) auth()->user()->id)) {
             $redirectUrl = $this->showRedirectUrl($hashId);
 
@@ -3079,6 +3232,15 @@ class LeavesController extends AdminController
                 exit();
             }
             return redirect()->to($this->adminLink)->with('error', 'Leave not found.');
+        }
+
+        $viewerContext = $this->getLeaveViewerContext($leave);
+        if (! $viewerContext['canBackToDraft']) {
+            if ($isHtmx) {
+                echo alert('danger', lang('Bonfire.notAuthorized'));
+                exit();
+            }
+            return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
         }
 
         $comment = $this->request->getPost('comment_back-to-draft');

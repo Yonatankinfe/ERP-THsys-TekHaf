@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Tire\Controllers;
 
 use App\Modules\Tire\Constants\TireMasterPermissions;
+use App\Modules\Tire\Constants\TireDashboardPermissions;
 use App\Modules\Tire\Constants\TireMasterValues;
 use App\Modules\Tire\Constants\TireAssignmentPermissions;
 use App\Modules\Tire\Constants\TireViews;
@@ -36,36 +37,74 @@ class TireMasterController extends AdminController
         }
 
         $filters = $this->request->getGet();
-        $result  = $this->tireService->listTires($filters);
         $options = $this->tireService->listFilterOptions();
 
         $viewData = [
-            'records' => $result['records'],
-            'total' => $result['total'],
+            'records' => [],
+            'total' => 0,
             'filters' => $filters,
             'brands' => $options['brands'],
             'tireTypes' => $options['tireTypes'],
             'suppliers' => $options['suppliers'],
             'locations' => $options['locations'],
-            'items' => $options['items'],
             'vehicles' => $options['vehicles'],
-            'positions' => $options['positions'],
             'statuses' => [...TireMasterValues::LIFECYCLE_STATUSES, ...TireMasterValues::LEGACY_LIFECYCLE_STATUSES],
             'conditions' => TireMasterValues::CONDITION_STATUSES,
+            'sourceTypes' => TireMasterValues::SOURCE_TYPES,
             'summary' => $this->tireService->dashboardSummary(),
             'canCreate' => $this->canCreate(),
+            'canViewDashboard' => TireDashboardPermissions::allows(auth()->user()),
             'canEdit' => $this->canEdit(),
             'longStorageDays' => $this->tireService->longStorageDays(),
         ];
 
-        if ($this->request->isAJAX()) {
-            return $this->response
-                ->setContentType('text/html')
-                ->setHeader('Cache-Control', 'no-store')
-                ->setBody(view(TireViews::TIRE_MASTER_RESULTS, $viewData));
+        return $this->render(TireViews::TIRE_MASTER_LIST, $viewData);
+    }
+
+    /** Return the filtered Tire Master rows for the list DataTable. */
+    public function listData()
+    {
+        if (! $this->canView()) {
+            return $this->response->setJSON(['data' => [], 'total' => 0])->setStatusCode(403);
         }
 
-        return $this->render(TireViews::TIRE_MASTER_LIST, $viewData);
+        $result = $this->tireService->listTires($this->request->getGet());
+        $rows = array_map(static function (object $tire): array {
+            $condition = (string) ($tire->condition_status ?? '');
+            $conditionLabelKey = TireMasterValues::CONDITION_LABEL_KEYS[$condition] ?? null;
+            $hashId = (string) ($tire->hash_id ?? '');
+            $isDeleted = ($tire->deleted_at ?? null) !== null;
+
+            return [
+                'hashId' => $hashId,
+                'serialNo' => (string) ($tire->serial_no ?? ''),
+                'barcode' => (string) ($tire->barcode ?? ''),
+                'isDeleted' => $isDeleted,
+                'brandName' => (string) ($tire->brand_name ?? ''),
+                'tireSize' => (string) ($tire->tire_size ?? ''),
+                'plyRating' => (string) ($tire->ply_rating ?? ''),
+                'pattern' => (string) ($tire->pattern ?? ''),
+                'itemCode' => (string) ($tire->item_code ?? ''),
+                'itemTitle' => (string) ($tire->item_title ?? ''),
+                'conditionStatus' => $condition,
+                'conditionLabel' => $conditionLabelKey === null ? ucwords(strtolower(str_replace('_', ' ', $condition))) : lang('Tire.' . $conditionLabelKey),
+                'isActive' => (bool) ($tire->is_active ?? false),
+                'vehiclePlate' => $tire->current_vehicle_plate_number ?? null,
+                'positionCode' => $tire->current_position_position_code ?? null,
+                'totalLifeKm' => (float) ($tire->display_total_life_km ?? $tire->total_life_km ?? 0),
+                'warehouseName' => (string) ($tire->warehouse_name ?? ''),
+                'locationName' => (string) ($tire->warehouse_location_name ?? ''),
+                'receivedDate' => (string) ($tire->received_date ?? ''),
+                'longStorage' => (bool) ($tire->long_storage_flag ?? false),
+                'showUrl' => $isDeleted ? '#' : url_to('tire-master-show', $hashId),
+                'quickViewUrl' => $isDeleted ? null : url_to('tire-master-quick-view', $hashId),
+                'editUrl' => $isDeleted ? null : url_to('tire-master-edit', $hashId),
+            ];
+        }, $result['records']);
+
+        return $this->response
+            ->setHeader('Cache-Control', 'no-store')
+            ->setJSON(['data' => $rows, 'total' => (int) $result['total'], 'canEdit' => $this->canEdit()]);
     }
 
     public function create()
@@ -204,7 +243,7 @@ class TireMasterController extends AdminController
             return $this->response->setStatusCode(404)->setBody('Tire record not found.');
         }
 
-        $fragment = view('App\\Modules\\Tire\\Views\\tire_master\\_activity_log', [
+        $fragment = view(TireViews::TIRE_MASTER_ACTIVITY_LOG, [
             'activityHistory' => $this->tireService->activityHistory((int) $tire->id),
             'activityTireHashId' => $tire->hash_id,
             'canCommentActivity' => true,
@@ -268,6 +307,7 @@ class TireMasterController extends AdminController
     private function renderForm(?object $tire)
     {
         $options = $this->tireService->formOptions($tire);
+        $assignmentService = service('tireAssignmentService');
         $selectedType = null;
         foreach ($options['tireTypes'] as $type) {
             if ($tire !== null && (int) $type->id === (int) $tire->tire_type_id) {
@@ -281,7 +321,8 @@ class TireMasterController extends AdminController
             'activityHistory' => $tire === null ? [] : $this->tireService->activityHistory((int) $tire->id),
             'activityTireHashId' => $tire?->hash_id,
             'canCommentActivity' => $tire !== null && (auth()->user()?->can(TireAssignmentPermissions::ACTIVITY_COMMENT) ?? false),
-            'currentAssignment' => $tire === null ? null : service('tireAssignmentService')->currentAssignment((int) $tire->id),
+            'currentAssignment' => $tire === null ? null : $assignmentService->currentAssignment((int) $tire->id),
+            'employees' => $assignmentService->activeEmployeeOptions(),
             'tireTypes' => $options['tireTypes'],
             'suppliers' => $options['suppliers'],
             'locations' => $options['locations'],
@@ -315,10 +356,16 @@ class TireMasterController extends AdminController
     {
         $messages = array_values(array_filter(array_map(
             static fn ($message): string => trim((string) $message),
-            (array) ($result['errors'] ?? [$result['message'] ?? 'The tire could not be saved.'])
+            (array) ($result['errors'] ?? [])
         )));
+        if ($messages === []) {
+            $messages[] = trim((string) ($result['message'] ?? '')) ?: lang('Tire.checkTireDetails');
+        }
 
-        return $this->response->setStatusCode(422)->setBody(alert('danger', implode(' ', $messages)));
+        return $this->response
+            ->setStatusCode(200)
+            ->setContentType('text/html')
+            ->setBody(alert('danger', implode(' ', $messages)));
     }
 
     private function canView(): bool

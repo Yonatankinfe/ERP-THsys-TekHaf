@@ -65,16 +65,10 @@ class TireSpecificationService
     /** @return list<object> Inventory items categorized as tires, including inactive rows for clear UI feedback. */
     public function itemOptions(): array
     {
-        return db_connect()->table('items')
-            ->select('items.id, items.code, items.title, items.is_in_active')
-            ->join('item_categories ic', 'ic.id = items.category_id', 'left')
-            ->where('items.deleted_at', null)
-            ->groupStart()
-                ->whereIn('ic.name', TireMasterValues::TIRE_CATEGORY_NAMES)
-                ->orWhereIn('items.category_type', TireMasterValues::TIRE_CATEGORY_TYPES)
-            ->groupEnd()
-            ->orderBy('items.title', 'ASC')
-            ->get()->getResult();
+        return $this->model->getTireInventoryItemOptions(
+            TireMasterValues::TIRE_CATEGORY_NAMES,
+            TireMasterValues::TIRE_CATEGORY_TYPES
+        );
     }
 
     public function findByHashId(string $hashId): ?TireSpecification
@@ -159,17 +153,11 @@ class TireSpecificationService
             return ['success' => false, 'errors' => array_values($validation->getErrors())];
         }
 
-        $item = db_connect()->table('items')
-            ->select('items.id')
-            ->join('item_categories ic', 'ic.id = items.category_id', 'left')
-            ->where('items.id', (int) $input['item_id'])
-            ->where('items.is_in_active', 1)
-            ->where('items.deleted_at', null)
-            ->groupStart()
-                ->whereIn('ic.name', TireMasterValues::TIRE_CATEGORY_NAMES)
-                ->orWhereIn('items.category_type', TireMasterValues::TIRE_CATEGORY_TYPES)
-            ->groupEnd()
-            ->get()->getRow();
+        $item = $this->model->findActiveTireInventoryItem(
+            (int) $input['item_id'],
+            TireMasterValues::TIRE_CATEGORY_NAMES,
+            TireMasterValues::TIRE_CATEGORY_TYPES
+        );
         if ($item === null) {
             return ['success' => false, 'errors' => ['Choose an active inventory item categorized as a tire.']];
         }

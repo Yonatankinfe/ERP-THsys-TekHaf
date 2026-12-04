@@ -148,10 +148,29 @@ $fullPageUrl = url_to('leave-show', $leave->hash_id);
                     <dt><?= lang('Hr.returningDay') ?></dt>
                     <dd><?= esc($fmtDate($leave->return_date ?? null)) ?></dd>
                 </div>
-                <div class="erp-deflist__row">
-                    <dt><?= lang('Hr.approver') ?></dt>
-                    <dd><?= esc($approver ?: '—') ?></dd>
-                </div>
+                <?php if (! empty($departmentHeadName)): ?>
+                    <div class="erp-deflist__row">
+                        <dt><?= lang('Hr.departmentHead') ?></dt>
+                        <dd><?= esc($departmentHeadName) ?></dd>
+                    </div>
+                <?php endif; ?>
+                <?php if (! empty($supervisorName)): ?>
+                    <div class="erp-deflist__row">
+                        <dt><?= lang('Hr.Supervisor') ?></dt>
+                        <dd><?= esc($supervisorName) ?></dd>
+                    </div>
+                <?php endif; ?>
+                <?php if (! empty($approver) && $approver !== ($departmentHeadName ?? '') && $approver !== ($supervisorName ?? '')): ?>
+                    <div class="erp-deflist__row">
+                        <dt><?= lang('Hr.approver') ?></dt>
+                        <dd><?= esc($approver) ?></dd>
+                    </div>
+                <?php elseif (empty($departmentHeadName) && empty($supervisorName)): ?>
+                    <div class="erp-deflist__row">
+                        <dt><?= lang('Hr.approver') ?></dt>
+                        <dd><?= esc($approver ?: '—') ?></dd>
+                    </div>
+                <?php endif; ?>
                 <div class="erp-deflist__row">
                     <dt><?= lang('Hr.requestedOn') ?></dt>
                     <dd><?= esc($fmtDate($leave->submitted_at ?? $leave->created_at ?? null)) ?></dd>
@@ -257,7 +276,7 @@ if (! empty($canApproveReject)) {
         </a>
 
         <?php if (! empty($actionItems)): ?>
-            <div class="dropdown lv-qv-dropdown">
+            <div class="dropup lv-qv-dropdown">
                 <button type="button" class="erp-modal__btn erp-modal__btn--primary dropdown-toggle" data-bs-toggle="dropdown" data-bs-strategy="fixed" aria-expanded="false">
                     <i data-lucide="sliders-horizontal"></i>Action
                 </button>
@@ -269,6 +288,12 @@ if (! empty($canApproveReject)) {
                         <li><?= $itemHtml ?></li>
                     <?php endforeach; ?>
                 </ul>
+            </div>
+        <?php else: ?>
+            <div class="dropdown lv-qv-dropdown">
+                <button type="button" class="erp-modal__btn erp-modal__btn--ghost opacity-50" disabled title="No actions available for this record">
+                    <i data-lucide="sliders-horizontal"></i>Action
+                </button>
             </div>
         <?php endif; ?>
 
@@ -384,6 +409,7 @@ if (! empty($canApproveReject)) {
     .lv-qv-dropdown {
         display: inline-flex;
         vertical-align: middle;
+        position: relative;
     }
     .lv-qv-dropdown .erp-modal__btn {
         display: inline-flex;
@@ -392,6 +418,10 @@ if (! empty($canApproveReject)) {
         gap: 0.4375rem;
         min-height: 40px;
         width: 100%;
+    }
+    .lv-qv-dropdown .dropdown-menu {
+        z-index: 1070 !important;
+        margin-bottom: 0.5rem !important;
     }
 
     @media (max-width: 575.98px) {

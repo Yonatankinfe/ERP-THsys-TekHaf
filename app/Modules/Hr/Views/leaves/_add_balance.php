@@ -126,14 +126,14 @@ function addYearRow() {
     const rowId = 'row-' + Date.now();
     
     const rowHtml = `
-        <div class="row g-2 mb-2 align-items-center yearly-row" id="${rowId}">
-            <div class="col-md-5">
+        <div class="row g-2 mb-2 align-items-center yearly-row flex-nowrap" id="${rowId}">
+            <div class="col-5">
                 <input type="number" class="form-control form-control-sm" name="breakdown_year[]" placeholder="Year (e.g. ${currentYear})" min="2000" max="2099" required>
             </div>
-            <div class="col-md-5">
+            <div class="col-5">
                 <input type="number" class="form-control form-control-sm yearly-amount-input" name="breakdown_amount[]"  step="0.5" min="0" oninput="handleYearlyInputChange()" required>
             </div>
-            <div class="col-md-2 text-end">
+            <div class="col-2 text-end">
                 <button type="button" class="btn btn-outline-danger btn-sm rounded-circle" onclick="removeYearRow('${rowId}')" title="Remove">
                     <i class="fas fa-times"></i>
                 </button>

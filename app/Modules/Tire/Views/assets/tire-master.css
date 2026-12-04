@@ -1,4 +1,5 @@
-.tm-master {
+.tm-master,
+.tm-master-modals {
     --tm-ink: #202124;
     --tm-muted: #687078;
     --tm-line: #e4e7eb;
@@ -6,20 +7,51 @@
     --tm-subtle: #f5f6f7;
     --tm-primary: var(--bs-primary, #0d6efd);
     --tm-primary-soft: #eaf2fb;
-    font-family: Inter, "Segoe UI", sans-serif;
+    --tm-type-xs: .75rem;
+    --tm-type-sm: .875rem;
+    --tm-type-base: 1rem;
+    --tm-type-section: 1.125rem;
+    --tm-type-display: 1.5rem;
+    font-family: 'Roboto', 'Segoe UI', Helvetica, Arial, sans-serif;
+    font-size: var(--tm-type-base);
     color: var(--tm-ink);
-    -webkit-font-smoothing: antialiased;
 }
 
 .tm-master h1,
 .tm-master h2,
 .tm-master h3 { font-family: inherit; }
 
+/* List screens follow the Admin font and the shared ERP type scale. */
+.tm-list-page { font-family: inherit; }
+.tm-list-page :is(button, input, select, textarea) { font-family: inherit; }
+.tm-list-page .erp-breadcrumb { font-size: .75rem; }
+.tm-list-page .tm-list-title { font-size: 1rem; font-weight: 500; }
+.tm-list-page .tm-list-count,
+.tm-list-page .tm-metric-label,
+.tm-list-page .tm-table thead th,
+.tm-list-page .tm-cell-sub,
+.tm-list-page .tm-status-badge,
+.tm-list-page .tm-filter-count,
+.tm-list-page .tm-filter-label,
+.tm-list-page .tm-filter-panel-head span,
+.tm-list-page .tm-table .dropdown-item,
+.tm-list-page .dt-container,
+.tm-list-page .dt-container .dt-length select,
+.tm-list-page .dt-container .page-link { font-size: .75rem; }
+.tm-list-page .tm-metric-value { font-size: 1.5rem; font-weight: 500; }
+.tm-list-page :is(.tm-page-actions .btn, .tm-search input, .tm-filter-toggle, .tm-filter-panel-head strong, .tm-filter-label .form-control, .tm-filter-label .form-select, .tm-toolbar-actions .btn, .tm-table, .tm-surface-empty, .tm-flash) { font-size: .875rem; }
+.tm-list-page :is(.tm-filter-toggle, .tm-filter-panel-head strong, .tm-table a) { font-weight: 500; }
+.tm-list-page .ti-inspection-table .ti-priority { font-size: .75rem; }
+.tm-list-page :is(.ti-inspection-qv-eyebrow, .ti-inspection-qv-grid small, .ti-inspection-qv-reading-grid small) { font-size: .75rem; }
+.tm-list-page .ti-inspection-qv-heading h2 { font-size: 1.125rem; }
+.tm-list-page :is(.ti-inspection-qv-heading p, .ti-inspection-qv-grid article > span, .ti-inspection-qv-reading-grid article > span, .ti-inspection-qv-empty-reading, .ti-inspection-qv-not-started p, .ti-inspection-qv-complaint p, .ti-inspection-qv-show) { font-size: .875rem; }
+.tm-list-page .ti-inspection-qv-complaint h3 { font-size: 1rem; }
+
 .tm-page-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .tm-page-header h2 { margin: 0; color: var(--tm-ink); font-size: 1.375rem; font-weight: 500; line-height: 1.75rem; letter-spacing: -.01em; }
 .tm-form-page .tm-page-title { color: var(--tm-ink); font-size: 1.375rem; font-weight: 500; line-height: 1.75rem; letter-spacing: -.01em; }
 .tm-page-header p { margin: 4px 0 0; color: var(--tm-muted); font-size: .8125rem; line-height: 1.2rem; }
-.tm-page-actions { display: flex; align-items: center; gap: 8px; }
+.tm-page-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
 .tm-page-actions .btn { display: inline-flex; align-items: center; gap: 8px; min-height: 38px; border-radius: 999px; font-size: .8125rem; font-weight: 500; }
 
 .tm-metrics { margin: 0 0 16px; }
@@ -30,20 +62,42 @@
 .tm-results-grid { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 14px; }
 .tm-surface { min-width: 0; overflow: hidden; border: 1px solid var(--tm-line); border-radius: 15px; background: var(--tm-surface); }
 .tm-list-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--tm-line); }
+.tm-results-grid .tm-list-head { border-bottom: 0; }
 .tm-list-title { color: var(--tm-ink); font-size: .8125rem; font-weight: 600; }
 .tm-list-count { color: var(--tm-muted); font-size: .75rem; }
-.tm-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; padding: 12px 16px; border-bottom: 1px solid var(--tm-line); }
+.tm-toolbar { display: flex; align-items: stretch; flex-direction: column; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--tm-line); }
+.tm-toolbar#tire-master-filters { border-bottom: 0; }
+.tm-toolbar-main { display: flex; align-items: center; gap: 9px; width: 100%; }
 .tm-search { display: flex; align-items: center; gap: 9px; min-width: 220px; height: 40px; flex: 1 1 260px; padding: 0 13px; border: 1px solid transparent; border-radius: 999px; background: var(--tm-subtle); }
+.tm-toolbar-main > .tm-search { min-width: 0; max-width: 42%; flex: 0 1 42%; }
 .tm-search:focus-within { border-color: var(--tm-primary); background: #fff; }
 .tm-search i { color: #737b83; }
 .tm-search input { width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--tm-ink); font: inherit; font-size: .8125rem; }
-.tm-filter { width: auto; min-width: 145px; max-width: 200px; min-height: 39px; border-color: var(--tm-line); border-radius: 9px; color: #48505a; font-size: .78rem; }
-.tm-toolbar-details { width: 100%; }
-.tm-toolbar-details summary { display: inline-flex; align-items: center; gap: 7px; padding: 5px 0; color: #58636f; cursor: pointer; font-size: .78rem; }
+.tm-filter-toggle { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; margin-left: auto; padding: 0 16px; border: 1px solid var(--tm-line); border-radius: 999px; color: #52677b; background: #fff; cursor: pointer; font-size: .82rem; font-weight: 550; white-space: nowrap; }
+.tm-filter-toggle:hover,
+.tm-filter-toggle[aria-expanded="true"] { border-color: #b8c8d8; color: #244c70; background: #f7faff; }
+.tm-filter-toggle:focus-visible { outline: 3px solid rgba(27, 95, 168, .2); outline-offset: 2px; }
+.tm-filter-count { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; color: #155eef; background: #eaf2fb; font-size: .7rem; font-weight: 700; }
+.tm-filter-panel { width: 100%; padding: 15px; border: 1px solid #e2e8ef; border-radius: 13px; background: #fff; }
+.tm-filter-panel[hidden] { display: none !important; }
+.tm-filter-panel-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 12px; padding-bottom: 12px; border-bottom: 1px solid #edf1f5; }
+.tm-filter-panel-head strong { color: #263d52; font-size: .87rem; font-weight: 650; }
+.tm-filter-panel-head span { color: var(--tm-muted); font-size: .74rem; }
+.tm-filter-group { padding-top: 12px; }
+.tm-filter-group + .tm-filter-group { margin-top: 12px; border-top: 1px solid #edf1f5; }
+.tm-filter-group-title { color: #42566a; font-size: .75rem; font-weight: 650; }
 .tm-advanced-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; padding-top: 10px; }
 .tm-filter-label { display: grid; gap: 5px; color: var(--tm-muted); font-size: .72rem; }
 .tm-filter-label .form-control,
 .tm-filter-label .form-select { min-width: 0; min-height: 38px; border-color: var(--tm-line); border-radius: 8px; font-size: .77rem; }
+.tm-list-page .tm-filter-label .ts-wrapper { width: 100%; min-width: 0; }
+.tm-list-page .tm-filter-label .ts-wrapper.single .ts-control { min-height: 38px; padding: 7px 11px; border-color: var(--tm-line); border-radius: 8px; color: var(--tm-ink); background: #fff; box-shadow: none; font-size: .77rem; }
+.tm-list-page .tm-filter-label .ts-wrapper.focus .ts-control { border-color: #86b7fe; box-shadow: 0 0 0 3px rgba(13, 110, 253, .12); }
+.tm-filter-select-dropdown { z-index: 2050 !important; max-width: calc(100vw - 28px); border-color: #dce4ec; border-radius: 10px; box-shadow: 0 12px 28px rgba(19, 39, 60, .18); font-size: .8rem; }
+.tm-filter-select-dropdown .ts-dropdown-content { max-height: min(18rem, 50vh); overflow-y: auto; }
+.tm-filter-select-dropdown .option { padding: 9px 12px; white-space: normal; line-height: 1.4; }
+.tm-filter-select-dropdown .active { color: #183b62; background: #eef5ff; }
+.tm-advanced-grid--compact { gap: 8px 10px; }
 .tm-toolbar-actions { display: flex; justify-content: flex-end; gap: 8px; padding-top: 10px; }
 .tm-toolbar-actions .btn { border-radius: 999px; font-size: .76rem; }
 
@@ -180,11 +234,110 @@
     .tm-cancel-button,
     .tm-save-button { flex: 1; }
     .tm-toolbar { padding: 10px; }
-    .tm-filter { flex: 1 1 130px; max-width: none; }
     .tm-advanced-grid { grid-template-columns: 1fr 1fr; }
     .tm-summary-grid { grid-template-columns: 1fr 1fr; }
     .tmd-layout { grid-template-columns: minmax(0, 1fr); }
     .tmd-aside { position: static; }
+}
+
+@media (max-width: 767.98px) {
+    .tm-advanced-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Tire Master uses the Tire Settings list's stacked, labeled cards on phones. */
+@media (max-width: 767.98px) {
+    .tm-master.tm-list-page #tire-master-results { overflow: visible; }
+    .tm-master.tm-list-page #tire-master-table {
+        display: block !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        border-collapse: separate;
+        border-spacing: 0;
+    }
+    .tm-master.tm-list-page #tire-master-table thead {
+        position: absolute !important;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+    }
+    .tm-master.tm-list-page #tire-master-table tbody {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        width: 100%;
+        gap: .75rem;
+        padding: 0 .75rem .75rem;
+    }
+    .tm-master.tm-list-page #tire-master-table tbody tr {
+        display: block;
+        width: 100% !important;
+        padding: .3rem .9rem;
+        border: 1px solid var(--tm-line);
+        border-radius: 14px;
+        background: #fff !important;
+        box-shadow: 0 2px 9px rgba(22, 62, 92, .055);
+    }
+    .tm-master.tm-list-page #tire-master-table tbody td {
+        display: flex;
+        width: 100% !important;
+        min-height: 38px;
+        align-items: center;
+        justify-content: space-between;
+        gap: .7rem;
+        padding: .58rem 0 !important;
+        border: 0;
+        border-bottom: 1px solid #edf3f7;
+        text-align: right !important;
+        white-space: normal !important;
+        background: transparent;
+    }
+    .tm-master.tm-list-page #tire-master-table tbody tr:hover td { background: transparent; }
+    .tm-master.tm-list-page #tire-master-table tbody td:last-child { border-bottom: 0; }
+    .tm-master.tm-list-page #tire-master-table tbody td.dt-empty,
+    .tm-master.tm-list-page #tire-master-table tbody td.dataTables_empty { justify-content: center; text-align: center !important; }
+    .tm-master.tm-list-page #tire-master-table tbody td.dt-empty::before,
+    .tm-master.tm-list-page #tire-master-table tbody td.dataTables_empty::before { display: none; }
+    .tm-master.tm-list-page #tire-master-table tbody td::before {
+        content: attr(data-label);
+        flex: 0 0 35%;
+        color: #678195;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: .045em;
+        line-height: 1.35;
+        text-align: left;
+        text-transform: uppercase;
+    }
+    .tm-master.tm-list-page #tire-master-table .tm-card-value {
+        display: flex;
+        min-width: 0;
+        max-width: calc(65% - .7rem);
+        flex-direction: column;
+        align-items: flex-end;
+        text-align: right;
+        overflow-wrap: anywhere;
+    }
+    .tm-master.tm-list-page #tire-master-table .tm-card-value > * { max-width: 100%; }
+    .tm-master.tm-list-page #tire-master-table .tm-card-value .tm-cell-sub { text-align: right; }
+    .tm-master.tm-list-page #tire-master-table .tm-card-value .dropdown { margin-left: auto; }
+    .tm-master.tm-list-page #tire-master-table .tm-row-status { white-space: normal; }
+    .tm-master.tm-list-page #tire-master-table .tm-status-badge { white-space: normal; }
+    .tm-master.tm-list-page .tm-table-skeleton { min-width: 0; }
+    .tm-master.tm-list-page .tm-skeleton-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+@media (max-width: 420px) {
+    .tm-toolbar-main { align-items: stretch; flex-direction: column; }
+    .tm-toolbar-main > .tm-search { width: 100%; max-width: none; flex: 1 1 auto; }
+    .tm-filter-toggle { align-self: flex-start; margin-left: 0; }
+    .tm-advanced-grid--compact { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .tm-filter-panel { padding: 12px; }
+    .tm-toolbar-actions { align-items: stretch; flex-direction: column; }
+    .tm-toolbar-actions .form-check-label { margin-right: 0 !important; }
 }
 
 @media (max-width: 767.98px) {
@@ -358,8 +511,8 @@
 .tm-form-page input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
 .tm-form-page input[type="number"]::-webkit-outer-spin-button,
 .tm-form-page input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-#serial-no { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; font-size: .8rem; letter-spacing: .02em; }
-#barcode { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; letter-spacing: .02em; }
+#serial-no { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .8rem; letter-spacing: .02em; }
+#barcode { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .02em; }
 #serial-no:not(:placeholder-shown):not(.is-missing) { border-color: #a7d3b4; }
 .tm-form-page .ts-dropdown { border-radius: 10px; box-shadow: 0 10px 26px rgba(15, 23, 32, .12); overflow: hidden; }
 .tm-form-page .ts-dropdown .option:hover { background: inherit; }
@@ -393,7 +546,7 @@
 .tmd-hero-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 13px; }
 
 .tmd-chip { display: inline-flex; align-items: center; gap: 7px; min-height: 27px; padding: 3px 11px; border: 1px solid #e2e8f0; border-radius: 999px; color: #475569; background: #f8fafc; font-size: .73rem; font-weight: 500; }
-.tmd-chip--mono { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; letter-spacing: .02em; }
+.tmd-chip--mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .02em; }
 .tmd-chip i { color: #94a3b8; font-size: .74rem; }
 
 .tmd-hero-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; flex: 0 0 auto; gap: 8px; }
@@ -441,7 +594,7 @@
 .tm-detail-item { display: flex; min-height: 56px; height: 100%; flex-direction: column; justify-content: center; padding: 9px 3px; border: 0; border-bottom: 1px solid #edf1f5; border-radius: 0; background: transparent; }
 .tmd-info-label { display: block; margin-bottom: 5px; color: #8692a0; font-size: .67rem; font-weight: 600; letter-spacing: .045em; text-transform: uppercase; }
 .tmd-value { color: #243447; font-size: .88rem; font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; }
-.tmd-value--mono { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; letter-spacing: .02em; }
+.tmd-value--mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .02em; }
 .tmd-inline-icon { margin-right: 5px; color: #94a3b8; font-size: .66rem; }
 
 .tmd-tile-strip { position: relative; padding: 2px 3px 11px; border: 0; border-bottom: 1px solid #edf1f5; border-radius: 0; background: transparent; overflow: visible; }
@@ -601,7 +754,7 @@ html.tmd-fx .tmd-aside .tm-spec-card.is-inview { opacity: 1; transform: translat
 
 /* Day dividers */
 .tma-day { display: flex; align-items: center; gap: 10px; margin: 2px 0 12px; }
-.tma-day time { color: #94a3b8; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
+.tma-day time { color: #94a3b8; font-size: 11px; font-weight: 600; letter-spacing: 0; text-transform: none; white-space: nowrap; }
 .tma-day-line { flex: 1; height: 1px; background: #f1f5f9; }
 .tma-day[hidden],
 .tma-entry[hidden] { display: none; }
@@ -632,7 +785,7 @@ html.tmd-fx .tmd-aside .tm-spec-card.is-inview { opacity: 1; transform: translat
 .tma-field i { font-size: 9.5px; color: #a5aeb8; }
 .tma-time { margin-left: auto; color: #94a3b8; font-size: 11.5px; white-space: nowrap; }
 
-.tma-detail { margin-top: 8px; padding: 11px 13px; border: 1px solid #f1f5f9; border-radius: 8px; background: #f8fafc; font-size: 12.5px; color: #64748b; line-height: 1.55; overflow-wrap: anywhere; }
+.tma-detail { width: fit-content; max-width: min(100%, 900px); margin-top: 8px; padding: 11px 13px; border: 1px solid #f1f5f9; border-radius: 8px; background: #f8fafc; font-size: 12.5px; color: #64748b; line-height: 1.55; overflow-wrap: anywhere; }
 .tma-detail--comment { position: relative; padding-left: 34px; border-left: 2px solid #bfdbfe; background: #fafcfe; }
 .tma-detail--comment > i { position: absolute; top: 12px; left: 13px; color: #93b8e0; font-size: 11px; }
 .tma-entry-change { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
@@ -706,4 +859,52 @@ html.tmd-fx .tmd-aside .tm-spec-card.is-inview { opacity: 1; transform: translat
     .tmd-block { padding: 14px; }
     .tmd-assignment-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; }
     .tmd-assignment-field--vehicle { grid-template-columns: minmax(80px, .6fr) 1fr; }
+}
+
+/* Inspection approval confirmation modal. */
+.ti-submit-approval-modal .modal-content { border: 1px solid #e2e8f0 !important; box-shadow: 0 20px 55px rgba(15,35,60,.2); }
+.ti-submit-approval-modal .modal-header { align-items: center; gap: 12px; padding: 20px 22px 0; }
+.ti-submit-approval-icon { display: grid; width: 42px; height: 42px; flex: 0 0 42px; place-items: center; border-radius: 12px; color: #155a9f; background: #e7f1fc; }
+.ti-submit-approval-eyebrow { display: block; margin-bottom: 2px; color: #758396; font-size: .65rem; letter-spacing: .07em; text-transform: uppercase; }
+.ti-submit-approval-modal .modal-title { color: #20344a; font-size: 1rem; font-weight: 600; }
+.ti-submit-approval-modal .modal-body { padding: 18px 22px; color: #34465b; font-size: .88rem; }
+.ti-submit-approval-modal .modal-footer { gap: 8px; padding: 0 22px 20px; }
+.ti-submit-approval-modal .btn-success,.ti-submit-approval-modal .btn-success:hover,.ti-submit-approval-modal .btn-success:focus,.ti-submit-approval-modal .btn-success:active { border-color: var(--bs-success); color: #fff; background: var(--bs-success); box-shadow: none; transform: none; transition: none; }
+@media (max-width: 575.98px) {
+    .ti-submit-approval-modal .modal-header { padding: 16px 16px 0; }
+    .ti-submit-approval-modal .modal-body { padding: 16px; }
+    .ti-submit-approval-modal .modal-footer { padding: 0 16px 16px; }
+}
+
+/* Tire Master typography uses the Admin Roboto face and ERP type scale. */
+.tm-master :not(i):not(svg):not(path),
+.tm-master-modals :not(i):not(svg):not(path) {
+    font-size: var(--tm-type-sm) !important;
+    font-weight: 400 !important;
+}
+.tm-master :is(h1, h2, h3, h4, h5, h6),
+.tm-master-modals :is(h1, h2, h3, h4, h5, h6) {
+    font-size: var(--tm-type-section) !important;
+}
+.tm-master :is(.tm-page-title, .tmd-serial, .erp-page-head__title),
+.tm-master-modals :is(.tm-page-title, .tmd-serial, .erp-page-head__title) {
+    font-size: var(--tm-type-display) !important;
+}
+.tm-master :is(.tm-metric-value, .trs-band-value, .trs-plate-size, .trs-plate-ply strong, .trs-cost strong, .trs-gauge-in strong),
+.tm-master-modals :is(.tm-metric-value, .trs-band-value, .trs-plate-size, .trs-plate-ply strong, .trs-cost strong, .trs-gauge-in strong) {
+    font-size: 1.25rem !important;
+}
+.tm-master :is(small, time, th, dt, .form-text, .tm-metric-label, .tm-cell-sub, .tmf-counter, .tm-status-badge, .ta-status-badge, .tma-chip-count, .ti-submit-approval-eyebrow),
+.tm-master-modals :is(small, time, th, dt, .form-text, .tm-metric-label, .tm-cell-sub, .tmf-counter, .tm-status-badge, .ta-status-badge, .tma-chip-count, .ti-submit-approval-eyebrow),
+.tm-master.tm-list-page #tire-master-table tbody td::before {
+    font-size: var(--tm-type-xs) !important;
+}
+.tm-master .tma-root :not(i):not(svg):not(path),
+.tm-master-modals .tma-root :not(i):not(svg):not(path) {
+    font-size: var(--tm-type-xs) !important;
+    font-weight: 400 !important;
+}
+.tm-master :is(.tma-card-title, .tma-card-count),
+.tm-master-modals :is(.tma-card-title, .tma-card-count) {
+    font-size: var(--tm-type-sm) !important;
 }

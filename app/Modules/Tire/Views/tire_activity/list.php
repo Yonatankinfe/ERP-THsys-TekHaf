@@ -11,4 +11,4 @@
  </section>
 </div>
 <?php $this->endSection() ?>
-<?php $this->section('scripts') ?><script>const table=$('#tire-activity-table');if(table.length&&typeof $.fn.DataTable!=='undefined'&&!$.fn.DataTable.isDataTable(table[0]))table.DataTable({pageLength:25,order:[[0,'desc']]});</script><?php $this->endSection() ?>
+<?php $this->section('scripts') ?><?php include __DIR__ . '/_list_scripts.php'; ?><?php $this->endSection() ?>

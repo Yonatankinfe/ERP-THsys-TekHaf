@@ -1,0 +1,1613 @@
+/* ==========================================================================
+   Tire inspection — detail / review page
+   Scoped to .tid-page. Reuses the ti- primitives from tire-inspection.css.
+   ========================================================================== */
+
+.tid-page {
+    --tid-soft: #f8fafc;
+    --tid-tint: #f5f9ff;
+    padding-bottom: 12px;
+}
+
+/* Keep the long review page readable and easy to navigate. */
+.tid-page .ti-head {
+    align-items: center;
+    padding: 4px 0 17px;
+    border-bottom: 1px solid #e7edf5;
+}
+
+.tid-page .ti-title {
+    font-size: clamp(1.45rem, 2vw, 1.85rem);
+    font-weight: 700;
+    letter-spacing: -0.035em;
+}
+
+.tid-page .ti-subline {
+    gap: 8px 11px;
+    margin-top: 10px;
+    color: #64748b;
+    font-size: 0.78rem;
+}
+
+.tid-page .ti-subline strong {
+    color: #334155;
+    font-weight: 650;
+}
+
+.tid-page .ti-head-actions {
+    align-items: center;
+    padding-top: 0;
+}
+
+.tid-page .ti-head-actions .ti-btn {
+    min-height: 42px;
+    padding-inline: 15px;
+    border-radius: 10px;
+    font-size: 0.8rem;
+    font-weight: 650;
+}
+.tid-page .ti-approve-inspection-btn,
+.tid-page .ti-approve-inspection-btn:hover,
+.tid-page .ti-approve-inspection-btn:focus,
+.tid-page .ti-approve-inspection-btn:active {
+    box-shadow: none !important;
+    transform: none !important;
+    transition: none !important;
+}
+.tid-page .ti-approve-inspection-btn:hover,
+.tid-page .ti-approve-inspection-btn:focus,
+.tid-page .ti-approve-inspection-btn:active {
+    color: #fff;
+    border-color: var(--bs-success);
+    background: var(--bs-success);
+}
+
+.tid-section-nav {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 14px 0 18px;
+    padding: 7px;
+    overflow-x: auto;
+    border: 1px solid #e5ebf3;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 2px 7px rgba(15, 23, 42, 0.035);
+    scrollbar-width: thin;
+    scrollbar-color: #cbd5e1 transparent;
+}
+
+.tid-section-nav a {
+    display: inline-flex;
+    min-height: 36px;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 11px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    color: #52627a;
+    font-size: 0.76rem;
+    font-weight: 600;
+    line-height: 1.2;
+    text-decoration: none;
+    transition: color 0.16s ease, background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.tid-section-nav a i {
+    color: #8090a6;
+    font-size: 0.72rem;
+}
+
+.tid-section-nav a:hover,
+.tid-section-nav a:focus-visible {
+    border-color: #dbeafe;
+    outline: none;
+    color: #174ea6;
+    background: #f4f8ff;
+}
+
+.tid-section-nav a:hover i,
+.tid-section-nav a:focus-visible i {
+    color: #2563eb;
+}
+
+.tid-section-nav a.is-review {
+    margin-left: auto;
+    border-color: #cfe0ff;
+    color: #174ea6;
+    background: #f2f7ff;
+}
+
+.tid-section-nav a span {
+    display: inline-grid;
+    min-width: 19px;
+    height: 19px;
+    place-items: center;
+    padding: 0 5px;
+    border-radius: 999px;
+    color: #385d91;
+    background: #e5efff;
+    font-size: 0.64rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.tid-page [id^="tid-"] {
+    scroll-margin-top: 18px;
+}
+
+.tid-page .ti-layout {
+    gap: 20px;
+}
+
+.tid-page .ti-main {
+    gap: 18px;
+}
+
+.tid-page .ti-card {
+    border-color: #e3eaf2;
+    border-radius: 15px;
+    box-shadow: 0 2px 4px rgba(15, 23, 42, 0.025), 0 12px 28px -24px rgba(15, 23, 42, 0.35);
+}
+
+.tid-page .ti-card-head {
+    align-items: center;
+    padding: 17px 20px;
+    background: linear-gradient(180deg, #fff 0%, #fcfdff 100%);
+}
+
+.tid-page .ti-card-head h2 {
+    color: #172b4d;
+    font-size: 0.96rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+}
+
+.tid-page .ti-card-head p {
+    margin-top: 4px;
+    color: #66758b;
+    font-size: 0.78rem;
+}
+
+.tid-page .ti-card-body {
+    padding: 20px;
+}
+
+.tid-page .ti-context {
+    border-color: #d6e4f4;
+    box-shadow: 0 3px 10px rgba(30, 95, 169, 0.055);
+}
+
+.tid-page .ti-context-hero {
+    background: linear-gradient(115deg, #f3f8ff 0%, #fff 76%);
+}
+
+.tid-page .ti-context-cell {
+    padding: 17px 20px;
+}
+
+.tid-page .ti-context-strong {
+    color: #1e293b;
+    font-size: 0.9rem;
+    font-weight: 700;
+}
+
+.tid-page .ti-eyebrow {
+    color: #73839a;
+    font-size: 0.66rem;
+    font-weight: 750;
+    letter-spacing: 0.075em;
+}
+
+.tid-context-body {
+    padding: 18px 20px;
+}
+
+.tid-complaint {
+    font-size: 0.86rem;
+}
+
+.tid-pill {
+    min-height: 27px;
+    padding: 4px 10px;
+    font-size: 0.7rem;
+}
+
+.tid-reading {
+    padding: 15px 16px;
+}
+
+.tid-reading small,
+.tid-stat small,
+.tid-history-item small,
+.tid-finding-body small {
+    color: #718096;
+    font-size: 0.67rem;
+}
+
+.tid-reading strong {
+    margin-top: 7px;
+    font-size: 1.62rem;
+    font-weight: 700;
+}
+
+.tid-reading em,
+.tid-finding-body span,
+.tid-stat em,
+.tid-history-life-head span {
+    color: #68778d;
+    font-size: 0.72rem;
+}
+
+.tid-findings {
+    gap: 12px;
+    margin-top: 14px;
+}
+
+.tid-finding {
+    padding: 13px 15px;
+    background: #fbfcff;
+}
+
+.tid-finding-body strong {
+    font-size: 0.86rem;
+}
+
+.tid-verdict-banner {
+    margin-top: 14px;
+    padding: 16px;
+}
+
+.tid-verdict-body strong {
+    font-size: 0.9rem;
+}
+
+.tid-verdict-body p {
+    font-size: 0.79rem;
+}
+
+.tid-chip {
+    padding: 5px 11px;
+    font-size: 0.72rem;
+}
+
+.tid-history-item {
+    padding: 11px 13px;
+}
+
+.tid-history-item strong {
+    font-size: 0.82rem;
+}
+
+.tid-page .tid-decision-actions .ti-btn {
+    display: inline-flex;
+    min-height: 42px;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border-radius: 10px;
+    font-size: 0.8rem;
+    font-weight: 650;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.tid-page .tid-decision-actions .ti-btn:hover {
+    transform: translateY(-1px);
+}
+
+.tid-page .tid-decision-actions .ti-btn:focus-visible,
+.tid-page .ti-head-actions .ti-btn:focus-visible {
+    outline: 3px solid rgba(37, 99, 235, 0.24);
+    outline-offset: 2px;
+}
+
+.tid-decision-note {
+    color: #58677d;
+    font-size: 0.8rem;
+}
+
+.tid-meta-row {
+    padding: 9px 0;
+    font-size: 0.76rem;
+}
+
+.tid-meta-row dt {
+    color: #718096;
+}
+
+.tid-timeline-action {
+    font-size: 0.84rem;
+}
+
+.tid-timeline-top time,
+.tid-timeline-actor,
+.tid-timeline-change,
+.tid-timeline-comment {
+    font-size: 0.73rem;
+}
+
+.tid-timeline-comment {
+    padding: 9px 11px;
+    border: 1px solid #edf1f6;
+}
+
+.tid-photo:focus-within {
+    outline: 3px solid rgba(37, 99, 235, 0.28);
+    outline-offset: 2px;
+}
+
+/* A long aside should not pin to the viewport. */
+.tid-page .ti-aside {
+    position: static;
+}
+
+.tid-page .ti-head-actions {
+    gap: 9px;
+}
+
+.tid-page .ti-head-actions form {
+    margin: 0;
+}
+
+.tid-page .ti-head-actions .ti-btn {
+    min-height: 38px;
+    font-size: 0.77rem;
+}
+
+/* --- Flash / alerts ------------------------------------------------------ */
+.tid-flash {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin-bottom: 14px;
+    padding: 11px 14px;
+    border: 1px solid #bbf7d0;
+    border-radius: 11px;
+    color: #15803d;
+    background: #f0fdf4;
+    font-size: 0.8rem;
+    font-weight: 550;
+    line-height: 1.45;
+}
+
+.tid-flash i {
+    color: #16a34a;
+}
+
+.tid-flash.is-error {
+    border-color: #fecaca;
+    color: #b91c1c;
+    background: #fef2f2;
+}
+
+.tid-flash.is-error i {
+    color: #dc2626;
+}
+
+.tid-error {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    margin-bottom: 14px;
+    padding: 11px 14px;
+    border: 1px solid #fecaca;
+    border-radius: 11px;
+    color: #b91c1c;
+    background: #fef2f2;
+    font-size: 0.8rem;
+    line-height: 1.45;
+}
+
+.tid-error i {
+    margin-top: 2px;
+    color: #dc2626;
+}
+
+.tid-error ul {
+    margin: 0;
+    padding-left: 17px;
+}
+
+/* --- Aside summary (system verdict) -------------------------------------- */
+.tid-summary-card {
+    border-color: #dbe7f5;
+    background: radial-gradient(130% 130% at 0% 0%, #f3f9ff 0%, #ffffff 62%);
+}
+
+.tid-summary-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.tid-summary-head .ti-eyebrow {
+    margin: 0;
+}
+
+.tid-summary-state {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: #94a3b8;
+    font-size: 0.61rem;
+    font-weight: 700;
+    letter-spacing: 0.055em;
+    text-transform: uppercase;
+}
+
+.tid-summary-state i {
+    font-size: 0.55rem;
+}
+
+.tid-verdict-hero {
+    min-height: 38px;
+    padding: 6px 15px;
+    font-size: 0.84rem;
+}
+
+.tid-summary-reason {
+    margin: 11px 0 14px;
+    color: #475569;
+    font-size: 0.78rem;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+}
+
+.tid-summary-severity {
+    margin-bottom: 2px;
+}
+
+.tid-summary-stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 14px;
+}
+
+.tid-stat {
+    min-width: 0;
+    padding: 9px 11px;
+    border: 1px solid #eef2f7;
+    border-radius: 11px;
+    background: rgba(255, 255, 255, 0.82);
+}
+
+.tid-stat small {
+    display: block;
+    color: #94a3b8;
+    font-size: 0.59rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.tid-stat strong {
+    display: flex;
+    align-items: baseline;
+    gap: 3px;
+    margin-top: 2px;
+    color: #0f172a;
+    font-size: 1rem;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+}
+
+.tid-stat strong span {
+    color: #94a3b8;
+    font-size: 0.62rem;
+    font-weight: 600;
+}
+
+.tid-stat em {
+    display: block;
+    margin-top: 1px;
+    color: #a3b0be;
+    font-size: 0.59rem;
+    font-style: normal;
+    line-height: 1.35;
+}
+
+.tid-stat.is-warn {
+    border-color: #fde68a;
+    background: #fffdf7;
+}
+
+.tid-stat.is-warn strong {
+    color: #b45309;
+}
+
+.tid-stat.is-danger {
+    border-color: #fecaca;
+    background: #fffafa;
+}
+
+.tid-stat.is-danger strong {
+    color: #b91c1c;
+}
+
+.tid-summary-foot {
+    margin-top: 13px;
+    padding-top: 11px;
+    border-top: 1px dashed #e6eef7;
+    color: #94a3b8;
+    font-size: 0.67rem;
+    line-height: 1.5;
+}
+
+.tid-summary-foot strong {
+    color: #475569;
+    font-weight: 650;
+}
+
+.tid-summary-foot i {
+    margin-right: 4px;
+    font-size: 0.58rem;
+}
+
+/* --- Context hero -------------------------------------------------------- */
+.tid-page .ti-context-hero .ti-context-icon {
+    color: #1d5fa9;
+}
+
+.tid-context-body {
+    padding: 16px 18px;
+}
+
+.tid-complaint {
+    margin: 0;
+    color: #334155;
+    font-size: 0.83rem;
+    line-height: 1.6;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.tid-complaint.is-empty {
+    color: #94a3b8;
+    font-style: italic;
+}
+
+.tid-complaint-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 11px;
+}
+
+.tid-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 9px;
+    border: 1px solid #eef2f7;
+    border-radius: 999px;
+    background: #f8fafc;
+    color: #64748b;
+    font-size: 0.65rem;
+    font-weight: 550;
+    line-height: 1.5;
+}
+
+.tid-pill i {
+    color: #94a3b8;
+    font-size: 0.55rem;
+}
+
+.tid-pill strong {
+    color: #475569;
+    font-weight: 650;
+}
+
+.tid-pill.is-high {
+    border-color: #fecaca;
+    background: #fef2f2;
+    color: #b91c1c;
+}
+
+.tid-pill.is-high i {
+    color: #dc2626;
+}
+
+.tid-pill.is-medium {
+    border-color: #fde68a;
+    background: #fffbeb;
+    color: #a16207;
+}
+
+.tid-pill.is-medium i {
+    color: #d97706;
+}
+
+.tid-context-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+    margin-top: 13px;
+    padding-top: 12px;
+    border-top: 1px dashed #e6eef7;
+}
+
+/* --- Measurements -------------------------------------------------------- */
+.tid-readings {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.tid-reading {
+    min-width: 0;
+    padding: 12px 14px;
+    border: 1px solid #eef2f7;
+    border-radius: 13px;
+    background: linear-gradient(180deg, #fbfdff 0%, #ffffff 70%);
+}
+
+.tid-reading-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.tid-reading small {
+    color: #94a3b8;
+    font-size: 0.6rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.tid-reading-head i {
+    color: #c3cedb;
+    font-size: 0.68rem;
+}
+
+.tid-reading strong {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+    margin-top: 4px;
+    color: #0f172a;
+    font-size: 1.5rem;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+}
+
+.tid-reading strong span {
+    color: #94a3b8;
+    font-size: 0.72rem;
+    font-weight: 600;
+}
+
+.tid-reading em {
+    display: block;
+    margin-top: 5px;
+    color: #94a3b8;
+    font-size: 0.65rem;
+    font-style: normal;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.tid-reading.is-empty strong {
+    color: #a0aab6;
+}
+
+.tid-reading.is-warn {
+    border-color: #fde68a;
+    background: #fffdf7;
+}
+
+.tid-reading.is-warn strong {
+    color: #b45309;
+}
+
+.tid-reading.is-danger {
+    border-color: #fecaca;
+    background: #fffafa;
+}
+
+.tid-reading.is-danger strong {
+    color: #b91c1c;
+}
+
+.tid-findings {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 12px;
+}
+
+.tid-finding {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    min-width: 0;
+    padding: 11px 13px;
+    border: 1px solid #eef2f7;
+    border-radius: 12px;
+    background: #fbfcfe;
+}
+
+.tid-finding-icon {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    flex: 0 0 auto;
+    border-radius: 9px;
+    color: #1d5fa9;
+    background: #eaf2fb;
+    font-size: 0.72rem;
+}
+
+.tid-finding-body {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+}
+
+.tid-finding-body small {
+    color: #94a3b8;
+    font-size: 0.59rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.tid-finding-body strong {
+    color: #1e293b;
+    font-size: 0.8rem;
+    font-weight: 650;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+.tid-finding-body span {
+    color: #94a3b8;
+    font-size: 0.66rem;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+/* --- Verdict banner ------------------------------------------------------ */
+.tid-verdict-banner {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-top: 12px;
+    padding: 14px 15px;
+    border: 1px solid #dbeafe;
+    border-radius: 13px;
+    background: #f8fbff;
+}
+
+.tid-verdict-icon {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    flex: 0 0 auto;
+    border: 1px solid #dbe7f5;
+    border-radius: 11px;
+    color: #1d5fa9;
+    background: #fff;
+    font-size: 0.9rem;
+}
+
+.tid-verdict-body {
+    min-width: 0;
+    flex: 1;
+}
+
+.tid-verdict-body strong {
+    display: block;
+    color: #0f172a;
+    font-size: 0.84rem;
+    font-weight: 700;
+    line-height: 1.35;
+}
+
+.tid-verdict-body p {
+    margin: 3px 0 0;
+    color: #475569;
+    font-size: 0.75rem;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+}
+
+.tid-verdict-tag {
+    flex: 0 0 auto;
+    align-self: center;
+    padding: 3px 10px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    font-size: 0.64rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.tid-verdict-banner.is-safe {
+    border-color: #bbf7d0;
+    background: #f0fdf4;
+}
+
+.tid-verdict-banner.is-safe .tid-verdict-icon {
+    border-color: #bbf7d0;
+    color: #15803d;
+}
+
+.tid-verdict-banner.is-safe .tid-verdict-tag {
+    border-color: #bbf7d0;
+    color: #15803d;
+    background: #dcfce7;
+}
+
+.tid-verdict-banner.is-monitor {
+    border-color: #fde68a;
+    background: #fffbeb;
+}
+
+.tid-verdict-banner.is-monitor .tid-verdict-icon {
+    border-color: #fde68a;
+    color: #b45309;
+}
+
+.tid-verdict-banner.is-monitor .tid-verdict-tag {
+    border-color: #fde68a;
+    color: #a16207;
+    background: #fef3c7;
+}
+
+.tid-verdict-banner.is-repair {
+    border-color: #fed7aa;
+    background: #fff7ed;
+}
+
+.tid-verdict-banner.is-repair .tid-verdict-icon {
+    border-color: #fed7aa;
+    color: #c2410c;
+}
+
+.tid-verdict-banner.is-repair .tid-verdict-tag {
+    border-color: #fed7aa;
+    color: #b45309;
+    background: #ffedd5;
+}
+
+.tid-verdict-banner.is-replace,
+.tid-verdict-banner.is-danger {
+    border-color: #fecaca;
+    background: #fef2f2;
+}
+
+.tid-verdict-banner.is-replace .tid-verdict-icon,
+.tid-verdict-banner.is-danger .tid-verdict-icon {
+    border-color: #fecaca;
+    color: #b91c1c;
+}
+
+.tid-verdict-banner.is-replace .tid-verdict-tag,
+.tid-verdict-banner.is-danger .tid-verdict-tag {
+    border-color: #fecaca;
+    color: #b91c1c;
+    background: #fee2e2;
+}
+
+.tid-verdict-banner.is-info .tid-verdict-tag {
+    border-color: #bfdbfe;
+    color: #1d4ed8;
+    background: #dbeafe;
+}
+
+.tid-verdict-banner.is-pending {
+    border-color: #e2e8f0;
+    background: #f8fafc;
+}
+
+.tid-verdict-banner.is-pending .tid-verdict-icon {
+    border-color: #e2e8f0;
+    color: #94a3b8;
+}
+
+.tid-verdict-banner.is-pending .tid-verdict-tag {
+    border-color: #e2e8f0;
+    color: #64748b;
+    background: #f1f5f9;
+}
+
+/* --- Chips / notes ------------------------------------------------------- */
+.tid-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 12px;
+}
+
+.tid-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border: 1px solid #fecaca;
+    border-radius: 999px;
+    color: #b42318;
+    background: #fff5f5;
+    font-size: 0.67rem;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.tid-chip i {
+    font-size: 0.56rem;
+}
+
+.tid-chip.is-neutral {
+    border-color: #e2e8f0;
+    color: #64748b;
+    background: #f8fafc;
+}
+
+.tid-note {
+    margin-top: 12px;
+    padding: 11px 13px;
+    border-left: 3px solid #bfdbfe;
+    border-radius: 0 10px 10px 0;
+    background: #f8fbff;
+    color: #475569;
+    font-size: 0.76rem;
+    line-height: 1.55;
+}
+
+.tid-note strong {
+    display: block;
+    margin-bottom: 2px;
+    color: #334155;
+    font-size: 0.61rem;
+    font-weight: 700;
+    letter-spacing: 0.055em;
+    text-transform: uppercase;
+}
+
+.tid-note p {
+    margin: 0;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.tid-note.is-warn {
+    border-left-color: #fbbf24;
+    background: #fffbeb;
+    color: #92400e;
+}
+
+.tid-note.is-warn strong {
+    color: #92400e;
+}
+
+.tid-note.is-danger {
+    border-left-color: #f87171;
+    background: #fef2f2;
+    color: #b91c1c;
+}
+
+.tid-note.is-danger strong {
+    color: #991b1b;
+}
+
+/* --- Photos -------------------------------------------------------------- */
+.tid-photos {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    gap: 10px;
+}
+
+.tid-photo {
+    position: relative;
+    display: block;
+    margin: 0;
+    overflow: hidden;
+    aspect-ratio: 1 / 1;
+    border: 1px solid var(--ti-line, #e2e8f0);
+    border-radius: 11px;
+    background: #f1f5f9;
+}
+
+.tid-photo > a {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.tid-photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.2s ease;
+}
+
+.tid-photo:hover img {
+    transform: scale(1.05);
+}
+
+.tid-photo figcaption {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    overflow: hidden;
+    padding: 14px 9px 6px;
+    color: #fff;
+    background: linear-gradient(transparent, rgba(15, 23, 42, 0.74));
+    font-size: 0.62rem;
+    font-weight: 550;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* --- Tire history -------------------------------------------------------- */
+.tid-history-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 9px;
+}
+
+.tid-history-item {
+    min-width: 0;
+    padding: 9px 11px;
+    border: 1px solid #eef2f7;
+    border-radius: 11px;
+    background: #fbfcfe;
+}
+
+.tid-history-item small {
+    display: block;
+    color: #94a3b8;
+    font-size: 0.59rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.tid-history-item strong {
+    display: block;
+    margin-top: 2px;
+    color: #334155;
+    font-size: 0.78rem;
+    font-weight: 650;
+    overflow-wrap: anywhere;
+}
+
+.tid-history-life {
+    margin-top: 13px;
+    padding: 12px 14px;
+    border: 1px solid #eef2f7;
+    border-radius: 12px;
+    background: #fbfcfe;
+}
+
+.tid-history-life-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 10px;
+}
+
+.tid-history-life-head strong {
+    color: #334155;
+    font-size: 0.78rem;
+    font-weight: 650;
+}
+
+.tid-history-life-head span {
+    color: #64748b;
+    font-size: 0.7rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.tid-history-life .ti-meter {
+    margin-top: 8px;
+}
+
+/* --- Timeline ------------------------------------------------------------ */
+.tid-timeline {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.tid-timeline-item {
+    display: flex;
+    gap: 13px;
+    padding-bottom: 16px;
+}
+
+.tid-timeline-item:last-child {
+    padding-bottom: 0;
+}
+
+.tid-timeline-rail {
+    position: relative;
+    display: flex;
+    width: 28px;
+    flex: 0 0 auto;
+    justify-content: center;
+}
+
+.tid-timeline-rail::after {
+    content: "";
+    position: absolute;
+    top: 27px;
+    bottom: -3px;
+    width: 2px;
+    background: #eef2f7;
+}
+
+.tid-timeline-item:last-child .tid-timeline-rail::after {
+    display: none;
+}
+
+.tid-timeline-dot {
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border: 1px solid #dbe7f5;
+    border-radius: 50%;
+    color: #1d5fa9;
+    background: #fff;
+    font-size: 0.58rem;
+}
+
+.tid-timeline-dot.success {
+    border-color: #bbf7d0;
+    color: #16a34a;
+    background: #f0fdf4;
+}
+
+.tid-timeline-dot.danger {
+    border-color: #fecaca;
+    color: #dc2626;
+    background: #fef2f2;
+}
+
+.tid-timeline-dot.info {
+    border-color: #dbe7f5;
+    color: #1d5fa9;
+    background: #f5f9ff;
+}
+
+.tid-timeline-content {
+    min-width: 0;
+    flex: 1;
+}
+
+.tid-timeline-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 12px;
+}
+
+.tid-timeline-action {
+    color: #1e293b;
+    font-size: 0.79rem;
+    font-weight: 650;
+    line-height: 1.35;
+    text-transform: capitalize;
+}
+
+.tid-timeline-top time {
+    color: #a3b0be;
+    font-size: 0.66rem;
+    white-space: nowrap;
+}
+
+.tid-timeline-change {
+    margin-top: 2px;
+    color: #64748b;
+    font-size: 0.72rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+.tid-timeline-change span {
+    color: #94a3b8;
+}
+
+.tid-timeline-actor {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+    color: #94a3b8;
+    font-size: 0.66rem;
+}
+
+.tid-timeline-avatar {
+    display: grid;
+    place-items: center;
+    width: 19px;
+    height: 19px;
+    border-radius: 50%;
+    color: #1d5fa9;
+    background: #eaf2fb;
+    font-size: 0.51rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+}
+
+.tid-timeline-actor strong {
+    color: #64748b;
+    font-weight: 600;
+}
+
+.tid-timeline-comment {
+    margin: 6px 0 0;
+    padding: 7px 10px;
+    border-radius: 9px;
+    background: #f8fafc;
+    color: #64748b;
+    font-size: 0.7rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+/* --- Empty state --------------------------------------------------------- */
+.tid-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    padding: 30px 16px;
+    text-align: center;
+}
+
+.tid-empty-icon {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin-bottom: 2px;
+    border-radius: 50%;
+    color: #94a3b8;
+    background: #f1f5f9;
+    font-size: 0.95rem;
+}
+
+.tid-empty strong {
+    color: #475569;
+    font-size: 0.82rem;
+    font-weight: 650;
+}
+
+.tid-empty span {
+    color: #94a3b8;
+    font-size: 0.72rem;
+    line-height: 1.45;
+}
+
+/* --- Decision card ------------------------------------------------------- */
+.tid-decision-note {
+    margin: 0 0 13px;
+    color: #64748b;
+    font-size: 0.76rem;
+    line-height: 1.55;
+}
+
+.tid-decision-actions {
+    display: grid;
+    gap: 8px;
+}
+
+.tid-btn--approve {
+    color: #fff;
+    background: #16a34a;
+    box-shadow: 0 8px 18px -10px rgba(22, 163, 74, 0.62);
+}
+
+.tid-btn--approve:hover {
+    color: #fff;
+    background: #15803d;
+}
+
+.tid-btn--reject {
+    border-color: #fecaca;
+    color: #b91c1c;
+    background: #fff;
+}
+
+.tid-btn--reject:hover {
+    border-color: #f87171;
+    color: #991b1b;
+    background: #fef2f2;
+}
+
+.tid-btn--rework {
+    border-color: #fde68a;
+    color: #a16207;
+    background: #fffbeb;
+}
+
+.tid-btn--rework:hover {
+    border-color: #fbbf24;
+    color: #92400e;
+    background: #fef3c7;
+}
+
+.tid-block-btn {
+    width: 100%;
+}
+
+/* --- Record metadata ----------------------------------------------------- */
+.tid-meta {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+}
+
+.tid-meta-row {
+    display: grid;
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+    gap: 10px;
+    padding: 8px 0;
+    border-top: 1px dashed #eef2f7;
+    font-size: 0.73rem;
+}
+
+.tid-meta-row:first-child {
+    padding-top: 0;
+    border-top: 0;
+}
+
+.tid-meta-row:last-child {
+    padding-bottom: 0;
+}
+
+.tid-meta-row dt {
+    margin: 0;
+    color: #94a3b8;
+    font-weight: 500;
+}
+
+.tid-meta-row dd {
+    margin: 0;
+    color: #334155;
+    font-weight: 600;
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+
+.tid-meta-row dd span {
+    color: #94a3b8;
+    font-weight: 500;
+}
+
+/* --- Policy snapshot ----------------------------------------------------- */
+.tid-page .ti-policy-note {
+    margin-top: 11px;
+}
+
+.tid-policy-code {
+    padding: 2px 6px;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    background: #f8fafc;
+    color: #475569;
+    font-size: 0.66rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+/* --- Responsive ---------------------------------------------------------- */
+@media (max-width: 1199.98px) {
+    .tid-summary-card {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 991.98px) {
+    .tid-readings {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .tid-history-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 767.98px) {
+    .tid-page .ti-head-actions {
+        width: 100%;
+        padding-top: 0;
+        flex-wrap: wrap;
+    }
+
+    .tid-page .ti-head-actions .ti-btn {
+        flex: 1 1 auto;
+        justify-content: center;
+    }
+
+    .tid-readings,
+    .tid-findings {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .tid-photos {
+        grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+    }
+}
+
+@media (max-width: 480px) {
+    .tid-history-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .tid-reading strong {
+        font-size: 1.35rem;
+    }
+
+    .tid-context-body {
+        padding: 14px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tid-page *,
+    .tid-page *::before,
+    .tid-page *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+    }
+}
+
+/* Final readable text sizing after shared component defaults. */
+.tid-context-body {
+    padding: 18px 20px;
+}
+
+.tid-complaint {
+    font-size: 0.86rem;
+}
+
+.tid-pill {
+    min-height: 27px;
+    padding: 4px 10px;
+    font-size: 0.7rem;
+}
+
+.tid-reading strong {
+    margin-top: 7px;
+    font-size: 1.62rem;
+    font-weight: 700;
+}
+
+.tid-findings {
+    gap: 12px;
+    margin-top: 14px;
+}
+
+.tid-finding {
+    padding: 13px 15px;
+}
+
+.tid-finding-body strong,
+.tid-verdict-body strong {
+    font-size: 0.9rem;
+}
+
+.tid-verdict-banner {
+    margin-top: 14px;
+    padding: 16px;
+}
+
+.tid-verdict-body p {
+    font-size: 0.79rem;
+}
+
+.tid-chip {
+    padding: 5px 11px;
+    font-size: 0.72rem;
+}
+
+.tid-history-item {
+    padding: 11px 13px;
+}
+
+.tid-history-item strong {
+    font-size: 0.82rem;
+}
+
+.tid-decision-note {
+    color: #58677d;
+    font-size: 0.8rem;
+}
+
+.tid-meta-row {
+    padding: 9px 0;
+    font-size: 0.76rem;
+}
+
+.tid-meta-row dt {
+    color: #718096;
+}
+
+.tid-timeline-action {
+    font-size: 0.84rem;
+}
+
+.tid-timeline-top time,
+.tid-timeline-actor,
+.tid-timeline-change,
+.tid-timeline-comment {
+    font-size: 0.73rem;
+}
+
+.tid-timeline-comment {
+    padding: 9px 11px;
+    border: 1px solid #edf1f6;
+}
+
+@media (max-width: 767.98px) {
+    .tid-page .ti-head {
+        padding-bottom: 14px;
+    }
+
+    .tid-section-nav {
+        gap: 3px;
+        margin: 11px 0 14px;
+        padding: 5px;
+    }
+
+    .tid-section-nav a {
+        min-height: 34px;
+        padding: 7px 9px;
+        font-size: 0.72rem;
+    }
+
+    .tid-section-nav a.is-review {
+        margin-left: 0;
+    }
+
+    .tid-page .ti-card-head {
+        padding: 14px 15px;
+    }
+
+    .tid-page .ti-card-body,
+    .tid-context-body {
+        padding: 15px;
+    }
+
+    .tid-page .ti-card-aside-note {
+        align-self: flex-start;
+        padding-top: 4px;
+        font-size: 0.66rem;
+    }
+}
+
+@media (max-width: 480px) {
+    .tid-page .ti-subline {
+        font-size: 0.73rem;
+    }
+
+    .tid-page .ti-card-head {
+        gap: 9px;
+    }
+
+    .tid-page .ti-card-head h2 {
+        font-size: 0.9rem;
+    }
+}
