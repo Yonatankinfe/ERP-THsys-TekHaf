@@ -68,7 +68,7 @@ class TireAssignmentService
 
     private function forward(string $name, array $arguments): mixed
     {
-        if (! is_callable([$this->model, $name])) {
+        if (! method_exists($this->model, $name)) {
             throw new \BadMethodCallException(sprintf('Unknown tire assignment operation: %s', $name));
         }
 

@@ -10,7 +10,7 @@
         "slack": "https://codeigniterchat.slack.com"
     },
     "require": {
-        "php": "^8.1",
+        "php": "^8.3",
         "andegna/calender": "^2.4",
         "codeigniter4/framework": "^4.0",
         "giggsey/libphonenumber-for-php": "^8.13",
