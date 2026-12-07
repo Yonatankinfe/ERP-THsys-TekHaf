@@ -72,6 +72,7 @@ $user_links = [
 
 $report_links = [
     'Reports snapshot'                      => 'reports/snapshot',
+    lang('Reports.employeeReportTitle')     => 'reports/employees',
     'Leads reports'                         => 'reports/leads',
     'Status reports'                        => 'reports/status',
     'Proformas reports'                     => 'reports/proformas',
@@ -536,10 +537,10 @@ $canSeeReports       = $canSee(
             <?php if ($canSeeReports): ?>
             <!-- Reports Group -->
             <li class="nav-item">
-                <a class="nav-link <?= is_active_url(['reports', 'status-reports', 'reports/snapshot', 'reports/status', 'reports/proformas', 'reports/sales', 'reports/inventory', 'reports/maintenance', 'payroll/reports']) ?>" data-bs-toggle="collapse" href="#reportsGroup" role="button" aria-expanded="false" aria-controls="reportsGroup">
+                <a class="nav-link <?= is_active_url(['reports', 'status-reports', 'reports/snapshot', 'reports/employees', 'reports/status', 'reports/proformas', 'reports/sales', 'reports/inventory', 'reports/maintenance', 'payroll/reports']) ?>" data-bs-toggle="collapse" href="#reportsGroup" role="button" aria-expanded="false" aria-controls="reportsGroup">
                     <i class="fas fa-chart-column"></i> <span>Reports <i class="fas fa-angle-down float-end"></i></span>
                 </a>
-                <div class="collapse <?= is_active_collapse(['reports', 'status-reports', 'proforma-reports', 'reports/snapshot', 'reports/status', 'reports/proformas', 'reports/sales', 'reports/inventory', 'reports/maintenance', 'payroll/reports']) ?>" id="reportsGroup">
+                <div class="collapse <?= is_active_collapse(['reports', 'status-reports', 'proforma-reports', 'reports/snapshot', 'reports/employees', 'reports/status', 'reports/proformas', 'reports/sales', 'reports/inventory', 'reports/maintenance', 'payroll/reports']) ?>" id="reportsGroup">
                     <ul class="nav flex-column px-0">
                         <?php foreach ($report_links as $report => $url): ?>
                         <li class="nav-item">

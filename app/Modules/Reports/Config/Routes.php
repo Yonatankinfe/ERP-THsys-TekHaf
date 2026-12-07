@@ -6,6 +6,7 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Reports\Controllers'], s
     //  Manage Reports
     $routes->match(['GET', 'POST'],'reports', 'ReportsController::list', ['as' => 'reports-list']); 
     $routes->get('reports/snapshot', 'ReportsController::snapshot', ['as' => 'reports-snapshot-list']);
+    $routes->get('reports/employees', 'ReportsController::employeeReport', ['as' => 'reports-employee-report']);
 
     $routes->get('reports/proformasnapshot', 'ReportsController::proformaReport');
     $routes->get('reports/salessnapshot', 'ReportsController::salesSnapshot');

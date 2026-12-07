@@ -53,6 +53,7 @@ final class ReportConstants
 
     // View names
     public const VIEW_SNAPSHOT                   = 'snapshot';
+    public const VIEW_EMPLOYEE_REPORT            = 'employee_report';
     public const VIEW_PROFORMA                   = 'proforma';
     public const VIEW_SALES                      = 'sales';
     public const VIEW_LEADS                      = 'partials/_leads';

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Reports\Controllers;
 
 use App\Modules\Reports\Config\ReportConstants;
+use App\Modules\Reports\Models\EmployeeReportModel;
 use App\Modules\Reports\Services\ReportExportService;
 use App\Modules\Reports\Services\ReportService;
 use App\Modules\Reports\ValueObjects\ReportFilter;
@@ -67,6 +68,44 @@ class ReportsController extends AdminController
             return $this->renderView(ReportConstants::VIEW_SNAPSHOT, $data);
         } catch (Throwable $e) {
             log_message('error', '[ReportsController::snapshot] Failed to load snapshot: {message}', [
+                'message'   => $e->getMessage(),
+                'exception' => $e,
+            ]);
+
+            return redirect()
+                ->to(ADMIN_AREA)
+                ->with('error', lang('Reports.loadFailed'));
+        }
+    }
+
+    /**
+     * Displays the current employee headcount and demographic report.
+     */
+    public function employeeReport(): ResponseInterface|string
+    {
+        if ($redirect = $this->authorize()) {
+            return $redirect;
+        }
+
+        try {
+            $data = (new EmployeeReportModel())->getDashboardData();
+            $data['employeeReportData'] = [
+                'headcountTrend'       => $data['headcountTrend'],
+                'departmentData'       => $data['departmentData'],
+                'branchData'           => $data['branchData'],
+                'statusData'           => $data['statusData'],
+                'gradeData'            => $data['gradeData'],
+                'genderData'           => $data['genderData'],
+                'genderDepartmentData' => $data['genderDepartmentData'],
+                'maritalData'          => $data['maritalData'],
+                'nationalityData'      => $data['nationalityData'],
+                'ageData'              => $data['ageData'],
+                'ageGenderData'        => $data['ageGenderData'],
+            ];
+
+            return $this->renderView(ReportConstants::VIEW_EMPLOYEE_REPORT, $data);
+        } catch (Throwable $e) {
+            log_message('error', '[ReportsController::employeeReport] Failed to load employee report: {message}', [
                 'message'   => $e->getMessage(),
                 'exception' => $e,
             ]);

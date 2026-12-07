@@ -821,6 +821,155 @@
             });
         },
 
+        /**
+         * Registers the workforce charts used on the Employee Report page.
+         */
+        renderEmployeeReport: function (data) {
+            if (!data) return;
+
+            const labels = window.employeeReportLabels || {};
+            const trend = [[labels.month || 'Month', labels.employees || 'Employees']];
+            (data.headcountTrend || []).forEach((row) => {
+                trend.push([String(row.label || ''), parseInt(row.count, 10) || 0]);
+            });
+
+            this.renderLineTrendChart('employee_headcount_trend', trend);
+            this.renderHorizontalBar('employee_headcount_department', data.departmentData, 'label', 'count', labels.employees || 'Employees', 0);
+            this.renderHorizontalBar('employee_headcount_branch', data.branchData, 'label', 'count', labels.employees || 'Employees', 1);
+            this.renderEmployeeCategoryChart('employee_headcount_status', data.statusData, 0.5);
+            this.renderHorizontalBar('employee_headcount_grade', data.gradeData, 'label', 'count', labels.employees || 'Employees', 2);
+            this.renderEmployeeCategoryChart('employee_gender_distribution', data.genderData, 0.5);
+            this.renderEmployeeGenderByDepartment('employee_gender_department', data.genderDepartmentData || []);
+            this.renderEmployeeCategoryChart('employee_marital_status', data.maritalData, 0);
+            this.renderEmployeeCategoryChart('employee_nationality', data.nationalityData, 0);
+            this.renderEmployeeHistogram('employee_age_distribution', data.ageData || []);
+            this.renderEmployeeAgeGenderPyramid('employee_age_gender_pyramid', data.ageGenderData || []);
+        },
+
+        renderEmployeeCategoryChart: function (containerId, rawData, pieHole) {
+            this.registerChart(containerId, () => {
+                const container = document.getElementById(containerId);
+                const rows = (rawData || []).filter((row) => (parseFloat(row.count) || 0) > 0);
+                if (!container) return;
+                if (!rows.length) return this.showEmptyState(containerId);
+
+                const dt = new google.visualization.DataTable();
+                dt.addColumn('string', 'Category');
+                dt.addColumn('number', 'Employees');
+                rows.forEach((row) => dt.addRow([String(row.label || ''), parseFloat(row.count) || 0]));
+
+                new google.visualization.PieChart(container).draw(dt, {
+                    height: this.chartHeight(container),
+                    width: this.chartWidth(container),
+                    pieHole: pieHole || 0,
+                    chartArea: { width: '90%', height: '82%' },
+                    colors: this.chartColors,
+                    legend: { position: 'bottom', textStyle: { fontSize: 11 } },
+                    pieSliceText: 'percentage',
+                    pieSliceTextStyle: { fontSize: 11 }
+                });
+            });
+        },
+
+        renderEmployeeGenderByDepartment: function (containerId, rawData) {
+            this.registerChart(containerId, () => {
+                const container = document.getElementById(containerId);
+                if (!container) return;
+                if (!rawData || !rawData.length) return this.showEmptyState(containerId);
+
+                const labels = window.employeeReportLabels || {};
+                const dt = new google.visualization.DataTable();
+                dt.addColumn('string', 'Department');
+                dt.addColumn('number', labels.male || 'Male');
+                dt.addColumn('number', labels.female || 'Female');
+                dt.addColumn('number', labels.unknown || 'Not specified');
+                rawData.forEach((row) => dt.addRow([
+                    String(row.label || ''),
+                    parseInt(row.male, 10) || 0,
+                    parseInt(row.female, 10) || 0,
+                    parseInt(row.unknown, 10) || 0
+                ]));
+
+                new google.visualization.BarChart(container).draw(dt, {
+                    height: this.chartHeight(container),
+                    width: this.chartWidth(container),
+                    isStacked: true,
+                    colors: [this.getChartColor(0), this.getChartColor(1), this.getChartColor(7)],
+                    chartArea: { left: 120, top: 18, width: '72%', height: '72%' },
+                    legend: { position: 'top', maxLines: 2, textStyle: { fontSize: 11 } },
+                    hAxis: { minValue: 0, textStyle: { fontSize: 11 }, gridlines: { color: '#f1f5f9' } },
+                    vAxis: { textStyle: { fontSize: 11 } },
+                    bar: { groupWidth: '70%' },
+                    animation: { startup: false }
+                });
+            });
+        },
+
+        renderEmployeeHistogram: function (containerId, ages) {
+            this.registerChart(containerId, () => {
+                const container = document.getElementById(containerId);
+                if (!container) return;
+                if (!ages || !ages.length) return this.showEmptyState(containerId);
+
+                const dt = new google.visualization.DataTable();
+                dt.addColumn('number', 'Age');
+                ages.forEach((age) => dt.addRow([parseInt(age, 10) || 0]));
+
+                new google.visualization.Histogram(container).draw(dt, {
+                    height: this.chartHeight(container),
+                    width: this.chartWidth(container),
+                    colors: [this.getChartColor(3)],
+                    chartArea: { left: 55, top: 18, width: '84%', height: '70%' },
+                    legend: { position: 'none' },
+                    histogram: { bucketSize: 10, maxNumBuckets: 8 },
+                    hAxis: { title: 'Age (years)', viewWindow: { min: 0 }, textStyle: { fontSize: 11 } },
+                    vAxis: { title: 'Employees', minValue: 0, textStyle: { fontSize: 11 }, gridlines: { color: '#f1f5f9' } },
+                    animation: { startup: false }
+                });
+            });
+        },
+
+        renderEmployeeAgeGenderPyramid: function (containerId, rawData) {
+            this.registerChart(containerId, () => {
+                const container = document.getElementById(containerId);
+                if (!container) return;
+                if (!rawData || !rawData.length) return this.showEmptyState(containerId);
+
+                const labels = window.employeeReportLabels || {};
+                const dt = new google.visualization.DataTable();
+                dt.addColumn('string', 'Age');
+                dt.addColumn('number', labels.female || 'Female');
+                dt.addColumn('number', labels.male || 'Male');
+
+                let maxValue = 0;
+                rawData.forEach((row) => {
+                    const female = parseInt(row.female, 10) || 0;
+                    const male = parseInt(row.male, 10) || 0;
+                    maxValue = Math.max(maxValue, female, male);
+                    dt.addRow([String(row.label || ''), -female, male]);
+                });
+                maxValue = Math.max(1, Math.ceil(maxValue * 1.15));
+
+                new google.visualization.BarChart(container).draw(dt, {
+                    height: this.chartHeight(container),
+                    width: this.chartWidth(container),
+                    isStacked: true,
+                    colors: [this.getChartColor(1), this.getChartColor(0)],
+                    chartArea: { left: 65, top: 24, width: '78%', height: '68%' },
+                    legend: { position: 'top', textStyle: { fontSize: 11 } },
+                    hAxis: {
+                        viewWindow: { min: -maxValue, max: maxValue },
+                        format: '#,##0;#,##0',
+                        textStyle: { fontSize: 10 },
+                        gridlines: { color: '#e2e8f0' }
+                    },
+                    vAxis: { textStyle: { fontSize: 11 } },
+                    bar: { groupWidth: '75%' },
+                    animation: { startup: false }
+                });
+            });
+        },
+
         showEmptyState: function (containerId) {
             const container = document.getElementById(containerId);
             if (!container) return;
