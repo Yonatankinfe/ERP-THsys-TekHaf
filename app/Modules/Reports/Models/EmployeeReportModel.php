@@ -18,16 +18,45 @@ class EmployeeReportModel extends Model
     /**
      * @return array<string, mixed>
      */
-    public function getDashboardData(): array
+    public function getDashboardData(array $requestedFilters = []): array
     {
         $records = $this->db->table('employees')
-            ->select('id, hire_date, created_at, terminated_date, employment_status, department_id, branch_id, grade, gender, marital_status, nationality, date_of_birth')
+            ->select('id, employee_code, job_title, hire_date, created_at, terminated_date, employment_status, department_id, branch_id, grade, gender, marital_status, nationality, date_of_birth')
             ->where('deleted_at', null)
             ->get()
             ->getResultArray();
 
         $departments = $this->lookupMap('departments', 'title');
         $branches    = $this->lookupMap('branches', 'branch_name');
+        $gradeOptions = [];
+        foreach ($records as $record) {
+            $gradeOptions[] = trim((string) ($record['grade'] ?? '')) ?: lang('Reports.unassigned');
+        }
+        $gradeOptions = array_values(array_unique($gradeOptions));
+        sort($gradeOptions, SORT_NATURAL | SORT_FLAG_CASE);
+
+        $filters = $this->normalizeFilters($requestedFilters, $departments, $branches, $gradeOptions);
+        $filterOptions = [
+            'departments' => $this->lookupOptions($departments),
+            'branches'    => $this->lookupOptions($branches),
+            'grades'      => $gradeOptions,
+            'statuses'    => [
+                ['value' => 'active', 'label' => lang('Reports.activeStatus')],
+                ['value' => 'probation', 'label' => lang('Reports.probationStatus')],
+                ['value' => 'suspended', 'label' => lang('Reports.suspendedStatus')],
+                ['value' => 'terminated', 'label' => lang('Reports.terminatedStatus')],
+            ],
+            'genders'     => [
+                ['value' => 'male', 'label' => lang('Reports.male')],
+                ['value' => 'female', 'label' => lang('Reports.female')],
+                ['value' => 'unknown', 'label' => lang('Reports.unknown')],
+            ],
+        ];
+        $records = array_values(array_filter(
+            $records,
+            fn (array $record): bool => $this->matchesFilters($record, $filters, $departments, $branches)
+        ));
+
         $today       = new DateTimeImmutable('today');
         $workforce   = [];
         $statusCounts = [
@@ -66,6 +95,7 @@ class EmployeeReportModel extends Model
         ];
         $nationalityCounts = [];
         $ages              = [];
+        $ageCounts         = [];
         $ageGender         = [];
         $activeCount       = 0;
         $probationCount    = 0;
@@ -74,6 +104,7 @@ class EmployeeReportModel extends Model
             '<20', '20-29', '30-39', '40-49', '50-59', '60+',
         ];
         foreach ($ageBands as $band) {
+            $ageCounts[$band] = 0;
             $ageGender[$band] = ['label' => $band, 'male' => 0, 'female' => 0];
         }
 
@@ -132,6 +163,7 @@ class EmployeeReportModel extends Model
                     $age < 60  => '50-59',
                     default    => '60+',
                 };
+                $ageCounts[$band]++;
 
                 if ($genderKey === lang('Reports.male') || $genderKey === lang('Reports.female')) {
                     $ageGender[$band][$genderColumn]++;
@@ -148,6 +180,9 @@ class EmployeeReportModel extends Model
             'departmentCount'    => count(array_diff(array_keys($departmentCounts), [lang('Reports.unassigned')])),
             'branchCount'        => count(array_diff(array_keys($branchCounts), [lang('Reports.unassigned')])),
             'headcountTrend'     => $trend,
+            'filters'            => $filters,
+            'filterOptions'      => $filterOptions,
+            'activeFilterCount'  => count(array_filter($filters, static fn ($value): bool => $value !== '')),
             'departmentData'     => $this->toChartRows($departmentCounts),
             'branchData'         => $this->toChartRows($branchCounts),
             'statusData'         => $this->toChartRows([
@@ -162,8 +197,158 @@ class EmployeeReportModel extends Model
             'maritalData'        => $this->toChartRows($maritalCounts),
             'nationalityData'    => $this->toChartRows($nationalityCounts),
             'ageData'            => $ages,
+            'ageDistributionData' => $this->toChartRows($ageCounts),
             'ageGenderData'      => array_values($ageGender),
         ];
+    }
+
+    /**
+     * @param array<int|string, string> $departments
+     * @param array<int|string, string> $branches
+     * @param array<int, string> $grades
+     * @return array<string, string>
+     */
+    private function normalizeFilters(array $requested, array $departments, array $branches, array $grades): array
+    {
+        $departmentId = trim((string) ($requested['department_id'] ?? ''));
+        if ($departmentId !== '' && $departmentId !== 'unassigned' && ! array_key_exists($departmentId, $departments)) {
+            $departmentId = '';
+        }
+
+        $branchId = trim((string) ($requested['branch_id'] ?? ''));
+        if ($branchId !== '' && $branchId !== 'unassigned' && ! array_key_exists($branchId, $branches)) {
+            $branchId = '';
+        }
+
+        $status = strtolower(trim((string) ($requested['status'] ?? '')));
+        if (! in_array($status, ['active', 'probation', 'suspended', 'terminated'], true)) {
+            $status = '';
+        }
+
+        $gender = strtolower(trim((string) ($requested['gender'] ?? '')));
+        if (! in_array($gender, ['male', 'female', 'unknown'], true)) {
+            $gender = '';
+        }
+
+        $grade = trim((string) ($requested['grade'] ?? ''));
+        if ($grade !== '' && ! in_array($grade, $grades, true)) {
+            $grade = '';
+        }
+
+        $hireFrom = $this->normalizeDate($requested['hire_from'] ?? null);
+        $hireTo   = $this->normalizeDate($requested['hire_to'] ?? null);
+        if ($hireFrom !== '' && $hireTo !== '' && $hireFrom > $hireTo) {
+            [$hireFrom, $hireTo] = [$hireTo, $hireFrom];
+        }
+
+        return [
+            'search'        => mb_substr(trim((string) ($requested['search'] ?? '')), 0, 100),
+            'department_id' => $departmentId,
+            'branch_id'     => $branchId,
+            'status'        => $status,
+            'gender'        => $gender,
+            'grade'         => $grade,
+            'hire_from'     => $hireFrom,
+            'hire_to'       => $hireTo,
+        ];
+    }
+
+    /**
+     * @param array<string, string> $filters
+     * @param array<int|string, string> $departments
+     * @param array<int|string, string> $branches
+     */
+    private function matchesFilters(array $record, array $filters, array $departments, array $branches): bool
+    {
+        if ($filters['department_id'] !== '') {
+            if ($filters['department_id'] === 'unassigned') {
+                if ($this->resolveName($record['department_id'] ?? null, $departments) !== lang('Reports.unassigned')) {
+                    return false;
+                }
+            } elseif ((string) ($record['department_id'] ?? '') !== $filters['department_id']) {
+                return false;
+            }
+        }
+
+        if ($filters['branch_id'] !== '') {
+            if ($filters['branch_id'] === 'unassigned') {
+                if ($this->resolveName($record['branch_id'] ?? null, $branches) !== lang('Reports.unassigned')) {
+                    return false;
+                }
+            } elseif ((string) ($record['branch_id'] ?? '') !== $filters['branch_id']) {
+                return false;
+            }
+        }
+
+        if ($filters['status'] !== '' && strtolower(trim((string) ($record['employment_status'] ?? ''))) !== $filters['status']) {
+            return false;
+        }
+
+        if ($filters['gender'] !== '' && $this->genderValue($record['gender'] ?? null) !== $filters['gender']) {
+            return false;
+        }
+
+        $grade = trim((string) ($record['grade'] ?? '')) ?: lang('Reports.unassigned');
+        if ($filters['grade'] !== '' && $grade !== $filters['grade']) {
+            return false;
+        }
+
+        if ($filters['search'] !== '') {
+            $searchable = mb_strtolower(implode(' ', [
+                (string) ($record['employee_code'] ?? ''),
+                (string) ($record['job_title'] ?? ''),
+                $this->resolveName($record['department_id'] ?? null, $departments),
+                $this->resolveName($record['branch_id'] ?? null, $branches),
+            ]));
+            if (! str_contains($searchable, mb_strtolower($filters['search']))) {
+                return false;
+            }
+        }
+
+        $hireDate = $this->parseDate($record['hire_date'] ?? null)
+            ?? $this->parseDate($record['created_at'] ?? null);
+        if ($filters['hire_from'] !== '' && ($hireDate === null || $hireDate->format('Y-m-d') < $filters['hire_from'])) {
+            return false;
+        }
+        if ($filters['hire_to'] !== '' && ($hireDate === null || $hireDate->format('Y-m-d') > $filters['hire_to'])) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * @param array<int|string, string> $lookup
+     * @return array<int, array{id: int|string, label: string}>
+     */
+    private function lookupOptions(array $lookup): array
+    {
+        $options = [];
+        foreach ($lookup as $id => $label) {
+            $options[] = ['id' => $id, 'label' => $label];
+        }
+        $options[] = ['id' => 'unassigned', 'label' => lang('Reports.unassigned')];
+
+        return $options;
+    }
+
+    private function genderValue(mixed $gender): string
+    {
+        $gender = strtolower(trim((string) ($gender ?? '')));
+
+        return in_array($gender, ['male', 'female'], true) ? $gender : 'unknown';
+    }
+
+    private function normalizeDate(mixed $value): string
+    {
+        $value = trim((string) ($value ?? ''));
+        if (! preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
+            return '';
+        }
+
+        $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+
+        return $date !== false && $date->format('Y-m-d') === $value ? $value : '';
     }
 
     /**
