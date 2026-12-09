@@ -189,6 +189,7 @@ class ReportsController extends AdminController
                     'employeeReportData' => $employeeReportData,
                 ]);
             }
+            
 
             $data['employeeReportData'] = $employeeReportData;
 
@@ -205,7 +206,7 @@ class ReportsController extends AdminController
         }
     }
 
-    
+
 
     /**
      * HTMX fragment endpoint for filtered Customer Leads & Pipeline + DataTable.
