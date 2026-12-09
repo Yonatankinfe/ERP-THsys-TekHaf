@@ -1,0 +1,51 @@
+
+
+FROM dunglas/frankenphp:1-php8.3
+
+WORKDIR /app
+
+# Install PHP extensions required by CodeIgniter and your Composer packages
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libicu-dev \
+    libzip-dev \
+    libpng-dev \
+    libjpeg62-turbo-dev \
+    libfreetype6-dev \
+    libxml2-dev \
+    unzip \
+    && docker-php-ext-configure gd --with-freetype --with-jpeg \
+    && docker-php-ext-install -j"$(nproc)" \
+        mysqli \
+        pdo_mysql \
+        intl \
+        gd \
+        zip \
+        opcache \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install Composer
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+
+# Install production dependencies
+COPY composer.json composer.lock ./
+RUN composer install \
+    --no-dev \
+    --no-interaction \
+    --no-progress \
+    --prefer-dist \
+    --optimize-autoloader
+
+# Copy the application
+COPY . .
+
+# Prepare writable directories
+RUN mkdir -p writable/cache writable/logs writable/session writable/uploads \
+    && chown -R www-data:www-data writable \
+    && chmod -R ug+rwX writable
+
+ENV CI_ENVIRONMENT=production
+ENV PORT=80
+
+COPY Caddyfile /etc/caddy/Caddyfile
+
+CMD ["frankenphp", "run", "--config", "/etc/caddy/Caddyfile"]
