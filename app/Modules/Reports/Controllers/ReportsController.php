@@ -205,6 +205,8 @@ class ReportsController extends AdminController
         }
     }
 
+    
+
     /**
      * HTMX fragment endpoint for filtered Customer Leads & Pipeline + DataTable.
      */
