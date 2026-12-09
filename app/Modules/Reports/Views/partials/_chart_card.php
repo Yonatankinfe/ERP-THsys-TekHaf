@@ -13,6 +13,7 @@
  * @var string|null $tableContent HTML table markup when table toggle is active
  * @var string|null $actions      Custom extra header actions slot
  * @var bool        $isEmpty      Whether dataset is empty
+ * @var bool        $employeeReportSkeleton Whether to show a chart skeleton while an Employee Report chart refreshes
  * @var string      $class        Additional wrapper CSS classes
  */
 
@@ -26,6 +27,7 @@ $hasToggle    = $hasToggle ?? false;
 $tableContent = $tableContent ?? null;
 $actions      = $actions ?? null;
 $isEmpty      = $isEmpty ?? false;
+$employeeReportSkeleton = $employeeReportSkeleton ?? false;
 $class        = $class ?? '';
 ?>
 <div id="<?= esc($cardId) ?>"
@@ -97,6 +99,14 @@ $class        = $class ?? '';
                     </div>
                 <?php endif; ?>
             </div>
+            <?php if ($employeeReportSkeleton): ?>
+                <div class="employee-report-card-skeleton <?= esc($heightClass) ?>" data-employee-card-skeleton aria-hidden="true" hidden>
+                    <div class="employee-report-card-skeleton-title"></div>
+                    <div class="employee-report-card-skeleton-chart">
+                        <?php for ($bar = 0; $bar < 8; $bar++): ?><i></i><?php endfor; ?>
+                    </div>
+                </div>
+            <?php endif; ?>
         <?php endif; ?>
     </div>
 </div>

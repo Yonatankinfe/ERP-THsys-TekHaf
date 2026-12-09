@@ -592,7 +592,7 @@
             });
         },
 
-        renderHorizontalBar: function (containerId, rawData, labelKey, valueKey, seriesLabel, colorIndex) {
+        renderHorizontalBar: function (containerId, rawData, labelKey, valueKey, seriesLabel, colorIndex, onSelect) {
             this.registerChart(containerId, () => {
                 const container = document.getElementById(containerId);
                 if (!container) return;
@@ -609,6 +609,15 @@
                 const h = this.chartHeight(container);
                 const w = this.chartWidth(container);
                 const primaryColor = this.getChartColor(colorIndex);
+                const listenForSelection = (chart) => {
+                    if (typeof onSelect !== 'function' || !google.visualization.events) return;
+                    google.visualization.events.addListener(chart, 'select', () => {
+                        const selection = chart.getSelection();
+                        if (selection.length && Number.isInteger(selection[0].row)) {
+                            onSelect(sorted[selection[0].row]);
+                        }
+                    });
+                };
 
                 try {
                     if (google.charts && google.charts.Bar) {
@@ -624,6 +633,7 @@
                             }
                         };
                         const chart = new google.charts.Bar(container);
+                        listenForSelection(chart);
                         chart.draw(dt, google.charts.Bar.convertOptions(materialOptions));
                         return;
                     }
@@ -631,7 +641,9 @@
                 } catch (e) {
                     console.error('[ReportManager] Material Bar failed for ' + containerId + ', falling back to Classic:', e);
                     try {
-                        new google.visualization.BarChart(container).draw(dt, {
+                        const chart = new google.visualization.BarChart(container);
+                        listenForSelection(chart);
+                        chart.draw(dt, {
                             height: h,
                             width: w,
                             legend: { position: 'none' },
@@ -749,7 +761,7 @@
             });
         },
 
-        renderLineTrendChart: function (containerId, rawDataJson, title, subtitle) {
+        renderLineTrendChart: function (containerId, rawDataJson, title, subtitle, onSelect) {
             this.registerChart(containerId, () => {
                 const container = document.getElementById(containerId);
                 if (!container || !rawDataJson) return;
@@ -784,6 +796,16 @@
                 const h = this.chartHeight(container);
                 const w = this.chartWidth(container);
                 const primaryColor = this.getChartColor(0);
+                const listenForSelection = (chart) => {
+                    if (typeof onSelect !== 'function' || !google.visualization.events) return;
+                    google.visualization.events.addListener(chart, 'select', () => {
+                        const selection = chart.getSelection();
+                        if (selection.length && Number.isInteger(selection[0].row)) {
+                            const selectedRow = arr[selection[0].row + 1];
+                            if (selectedRow) onSelect(String(selectedRow[0] || ''));
+                        }
+                    });
+                };
 
                 try {
                     if (google.charts && google.charts.Line) {
@@ -795,6 +817,7 @@
                             vAxis: { format: 'short' }
                         };
                         const chart = new google.charts.Line(container);
+                        listenForSelection(chart);
                         chart.draw(dt, google.charts.Line.convertOptions(materialOptions));
                         return;
                     }
@@ -802,7 +825,9 @@
                 } catch (e) {
                     console.error('[ReportManager] Material Line failed for ' + containerId + ', falling back to Classic:', e);
                     try {
-                        new google.visualization.LineChart(container).draw(dt, {
+                        const chart = new google.visualization.LineChart(container);
+                        listenForSelection(chart);
+                        chart.draw(dt, {
                             height: h,
                             width: w,
                             legend: { position: 'none' },
@@ -833,7 +858,7 @@
                 trend.push([String(row.label || ''), parseInt(row.count, 10) || 0]);
             });
 
-            this.renderLineTrendChart('employee_headcount_trend', trend);
+            this.renderLineTrendChart('employee_headcount_trend', trend, null, null);
             this.renderHorizontalBar('employee_headcount_department', data.departmentData, 'label', 'count', labels.employees || 'Employees', 0);
             this.renderHorizontalBar('employee_headcount_branch', data.branchData, 'label', 'count', labels.employees || 'Employees', 1);
             this.renderEmployeeCategoryChart('employee_headcount_status', data.statusData, 0.5);
@@ -844,9 +869,158 @@
             this.renderEmployeeCategoryChart('employee_nationality', data.nationalityData, 0);
             this.renderEmployeeHistogram('employee_age_distribution', data.ageData || []);
             this.renderEmployeeAgeGenderPyramid('employee_age_gender_pyramid', data.ageGenderData || []);
+            this.renderEmployeeMonthlyHireChart('employee_hire_rate_month', data.hireRateMonthlyData || []);
+            this.renderEmployeeHireTerminationChart('employee_hire_termination_net', data.hireTerminationData || []);
+            this.renderEmployeeStackedHireChart('employee_hires_department_branch', data.hiresDepartmentBranchData || []);
+            this.renderEmployeeProbationPipeline('employee_probation_pipeline', data.probationPipelineData || []);
+            this.renderEmployeeCategoryChart('employee_probation_outcome', data.probationOutcomeData || [], 0.58);
+            this.renderHorizontalBar(
+                'employee_probation_days_remaining',
+                (data.probationDaysRemainingData || []).map((row) => ({ label: row.label, count: row.averageDays })),
+                'label',
+                'count',
+                labels.averageDaysRemaining || 'Average days remaining',
+                3
+            );
         },
 
-        renderEmployeeCategoryChart: function (containerId, rawData, pieHole) {
+        renderEmployeeMonthlyHireChart: function (containerId, rawData) {
+            this.registerChart(containerId, () => {
+                const container = document.getElementById(containerId);
+                if (!container) return;
+                if (!rawData || !rawData.length) return this.showEmptyState(containerId);
+
+                const labels = window.employeeReportLabels || {};
+                const dataTable = new google.visualization.DataTable();
+                dataTable.addColumn('string', labels.month || 'Month');
+                dataTable.addColumn('number', labels.newHires || 'New hires');
+                rawData.forEach((row) => dataTable.addRow([
+                    String(row.label || ''),
+                    parseInt(row.count, 10) || 0
+                ]));
+
+                new google.visualization.ColumnChart(container).draw(dataTable, {
+                    height: this.chartHeight(container),
+                    width: this.chartWidth(container),
+                    legend: { position: 'none' },
+                    colors: [this.getChartColor(0)],
+                    chartArea: { left: 55, top: 18, width: '84%', height: '68%' },
+                    hAxis: { textStyle: { fontSize: 10 }, slantedText: true, slantedTextAngle: 35 },
+                    vAxis: { minValue: 0, textStyle: { fontSize: 11 }, gridlines: { color: '#f1f5f9' } },
+                    bar: { groupWidth: '62%' },
+                    animation: { startup: false }
+                });
+            });
+        },
+
+        renderEmployeeHireTerminationChart: function (containerId, rawData) {
+            this.registerChart(containerId, () => {
+                const container = document.getElementById(containerId);
+                if (!container) return;
+                if (!rawData || !rawData.length) return this.showEmptyState(containerId);
+
+                const labels = window.employeeReportLabels || {};
+                const dataTable = new google.visualization.DataTable();
+                dataTable.addColumn('string', labels.month || 'Month');
+                dataTable.addColumn('number', labels.newHires || 'New hires');
+                dataTable.addColumn('number', labels.terminations || 'Terminations');
+                dataTable.addColumn('number', labels.netChange || 'Net headcount change');
+                rawData.forEach((row) => dataTable.addRow([
+                    String(row.label || ''),
+                    parseInt(row.hires, 10) || 0,
+                    parseInt(row.terminations, 10) || 0,
+                    parseInt(row.net, 10) || 0
+                ]));
+
+                new google.visualization.ComboChart(container).draw(dataTable, {
+                    height: this.chartHeight(container),
+                    width: this.chartWidth(container),
+                    seriesType: 'bars',
+                    series: { 2: { type: 'line', lineWidth: 3, pointSize: 5 } },
+                    colors: [this.getChartColor(0), this.getChartColor(5), this.getChartColor(1)],
+                    chartArea: { left: 55, top: 30, width: '84%', height: '68%' },
+                    legend: { position: 'top', maxLines: 2, textStyle: { fontSize: 11 } },
+                    hAxis: { textStyle: { fontSize: 10 }, slantedText: true, slantedTextAngle: 35 },
+                    vAxis: { textStyle: { fontSize: 11 }, gridlines: { color: '#f1f5f9' } },
+                    animation: { startup: false }
+                });
+            });
+        },
+
+        renderEmployeeStackedHireChart: function (containerId, rawData) {
+            this.registerChart(containerId, () => {
+                const container = document.getElementById(containerId);
+                if (!container) return;
+                if (!rawData || !rawData.length) return this.showEmptyState(containerId);
+
+                const branches = Array.from(new Set(rawData.flatMap((row) => Object.keys(row.branches || {}))));
+                if (!branches.length) return this.showEmptyState(containerId);
+
+                const dataTable = new google.visualization.DataTable();
+                dataTable.addColumn('string', 'Department');
+                branches.forEach((branch) => dataTable.addColumn('number', branch));
+                rawData.forEach((row) => {
+                    const counts = row.branches || {};
+                    dataTable.addRow([String(row.label || '')].concat(branches.map((branch) => parseInt(counts[branch], 10) || 0)));
+                });
+
+                new google.visualization.BarChart(container).draw(dataTable, {
+                    height: this.chartHeight(container),
+                    width: this.chartWidth(container),
+                    isStacked: true,
+                    colors: branches.map((_branch, index) => this.getChartColor(index)),
+                    chartArea: { left: 130, top: 28, width: '72%', height: '68%' },
+                    legend: { position: 'top', maxLines: 2, textStyle: { fontSize: 10 } },
+                    hAxis: { minValue: 0, textStyle: { fontSize: 10 }, gridlines: { color: '#f1f5f9' } },
+                    vAxis: { textStyle: { fontSize: 11 } },
+                    bar: { groupWidth: '70%' },
+                    animation: { startup: false }
+                });
+            });
+        },
+
+        renderEmployeeProbationPipeline: function (containerId, rawData) {
+            this.registerChart(containerId, () => {
+                const container = document.getElementById(containerId);
+                if (!container) return;
+
+                const labels = window.employeeReportLabels || {};
+                const stageLabels = [
+                    labels.probationActive || 'Active probation',
+                    labels.probationEndingSoon || 'Ending within 30 days',
+                    labels.probationConverted || 'Converted to active'
+                ];
+                const rowByLabel = new Map((rawData || []).map((row) => [String(row.label || ''), row]));
+                const stages = stageLabels.map((label) => ({ label, count: parseInt((rowByLabel.get(label) || {}).count, 10) || 0 }));
+                const maximum = Math.max(1, ...stages.map((stage) => stage.count));
+
+                container.replaceChildren();
+                container.classList.add('employee-probation-funnel');
+                stages.forEach((stage, index) => {
+                    const item = document.createElement('div');
+                    item.className = 'employee-probation-funnel-stage employee-probation-funnel-stage-' + index;
+
+                    const heading = document.createElement('div');
+                    heading.className = 'employee-probation-funnel-heading';
+                    const label = document.createElement('span');
+                    label.textContent = stage.label;
+                    const count = document.createElement('strong');
+                    count.textContent = new Intl.NumberFormat().format(stage.count);
+                    heading.append(label, count);
+
+                    const track = document.createElement('div');
+                    track.className = 'employee-probation-funnel-track';
+                    const fill = document.createElement('div');
+                    fill.className = 'employee-probation-funnel-fill';
+                    fill.style.width = (stage.count > 0 ? Math.max(8, stage.count / maximum * 100) : 0) + '%';
+                    track.appendChild(fill);
+                    item.append(heading, track);
+                    container.appendChild(item);
+                });
+            });
+        },
+
+        renderEmployeeCategoryChart: function (containerId, rawData, pieHole, onSelect) {
             this.registerChart(containerId, () => {
                 const container = document.getElementById(containerId);
                 const rows = (rawData || []).filter((row) => (parseFloat(row.count) || 0) > 0);
@@ -858,7 +1032,14 @@
                 dt.addColumn('number', 'Employees');
                 rows.forEach((row) => dt.addRow([String(row.label || ''), parseFloat(row.count) || 0]));
 
-                new google.visualization.PieChart(container).draw(dt, {
+                const chart = new google.visualization.PieChart(container);
+                if (typeof onSelect === 'function' && google.visualization.events) {
+                    google.visualization.events.addListener(chart, 'select', () => {
+                        const selection = chart.getSelection();
+                        if (selection.length && Number.isInteger(selection[0].row)) onSelect(rows[selection[0].row]);
+                    });
+                }
+                chart.draw(dt, {
                     height: this.chartHeight(container),
                     width: this.chartWidth(container),
                     pieHole: pieHole || 0,
@@ -871,7 +1052,7 @@
             });
         },
 
-        renderEmployeeGenderByDepartment: function (containerId, rawData) {
+        renderEmployeeGenderByDepartment: function (containerId, rawData, onSelect) {
             this.registerChart(containerId, () => {
                 const container = document.getElementById(containerId);
                 if (!container) return;
@@ -890,7 +1071,14 @@
                     parseInt(row.unknown, 10) || 0
                 ]));
 
-                new google.visualization.BarChart(container).draw(dt, {
+                const chart = new google.visualization.BarChart(container);
+                if (typeof onSelect === 'function' && google.visualization.events) {
+                    google.visualization.events.addListener(chart, 'select', () => {
+                        const selection = chart.getSelection();
+                        if (selection.length && Number.isInteger(selection[0].row)) onSelect(rawData[selection[0].row]);
+                    });
+                }
+                chart.draw(dt, {
                     height: this.chartHeight(container),
                     width: this.chartWidth(container),
                     isStacked: true,
@@ -929,7 +1117,7 @@
             });
         },
 
-        renderEmployeeAgeGenderPyramid: function (containerId, rawData) {
+        renderEmployeeAgeGenderPyramid: function (containerId, rawData, onSelect) {
             this.registerChart(containerId, () => {
                 const container = document.getElementById(containerId);
                 if (!container) return;
@@ -950,7 +1138,14 @@
                 });
                 maxValue = Math.max(1, Math.ceil(maxValue * 1.15));
 
-                new google.visualization.BarChart(container).draw(dt, {
+                const chart = new google.visualization.BarChart(container);
+                if (typeof onSelect === 'function' && google.visualization.events) {
+                    google.visualization.events.addListener(chart, 'select', () => {
+                        const selection = chart.getSelection();
+                        if (selection.length && Number.isInteger(selection[0].row)) onSelect(rawData[selection[0].row]);
+                    });
+                }
+                chart.draw(dt, {
                     height: this.chartHeight(container),
                     width: this.chartWidth(container),
                     isStacked: true,

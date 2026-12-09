@@ -88,8 +88,44 @@ class ReportsController extends AdminController
         }
 
         try {
-            $data = (new EmployeeReportModel())->getDashboardData();
-            $data['employeeReportData'] = [
+            $filters = [];
+            foreach (['search', 'department_id', 'branch_id', 'status', 'gender', 'grade', 'marital_status', 'nationality', 'age_band', 'hire_from', 'hire_to'] as $key) {
+                $filters[$key] = $this->request->getGet($key) ?? '';
+            }
+
+            $chartDataKeys = [
+                'employee_headcount_trend'       => 'headcountTrend',
+                'employee_headcount_department'  => 'departmentData',
+                'employee_headcount_branch'      => 'branchData',
+                'employee_headcount_status'      => 'statusData',
+                'employee_headcount_grade'       => 'gradeData',
+                'employee_gender_distribution'   => 'genderData',
+                'employee_gender_department'     => 'genderDepartmentData',
+                'employee_marital_status'        => 'maritalData',
+                'employee_nationality'           => 'nationalityData',
+                'employee_age_distribution'      => 'ageDistributionData',
+                'employee_age_gender_pyramid'    => 'ageGenderData',
+                'employee_hire_rate_month'       => 'hireRateMonthlyData',
+                'employee_hire_termination_net'  => 'hireTerminationData',
+                'employee_hires_department_branch' => 'hiresDepartmentBranchData',
+                'employee_probation_pipeline'    => 'probationPipelineData',
+                'employee_probation_outcome'     => 'probationOutcomeData',
+                'employee_probation_days_remaining' => 'probationDaysRemainingData',
+            ];
+            $chart = strtolower(trim((string) ($this->request->getGet('chart') ?? '')));
+            if ($this->request->isAJAX() && $chart !== '') {
+                if (! array_key_exists($chart, $chartDataKeys)) {
+                    return $this->response->setStatusCode(400)->setJSON([
+                        'message' => lang('Reports.invalidEmployeeChart'),
+                    ]);
+                }
+
+                $filters['hire_from'] = $this->request->getGet('date_from') ?? '';
+                $filters['hire_to'] = $this->request->getGet('date_to') ?? '';
+            }
+
+            $data = (new EmployeeReportModel())->getDashboardData($filters);
+            $employeeReportData = [
                 'headcountTrend'       => $data['headcountTrend'],
                 'departmentData'       => $data['departmentData'],
                 'branchData'           => $data['branchData'],
@@ -100,8 +136,42 @@ class ReportsController extends AdminController
                 'maritalData'          => $data['maritalData'],
                 'nationalityData'      => $data['nationalityData'],
                 'ageData'              => $data['ageData'],
+                'ageDistributionData'  => $data['ageDistributionData'],
                 'ageGenderData'        => $data['ageGenderData'],
+                'hireRateMonthlyData'  => $data['hireRateMonthlyData'],
+                'hireTerminationData' => $data['hireTerminationData'],
+                'hiresDepartmentBranchData' => $data['hiresDepartmentBranchData'],
+                'probationPipelineData' => $data['probationPipelineData'],
+                'probationOutcomeData' => $data['probationOutcomeData'],
+                'probationDaysRemainingData' => $data['probationDaysRemainingData'],
             ];
+
+            if ($this->request->isAJAX()) {
+                if ($chart !== '') {
+                    $dataKey = $chartDataKeys[$chart];
+
+                    return $this->response->setJSON([
+                        'chart' => $chart,
+                        'filters' => [
+                            'date_from' => $data['filters']['hire_from'],
+                            'date_to'   => $data['filters']['hire_to'],
+                        ],
+                        'data' => [$dataKey => $employeeReportData[$dataKey]],
+                    ]);
+                }
+
+                return $this->response->setJSON([
+                    'headcount'          => $data['headcount'],
+                    'activeCount'        => $data['activeCount'],
+                    'departmentCount'    => $data['departmentCount'],
+                    'branchCount'        => $data['branchCount'],
+                    'filters'            => $data['filters'],
+                    'activeFilterCount'  => $data['activeFilterCount'],
+                    'employeeReportData' => $employeeReportData,
+                ]);
+            }
+
+            $data['employeeReportData'] = $employeeReportData;
 
             return $this->renderView(ReportConstants::VIEW_EMPLOYEE_REPORT, $data);
         } catch (Throwable $e) {
