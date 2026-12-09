@@ -29,18 +29,21 @@ class EmployeeReportModel extends Model
             'employees.date_of_birth',
         ];
         $availableEmployeeFields = array_flip($this->db->getFieldNames('employees'));
-        foreach (['terminated_reason', 'probation_end_date', 'supervisor'] as $optionalField) {
+        foreach (['terminated_reason', 'probation_end_date', 'supervisor', 'user_id', 'supervisor_id', 'basic_salary'] as $optionalField) {
             if (isset($availableEmployeeFields[$optionalField])) {
                 $employeeFields[] = 'employees.' . $optionalField;
             }
         }
 
-        $records = $this->db->table('employees')
+        $employeeQuery = $this->db->table('employees')
             ->select(implode(', ', $employeeFields))
             ->join('users', 'users.id = employees.user_id', 'left')
-            ->where('employees.deleted_at', null)
-            ->get()
-            ->getResultArray();
+            ->where('employees.deleted_at', null);
+        if (isset($availableEmployeeFields['supervisor_id'])) {
+            $employeeQuery->join('users as supervisor_user', 'supervisor_user.id = employees.supervisor_id', 'left');
+            $employeeQuery->select('supervisor_user.first_name as supervisor_first_name, supervisor_user.last_name as supervisor_last_name');
+        }
+        $records = $employeeQuery->get()->getResultArray();
 
         $departments = $this->lookupMap('departments', 'title');
         $branches    = $this->lookupMap('branches', 'branch_name');
@@ -90,6 +93,12 @@ class EmployeeReportModel extends Model
         $eventFilters = $filters;
         $eventFilters['hire_from'] = '';
         $eventFilters['hire_to'] = '';
+        $turnoverFilters = $eventFilters;
+        $turnoverFilters['status'] = '';
+        $turnoverRecords = array_values(array_filter(
+            $records,
+            fn (array $record): bool => $this->matchesFilters($record, $turnoverFilters, $departments, $branches, $today)
+        ));
         $eventRecords = array_values(array_filter(
             $records,
             fn (array $record): bool => $this->matchesFilters($record, $eventFilters, $departments, $branches, $today)
@@ -208,15 +217,57 @@ class EmployeeReportModel extends Model
             }
         }
 
+        $tenureByDepartment = [];
+        $tenureBands = [
+            lang('Reports.tenureBandUnderOne') => 0,
+            lang('Reports.tenureBandOneToThree') => 0,
+            lang('Reports.tenureBandThreeToFive') => 0,
+            lang('Reports.tenureBandFivePlus') => 0,
+        ];
+        foreach ($workforce as $record) {
+            $hireDate = $this->parseDate($record['hire_date'] ?? null)
+                ?? $this->parseDate($record['created_at'] ?? null);
+            if ($hireDate === null || $hireDate > $today) {
+                continue;
+            }
+
+            $tenureYears = ((int) $hireDate->diff($today)->format('%a')) / 365.25;
+            $department = $this->resolveName($record['department_id'] ?? null, $departments);
+            $tenureByDepartment[$department]['years'][] = $tenureYears;
+
+            if ($tenureYears < 1) {
+                $tenureBands[lang('Reports.tenureBandUnderOne')]++;
+            } elseif ($tenureYears < 3) {
+                $tenureBands[lang('Reports.tenureBandOneToThree')]++;
+            } elseif ($tenureYears < 5) {
+                $tenureBands[lang('Reports.tenureBandThreeToFive')]++;
+            } else {
+                $tenureBands[lang('Reports.tenureBandFivePlus')]++;
+            }
+        }
+
+        $averageTenureDepartmentData = [];
+        foreach ($tenureByDepartment as $department => $values) {
+            $years = $values['years'] ?? [];
+            if ($years === []) {
+                continue;
+            }
+            $averageTenureDepartmentData[] = [
+                'label' => (string) $department,
+                'averageYears' => round(array_sum($years) / count($years), 1),
+                'employees' => count($years),
+            ];
+        }
+        usort($averageTenureDepartmentData, static fn (array $left, array $right): int => ($right['averageYears'] <=> $left['averageYears']));
+
         $trend = $this->buildHeadcountTrend($records, $today);
-        $hiringData = $this->buildHiringAndOnboardingData($eventRecords, $records, $filters, $departments, $branches, $today);
+        $hiringData = $this->buildHiringAndOnboardingData($eventRecords, $records, $turnoverRecords, $filters, $departments, $branches, $today);
+        $organizationData = $this->buildOrganizationStructureData($workforce, $filters, $departments);
 
         return [
             'headcount'          => count($workforce),
             'activeCount'        => $activeCount,
             'probationCount'     => $probationCount,
-            'departmentCount'    => count(array_diff(array_keys($departmentCounts), [lang('Reports.unassigned')])),
-            'branchCount'        => count(array_diff(array_keys($branchCounts), [lang('Reports.unassigned')])),
             'headcountTrend'     => $trend,
             'filters'            => $filters,
             'filterOptions'      => $filterOptions,
@@ -237,20 +288,242 @@ class EmployeeReportModel extends Model
             'ageData'            => $ages,
             'ageDistributionData' => $this->toChartRows($ageCounts),
             'ageGenderData'      => array_values($ageGender),
+            'averageTenureDepartmentData' => $averageTenureDepartmentData,
+            'tenureDistributionData' => [
+                ['label' => lang('Reports.tenureBandUnderOne'), 'count' => $tenureBands[lang('Reports.tenureBandUnderOne')]],
+                ['label' => lang('Reports.tenureBandOneToThree'), 'count' => $tenureBands[lang('Reports.tenureBandOneToThree')]],
+                ['label' => lang('Reports.tenureBandThreeToFive'), 'count' => $tenureBands[lang('Reports.tenureBandThreeToFive')]],
+                ['label' => lang('Reports.tenureBandFivePlus'), 'count' => $tenureBands[lang('Reports.tenureBandFivePlus')]],
+            ],
             'hireRateMonthlyData' => $hiringData['hireRateMonthlyData'],
             'hireTerminationData' => $hiringData['hireTerminationData'],
             'hiresDepartmentBranchData' => $hiringData['hiresDepartmentBranchData'],
             'probationPipelineData' => $hiringData['probationPipelineData'],
             'probationOutcomeData' => $hiringData['probationOutcomeData'],
             'probationDaysRemainingData' => $hiringData['probationDaysRemainingData'],
+            'terminationDepartmentData' => $hiringData['terminationDepartmentData'],
+            'turnoverRateMonthlyData' => $hiringData['turnoverRateMonthlyData'],
+            'averageTenureAtExitData' => $hiringData['averageTenureAtExitData'],
+            'retentionRateMonthlyData' => $hiringData['retentionRateMonthlyData'],
+            'turnoverRate' => $hiringData['turnoverRate'],
+            'spanControlData' => $organizationData['spanControlData'],
+            'filledVacantPositionData' => $organizationData['filledVacantPositionData'],
+            'organizationChartData' => $organizationData['organizationChartData'],
+            'gradeSalaryBandData' => $organizationData['gradeSalaryBandData'],
         ];
     }
 
     /**
-     * Builds hiring event charts and current probation snapshots.
+     * Builds current reporting-line, position, and configured salary-band datasets.
+     *
+     * @param array<int, array<string, mixed>> $workforce
+     * @param array<string, string> $filters
+     * @param array<int|string, string> $departments
+     * @return array<string, mixed>
+     */
+    private function buildOrganizationStructureData(array $workforce, array $filters, array $departments): array
+    {
+        $spanCounts = [];
+        foreach ($workforce as $record) {
+            $supervisorUserId = (int) ($record['supervisor_id'] ?? 0);
+            if ($supervisorUserId <= 0) {
+                continue;
+            }
+
+            $supervisorName = trim((string) ($record['supervisor_first_name'] ?? '') . ' ' . (string) ($record['supervisor_last_name'] ?? ''));
+            if ($supervisorName === '') {
+                $supervisorName = lang('Reports.supervisor') . ' #' . $supervisorUserId;
+            }
+            $spanCounts[$supervisorUserId]['label'] = $supervisorName;
+            $spanCounts[$supervisorUserId]['count'] = ($spanCounts[$supervisorUserId]['count'] ?? 0) + 1;
+        }
+        $spanControlData = array_values($spanCounts);
+        usort($spanControlData, static fn (array $left, array $right): int => ($right['count'] <=> $left['count']));
+
+        $managerByUser = [];
+        foreach ($workforce as $record) {
+            $userId = (int) ($record['user_id'] ?? 0);
+            if ($userId <= 0) {
+                continue;
+            }
+            $managerUserId = (int) ($record['supervisor_id'] ?? 0);
+            $managerByUser[$userId] = $managerUserId === $userId ? 0 : $managerUserId;
+        }
+
+        // Break malformed circular reporting lines so the OrgChart can always render.
+        foreach (array_keys($managerByUser) as $userId) {
+            $cursor = $userId;
+            $visited = [];
+            $previous = null;
+            while (isset($managerByUser[$cursor]) && $managerByUser[$cursor] > 0) {
+                if (isset($visited[$cursor])) {
+                    if ($previous !== null) {
+                        $managerByUser[$previous] = 0;
+                    }
+                    break;
+                }
+                $visited[$cursor] = true;
+                $previous = $cursor;
+                $cursor = $managerByUser[$cursor];
+            }
+        }
+
+        $organizationChartData = [];
+        foreach ($workforce as $record) {
+            $employeeId = (int) ($record['id'] ?? 0);
+            $userId = (int) ($record['user_id'] ?? 0);
+            if ($employeeId <= 0) {
+                continue;
+            }
+            $name = trim((string) ($record['first_name'] ?? '') . ' ' . (string) ($record['last_name'] ?? ''));
+            if ($name === '') {
+                $name = trim((string) ($record['employee_code'] ?? '')) ?: lang('Reports.employee') . ' #' . $employeeId;
+            }
+            $organizationChartData[] = [
+                'employeeId' => $employeeId,
+                'userId' => $userId,
+                'name' => $name,
+                'managerUserId' => $managerByUser[$userId] ?? 0,
+                'managerName' => trim((string) ($record['supervisor_first_name'] ?? '') . ' ' . (string) ($record['supervisor_last_name'] ?? '')),
+                'department' => $this->resolveName($record['department_id'] ?? null, $departments),
+                'position' => trim((string) ($record['job_title'] ?? '')) ?: lang('Reports.unassigned'),
+            ];
+        }
+
+        $activePositionIds = [];
+        if ($this->db->tableExists('positions')) {
+            $positionFields = array_flip($this->db->getFieldNames('positions'));
+            $positionSelect = ['id'];
+            foreach (['title', 'department'] as $field) {
+                if (isset($positionFields[$field])) {
+                    $positionSelect[] = $field;
+                }
+            }
+            $positionQuery = $this->db->table('positions')->select(implode(', ', $positionSelect));
+            if (isset($positionFields['is_active'])) {
+                $positionQuery->where('is_active', 1);
+            }
+            if (isset($positionFields['deleted_at'])) {
+                $positionQuery->where('deleted_at', null);
+            }
+            if (isset($positionFields['department']) && ($filters['department_id'] ?? '') !== '') {
+                if ($filters['department_id'] === 'unassigned') {
+                    $positionQuery->groupStart()->where('department', null)->orWhere('department', 0)->groupEnd();
+                } else {
+                    $positionQuery->where('department', (int) $filters['department_id']);
+                }
+            }
+            foreach ($positionQuery->get()->getResultArray() as $position) {
+                $activePositionIds[(int) $position['id']] = true;
+            }
+        }
+
+        $assignedPositionIds = [];
+        if ($this->db->tableExists('employee_positions') && $this->db->tableExists('employees')) {
+            $assignments = $this->db->table('employee_positions')
+                ->select('DISTINCT employee_positions.position_id', false)
+                ->join('employees', 'employees.id = employee_positions.employee_id', 'inner')
+                ->where('employee_positions.end_date', null)
+                ->whereIn('employees.employment_status', ['active', 'probation', 'suspended'])
+                ->where('employees.deleted_at', null)
+                ->where('employee_positions.position_id IS NOT NULL', null, false)
+                ->get()
+                ->getResultArray();
+            foreach ($assignments as $assignment) {
+                $assignedPositionIds[(int) $assignment['position_id']] = true;
+            }
+        }
+
+        $totalPositions = count($activePositionIds);
+        $filledPositions = 0;
+        foreach (array_keys($activePositionIds) as $positionId) {
+            $filledPositions += isset($assignedPositionIds[$positionId]) ? 1 : 0;
+        }
+        $vacantPositions = max(0, $totalPositions - $filledPositions);
+        $filledVacantPositionData = [
+            ['label' => lang('Reports.filledPositions'), 'count' => $filledPositions],
+            ['label' => lang('Reports.vacantPositions'), 'count' => $vacantPositions],
+        ];
+
+        $gradeSalaryBandData = [];
+        if ($this->db->tableExists('grades') && $this->db->tableExists('levels')) {
+            $gradeFields = array_flip($this->db->getFieldNames('grades'));
+            $levelFields = array_flip($this->db->getFieldNames('levels'));
+            $gradeSelect = ['id'];
+            foreach (['code', 'name', 'base_salary', 'ceiling_salary'] as $field) {
+                if (isset($gradeFields[$field])) {
+                    $gradeSelect[] = $field;
+                }
+            }
+            $gradeQuery = $this->db->table('grades')->select(implode(', ', $gradeSelect));
+            if (isset($gradeFields['deleted_at'])) {
+                $gradeQuery->where('deleted_at', null);
+            }
+            if (isset($gradeFields['code'])) {
+                $gradeQuery->orderBy('code', 'ASC');
+            }
+            $grades = $gradeQuery->get()->getResultArray();
+
+            $levelSelect = ['id', 'grade_id'];
+            foreach (['level_number', 'salary'] as $field) {
+                if (isset($levelFields[$field])) {
+                    $levelSelect[] = $field;
+                }
+            }
+            $levelQuery = $this->db->table('levels')->select(implode(', ', $levelSelect));
+            if (isset($levelFields['deleted_at'])) {
+                $levelQuery->where('deleted_at', null);
+            }
+            if (isset($levelFields['level_number'])) {
+                $levelQuery->orderBy('level_number', 'ASC');
+            }
+            $levelsByGrade = [];
+            foreach ($levelQuery->get()->getResultArray() as $level) {
+                $levelsByGrade[(int) $level['grade_id']][] = $level;
+            }
+
+            $x = 1;
+            foreach ($grades as $grade) {
+                $gradeId = (int) $grade['id'];
+                $gradeLabel = trim((string) ($grade['code'] ?? ''));
+                if ($gradeLabel === '') {
+                    $gradeLabel = trim((string) ($grade['name'] ?? '')) ?: lang('Reports.grade') . ' ' . $gradeId;
+                }
+                $gradeLevels = $levelsByGrade[$gradeId] ?? [];
+                if ($gradeLevels === []) {
+                    $gradeLevels = [['level_number' => null, 'salary' => null]];
+                }
+
+                foreach ($gradeLevels as $level) {
+                    $levelNumber = trim((string) ($level['level_number'] ?? ''));
+                    $levelLabel = $levelNumber !== '' ? lang('Reports.level') . ' ' . $levelNumber : lang('Reports.noLevel');
+                    $gradeSalaryBandData[] = [
+                        'x' => $x++,
+                        'label' => $gradeLabel . ' / ' . $levelLabel,
+                        'grade' => $gradeLabel,
+                        'level' => $levelLabel,
+                        'levelSalary' => is_numeric($level['salary'] ?? null) ? (float) $level['salary'] : null,
+                        'baseSalary' => is_numeric($grade['base_salary'] ?? null) ? (float) $grade['base_salary'] : null,
+                        'ceilingSalary' => is_numeric($grade['ceiling_salary'] ?? null) ? (float) $grade['ceiling_salary'] : null,
+                    ];
+                }
+            }
+        }
+
+        return [
+            'spanControlData' => $spanControlData,
+            'filledVacantPositionData' => $filledVacantPositionData,
+            'organizationChartData' => $organizationChartData,
+            'gradeSalaryBandData' => $gradeSalaryBandData,
+        ];
+    }
+
+    /**
+     * Builds hiring, termination, turnover, and current probation datasets.
      *
      * @param array<int, array<string, mixed>> $eventRecords
      * @param array<int, array<string, mixed>> $cohortRecords
+     * @param array<int, array<string, mixed>> $turnoverRecords
      * @param array<string, string> $filters
      * @param array<int|string, string> $departments
      * @param array<int|string, string> $branches
@@ -259,23 +532,37 @@ class EmployeeReportModel extends Model
     private function buildHiringAndOnboardingData(
         array $eventRecords,
         array $cohortRecords,
+        array $turnoverRecords,
         array $filters,
         array $departments,
         array $branches,
         DateTimeImmutable $today
     ): array {
-        $monthly = $this->buildHiringMonths($eventRecords, $filters, $today);
+        $monthly = $this->buildHiringMonths($eventRecords, $turnoverRecords, $filters, $today);
         $departmentBranchCounts = [];
+        $terminationCountsByDepartment = [];
+        $tenureByDepartment = [];
         foreach ($eventRecords as $record) {
             $hireDate = $this->parseDate($record['hire_date'] ?? null)
                 ?? $this->parseDate($record['created_at'] ?? null);
-            if ($hireDate === null || $hireDate > $today || ! $this->dateIsInRange($hireDate, $filters['hire_from'], $filters['hire_to'])) {
+            $department = $this->resolveName($record['department_id'] ?? null, $departments);
+
+            if ($hireDate !== null && $hireDate <= $today && $this->dateIsInRange($hireDate, $filters['hire_from'], $filters['hire_to'])) {
+                $branch = $this->resolveName($record['branch_id'] ?? null, $branches);
+                $departmentBranchCounts[$department][$branch] = ($departmentBranchCounts[$department][$branch] ?? 0) + 1;
+            }
+
+            $terminationDate = $this->parseDate($record['terminated_date'] ?? null);
+            if ($terminationDate === null || $terminationDate > $today || ! $this->dateIsInRange($terminationDate, $filters['hire_from'], $filters['hire_to'])) {
                 continue;
             }
 
-            $department = $this->resolveName($record['department_id'] ?? null, $departments);
-            $branch = $this->resolveName($record['branch_id'] ?? null, $branches);
-            $departmentBranchCounts[$department][$branch] = ($departmentBranchCounts[$department][$branch] ?? 0) + 1;
+            $terminationCountsByDepartment[$department] = ($terminationCountsByDepartment[$department] ?? 0) + 1;
+            if ($hireDate !== null && $hireDate <= $terminationDate) {
+                $tenureByDepartment[$department]['days'] = ($tenureByDepartment[$department]['days'] ?? 0)
+                    + (int) $hireDate->diff($terminationDate)->format('%a');
+                $tenureByDepartment[$department]['employees'] = ($tenureByDepartment[$department]['employees'] ?? 0) + 1;
+            }
         }
         ksort($departmentBranchCounts, SORT_NATURAL | SORT_FLAG_CASE);
         $hiresDepartmentBranch = [];
@@ -350,28 +637,73 @@ class EmployeeReportModel extends Model
         }
         usort($probationDays, static fn (array $left, array $right): int => ($right['averageDays'] <=> $left['averageDays']));
 
+        $terminationDepartmentData = $this->toChartRows($terminationCountsByDepartment);
+        $averageTenureAtExit = [];
+        foreach ($tenureByDepartment as $department => $values) {
+            $employees = (int) ($values['employees'] ?? 0);
+            if ($employees === 0) {
+                continue;
+            }
+            $averageTenureAtExit[] = [
+                'label' => (string) $department,
+                'averageYears' => round(((int) $values['days'] / $employees) / 365.25, 1),
+                'employees' => $employees,
+            ];
+        }
+        usort($averageTenureAtExit, static fn (array $left, array $right): int => ($right['averageYears'] <=> $left['averageYears']));
+
+        $totalTerminations = array_sum(array_column($monthly, 'terminations'));
+        $weightedAverageHeadcount = 0.0;
+        $periodDays = 0;
+        foreach ($monthly as $month) {
+            $days = (int) ($month['periodDays'] ?? 0);
+            if ($days <= 0) {
+                continue;
+            }
+            $weightedAverageHeadcount += (float) ($month['averageHeadcount'] ?? 0) * $days;
+            $periodDays += $days;
+        }
+        $averageHeadcount = $periodDays > 0 ? $weightedAverageHeadcount / $periodDays : 0.0;
+        $turnoverRate = $averageHeadcount > 0 ? round(($totalTerminations / $averageHeadcount) * 100, 1) : 0.0;
+
         return [
-            'hireRateMonthlyData' => array_map(static fn (array $row): array => ['label' => $row['label'], 'count' => $row['hires']], $monthly),
+            'hireRateMonthlyData' => array_map(static fn (array $row): array => [
+                'label' => $row['label'],
+                'count' => $row['hires'],
+                'rate' => $row['hireRate'],
+            ], $monthly),
             'hireTerminationData' => $monthly,
             'hiresDepartmentBranchData' => $hiresDepartmentBranch,
             'probationPipelineData' => $this->toChartRows($pipelineCounts),
             'probationOutcomeData' => $this->toChartRows($outcomeCounts),
             'probationDaysRemainingData' => $probationDays,
+            'terminationDepartmentData' => $terminationDepartmentData,
+            'turnoverRateMonthlyData' => array_map(static fn (array $row): array => [
+                'label' => $row['label'],
+                'rate' => $row['turnoverRate'],
+            ], $monthly),
+            'retentionRateMonthlyData' => array_map(static fn (array $row): array => [
+                'label' => $row['label'],
+                'rate' => $row['retentionRate'],
+            ], $monthly),
+            'averageTenureAtExitData' => $averageTenureAtExit,
+            'turnoverRate' => $turnoverRate,
         ];
     }
 
     /**
-     * @param array<int, array<string, mixed>> $records
      * @param array<string, string> $filters
-     * @return array<int, array{label: string, hires: int, terminations: int, net: int}>
+     * @param array<int, array<string, mixed>> $eventRecords
+     * @param array<int, array<string, mixed>> $workforceRecords
+     * @return array<int, array{label: string, hires: int, terminations: int, net: int, hireRate: float, turnoverRate: float, retentionRate: float, averageHeadcount: float, periodDays: int}>
      */
-    private function buildHiringMonths(array $records, array $filters, DateTimeImmutable $today): array
+    private function buildHiringMonths(array $eventRecords, array $workforceRecords, array $filters, DateTimeImmutable $today): array
     {
         $from = $filters['hire_from'] !== '' ? $this->parseDate($filters['hire_from']) : null;
         $to = $filters['hire_to'] !== '' ? $this->parseDate($filters['hire_to']) : $today;
         if ($from === null) {
             $dates = [];
-            foreach ($records as $record) {
+            foreach ($workforceRecords as $record) {
                 $dates[] = $this->parseDate($record['hire_date'] ?? null)
                     ?? $this->parseDate($record['created_at'] ?? null);
                 $dates[] = $this->parseDate($record['terminated_date'] ?? null);
@@ -395,14 +727,14 @@ class EmployeeReportModel extends Model
         $months = [];
         while ($cursor <= $lastMonth && count($months) < 600) {
             $key = $cursor->format('Y-m');
-            $months[$key] = ['label' => $cursor->format('M Y'), 'hires' => 0, 'terminations' => 0, 'net' => 0];
+            $months[$key] = ['label' => $cursor->format('M Y'), 'hires' => 0, 'terminations' => 0, 'net' => 0, 'hireRate' => 0.0, 'turnoverRate' => 0.0, 'retentionRate' => 0.0, 'averageHeadcount' => 0.0, 'periodDays' => 0];
             $cursor = $cursor->modify('+1 month');
         }
 
-        foreach ($records as $record) {
+        foreach ($eventRecords as $record) {
             $hireDate = $this->parseDate($record['hire_date'] ?? null)
                 ?? $this->parseDate($record['created_at'] ?? null);
-            if ($hireDate !== null && $this->dateIsInRange($hireDate, $filters['hire_from'], $filters['hire_to'])) {
+            if ($hireDate !== null && $hireDate <= $today && $this->dateIsInRange($hireDate, $filters['hire_from'], $filters['hire_to'])) {
                 $key = $hireDate->format('Y-m');
                 if (isset($months[$key])) {
                     $months[$key]['hires']++;
@@ -410,7 +742,7 @@ class EmployeeReportModel extends Model
             }
 
             $terminationDate = $this->parseDate($record['terminated_date'] ?? null);
-            if ($terminationDate !== null && $this->dateIsInRange($terminationDate, $filters['hire_from'], $filters['hire_to'])) {
+            if ($terminationDate !== null && $terminationDate <= $today && $this->dateIsInRange($terminationDate, $filters['hire_from'], $filters['hire_to'])) {
                 $key = $terminationDate->format('Y-m');
                 if (isset($months[$key])) {
                     $months[$key]['terminations']++;
@@ -418,8 +750,43 @@ class EmployeeReportModel extends Model
             }
         }
 
-        foreach ($months as &$month) {
+        foreach ($months as $key => &$month) {
             $month['net'] = $month['hires'] - $month['terminations'];
+
+            $monthStart = new DateTimeImmutable($key . '-01');
+            $periodStart = $monthStart > $from ? $monthStart : $from;
+            $monthEnd = $monthStart->modify('last day of this month');
+            $periodEnd = $monthEnd < $to ? $monthEnd : $to;
+            if ($periodEnd > $today) {
+                $periodEnd = $today;
+            }
+            if ($periodStart > $today || $periodEnd < $periodStart) {
+                continue;
+            }
+
+            $startHeadcount = 0;
+            $endHeadcount = 0;
+            $retainedHeadcount = 0;
+            foreach ($workforceRecords as $record) {
+                $wasInWorkforce = $this->isInWorkforceOn($record, $periodStart->modify('-1 day'));
+                $remainsInWorkforce = $this->isInWorkforceOn($record, $periodEnd);
+                $startHeadcount += $wasInWorkforce ? 1 : 0;
+                $endHeadcount += $remainsInWorkforce ? 1 : 0;
+                $retainedHeadcount += $wasInWorkforce && $remainsInWorkforce ? 1 : 0;
+            }
+            $averageMonthlyHeadcount = ($startHeadcount + $endHeadcount) / 2;
+            $days = (int) $periodStart->diff($periodEnd)->format('%a') + 1;
+            $month['averageHeadcount'] = $averageMonthlyHeadcount;
+            $month['periodDays'] = $days;
+            $month['hireRate'] = $averageMonthlyHeadcount > 0
+                ? round(($month['hires'] / $averageMonthlyHeadcount) * 100, 1)
+                : 0.0;
+            $month['turnoverRate'] = $averageMonthlyHeadcount > 0
+                ? round(($month['terminations'] / $averageMonthlyHeadcount) * 100, 1)
+                : 0.0;
+            $month['retentionRate'] = $startHeadcount > 0
+                ? round(($retainedHeadcount / $startHeadcount) * 100, 1)
+                : 0.0;
         }
         unset($month);
 

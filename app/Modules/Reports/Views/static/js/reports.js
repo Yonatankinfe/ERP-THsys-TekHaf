@@ -1,6 +1,6 @@
 /**
  * TEKHAF ERP — Reports module engine (reports.js)
- * - Google Charts loaded once with ['corechart', 'bar', 'line']
+ * - Google Charts loaded once with core and organization-chart packages
  * - Material charts for Line, Horizontal Bar, and Stacked Column (with Classic fallback)
  * - Classic PieChart for Donut/Pie (no Material pie exists)
  * - Each chart is drawn only when visible and width changed
@@ -65,6 +65,9 @@
     window.ReportManager = {
         isChartsLoaded: false,
         chartRegistry: new Map(), // id -> { drawFn, element, drawnWidth }
+        employeeRenderChartOnly: null,
+        employeeOrgChartZoom: 1,
+        employeeOrgChartState: null,
         chartColors: [],
         observer: null,
         dataTableInstance: null,
@@ -103,14 +106,14 @@
             return this.chartColors[(index || 0) % this.chartColors.length];
         },
 
-        // Load Google Charts exactly once with corechart, bar, and line packages
+        // Load Google Charts exactly once for all report chart types.
         initGoogleCharts: function () {
             if (typeof google === 'undefined' || !google.charts) {
                 console.error('[ReportManager] Google Charts loader not available');
                 return;
             }
             google.charts.load('current', {
-                packages: ['corechart', 'bar', 'line'],
+                packages: ['corechart', 'bar', 'line', 'orgchart'],
                 language: document.documentElement.lang || 'en'
             });
             google.charts.setOnLoadCallback(() => {
@@ -150,6 +153,7 @@
 
         // Register chart callback and track element + drawnWidth
         registerChart: function (containerId, drawFn) {
+            if (this.employeeRenderChartOnly && containerId !== this.employeeRenderChartOnly) return;
             const container = document.getElementById(containerId);
             if (!container) return;
 
@@ -536,6 +540,28 @@
             return (container && container.offsetWidth > 0) ? container.offsetWidth : 400;
         },
 
+        employeeCategoryAxisLayout: function (labels, container, fontSize) {
+            const chartWidth = this.chartWidth(container);
+            const canvas = document.createElement('canvas');
+            const context = canvas.getContext && canvas.getContext('2d');
+            let maxLabelWidth = 0;
+
+            if (context) {
+                context.font = (fontSize || 11) + 'px Arial';
+                (labels || []).forEach((label) => {
+                    maxLabelWidth = Math.max(maxLabelWidth, context.measureText(String(label || '')).width);
+                });
+            } else {
+                maxLabelWidth = Math.max(0, ...(labels || []).map((label) => String(label || '').length * (fontSize || 11) * 0.58));
+            }
+
+            const maxLeft = Math.max(110, Math.min(420, Math.floor(chartWidth * 0.45)));
+            const left = Math.min(maxLeft, Math.max(130, Math.ceil(maxLabelWidth + 28)));
+            const width = Math.max(44, Math.floor(((chartWidth - left - 24) / chartWidth) * 100));
+
+            return { left, width: width + '%' };
+        },
+
         // =====================================================================
         // Renderers: Material with Classic Fallback
         // =====================================================================
@@ -849,9 +875,11 @@
         /**
          * Registers the workforce charts used on the Employee Report page.
          */
-        renderEmployeeReport: function (data) {
+        renderEmployeeReport: function (data, onlyChartId) {
             if (!data) return;
 
+            const previousChartFilter = this.employeeRenderChartOnly;
+            this.employeeRenderChartOnly = onlyChartId || null;
             const labels = window.employeeReportLabels || {};
             const trend = [[labels.month || 'Month', labels.employees || 'Employees']];
             (data.headcountTrend || []).forEach((row) => {
@@ -882,6 +910,313 @@
                 labels.averageDaysRemaining || 'Average days remaining',
                 3
             );
+            this.renderEmployeeDepartmentMetricChart(
+                'employee_terminations_department',
+                data.terminationDepartmentData || [],
+                'count',
+                labels.terminations || 'Terminations',
+                5
+            );
+            this.renderEmployeeTurnoverRateChart('employee_turnover_rate_month', data.turnoverRateMonthlyData || []);
+            this.renderEmployeeDepartmentMetricChart(
+                'employee_average_tenure_exit',
+                data.averageTenureAtExitData || [],
+                'averageYears',
+                labels.averageTenureYears || 'Average tenure (years)',
+                4
+            );
+            this.renderEmployeeDepartmentMetricChart(
+                'employee_tenure_department',
+                data.averageTenureDepartmentData || [],
+                'averageYears',
+                labels.averageTenureYears || 'Average tenure (years)',
+                2
+            );
+            this.renderEmployeeTenureHistogram('employee_tenure_distribution', data.tenureDistributionData || []);
+            this.renderEmployeeTurnoverRateChart(
+                'employee_retention_rate_trend',
+                data.retentionRateMonthlyData || [],
+                labels.retentionRate || 'Retention rate'
+            );
+            this.renderHorizontalBar(
+                'employee_span_control',
+                data.spanControlData || [],
+                'label',
+                'count',
+                labels.directReports || 'Direct reports',
+                2
+            );
+            this.renderEmployeeCategoryChart('employee_filled_vacant_positions', data.filledVacantPositionData || [], 0.56);
+            this.renderEmployeeOrganizationChart('employee_organization_chart', data.organizationChartData || []);
+            this.renderEmployeeGradeSalaryBandMap('employee_grade_salary_band_map', data.gradeSalaryBandData || []);
+            this.employeeRenderChartOnly = previousChartFilter;
+        },
+
+        setEmployeeOrgChartZoom: function (zoom) {
+            this.employeeOrgChartZoom = Math.max(0.5, Math.min(2.5, Math.round(Number(zoom) * 10) / 10));
+            if (this.employeeOrgChartState && this.employeeOrgChartState.container) {
+                this.employeeOrgChartState.container.style.zoom = String(this.employeeOrgChartZoom);
+            }
+            const zoomLabel = document.querySelector('[data-employee-org-zoom-level]');
+            if (zoomLabel) zoomLabel.textContent = Math.round(this.employeeOrgChartZoom * 100) + '%';
+        },
+
+        setEmployeeOrgChartCollapsed: function (collapsed) {
+            const state = this.employeeOrgChartState;
+            if (!state || !state.ready) return;
+
+            const rows = state.rowDepths
+                .map((depth, row) => ({ row, depth }))
+                .filter((item) => state.chart.getChildrenIndexes(item.row).length > 0)
+                .sort((left, right) => collapsed
+                    ? right.depth - left.depth
+                    : left.depth - right.depth);
+            rows.forEach((item) => state.chart.collapse(item.row, collapsed));
+        },
+
+        renderEmployeeOrganizationChart: function (containerId, rawData) {
+            this.registerChart(containerId, () => {
+                const container = document.getElementById(containerId);
+                if (!container) return;
+                if (!rawData || !rawData.length || !google.visualization.OrgChart) {
+                    this.employeeOrgChartState = null;
+                    document.querySelectorAll('[data-employee-org-control]').forEach((button) => {
+                        button.disabled = true;
+                    });
+                    return this.showEmptyState(containerId);
+                }
+
+                const labels = window.employeeReportLabels || {};
+                const byUserId = new Map();
+                rawData.forEach((row) => {
+                    const userId = String(row.userId || '');
+                    if (userId) byUserId.set(userId, row);
+                });
+
+                let maxDepth = 1;
+                rawData.forEach((row) => {
+                    let depth = 0;
+                    let managerUserId = String(row.managerUserId || '');
+                    const visited = new Set();
+                    while (managerUserId && !visited.has(managerUserId) && byUserId.has(managerUserId)) {
+                        visited.add(managerUserId);
+                        depth++;
+                        managerUserId = String((byUserId.get(managerUserId) || {}).managerUserId || '');
+                    }
+                    maxDepth = Math.max(maxDepth, depth + 1);
+                });
+                container.style.height = Math.max(360, Math.min(1000, (maxDepth + 1) * 90)) + 'px';
+
+                const dataTable = new google.visualization.DataTable();
+                dataTable.addColumn('string', labels.employee || 'Employee');
+                dataTable.addColumn('string', labels.supervisor || 'Supervisor');
+                dataTable.addColumn('string', 'Details');
+                const syntheticManagers = new Map();
+                rawData.forEach((row) => {
+                    const managerUserId = String(row.managerUserId || '');
+                    if (managerUserId && !byUserId.has(managerUserId) && !syntheticManagers.has(managerUserId)) {
+                        syntheticManagers.set(managerUserId, String(row.managerName || (labels.supervisor || 'Supervisor')));
+                    }
+                });
+                syntheticManagers.forEach((name, managerUserId) => {
+                    dataTable.addRow([
+                        { v: 'manager:' + managerUserId, f: name },
+                        '',
+                        labels.supervisor || 'Supervisor'
+                    ]);
+                });
+
+                rawData.forEach((row) => {
+                    const userId = String(row.userId || row.employeeId || '');
+                    const managerUserId = String(row.managerUserId || '');
+                    let parentId = '';
+                    if (managerUserId) {
+                        parentId = byUserId.has(managerUserId)
+                            ? 'employee:' + managerUserId
+                            : 'manager:' + managerUserId;
+                    }
+                    const details = [row.position, row.department].filter(Boolean).join(' · ');
+                    dataTable.addRow([
+                        { v: 'employee:' + userId, f: String(row.name || '') },
+                        parentId,
+                        details
+                    ]);
+                });
+
+                const rowsByNodeId = new Map();
+                for (let rowIndex = 0; rowIndex < dataTable.getNumberOfRows(); rowIndex++) {
+                    rowsByNodeId.set(String(dataTable.getValue(rowIndex, 0) || ''), rowIndex);
+                }
+                const rowDepths = Array.from({ length: dataTable.getNumberOfRows() }, (_, rowIndex) => {
+                    let parentId = String(dataTable.getValue(rowIndex, 1) || '');
+                    let depth = 0;
+                    const visited = new Set();
+                    while (parentId && rowsByNodeId.has(parentId) && !visited.has(parentId)) {
+                        visited.add(parentId);
+                        depth++;
+                        parentId = String(dataTable.getValue(rowsByNodeId.get(parentId), 1) || '');
+                    }
+                    return depth;
+                });
+                const chart = new google.visualization.OrgChart(container);
+                const chartState = { chart, container, dataTable, rowDepths, ready: false };
+                this.employeeOrgChartState = chartState;
+                container.style.zoom = String(this.employeeOrgChartZoom);
+                google.visualization.events.addListener(chart, 'ready', () => {
+                    chartState.ready = true;
+                    document.querySelectorAll('[data-employee-org-control]').forEach((button) => {
+                        button.disabled = false;
+                    });
+                    const zoomLabel = document.querySelector('[data-employee-org-zoom-level]');
+                    if (zoomLabel) zoomLabel.textContent = Math.round(this.employeeOrgChartZoom * 100) + '%';
+                });
+                chart.draw(dataTable, {
+                    allowHtml: false,
+                    allowCollapse: true,
+                    compactRows: true,
+                    size: 'medium'
+                });
+            });
+        },
+
+        renderEmployeeGradeSalaryBandMap: function (containerId, rawData) {
+            this.registerChart(containerId, () => {
+                const container = document.getElementById(containerId);
+                if (!container) return;
+                const hasSalaryData = (rawData || []).some((row) =>
+                    ['levelSalary', 'baseSalary', 'ceilingSalary'].some((key) => row[key] !== null && row[key] !== undefined && row[key] !== '' && Number.isFinite(Number(row[key]))));
+                if (!hasSalaryData) return this.showEmptyState(containerId);
+
+                const labels = window.employeeReportLabels || {};
+                const dataTable = new google.visualization.DataTable();
+                dataTable.addColumn('number', (labels.grade || 'Grade') + ' / ' + (labels.level || 'Level'));
+                dataTable.addColumn('number', labels.levelSalary || 'Level salary');
+                dataTable.addColumn('number', labels.gradeBaseSalary || 'Grade base salary');
+                dataTable.addColumn('number', labels.gradeCeilingSalary || 'Grade ceiling salary');
+                const ticks = [];
+                rawData.forEach((row, index) => {
+                    const x = Number(row.x) || index + 1;
+                    ticks.push({ v: x, f: String(row.label || '') });
+                    const numericValue = (value) => value === null || value === undefined || value === '' || !Number.isFinite(Number(value))
+                        ? null
+                        : Number(value);
+                    dataTable.addRow([x, numericValue(row.levelSalary), numericValue(row.baseSalary), numericValue(row.ceilingSalary)]);
+                });
+                [1, 2, 3].forEach((column) => {
+                    new google.visualization.NumberFormat({ prefix: 'ETB ', fractionDigits: 0 }).format(dataTable, column);
+                });
+
+                new google.visualization.ScatterChart(container).draw(dataTable, {
+                    height: this.chartHeight(container),
+                    width: this.chartWidth(container),
+                    chartArea: { left: 88, top: 42, width: '86%', height: '62%' },
+                    colors: [this.getChartColor(0), this.getChartColor(1), this.getChartColor(5)],
+                    legend: { position: 'top', maxLines: 2, textStyle: { fontSize: 11 } },
+                    pointSize: 7,
+                    series: { 0: { pointShape: 'circle' }, 1: { pointShape: 'diamond', pointSize: 6 }, 2: { pointShape: 'triangle', pointSize: 6 } },
+                    hAxis: {
+                        title: (labels.grade || 'Grade') + ' / ' + (labels.level || 'Level'),
+                        ticks,
+                        viewWindow: { min: 0, max: rawData.length + 1 },
+                        slantedText: true,
+                        slantedTextAngle: 35,
+                        textStyle: { fontSize: 10 }
+                    },
+                    vAxis: { title: labels.salaryEtb || 'Salary (ETB)', minValue: 0, format: 'short', gridlines: { color: '#f1f5f9' } },
+                    animation: { startup: false }
+                });
+            });
+        },
+
+        renderEmployeeDepartmentMetricChart: function (containerId, rawData, valueKey, seriesLabel, colorIndex) {
+            this.registerChart(containerId, () => {
+                const container = document.getElementById(containerId);
+                if (!container) return;
+                if (!rawData || !rawData.length) return this.showEmptyState(containerId);
+
+                const sorted = [...rawData].sort((left, right) =>
+                    (parseFloat(right[valueKey]) || 0) - (parseFloat(left[valueKey]) || 0));
+                const axisLayout = this.employeeCategoryAxisLayout(sorted.map((row) => row.label), container, 11);
+                const dataTable = new google.visualization.DataTable();
+                dataTable.addColumn('string', 'Department');
+                dataTable.addColumn('number', seriesLabel);
+                sorted.forEach((row) => dataTable.addRow([
+                    String(row.label || ''),
+                    parseFloat(row[valueKey]) || 0
+                ]));
+
+                new google.visualization.BarChart(container).draw(dataTable, {
+                    height: this.chartHeight(container),
+                    width: this.chartWidth(container),
+                    legend: { position: 'none' },
+                    colors: [this.getChartColor(colorIndex)],
+                    chartArea: { left: axisLayout.left, top: 18, width: axisLayout.width, height: '72%' },
+                    hAxis: { minValue: 0, textStyle: { fontSize: 11 }, gridlines: { color: '#f1f5f9' } },
+                    vAxis: { textStyle: { fontSize: 11 } },
+                    bar: { groupWidth: '68%' },
+                    animation: { startup: false }
+                });
+            });
+        },
+
+        renderEmployeeTurnoverRateChart: function (containerId, rawData, seriesLabel) {
+            this.registerChart(containerId, () => {
+                const container = document.getElementById(containerId);
+                if (!container) return;
+                if (!rawData || !rawData.length) return this.showEmptyState(containerId);
+
+                const labels = window.employeeReportLabels || {};
+                const dataTable = new google.visualization.DataTable();
+                dataTable.addColumn('string', labels.month || 'Month');
+                dataTable.addColumn('number', seriesLabel || labels.turnoverRate || 'Turnover rate');
+                rawData.forEach((row) => dataTable.addRow([
+                    String(row.label || ''),
+                    parseFloat(row.rate) || 0
+                ]));
+                new google.visualization.NumberFormat({ suffix: '%', fractionDigits: 1 }).format(dataTable, 1);
+
+                new google.visualization.LineChart(container).draw(dataTable, {
+                    height: this.chartHeight(container),
+                    width: this.chartWidth(container),
+                    legend: { position: 'none' },
+                    colors: [this.getChartColor(5)],
+                    lineWidth: 3,
+                    pointSize: 5,
+                    chartArea: { left: 60, top: 20, width: '82%', height: '68%' },
+                    hAxis: { textStyle: { fontSize: 10 }, slantedText: true, slantedTextAngle: 35 },
+                    vAxis: { minValue: 0, title: labels.ratePercent || 'Rate (%)', textStyle: { fontSize: 11 }, gridlines: { color: '#f1f5f9' } },
+                    animation: { startup: false }
+                });
+            });
+        },
+
+        renderEmployeeTenureHistogram: function (containerId, rawData) {
+            this.registerChart(containerId, () => {
+                const container = document.getElementById(containerId);
+                if (!container) return;
+                if (!rawData || !rawData.length) return this.showEmptyState(containerId);
+
+                const labels = window.employeeReportLabels || {};
+                const dataTable = new google.visualization.DataTable();
+                dataTable.addColumn('string', labels.yearsOfService || 'Years of service');
+                dataTable.addColumn('number', labels.employees || 'Employees');
+                rawData.forEach((row) => dataTable.addRow([
+                    String(row.label || ''),
+                    parseInt(row.count, 10) || 0
+                ]));
+
+                new google.visualization.ColumnChart(container).draw(dataTable, {
+                    height: this.chartHeight(container),
+                    width: this.chartWidth(container),
+                    legend: { position: 'none' },
+                    colors: [this.getChartColor(3)],
+                    chartArea: { left: 60, top: 18, width: '84%', height: '70%' },
+                    hAxis: { textStyle: { fontSize: 11 }, slantedText: false },
+                    vAxis: { minValue: 0, textStyle: { fontSize: 11 }, gridlines: { color: '#f1f5f9' } },
+                    bar: { groupWidth: '100%' },
+                    animation: { startup: false }
+                });
+            });
         },
 
         renderEmployeeMonthlyHireChart: function (containerId, rawData) {
@@ -893,11 +1228,12 @@
                 const labels = window.employeeReportLabels || {};
                 const dataTable = new google.visualization.DataTable();
                 dataTable.addColumn('string', labels.month || 'Month');
-                dataTable.addColumn('number', labels.newHires || 'New hires');
+                dataTable.addColumn('number', labels.hireRate || 'Hire rate');
                 rawData.forEach((row) => dataTable.addRow([
                     String(row.label || ''),
-                    parseInt(row.count, 10) || 0
+                    parseFloat(row.rate) || 0
                 ]));
+                new google.visualization.NumberFormat({ suffix: '%', fractionDigits: 1 }).format(dataTable, 1);
 
                 new google.visualization.ColumnChart(container).draw(dataTable, {
                     height: this.chartHeight(container),
@@ -906,7 +1242,7 @@
                     colors: [this.getChartColor(0)],
                     chartArea: { left: 55, top: 18, width: '84%', height: '68%' },
                     hAxis: { textStyle: { fontSize: 10 }, slantedText: true, slantedTextAngle: 35 },
-                    vAxis: { minValue: 0, textStyle: { fontSize: 11 }, gridlines: { color: '#f1f5f9' } },
+                    vAxis: { minValue: 0, title: labels.ratePercent || 'Rate (%)', textStyle: { fontSize: 11 }, gridlines: { color: '#f1f5f9' } },
                     bar: { groupWidth: '62%' },
                     animation: { startup: false }
                 });
@@ -955,6 +1291,7 @@
 
                 const branches = Array.from(new Set(rawData.flatMap((row) => Object.keys(row.branches || {}))));
                 if (!branches.length) return this.showEmptyState(containerId);
+                const axisLayout = this.employeeCategoryAxisLayout(rawData.map((row) => row.label), container, 11);
 
                 const dataTable = new google.visualization.DataTable();
                 dataTable.addColumn('string', 'Department');
@@ -969,7 +1306,7 @@
                     width: this.chartWidth(container),
                     isStacked: true,
                     colors: branches.map((_branch, index) => this.getChartColor(index)),
-                    chartArea: { left: 130, top: 28, width: '72%', height: '68%' },
+                    chartArea: { left: axisLayout.left, top: 28, width: axisLayout.width, height: '68%' },
                     legend: { position: 'top', maxLines: 2, textStyle: { fontSize: 10 } },
                     hAxis: { minValue: 0, textStyle: { fontSize: 10 }, gridlines: { color: '#f1f5f9' } },
                     vAxis: { textStyle: { fontSize: 11 } },
@@ -1072,6 +1409,7 @@
                 ]));
 
                 const chart = new google.visualization.BarChart(container);
+                const axisLayout = this.employeeCategoryAxisLayout(rawData.map((row) => row.label), container, 11);
                 if (typeof onSelect === 'function' && google.visualization.events) {
                     google.visualization.events.addListener(chart, 'select', () => {
                         const selection = chart.getSelection();
@@ -1083,7 +1421,7 @@
                     width: this.chartWidth(container),
                     isStacked: true,
                     colors: [this.getChartColor(0), this.getChartColor(1), this.getChartColor(7)],
-                    chartArea: { left: 120, top: 18, width: '72%', height: '72%' },
+                    chartArea: { left: axisLayout.left, top: 18, width: axisLayout.width, height: '72%' },
                     legend: { position: 'top', maxLines: 2, textStyle: { fontSize: 11 } },
                     hAxis: { minValue: 0, textStyle: { fontSize: 11 }, gridlines: { color: '#f1f5f9' } },
                     vAxis: { textStyle: { fontSize: 11 } },

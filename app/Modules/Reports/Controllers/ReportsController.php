@@ -111,6 +111,16 @@ class ReportsController extends AdminController
                 'employee_probation_pipeline'    => 'probationPipelineData',
                 'employee_probation_outcome'     => 'probationOutcomeData',
                 'employee_probation_days_remaining' => 'probationDaysRemainingData',
+                'employee_terminations_department' => 'terminationDepartmentData',
+                'employee_turnover_rate_month'   => 'turnoverRateMonthlyData',
+                'employee_average_tenure_exit'   => 'averageTenureAtExitData',
+                'employee_tenure_department'    => 'averageTenureDepartmentData',
+                'employee_tenure_distribution'  => 'tenureDistributionData',
+                'employee_retention_rate_trend' => 'retentionRateMonthlyData',
+                'employee_span_control'        => 'spanControlData',
+                'employee_filled_vacant_positions' => 'filledVacantPositionData',
+                'employee_organization_chart'   => 'organizationChartData',
+                'employee_grade_salary_band_map' => 'gradeSalaryBandData',
             ];
             $chart = strtolower(trim((string) ($this->request->getGet('chart') ?? '')));
             if ($this->request->isAJAX() && $chart !== '') {
@@ -144,6 +154,16 @@ class ReportsController extends AdminController
                 'probationPipelineData' => $data['probationPipelineData'],
                 'probationOutcomeData' => $data['probationOutcomeData'],
                 'probationDaysRemainingData' => $data['probationDaysRemainingData'],
+                'terminationDepartmentData' => $data['terminationDepartmentData'],
+                'turnoverRateMonthlyData' => $data['turnoverRateMonthlyData'],
+                'averageTenureAtExitData' => $data['averageTenureAtExitData'],
+                'averageTenureDepartmentData' => $data['averageTenureDepartmentData'],
+                'tenureDistributionData' => $data['tenureDistributionData'],
+                'retentionRateMonthlyData' => $data['retentionRateMonthlyData'],
+                'spanControlData' => $data['spanControlData'],
+                'filledVacantPositionData' => $data['filledVacantPositionData'],
+                'organizationChartData' => $data['organizationChartData'],
+                'gradeSalaryBandData' => $data['gradeSalaryBandData'],
             ];
 
             if ($this->request->isAJAX()) {
@@ -163,8 +183,7 @@ class ReportsController extends AdminController
                 return $this->response->setJSON([
                     'headcount'          => $data['headcount'],
                     'activeCount'        => $data['activeCount'],
-                    'departmentCount'    => $data['departmentCount'],
-                    'branchCount'        => $data['branchCount'],
+                    'turnoverRate'       => $data['turnoverRate'],
                     'filters'            => $data['filters'],
                     'activeFilterCount'  => $data['activeFilterCount'],
                     'employeeReportData' => $employeeReportData,

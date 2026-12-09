@@ -12,8 +12,10 @@
  * @var bool        $hasToggle    Whether to enable Chart/Table toggle
  * @var string|null $tableContent HTML table markup when table toggle is active
  * @var string|null $actions      Custom extra header actions slot
+ * @var string|null $chartControls Optional controls shown above the chart viewport
  * @var bool        $isEmpty      Whether dataset is empty
  * @var bool        $employeeReportSkeleton Whether to show a chart skeleton while an Employee Report chart refreshes
+ * @var string      $skeletonType The chart shape to use for an Employee Report loading placeholder
  * @var string      $class        Additional wrapper CSS classes
  */
 
@@ -26,8 +28,10 @@ $heightClass  = $heightClass ?? 'erp-chart-h-md';
 $hasToggle    = $hasToggle ?? false;
 $tableContent = $tableContent ?? null;
 $actions      = $actions ?? null;
+$chartControls = $chartControls ?? null;
 $isEmpty      = $isEmpty ?? false;
 $employeeReportSkeleton = $employeeReportSkeleton ?? false;
+$skeletonType = $skeletonType ?? 'bar';
 $class        = $class ?? '';
 ?>
 <div id="<?= esc($cardId) ?>"
@@ -81,6 +85,9 @@ $class        = $class ?? '';
                 ], ['saveData' => false]) ?>
             </div>
         <?php else: ?>
+            <?php if (!empty($chartControls)): ?>
+                <?= $chartControls ?>
+            <?php endif; ?>
             <div class="erp-chart-viewport">
                 <!-- Chart View Pane -->
                 <div id="<?= esc($chartId) ?>"
@@ -92,21 +99,20 @@ $class        = $class ?? '';
 
                 <!-- Table View Pane -->
                 <?php if ($hasToggle && !empty($tableContent)): ?>
-                    <div class="reports-chart-table-pane"
+                    <div class="reports-chart-table-pane <?= $employeeReportSkeleton ? 'employee-report-table-pane ' . esc($heightClass, 'attr') : '' ?>"
                          x-show="viewMode === 'table'"
                          x-cloak>
                         <?= $tableContent ?>
                     </div>
                 <?php endif; ?>
-            </div>
-            <?php if ($employeeReportSkeleton): ?>
-                <div class="employee-report-card-skeleton <?= esc($heightClass) ?>" data-employee-card-skeleton aria-hidden="true" hidden>
-                    <div class="employee-report-card-skeleton-title"></div>
-                    <div class="employee-report-card-skeleton-chart">
-                        <?php for ($bar = 0; $bar < 8; $bar++): ?><i></i><?php endfor; ?>
+                <?php if ($employeeReportSkeleton): ?>
+                    <div class="employee-report-card-skeleton" data-employee-card-skeleton aria-hidden="true" hidden>
+                        <div class="employee-report-card-skeleton-chart employee-chart-skeleton employee-chart-skeleton--<?= esc($skeletonType, 'attr') ?>">
+                            <?php for ($bar = 0; $bar < 8; $bar++): ?><i></i><?php endfor; ?>
+                        </div>
                     </div>
-                </div>
-            <?php endif; ?>
+                <?php endif; ?>
+            </div>
         <?php endif; ?>
     </div>
 </div>

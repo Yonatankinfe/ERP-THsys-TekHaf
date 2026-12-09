@@ -46,7 +46,7 @@ $countTable = static function (string $caption, array $items) use ($employeeTabl
     <x-page-head>
         <div class="employee-report-head">
             <div>
-                <h2><?= lang('Reports.employeeReportTitle') ?></h2>
+                <h2 class="erp-page-header__title"><?= lang('Reports.employeeReportTitle') ?></h2>
                 <p><?= lang('Reports.employeeReportSubtitle') ?></p>
                 <small><span data-employee-updated-label><?= lang('Reports.lastUpdated') ?></span>: <span data-employee-updated><?= date('M j, Y H:i') ?></span></small>
             </div>
@@ -167,12 +167,41 @@ $countTable = static function (string $caption, array $items) use ($employeeTabl
     </section>
 
     <?php
-    $renderEmployeeChartSkeleton = static function (string $columnClass): void { ?>
+    $employeeSkeletonTypeByChart = [
+        'employee_headcount_trend' => 'line',
+        'employee_headcount_department' => 'horizontal-bar',
+        'employee_headcount_branch' => 'horizontal-bar',
+        'employee_headcount_status' => 'donut',
+        'employee_gender_distribution' => 'donut',
+        'employee_headcount_grade' => 'horizontal-bar',
+        'employee_gender_department' => 'stacked-bar',
+        'employee_marital_status' => 'pie',
+        'employee_nationality' => 'pie',
+        'employee_age_distribution' => 'histogram',
+        'employee_age_gender_pyramid' => 'pyramid',
+        'employee_hire_rate_month' => 'bar',
+        'employee_hire_termination_net' => 'combo',
+        'employee_hires_department_branch' => 'stacked-bar',
+        'employee_probation_pipeline' => 'funnel',
+        'employee_probation_outcome' => 'donut',
+        'employee_probation_days_remaining' => 'horizontal-bar',
+        'employee_terminations_department' => 'horizontal-bar',
+        'employee_turnover_rate_month' => 'line',
+        'employee_average_tenure_exit' => 'horizontal-bar',
+        'employee_tenure_department' => 'horizontal-bar',
+        'employee_tenure_distribution' => 'tenure-histogram',
+        'employee_retention_rate_trend' => 'line',
+        'employee_span_control' => 'horizontal-bar',
+        'employee_filled_vacant_positions' => 'donut',
+        'employee_organization_chart' => 'org-chart',
+        'employee_grade_salary_band_map' => 'scatter',
+    ];
+    $renderEmployeeChartSkeleton = static function (string $columnClass, string $skeletonType): void { ?>
         <div class="<?= esc($columnClass) ?>">
-            <div class="employee-report-skeleton-card">
+            <div class="employee-report-skeleton-card <?= $columnClass === 'col-12' ? 'employee-report-skeleton-card--wide' : '' ?>">
                 <div class="employee-report-skeleton-heading"></div>
                 <div class="employee-report-skeleton-subheading"></div>
-                <div class="employee-report-skeleton-chart">
+                <div class="employee-report-skeleton-chart employee-chart-skeleton employee-chart-skeleton--<?= esc($skeletonType, 'attr') ?>">
                     <?php for ($bar = 0; $bar < 8; $bar++): ?><i></i><?php endfor; ?>
                 </div>
             </div>
@@ -181,17 +210,19 @@ $countTable = static function (string $caption, array $items) use ($employeeTabl
     ?>
     <div class="employee-report-skeleton" data-employee-report-skeleton aria-hidden="true">
         <div class="employee-report-skeleton-kpis">
-            <?php for ($kpi = 0; $kpi < 4; $kpi++): ?>
+            <?php for ($kpi = 0; $kpi < 3; $kpi++): ?>
                 <div class="employee-report-skeleton-kpi">
                     <span></span><strong></strong><small></small>
                 </div>
             <?php endfor; ?>
         </div>
         <div class="row g-3">
-            <?php $renderEmployeeChartSkeleton('col-12'); ?>
-            <?php for ($chart = 0; $chart < 16; $chart++): ?>
-                <?php $renderEmployeeChartSkeleton('col-12 col-xl-6'); ?>
-            <?php endfor; ?>
+            <?php foreach ($employeeSkeletonTypeByChart as $chartId => $skeletonType): ?>
+                <?php
+                $isWideSkeleton = in_array($chartId, ['employee_headcount_trend', 'employee_headcount_grade', 'employee_gender_department', 'employee_hires_department_branch', 'employee_terminations_department', 'employee_organization_chart', 'employee_grade_salary_band_map'], true);
+                $renderEmployeeChartSkeleton($isWideSkeleton ? 'col-12' : 'col-12 col-xl-6', $skeletonType);
+                ?>
+            <?php endforeach; ?>
         </div>
     </div>
 
@@ -202,21 +233,72 @@ $countTable = static function (string $caption, array $items) use ($employeeTabl
             $employeeKpis = [
                 ['key' => 'headcount', 'title' => lang('Reports.totalHeadcount'), 'value' => $headcount ?? 0, 'icon' => 'fas fa-users'],
                 ['key' => 'activeCount', 'title' => lang('Reports.activeEmployees'), 'value' => $activeCount ?? 0, 'icon' => 'fas fa-user-check'],
-                ['key' => 'departmentCount', 'title' => lang('Reports.departments'), 'value' => $departmentCount ?? 0, 'icon' => 'fas fa-sitemap'],
-                ['key' => 'branchCount', 'title' => lang('Reports.branches'), 'value' => $branchCount ?? 0, 'icon' => 'fas fa-code-branch'],
             ];
             foreach ($employeeKpis as $kpi): ?>
-                <div class="col-12 col-sm-6 col-xl-3 employee-report-kpi" data-employee-kpi="<?= esc($kpi['key']) ?>">
+                <div class="col-12 col-sm-6 col-xl employee-report-kpi" data-employee-kpi="<?= esc($kpi['key']) ?>">
                     <?= view('App\\Modules\\Reports\\Views\\partials\\_kpi_card', [
                         'title'       => $kpi['title'],
                         'value'       => $kpi['value'],
+                        'displayText' => $kpi['displayText'] ?? null,
                         'isCurrency'  => false,
                         'showExact'   => false,
                         'icon'        => $kpi['icon'],
-                        'subtitle'    => lang('Reports.currentWorkforceNote'),
+                        'subtitle'    => $kpi['subtitle'] ?? lang('Reports.currentWorkforceNote'),
                     ], ['saveData' => false]) ?>
                 </div>
             <?php endforeach; ?>
+            <?php
+            $turnoverRows = array_values($turnoverRateMonthlyData ?? []);
+            $latestTurnoverRow = $turnoverRows === [] ? null : $turnoverRows[count($turnoverRows) - 1];
+            $previousTurnoverRow = count($turnoverRows) > 1 ? $turnoverRows[count($turnoverRows) - 2] : null;
+            $turnoverHasComparison = $latestTurnoverRow !== null && $previousTurnoverRow !== null;
+            $turnoverChange = $turnoverHasComparison
+                ? (float) ($latestTurnoverRow['rate'] ?? 0) - (float) ($previousTurnoverRow['rate'] ?? 0)
+                : 0.0;
+            $turnoverLatestRate = (float) ($latestTurnoverRow['rate'] ?? 0);
+            $turnoverDirectionClass = ! $turnoverHasComparison
+                ? 'text-body-secondary'
+                : ($turnoverChange >= 0 ? 'text-success' : 'text-danger');
+            $turnoverDirectionIcon = ! $turnoverHasComparison
+                ? 'fa-minus'
+                : ($turnoverChange >= 0 ? 'fa-arrow-up' : 'fa-arrow-down');
+            $hireRateRowsForKpi = array_values($hireRateMonthlyData ?? []);
+            $latestHireRateRow = $hireRateRowsForKpi === [] ? null : $hireRateRowsForKpi[count($hireRateRowsForKpi) - 1];
+            $previousHireRateRow = count($hireRateRowsForKpi) > 1 ? $hireRateRowsForKpi[count($hireRateRowsForKpi) - 2] : null;
+            $hireRateHasComparison = $latestHireRateRow !== null && $previousHireRateRow !== null;
+            $hireRateChange = $hireRateHasComparison
+                ? (float) ($latestHireRateRow['rate'] ?? 0) - (float) ($previousHireRateRow['rate'] ?? 0)
+                : 0.0;
+            $hireRateLatest = (float) ($latestHireRateRow['rate'] ?? 0);
+            $hireRateDirectionClass = ! $hireRateHasComparison
+                ? 'text-body-secondary'
+                : ($hireRateChange >= 0 ? 'text-success' : 'text-danger');
+            $hireRateDirectionIcon = ! $hireRateHasComparison
+                ? 'fa-minus'
+                : ($hireRateChange >= 0 ? 'fa-arrow-up' : 'fa-arrow-down');
+            ?>
+            <div class="col-12 col-sm-6 col-xl employee-report-kpi" data-employee-kpi="hireRate">
+                <div class="erp-kpi employee-report-trend-kpi">
+                    <span class="erp-kpi__label"><?= esc(lang('Reports.hireRate')) ?></span>
+                    <span class="erp-kpi__value <?= esc($hireRateDirectionClass) ?>" title="<?= esc($hireRateHasComparison ? number_format($hireRateChange, 1) . ' ' . lang('Reports.percentagePoints') : lang('Reports.noPreviousData'), 'attr') ?>">
+                        <i class="fas <?= esc($hireRateDirectionIcon) ?> me-1" data-rate-direction aria-hidden="true"></i>
+                        <span data-rate-change><?= esc(number_format(abs($hireRateChange), 1)) ?>%</span>
+                    </span>
+                    <span class="erp-kpi__meta"><?= esc(lang('Reports.monthOverMonth')) ?></span>
+                    <span class="erp-kpi__hint"><?= esc(lang('Reports.latestHireRate')) ?>: <span data-rate-latest><?= esc(number_format($hireRateLatest, 1)) ?></span>%</span>
+                </div>
+            </div>
+            <div class="col-12 col-sm-6 col-xl employee-report-kpi" data-employee-kpi="turnoverRate">
+                <div class="erp-kpi employee-report-trend-kpi">
+                    <span class="erp-kpi__label"><?= esc(lang('Reports.turnoverRate')) ?></span>
+                    <span class="erp-kpi__value <?= esc($turnoverDirectionClass) ?>" title="<?= esc($turnoverHasComparison ? number_format($turnoverChange, 1) . ' ' . lang('Reports.percentagePoints') : lang('Reports.noPreviousData'), 'attr') ?>">
+                        <i class="fas <?= esc($turnoverDirectionIcon) ?> me-1" data-rate-direction aria-hidden="true"></i>
+                        <span data-rate-change><?= esc(number_format(abs($turnoverChange), 1)) ?>%</span>
+                    </span>
+                    <span class="erp-kpi__meta"><?= esc(lang('Reports.monthOverMonth')) ?></span>
+                    <span class="erp-kpi__hint"><?= esc(lang('Reports.latestTurnoverRate')) ?>: <span data-rate-latest><?= esc(number_format($turnoverLatestRate, 1)) ?></span>%</span>
+                </div>
+            </div>
         </div>
     </section>
 
@@ -243,7 +325,11 @@ $countTable = static function (string $caption, array $items) use ($employeeTabl
         $ageGenderData ?? []
     );
     $hireRateRows = array_map(
-        static fn (array $row): array => [(string) ($row['label'] ?? ''), number_format((int) ($row['count'] ?? 0))],
+        static fn (array $row): array => [
+            (string) ($row['label'] ?? ''),
+            number_format((float) ($row['rate'] ?? 0), 1) . '%',
+            number_format((int) ($row['count'] ?? 0)),
+        ],
         $hireRateMonthlyData ?? []
     );
     $hireTerminationRows = array_map(
@@ -287,6 +373,63 @@ $countTable = static function (string $caption, array $items) use ($employeeTabl
         ],
         $probationDaysRemainingData ?? []
     );
+    $terminationDepartmentRows = array_map(
+        static fn (array $row): array => [(string) ($row['label'] ?? ''), number_format((int) ($row['count'] ?? 0))],
+        $terminationDepartmentData ?? []
+    );
+    $turnoverRateRows = array_map(
+        static fn (array $row): array => [(string) ($row['label'] ?? ''), number_format((float) ($row['rate'] ?? 0), 1) . '%'],
+        $turnoverRateMonthlyData ?? []
+    );
+    $averageTenureExitRows = array_map(
+        static fn (array $row): array => [
+            (string) ($row['label'] ?? ''),
+            number_format((float) ($row['averageYears'] ?? 0), 1),
+            number_format((int) ($row['employees'] ?? 0)),
+        ],
+        $averageTenureAtExitData ?? []
+    );
+    $averageTenureDepartmentRows = array_map(
+        static fn (array $row): array => [
+            (string) ($row['label'] ?? ''),
+            number_format((float) ($row['averageYears'] ?? 0), 1),
+            number_format((int) ($row['employees'] ?? 0)),
+        ],
+        $averageTenureDepartmentData ?? []
+    );
+    $tenureDistributionRows = array_map(
+        static fn (array $row): array => [(string) ($row['label'] ?? ''), number_format((int) ($row['count'] ?? 0))],
+        $tenureDistributionData ?? []
+    );
+    $retentionRateRows = array_map(
+        static fn (array $row): array => [(string) ($row['label'] ?? ''), number_format((float) ($row['rate'] ?? 0), 1) . '%'],
+        $retentionRateMonthlyData ?? []
+    );
+    $spanControlTotal = array_sum(array_map(static fn (array $row): int => (int) ($row['count'] ?? 0), $spanControlData ?? []));
+    $spanControlAverage = count($spanControlData ?? []) > 0 ? $spanControlTotal / count($spanControlData) : 0;
+    $spanControlRows = array_map(
+        static fn (array $row): array => [(string) ($row['label'] ?? ''), number_format((int) ($row['count'] ?? 0))],
+        $spanControlData ?? []
+    );
+    $spanControlRows[] = [lang('Reports.organizationAverage'), number_format($spanControlAverage, 1)];
+    $organizationChartRows = array_map(
+        static fn (array $row): array => [
+            (string) ($row['name'] ?? ''),
+            trim((string) ($row['managerName'] ?? '')) ?: lang('Reports.unassigned'),
+            (string) ($row['department'] ?? ''),
+            (string) ($row['position'] ?? ''),
+        ],
+        $organizationChartData ?? []
+    );
+    $gradeSalaryBandRows = array_map(
+        static fn (array $row): array => [
+            (string) ($row['label'] ?? ''),
+            is_numeric($row['levelSalary'] ?? null) ? number_format((float) $row['levelSalary'], 2) : '—',
+            is_numeric($row['baseSalary'] ?? null) ? number_format((float) $row['baseSalary'], 2) : '—',
+            is_numeric($row['ceilingSalary'] ?? null) ? number_format((float) $row['ceilingSalary'], 2) : '—',
+        ],
+        $gradeSalaryBandData ?? []
+    );
     $employeeCharts = [
         [
             'chartId' => 'employee_headcount_trend',
@@ -300,14 +443,14 @@ $countTable = static function (string $caption, array $items) use ($employeeTabl
         ['chartId' => 'employee_headcount_department', 'title' => lang('Reports.headcountByDepartment'), 'subtitle' => lang('Reports.currentWorkforceNote'), 'heightClass' => 'erp-chart-h-md', 'columnClass' => 'col-12 col-xl-6', 'filterField' => 'department_id', 'tableContent' => $countTable(lang('Reports.headcountByDepartment'), $departmentData ?? [])],
         ['chartId' => 'employee_headcount_branch', 'title' => lang('Reports.headcountByBranch'), 'subtitle' => lang('Reports.currentWorkforceNote'), 'heightClass' => 'erp-chart-h-md', 'columnClass' => 'col-12 col-xl-6', 'filterField' => 'branch_id', 'tableContent' => $countTable(lang('Reports.headcountByBranch'), $branchData ?? [])],
         ['chartId' => 'employee_headcount_status', 'title' => lang('Reports.headcountByStatus'), 'subtitle' => null, 'heightClass' => 'erp-chart-h-md', 'columnClass' => 'col-12 col-xl-6', 'filterField' => 'status', 'tableContent' => $countTable(lang('Reports.headcountByStatus'), $statusData ?? [])],
-        ['chartId' => 'employee_headcount_grade', 'title' => lang('Reports.headcountByGrade'), 'subtitle' => lang('Reports.currentWorkforceNote'), 'heightClass' => 'erp-chart-h-md', 'columnClass' => 'col-12 col-xl-6', 'filterField' => 'grade', 'tableContent' => $countTable(lang('Reports.headcountByGrade'), $gradeData ?? [])],
         ['chartId' => 'employee_gender_distribution', 'title' => lang('Reports.genderDistribution'), 'subtitle' => lang('Reports.currentWorkforceNote'), 'heightClass' => 'erp-chart-h-md', 'columnClass' => 'col-12 col-xl-6', 'filterField' => 'gender', 'tableContent' => $countTable(lang('Reports.genderDistribution'), $genderData ?? [])],
+        ['chartId' => 'employee_headcount_grade', 'title' => lang('Reports.headcountByGrade'), 'subtitle' => lang('Reports.currentWorkforceNote'), 'heightClass' => 'erp-chart-h-md', 'columnClass' => 'col-12', 'filterField' => 'grade', 'tableContent' => $countTable(lang('Reports.headcountByGrade'), $gradeData ?? [])],
         [
             'chartId' => 'employee_gender_department',
             'title' => lang('Reports.genderByDepartment'),
             'subtitle' => lang('Reports.currentWorkforceNote'),
-            'heightClass' => 'erp-chart-h-md',
-            'columnClass' => 'col-12 col-xl-6',
+            'heightClass' => 'erp-chart-h-lg',
+            'columnClass' => 'col-12',
             'filterField' => 'department_id',
             'tableContent' => $employeeTable(lang('Reports.genderByDepartment'), [lang('Reports.departmentFilterLabel'), lang('Reports.male'), lang('Reports.female'), lang('Reports.unknown')], $genderDepartmentRows),
         ],
@@ -326,12 +469,12 @@ $countTable = static function (string $caption, array $items) use ($employeeTabl
         [
             'chartId' => 'employee_hire_rate_month',
             'title' => lang('Reports.hireRateByMonth'),
-            'subtitle' => lang('Reports.hiringEventsNote'),
+            'subtitle' => lang('Reports.hireRateMonthNote'),
             'heightClass' => 'erp-chart-h-md',
             'columnClass' => 'col-12 col-xl-6',
             'filterField' => '',
             'dateFilterLabel' => lang('Reports.eventDateRange'),
-            'tableContent' => $employeeTable(lang('Reports.hireRateByMonth'), [lang('Reports.month'), lang('Reports.newHires')], $hireRateRows),
+            'tableContent' => $employeeTable(lang('Reports.hireRateByMonth'), [lang('Reports.month'), lang('Reports.hireRate'), lang('Reports.newHires')], $hireRateRows),
         ],
         [
             'chartId' => 'employee_hire_termination_net',
@@ -347,8 +490,8 @@ $countTable = static function (string $caption, array $items) use ($employeeTabl
             'chartId' => 'employee_hires_department_branch',
             'title' => lang('Reports.hiresByDepartmentBranch'),
             'subtitle' => lang('Reports.hiringEventsNote'),
-            'heightClass' => 'erp-chart-h-md',
-            'columnClass' => 'col-12 col-xl-6',
+            'heightClass' => 'erp-chart-h-lg',
+            'columnClass' => 'col-12',
             'filterField' => '',
             'dateFilterLabel' => lang('Reports.eventDateRange'),
             'tableContent' => $employeeTable(lang('Reports.hiresByDepartmentBranch'), $hireDepartmentBranchHeaders, $hireDepartmentBranchRows),
@@ -380,17 +523,130 @@ $countTable = static function (string $caption, array $items) use ($employeeTabl
             'filterField' => '',
             'tableContent' => $employeeTable(lang('Reports.probationTimeRemaining'), [lang('Reports.departmentFilterLabel'), lang('Reports.averageDaysRemaining'), lang('Reports.employees')], $probationDaysRows),
         ],
+        [
+            'chartId' => 'employee_terminations_department',
+            'title' => lang('Reports.terminationsByDepartment'),
+            'subtitle' => lang('Reports.hiringEventsNote'),
+            'heightClass' => 'erp-chart-h-lg',
+            'columnClass' => 'col-12',
+            'filterField' => '',
+            'dateFilterLabel' => lang('Reports.eventDateRange'),
+            'tableContent' => $employeeTable(lang('Reports.terminationsByDepartment'), [lang('Reports.departmentFilterLabel'), lang('Reports.terminatedStatus')], $terminationDepartmentRows),
+        ],
+        [
+            'chartId' => 'employee_turnover_rate_month',
+            'title' => lang('Reports.turnoverRateByMonth'),
+            'subtitle' => lang('Reports.turnoverRateMonthNote'),
+            'heightClass' => 'erp-chart-h-md',
+            'columnClass' => 'col-12 col-xl-6',
+            'filterField' => '',
+            'dateFilterLabel' => lang('Reports.eventDateRange'),
+            'tableContent' => $employeeTable(lang('Reports.turnoverRateByMonth'), [lang('Reports.month'), lang('Reports.turnoverRate')], $turnoverRateRows),
+        ],
+        [
+            'chartId' => 'employee_average_tenure_exit',
+            'title' => lang('Reports.averageTenureAtExit'),
+            'subtitle' => lang('Reports.averageTenureExitNote'),
+            'heightClass' => 'erp-chart-h-md',
+            'columnClass' => 'col-12 col-xl-6',
+            'filterField' => '',
+            'dateFilterLabel' => lang('Reports.eventDateRange'),
+            'tableContent' => $employeeTable(lang('Reports.averageTenureAtExit'), [lang('Reports.departmentFilterLabel'), lang('Reports.averageTenureYears'), lang('Reports.employees')], $averageTenureExitRows),
+        ],
+        [
+            'chartId' => 'employee_tenure_department',
+            'title' => lang('Reports.averageTenureByDepartment'),
+            'subtitle' => lang('Reports.tenureDistributionNote'),
+            'heightClass' => 'erp-chart-h-md',
+            'columnClass' => 'col-12 col-xl-6',
+            'filterField' => '',
+            'dateFilterLabel' => lang('Reports.eventDateRange'),
+            'tableContent' => $employeeTable(lang('Reports.averageTenureByDepartment'), [lang('Reports.departmentFilterLabel'), lang('Reports.averageTenureYears'), lang('Reports.employees')], $averageTenureDepartmentRows),
+        ],
+        [
+            'chartId' => 'employee_tenure_distribution',
+            'title' => lang('Reports.tenureDistribution'),
+            'subtitle' => lang('Reports.tenureDistributionNote'),
+            'heightClass' => 'erp-chart-h-md',
+            'columnClass' => 'col-12 col-xl-6',
+            'filterField' => '',
+            'dateFilterLabel' => lang('Reports.eventDateRange'),
+            'tableContent' => $employeeTable(lang('Reports.tenureDistribution'), [lang('Reports.yearsOfService'), lang('Reports.employees')], $tenureDistributionRows),
+        ],
+        [
+            'chartId' => 'employee_retention_rate_trend',
+            'title' => lang('Reports.retentionRateTrend'),
+            'subtitle' => lang('Reports.retentionRateTrendNote'),
+            'heightClass' => 'erp-chart-h-md',
+            'columnClass' => 'col-12 col-xl-6',
+            'filterField' => '',
+            'dateFilterLabel' => lang('Reports.eventDateRange'),
+            'tableContent' => $employeeTable(lang('Reports.retentionRateTrend'), [lang('Reports.month'), lang('Reports.retentionRate')], $retentionRateRows),
+        ],
+        [
+            'chartId' => 'employee_span_control',
+            'title' => lang('Reports.spanOfControl'),
+            'subtitle' => sprintf(lang('Reports.spanOfControlNote'), number_format($spanControlAverage, 1)),
+            'heightClass' => 'erp-chart-h-md',
+            'columnClass' => 'col-12 col-xl-6',
+            'filterField' => '',
+            'dateFilterLabel' => lang('Reports.currentWorkforceNote'),
+            'tableContent' => $employeeTable(lang('Reports.spanOfControl'), [lang('Reports.supervisor'), lang('Reports.directReports')], $spanControlRows),
+        ],
+        [
+            'chartId' => 'employee_filled_vacant_positions',
+            'title' => lang('Reports.filledVsVacantPositions'),
+            'subtitle' => lang('Reports.positionAvailabilityNote'),
+            'heightClass' => 'erp-chart-h-md',
+            'columnClass' => 'col-12 col-xl-6',
+            'filterField' => '',
+            'dateFilterLabel' => lang('Reports.currentWorkforceNote'),
+            'tableContent' => $countTable(lang('Reports.filledVsVacantPositions'), $filledVacantPositionData ?? []),
+        ],
+        [
+            'chartId' => 'employee_organization_chart',
+            'title' => lang('Reports.organizationChart'),
+            'subtitle' => lang('Reports.currentWorkforceNote'),
+            'heightClass' => 'erp-chart-h-lg',
+            'columnClass' => 'col-12',
+            'cardClass' => 'employee-org-chart-card',
+            'filterField' => '',
+            'dateFilterLabel' => lang('Reports.currentWorkforceNote'),
+            'tableContent' => $employeeTable(lang('Reports.organizationChart'), [lang('Reports.employee'), lang('Reports.supervisor'), lang('Reports.departmentFilterLabel'), lang('Reports.jobTitle')], $organizationChartRows),
+        ],
+        [
+            'chartId' => 'employee_grade_salary_band_map',
+            'title' => lang('Reports.gradeLevelSalaryBandMap'),
+            'subtitle' => lang('Reports.salaryEtb'),
+            'heightClass' => 'erp-chart-h-lg',
+            'columnClass' => 'col-12',
+            'filterField' => '',
+            'dateFilterLabel' => lang('Reports.currentWorkforceNote'),
+            'tableContent' => $employeeTable(lang('Reports.gradeLevelSalaryBandMap'), [lang('Reports.grade'), lang('Reports.levelSalary'), lang('Reports.gradeBaseSalary'), lang('Reports.gradeCeilingSalary')], $gradeSalaryBandRows),
+        ],
     ];
     ?>
     <div class="row g-3 reports-section-mb">
         <?php $activeChartSection = ''; ?>
         <?php foreach ($employeeCharts as $chart): ?>
             <?php
-            $chartSection = str_starts_with($chart['chartId'], 'employee_probation_')
+            $isOrganizationSection = str_starts_with($chart['chartId'], 'employee_span_')
+                || str_starts_with($chart['chartId'], 'employee_filled_')
+                || str_starts_with($chart['chartId'], 'employee_organization_')
+                || str_starts_with($chart['chartId'], 'employee_grade_salary_');
+            $isTenureSection = str_starts_with($chart['chartId'], 'employee_tenure_')
+                || str_starts_with($chart['chartId'], 'employee_retention_');
+            $isHiringSection = str_starts_with($chart['chartId'], 'employee_probation_')
                 || str_starts_with($chart['chartId'], 'employee_hire_')
                 || str_starts_with($chart['chartId'], 'employee_hires_')
-                ? lang('Reports.hiringOnboarding')
-                : lang('Reports.workforceDemographics');
+                || str_starts_with($chart['chartId'], 'employee_terminations_')
+                || str_starts_with($chart['chartId'], 'employee_turnover_')
+                || str_starts_with($chart['chartId'], 'employee_average_tenure_');
+            $chartSection = $isOrganizationSection
+                ? lang('Reports.organizationStructure')
+                : ($isTenureSection
+                    ? lang('Reports.tenureAndRetention')
+                    : ($isHiringSection ? lang('Reports.hiringOnboarding') : lang('Reports.workforceDemographics')));
             if ($chartSection !== $activeChartSection):
                 $activeChartSection = $chartSection;
             ?>
@@ -437,9 +693,13 @@ $countTable = static function (string $caption, array $items) use ($employeeTabl
                     'icon'        => 'fas fa-chart-column',
                     'hasToggle'   => true,
                     'tableContent' => $chart['tableContent'],
+                    'chartControls' => $chart['chartId'] === 'employee_organization_chart'
+                        ? view('App\\Modules\\Reports\\Views\\partials\\_organization_chart_controls', [], ['saveData' => false])
+                        : null,
                     'actions'     => $dateRangeAction . $exportAction,
                     'employeeReportSkeleton' => true,
-                    'class'       => 'employee-report-tire-card',
+                    'skeletonType' => $employeeSkeletonTypeByChart[$chart['chartId']] ?? 'bar',
+                    'class'       => trim('employee-report-tire-card ' . ($chart['cardClass'] ?? '')),
                 ], ['saveData' => false]) ?>
             </div>
         <?php endforeach; ?>
@@ -460,8 +720,34 @@ window.employeeReportLabels = {
     employees: <?= json_encode(lang('Reports.totalHeadcount')) ?>,
     month: <?= json_encode(lang('Reports.month')) ?>,
     newHires: <?= json_encode(lang('Reports.newHires')) ?>,
+    hireRate: <?= json_encode(lang('Reports.hireRate')) ?>,
     terminations: <?= json_encode(lang('Reports.terminatedStatus')) ?>,
     netChange: <?= json_encode(lang('Reports.netHeadcountChange')) ?>,
+    turnoverRate: <?= json_encode(lang('Reports.turnoverRate')) ?>,
+    retentionRate: <?= json_encode(lang('Reports.retentionRate')) ?>,
+    spanOfControl: <?= json_encode(lang('Reports.spanOfControl')) ?>,
+    directReports: <?= json_encode(lang('Reports.directReports')) ?>,
+    organizationAverage: <?= json_encode(lang('Reports.organizationAverage')) ?>,
+    levelSalary: <?= json_encode(lang('Reports.levelSalary')) ?>,
+    gradeBaseSalary: <?= json_encode(lang('Reports.gradeBaseSalary')) ?>,
+    gradeCeilingSalary: <?= json_encode(lang('Reports.gradeCeilingSalary')) ?>,
+    grade: <?= json_encode(lang('Reports.grade')) ?>,
+    level: <?= json_encode(lang('Reports.level')) ?>,
+    salaryEtb: <?= json_encode(lang('Reports.salaryEtb')) ?>,
+    employee: <?= json_encode(lang('Reports.employee')) ?>,
+    supervisor: <?= json_encode(lang('Reports.supervisor')) ?>,
+    expandView: <?= json_encode(lang('Reports.expandView')) ?>,
+    restoreView: <?= json_encode(lang('Reports.restoreView')) ?>,
+    filledPositions: <?= json_encode(lang('Reports.filledPositions')) ?>,
+    vacantPositions: <?= json_encode(lang('Reports.vacantPositions')) ?>,
+    jobTitle: <?= json_encode(lang('Reports.jobTitle')) ?>,
+    unassigned: <?= json_encode(lang('Reports.unassigned')) ?>,
+    percentagePoints: <?= json_encode(lang('Reports.percentagePoints')) ?>,
+    noPreviousData: <?= json_encode(lang('Reports.noPreviousData')) ?>,
+    latestHireRate: <?= json_encode(lang('Reports.latestHireRate')) ?>,
+    ratePercent: <?= json_encode(lang('Reports.ratePercent')) ?>,
+    averageTenureYears: <?= json_encode(lang('Reports.averageTenureYears')) ?>,
+    yearsOfService: <?= json_encode(lang('Reports.yearsOfService')) ?>,
     averageDaysRemaining: <?= json_encode(lang('Reports.averageDaysRemaining')) ?>,
     probationActive: <?= json_encode(lang('Reports.probationActive')) ?>,
     probationEndingSoon: <?= json_encode(lang('Reports.probationEndingSoon')) ?>,
@@ -560,7 +846,11 @@ window.jQuery(function () {
                 ];
             }),
             employee_hire_rate_month: (data.hireRateMonthlyData || []).map(function (row) {
-                return [String(row.label || ''), numberFormat.format(Number(row.count || 0))];
+                return [
+                    String(row.label || ''),
+                    new Intl.NumberFormat(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(Number(row.rate || 0)) + '%',
+                    numberFormat.format(Number(row.count || 0))
+                ];
             }),
             employee_hire_termination_net: (data.hireTerminationData || []).map(function (row) {
                 return [
@@ -583,6 +873,53 @@ window.jQuery(function () {
                     String(row.label || ''),
                     new Intl.NumberFormat(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(Number(row.averageDays || 0)),
                     numberFormat.format(Number(row.employees || 0))
+                ];
+            }),
+            employee_terminations_department: countRows(data.terminationDepartmentData),
+            employee_turnover_rate_month: (data.turnoverRateMonthlyData || []).map(function (row) {
+                return [String(row.label || ''), new Intl.NumberFormat(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(Number(row.rate || 0)) + '%'];
+            }),
+            employee_average_tenure_exit: (data.averageTenureAtExitData || []).map(function (row) {
+                return [
+                    String(row.label || ''),
+                    new Intl.NumberFormat(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(Number(row.averageYears || 0)),
+                    numberFormat.format(Number(row.employees || 0))
+                ];
+            }),
+            employee_tenure_department: (data.averageTenureDepartmentData || []).map(function (row) {
+                return [
+                    String(row.label || ''),
+                    new Intl.NumberFormat(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(Number(row.averageYears || 0)),
+                    numberFormat.format(Number(row.employees || 0))
+                ];
+            }),
+            employee_tenure_distribution: countRows(data.tenureDistributionData),
+            employee_retention_rate_trend: (data.retentionRateMonthlyData || []).map(function (row) {
+                return [String(row.label || ''), new Intl.NumberFormat(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(Number(row.rate || 0)) + '%'];
+            }),
+            employee_span_control: (data.spanControlData || []).map(function (row) {
+                return [String(row.label || ''), numberFormat.format(Number(row.count || 0))];
+            }),
+            employee_filled_vacant_positions: countRows(data.filledVacantPositionData),
+            employee_organization_chart: (data.organizationChartData || []).map(function (row) {
+                return [
+                    String(row.name || ''),
+                    String(row.managerName || '') || ((window.employeeReportLabels || {}).unassigned || 'Unassigned'),
+                    String(row.department || ''),
+                    String(row.position || '')
+                ];
+            }),
+            employee_grade_salary_band_map: (data.gradeSalaryBandData || []).map(function (row) {
+                function formatAmount(value) {
+                    return value === null || value === undefined || value === ''
+                        ? '—'
+                        : new Intl.NumberFormat(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(value) || 0);
+                }
+                return [
+                    String(row.label || ''),
+                    formatAmount(row.levelSalary),
+                    formatAmount(row.baseSalary),
+                    formatAmount(row.ceilingSalary)
                 ];
             })
         };
@@ -638,10 +975,39 @@ window.jQuery(function () {
     }
 
     function refreshEmployeeKpis(data) {
-        ['headcount', 'activeCount', 'departmentCount', 'branchCount'].forEach(function (key) {
+        ['headcount', 'activeCount'].forEach(function (key) {
             const wrapper = document.querySelector('[data-employee-kpi="' + key + '"]');
             const value = wrapper && wrapper.querySelector('.erp-kpi__value');
             if (value) value.textContent = numberFormat.format(Number(data[key] || 0));
+        });
+        const reportData = data.employeeReportData || {};
+        [
+            { key: 'hireRate', rows: reportData.hireRateMonthlyData || [] },
+            { key: 'turnoverRate', rows: reportData.turnoverRateMonthlyData || [] }
+        ].forEach(function (rateKpi) {
+            const card = document.querySelector('[data-employee-kpi="' + rateKpi.key + '"]');
+            if (!card) return;
+            const rows = rateKpi.rows;
+            const latest = rows.length ? Number(rows[rows.length - 1].rate || 0) : 0;
+            const previous = rows.length > 1 ? Number(rows[rows.length - 2].rate || 0) : null;
+            const hasComparison = previous !== null;
+            const change = hasComparison ? latest - previous : 0;
+            const changeValue = card.querySelector('[data-rate-change]');
+            const currentValue = card.querySelector('[data-rate-latest]');
+            const changeIcon = card.querySelector('[data-rate-direction]');
+            const changeContainer = changeValue && changeValue.closest('.erp-kpi__value');
+            if (changeValue) changeValue.textContent = new Intl.NumberFormat(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(Math.abs(change)) + '%';
+            if (currentValue) currentValue.textContent = new Intl.NumberFormat(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(latest);
+            if (changeContainer) {
+                changeContainer.classList.remove('text-success', 'text-danger', 'text-body-secondary');
+                changeContainer.classList.add(!hasComparison ? 'text-body-secondary' : (change >= 0 ? 'text-success' : 'text-danger'));
+                changeContainer.title = hasComparison
+                    ? (change >= 0 ? '+' : '') + change.toFixed(1) + ' ' + ((window.employeeReportLabels || {}).percentagePoints || 'percentage points')
+                    : ((window.employeeReportLabels || {}).noPreviousData || 'No previous period data');
+            }
+            if (changeIcon) {
+                changeIcon.className = 'fas ' + (!hasComparison ? 'fa-minus' : (change >= 0 ? 'fa-arrow-up' : 'fa-arrow-down')) + ' me-1';
+            }
         });
     }
 
@@ -785,8 +1151,7 @@ window.jQuery(function () {
             Object.assign(window.employeeReportData, result.data);
             refreshEmployeeTables(window.employeeReportData, chartId);
             if (window.ReportManager) {
-                window.ReportManager.renderEmployeeReport(window.employeeReportData);
-                window.dispatchEvent(new CustomEvent('reports:redraw'));
+                window.ReportManager.renderEmployeeReport(window.employeeReportData, chartId);
             }
             if (status) status.textContent = '';
         } catch (error) {
@@ -1011,6 +1376,55 @@ window.jQuery(function () {
 
     initEmployeeGlobalDateFilters();
     initEmployeeChartDateFilters();
+
+    function setEmployeeOrgChartExpanded(card, expanded, button) {
+        if (!card) return;
+        const page = document.querySelector('[data-employee-report-page]');
+        card.classList.toggle('is-expanded', expanded);
+        if (page) page.classList.toggle('is-org-chart-expanded', expanded);
+        document.body.classList.toggle('employee-org-chart-expanded', expanded);
+        if (button) {
+            const labels = window.employeeReportLabels || {};
+            const label = button.querySelector('[data-employee-org-view-label]');
+            const icon = button.querySelector('[data-employee-org-view-icon]');
+            const text = expanded ? (labels.restoreView || 'Restore view') : (labels.expandView || 'Expand view');
+            if (label) label.textContent = text;
+            if (icon) icon.className = 'fas ' + (expanded ? 'fa-compress' : 'fa-expand');
+            button.title = text;
+            button.setAttribute('aria-label', text);
+            button.setAttribute('aria-pressed', expanded ? 'true' : 'false');
+        }
+    }
+
+    document.addEventListener('click', function (event) {
+        const button = event.target.closest('[data-employee-org-control]');
+        if (!button) return;
+        const manager = window.ReportManager;
+        const action = button.dataset.employeeOrgControl;
+        if (!manager) return;
+
+        if (action === 'zoom-in') {
+            manager.setEmployeeOrgChartZoom(manager.employeeOrgChartZoom + 0.15);
+        } else if (action === 'zoom-out') {
+            manager.setEmployeeOrgChartZoom(manager.employeeOrgChartZoom - 0.15);
+        } else if (action === 'reset-zoom') {
+            manager.setEmployeeOrgChartZoom(1);
+        } else if (action === 'expand-all') {
+            manager.setEmployeeOrgChartCollapsed(false);
+        } else if (action === 'collapse-all') {
+            manager.setEmployeeOrgChartCollapsed(true);
+        } else if (action === 'expand-view') {
+            const card = button.closest('.employee-org-chart-card');
+            setEmployeeOrgChartExpanded(card, !card.classList.contains('is-expanded'), button);
+        }
+    });
+
+    document.addEventListener('keydown', function (event) {
+        if (event.key !== 'Escape') return;
+        const card = document.querySelector('.employee-org-chart-card.is-expanded');
+        if (!card) return;
+        setEmployeeOrgChartExpanded(card, false, card.querySelector('[data-employee-org-control="expand-view"]'));
+    });
 
     document.addEventListener('click', function (event) {
         const button = event.target.closest('.employee-report-table-filter');
